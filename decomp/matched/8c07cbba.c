@@ -1,6 +1,6 @@
 #include "tc_rt.h"
 
-f32 fn_8c07cbba(s32 param_r4, u32 param_r5, s32 param_r6, s32 param_r7, s32 param_5, s32 param_6)
+void fn_8c07cbba(s32 param_r4, u32 param_r5, s32 param_r6, s32 param_r7, s32 param_5, s32 param_6)
 {
     u32 r1 = 0x8c0fc5dcu;
     u32 r4 = (u32)param_r4;
@@ -43,5 +43,5 @@ f32 fn_8c07cbba(s32 param_r4, u32 param_r5, s32 param_r6, s32 param_r7, s32 para
     fr2 = fr2 + fr0 * fr3;
     wrf32(r5 + 0xcu, fr2);
 
-    return fr0;
+    return;
 }

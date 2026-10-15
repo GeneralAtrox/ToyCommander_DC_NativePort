@@ -119,7 +119,8 @@
    "proto": "s32 Lib_WindowHitTestItem(LibWindow *window)"
   },
   "8c07b738": {
-   "proto": "f32 Lib_WindowTrackMouse(LibWindow *window)"
+   "proto": "s32 Lib_WindowTrackMouse(LibWindow *window)",
+   "raw_ret": "s32"
   },
   "8c07c1b4": {
    "proto": "s32 Lib_WindowsHandleInput(LibWindow *window)"
@@ -146,7 +147,8 @@
    "proto": "void Lib_WindowResize(LibWindow *window, s32 cols, s32 rows, s32 relayoutFrame)"
   },
   "8c07cbba": {
-   "proto": "f32 Lib_WindowGridToRect(LibWindow *window, LibWinItem *item, s32 col, s32 row, s32 cols, s32 rows)"
+   "proto": "void Lib_WindowGridToRect(LibWindow *window, LibWinItem *item, s32 col, s32 row, s32 cols, s32 rows)",
+   "raw_ret": "void"
   },
   "8c07cc22": {
    "proto": "s32 Lib_WindowItemSetGridRect(LibWindow *window, s32 itemId, s32 col, s32 row, s32 cols, s32 rows)"

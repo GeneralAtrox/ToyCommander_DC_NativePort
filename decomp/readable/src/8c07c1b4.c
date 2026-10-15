@@ -12,18 +12,6 @@ static void notify_window(LibWindow *window, s32 no_item)
     window->event_fn(window, no_item);
 }
 
-/* The mouse hit comes back as a word: keep its bits, not a float-to-int conversion. */
-static s32 track_mouse_hit(LibWindow *window)
-{
-    union {
-        f32 value;
-        s32 hit;
-    } ret;
-
-    ret.value = Lib_WindowTrackMouse(window);
-    return ret.hit;
-}
-
 /* Handles the input of a window and of the windows linked below it. Returns the hit item id, or -2 when
  * nothing was hit. */
 s32 Lib_WindowsHandleInput(LibWindow *window)
@@ -47,7 +35,7 @@ s32 Lib_WindowsHandleInput(LibWindow *window)
         return result;
     }
 
-    hit = track_mouse_hit(window);
+    hit = Lib_WindowTrackMouse(window);
     result = hit;
     if (window == g_libWindowTop) {
         result = Lib_WindowTopHitFilter(window, result);

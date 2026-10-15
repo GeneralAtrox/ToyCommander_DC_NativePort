@@ -15,6 +15,9 @@
   "8c080f10": {
    "proto": "void Lib_PadRefresh(void)"
   },
+  "8c0811fe": {
+   "proto": "void Lib_PadReadSlot(PadSlot *pad)"
+  },
   "8c08133a": {
    "proto": "const char *Lib_PadGetName(s32 index)"
   },

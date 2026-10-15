@@ -1,7 +1,8 @@
 {
  "functions": {
   "8c075928": {
-   "proto": "s32 Lib_FileBrowserCompareNames(const void *a, const void *b)"
+   "proto": "s32 Lib_FileBrowserCompareNames(const void *a, const void *b)",
+   "raw_ret": "s32"
   },
   "8c075942": {
    "proto": "void Lib_FileBrowserAddEntry(LibFileBrowser *browser, const char *name, u32 color)"

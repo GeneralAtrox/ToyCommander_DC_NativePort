@@ -29,7 +29,7 @@ static TcArgs targs(u32 sp, u32 a4, u32 a5, u32 a6, u32 a7, u32 a0, u32 a1)
     return a;
 }
 
-f32 fn_8c07b738(s32 param_3)
+s32 fn_8c07b738(s32 param_3)
 {
     const u32 sp = 0x8cffdf98u;
     u32 r0 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = 0, r5 = 0, r6 = 0, r7 = 0;
@@ -1321,8 +1321,8 @@ Lc17a:
 Lc192:
     r0 = rd32(sp + 0x20);
 
-    return fr0;
+    return (s32)r0;
 
 L194:
-    return fr0;
+    return (s32)r0;
 }

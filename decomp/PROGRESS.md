@@ -47,6 +47,54 @@ phase (platform layer, build, running the game). Newest entries first. Older ent
   asm). TASK.md/context.md should state it. Brief change, not a checker change.
 - Ghidra timeouts (900 s) in preparation: 8c01ad3a, 8c038b7e (second time).
 
+## 2026-10-15 15:20: 8c0811fe matched and named; engine 310 matched, 305 readable; 5 readable failures left
+
+- 8c0811fe was added by the batch 27 post-deploy (see 15:05). Matched with `decomp.py investigate`: PASS on
+  attempt 1, dev 48/48, hidden 48/48. It is named in S59 as `void Lib_PadReadSlot(PadSlot *pad)`: g_padReadFn's
+  PadReadFn, which fills PadSlot.held, the sticks and the triggers from the port's device record. `header` OK.
+- Engine now: 314 functions, 310 matched (4 blocked), 305 readable.
+- 8c08d48c (676 B; failed in the pre-design pilot and was skipped by the full round, which only re-runs a
+  failed function with --redo) was redone with 3 attempts and failed all 3, in the same way: dev vector 17's
+  `player->close` hook holds an unmapped guest address (0x76386e41). Raw C logs the call through tc_call;
+  readable C must call the function pointer natively, and crashes.
+- **Readable failures left (5):**
+  - Guest function pointers used as data, a tooling class: 8c06dc28 (stores its own address) and
+    8c08d48c (indirect call through a random hook). Either the vectors seed function-pointer fields
+    with known callees, or the readable runtime logs a call through an unmapped pointer.
+  - Hidden-vector edge cases in large functions: 8c07de6c, 8c07e4be, 8c08d638.
+
+## 2026-10-15 15:05: batch 27 deployed (raw return-type overrides, functions stored as data, uninitialized stack)
+
+Batch 27 is deployed to the live DecompPipeline (backup/batch27-20261015-144245). The gate passed: 389 items, with
+only the 8 known Spawn samples failing. Live tests pass 237/237. Report: DecompPipeline_stage/STAGE_REPORT_batch27.md.
+
+**What changed**
+1. A names entry may carry `"raw_ret"`. `tools/sig_override.py --apply` re-types the raw function and judges its
+   matched C and callers. `--candidates` lists likely cases: TC 166, Spawn main 131.
+2. `tools/data_funcs.py` finds code addresses that functions use as values but that are not functions (TC: only
+   0x8c0811fe). `--add` checks with Ghidra first.
+3. `tools/stack_uninit.py` finds frame words read before any write (TC 14 functions, Spawn main 1). `--pin` makes
+   every vector hold 0 there. The harness meta records it, and the readable notes tell the writer to use 0.
+
+**Applied on TC**
+- raw_ret overrides:
+  - S39: 8c07b738 is s32 Lib_WindowTrackMouse;
+  - S39: 8c07cbba is void Lib_WindowGridToRect;
+  - S56: 8c075928 is s32.
+
+  All three matched files pass, and so do their callers 8c07c1b4 and 8c07cc22.
+- 8c080f10 is pinned: matched C passes 46/46.
+- 0x8c0811fe was added, catalogued (S59), prepared, matched (by the other session) and named Lib_PadReadSlot.
+- Readable files, all now readable:
+  - Haiku redone: 8c07b738, 8c07c1b4, 8c07cbba, 8c080f10, 8c080eea. The stale files were not hand-edited.
+  - New: 8c0811fe.
+
+**Still to do, for the designers**
+- 8c04f7b0's raw ret: it is void but returns r0. Once that is fixed, 8c075928 shows up as a tail-call candidate.
+- Review the raw_ret candidate lists.
+- Decide, case by case, on pinning the other 13 TC uninitialized-stack functions.
+- MISSING FIELDS: LibPadDevice +0x04/+0x08/+0x18..+0x1e/+0x30.
+
 ## 2026-10-15 13:50: engine readable round: 302 of 309 matched engine functions readable
 
 Run after the S34..S60 design (user: continue past 95% weekly). Haiku, 3 attempts per function, on a header
@@ -308,52 +356,3 @@ The match server prepares again when it takes a function, so this pass was the r
   in 90 TC files (WEAPON_LEVEL_MIN/MAX the most common). Bringing those small groups back costs about 1 KB.
 - **Coordination:** the scope list adds 313 engine functions to TC. The 2026-10-14 final audit (2229/2229) covers
   the old scope; a new audit is due once those functions are matched and readable.
-
-## 2026-10-15 03:40: scope list (goal item 2, planned as "25b") deployed with SDK-FID; engine list in project.json
-
-**Tooling.** An Opus stage agent built it in its own copy, DecompPipeline_stage_scope, because another session's
-batch 25 was using DecompPipeline_stage at the same time. The report is STAGE_REPORT_scope.md there.
-- **New project.json key `extra_functions`:** hex addresses, or a file in the workspace. They are decompiled
-  beyond `game_end`/`game_ranges`. "In scope" has one definition, in the new `core/scope.py`.
-- **Every use of game_end/game_ranges was audited:**
-  - The orchestrator queue/tiers/stats, systems (sysassign, assign_systems), audit, final_audit, open_list,
-    doctor, xmatch/xproject and the UI now use scope.
-  - Catalog setup (TcRuns) and the byte classes (coverage, completeness) still use the game ranges. Extras get
-    their own line there.
-- **Without the key, behaviour is unchanged.**
-- **Proof on a TC copy with the 313 list:**
-  - the catalog's 11 outputs are byte-identical;
-  - the orchestrator sees 2242 + 313 functions;
-  - all extras land in systems of their own;
-  - oracle prepare of 10 extras: 48/48 dev and hidden vectors each;
-  - a fake-agent match passes end to end;
-  - a game readable verify passes;
-  - final audit shows the extras as INFO "open", verdict INCOMPLETE.
-
-**Rebase onto live after batch 25 deployed.**
-- Batch 25's 13 files were taken unchanged (none overlapped).
-- test_tooling.py was hand-merged.
-- 206 tests OK.
-
-**Gate:** `regress.py --projects all --sample 15`: 389 items, 8 unexpected, exactly the 8 known Spawn failures
-(gend 8c565534/8c565868/8c5661fc/8c56643c, sstma07 8c9c8f80/8c9c9100, sstma08 8c9c89a0, sstma09 8c9c92c0).
-Total 28.8 min.
-
-**Deploy:** live `backup/scope-20261015-033524` (16 changed, 13 new). It includes the SDK-FID tools (tools/sdk_fid*,
-sdk_classify, is5cab, fid_scripts) and README lines. Live tests: 206 OK.
-
-**TC (goal item 3, first half).**
-- Backup at decomp/backup/scope-20261015-033620 (project.json, systems.json, systems_assigned.json, graph.tsv).
-- project.json `extra_functions` now lists the 313 engine functions inline (SDK-FID's engine_functions.txt; SDK
-  functions excluded). The 19 borderline Duck-player glue functions stay in it, as SDK-FID recommended.
-- `systems --graph --extend`, then `assign_systems.py`: 27 new extra systems, S34 to S60. The 33 game systems are
-  unchanged.
-- `doctor.py`: OK.
-
-Decisions taken (defaults, reversible):
-- Open extras leave the final audit INCOMPLETE, not FAIL.
-- N stays the game ranges.
-- Extra systems come from Louvain over the extras' own graph.
-
-Note for the records: the 2026-10-14 final audit PASS (2229/2229) covered the old scope (game range only).
-With the 313 engine functions in scope, a new final audit is needed once they are matched and readable.

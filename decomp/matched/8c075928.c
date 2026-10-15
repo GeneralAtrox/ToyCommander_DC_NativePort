@@ -1,6 +1,6 @@
 #include "tc_rt.h"
 
-void fn_8c075928(u32 param_1, u32 param_2)
+s32 fn_8c075928(u32 param_1, u32 param_2)
 {
     TcArgs a = {{0}, {0}, {0}, {0}};
     u32 g;
@@ -21,5 +21,5 @@ void fn_8c075928(u32 param_1, u32 param_2)
     a.r[1] = v5 + g;
 
     /* jmp @r1 to 0x8c04f7b0: tail call, result is returned to our caller (void) */
-    (void)tc_call(0x8c04f7b0u, &a);
+    return (s32)tc_call(0x8c04f7b0u, &a);
 }
