@@ -13,7 +13,7 @@ endif()
 
 option(TOY_BUILD_MODEL_TOOLS "Build model exporter using the installed Lodoss PVR decoder" OFF)
 if(TOY_BUILD_MODEL_TOOLS)
-  set(LODOSS_ROOT "C:/Projects/Lodoss" CACHE PATH "Existing C++ Dreamcast texture tools")
+  set(LODOSS_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../Lodoss" CACHE PATH "Existing C++ Dreamcast texture tools")
   add_executable(toy_model src/model_main.cpp src/model_read.cpp src/model_export.cpp)
   target_compile_features(toy_model PRIVATE cxx_std_23)
   target_compile_options(toy_model PRIVATE /W4 /permissive- /utf-8)

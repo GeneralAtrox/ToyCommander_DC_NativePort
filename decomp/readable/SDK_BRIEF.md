@@ -1,5 +1,7 @@
 # Readable stage: SDK library names and types
 
+`<pipeline>` is your DecompPipeline checkout and `<workspace>` this `decomp/` folder (use absolute paths in commands).
+
 Read `readable/DESIGN_BRIEF.md` first. It is the brief for one game system; this one uses the same rules with
 these differences.
 
@@ -23,8 +25,8 @@ then carry over, by byte match, to Spawn, which links many of the same libraries
 
 - `readable/sdk/export/<addr>/asm.txt` and `ghidra.c`: the 262 called library functions.
 - More library functions (callees of those, for identification): `timeout 900 python
-  C:/Projects/DecompPipeline/decomp.py --project C:/Projects/DreamCast/ToyCommander/decomp export
-  C:/Projects/DreamCast/ToyCommander/decomp/readable/sdk/export ADDR ...`. Run it **one at a time**, never in parallel (it
+  <pipeline>/decomp.py --project <workspace> export
+  <workspace>/readable/sdk/export ADDR ...`. Run it **one at a time**, never in parallel (it
   rebuilds one private copy of the Ghidra project each run); batch many addresses into one run.
 - `state/graph.tsv`: `addr<TAB>calls<TAB>fptrs<TAB>globals<TAB>strings` for every function (strings help:
   library error messages and version strings name the library and often the function).
@@ -56,9 +58,9 @@ then carry over, by byte match, to Spawn, which links many of the same libraries
 - Check before you finish: a short script (in your own scratch folder, not the workspace) that, for every SDK.json
   function, collects the `regs` of all `meta.json` callee entries for its address and checks they are a subset of
   the prototype's argument storage (r4..r7 for integers/pointers, fr4..fr11 for f32, in order). Then run
-  `timeout 300 python C:/Projects/DecompPipeline/refine.py --project C:/Projects/DreamCast/ToyCommander/decomp header`.
-  It must print the counts without an error. Also run `timeout 3000 python C:/Projects/DecompPipeline/refine.py
-  --project C:/Projects/DreamCast/ToyCommander/decomp verify`. Every readable file must still pass; report any STALE.
+  `timeout 300 python <pipeline>/refine.py --project <workspace> header`.
+  It must print the counts without an error. Also run `timeout 3000 python <pipeline>/refine.py
+  --project <workspace> verify`. Every readable file must still pass; report any STALE.
 
 You do not run Haiku: no library function is rewritten. Game-system designers run Haiku later, against your names.
 

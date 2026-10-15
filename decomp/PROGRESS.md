@@ -285,7 +285,7 @@ The tools are new files in DecompPipeline_stage: `tools/sdk_fid.py`, `sdk_fid_li
 `tests/.work/b25a/` (`tc_fid.tsv`, `classify.tsv`, `validate.tsv`, `engine_functions.txt`).
 
 How it was done:
-- R9 was extracted from its installer ISO into `C:/Projects/DreamCast/SegaSDK_work/r9`; SegaSDK_work is 4.6 GB in
+- R9 was extracted from its installer ISO into `SegaSDK_work/r9`; SegaSDK_work is 4.6 GB in
   total.
 - Function-ID databases were built from R9 and R10.1 under `SuperH4:LE:32:tcfix`, using libsplit and elfcnv from
   the SDK (both approved). Each build takes about 9 min, and a re-run skips finished work.
@@ -316,7 +316,7 @@ Follow-ups:
 
 ## 2026-10-15 01:40: port phase B: skeleton builds, loads 1GUTH.BIN from the disc, runs Game_Main
 
-Location: `C:/Projects/DreamCast/ToyCommander/port`; the README there explains the design. Built by the fork
+Location: ``port/``; the README there explains the design. Built by the fork
 session "phase B". It reads decomp/ only and writes nothing here except this entry.
 
 The port:

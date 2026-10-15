@@ -1,5 +1,7 @@
 # Readable-stage system design brief
 
+`<pipeline>` is your DecompPipeline checkout and `<workspace>` this `decomp/` folder (use absolute paths in commands).
+
 Every game function first gets a *raw* C version that the checker has matched: `matched/<addr>.c`. It uses the raw
 runtime API (`rd32(0x8c0c78a0)`, `tc_call(0x8c04eed8, &args)`) and passes the behaviour check. The readable stage
 rewrites it as normal C (structs, pointers, named globals, calls by name). Haiku does each rewrite, and the same
@@ -37,7 +39,7 @@ writes the readable C, not you.
   signature, callees, globals.
 - `readable/include/sys/s18_sprite.h` and `readable/names/S18.json`: a finished example. `readable/src/8c0661f4.c`
   shows what Haiku writes from it.
-- `python C:/Projects/DecompPipeline/refine.py --project C:/Projects/DreamCast/ToyCommander/decomp coverage SNN`: which
+- `python <pipeline>/refine.py --project <workspace> coverage SNN`: which
   functions, callees and globals still have no name.
 
 ## Rules for the design
@@ -66,7 +68,7 @@ writes the readable C, not you.
 ## Headers: one owner per name
 
 - **After every edit** of a header (`readable/include/...`) or a names file (`readable/names/*.json`), run
-  `python C:/Projects/DecompPipeline/refine.py --project C:/Projects/DreamCast/ToyCommander/decomp header`.
+  `python <pipeline>/refine.py --project <workspace> header`.
   It writes game.h and checks that no name is defined twice under `readable/include`. It also builds game.h at
   /W4 /WX. It must end with `headers OK`. Fix every `HEADER PROBLEM` line before you do anything else.
 - **Never define a name that another header owns.** That covers macros, typedefs, struct, union and enum tags,
@@ -82,7 +84,7 @@ writes the readable C, not you.
    the data structures, then name the functions and globals.
 2. Write the header and names file. Check the registry builds: `refine.py ... header` must end with
    `headers OK`.
-3. Apply with Haiku: `timeout 3000 python C:/Projects/DecompPipeline/refine.py --project C:/Projects/DreamCast/ToyCommander/decomp run SNN --workers 2 --attempts 2`.
+3. Apply with Haiku: `timeout 3000 python <pipeline>/refine.py --project <workspace> run SNN --workers 2 --attempts 2`.
    Read the `==` lines. For each failure, read its note in `state/readable.json` and the agent's last message
    (`[addr] says:` lines in the output). Most failures are design gaps: a missing name, a wrong field type, a wrong
    prototype. Fix the design, then retry only those: `run ADDR1 ADDR2 ... --redo --attempts 2`.

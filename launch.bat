@@ -12,7 +12,9 @@ if %errorlevel%==0 (
 )
 
 start "" cmd /c "timeout /t 4 >nul & start http://localhost:8765"
-if "%DECOMP_PIPELINE%"=="" set "DECOMP_PIPELINE=C:\Projects\DecompPipeline"
+rem The pipeline: %DECOMP_PIPELINE%, else a DecompPipeline checkout next to this repository or one level above.
+if "%DECOMP_PIPELINE%"=="" if exist "%~dp0..\DecompPipeline\decomp.py" set "DECOMP_PIPELINE=%~dp0..\DecompPipeline"
+if "%DECOMP_PIPELINE%"=="" set "DECOMP_PIPELINE=%~dp0..\..\DecompPipeline"
 python "%DECOMP_PIPELINE%\decomp.py" --project "%~dp0decomp" serve
 echo.
 echo Server stopped.

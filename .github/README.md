@@ -17,6 +17,9 @@ executable or assets reads them from your disc image at run time.
 
 ## Reusing this for your own Dreamcast game
 
+This is built to be driven by coding agents (Claude Code): an orchestrating agent runs the pipeline, designers
+and small-model workers. Point yours at the steps below.
+
 1. Get [DecompPipeline](https://github.com/GeneralAtrox/DecompPipeline) and follow its `docs/NEW_GAME.md`.
 2. Use `decomp/` here as the worked example: `project.json`, the reference controls, `oracle/TcInputs.java`,
    the headers and names, and the briefs in `decomp/readable/` show what a finished workspace looks like.
@@ -30,7 +33,7 @@ out of your own repository.
 
 | Variable | Used by | Default |
 |----------|---------|---------|
-| `DECOMP_PIPELINE` | `launch.bat`, `port/tools/gen_port.py` | `C:/Projects/DecompPipeline` |
+| `DECOMP_PIPELINE` | `launch.bat`, `port/tools/gen_port.py` | a `DecompPipeline` checkout next to this repository (or one level up) |
 | `VCVARS32` | `port/tools/build.py` (the 32-bit MSVC environment) | Visual Studio 2022 Community's `vcvars32.bat` |
 | `NINJA` | `port/tools/build.py` | `ninja` on PATH (`pip install ninja`) |
 | `TOY_RENDERER` | `tools/render_model.py` | none (an external software rasterizer) |

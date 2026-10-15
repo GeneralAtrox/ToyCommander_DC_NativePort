@@ -39,7 +39,7 @@ final audit PASS) is ready for that. Three findings shape the plan:
    modern renderer for the PowerVR display lists: opaque, punch-through and translucent, plus modifier volumes
    (shadows) and table fog. This is the largest single piece of new code.
 
-Lodoss (C:\Projects\DreamCast\Lodoss, MIT licence) is a Windows port rebuilt from research. It has no Kamui,
+Lodoss (MIT licence) is a Windows port rebuilt from research. It has no Kamui,
 Shinobi or GD-ROM layer to copy, because it does not run original code. It does have proven pieces for the
 host side (section 4).
 
@@ -134,7 +134,7 @@ References found, for reading only:
 - **DCMoHo** (github.com/LemonHaze420/DCMoHo): a commercial Dreamcast (Windows CE), PC and PSX game whose
   Dreamcast renderer calls Kamui 2 (kmChangeStrip*). It shows how a shipped game drives the API we reimplement,
   next to a PC Direct3D build of the same game. There is no licence, so we read it and never copy from it.
-- **Sega SDK copy at C:\Projects\DreamCast\SegaSDK** (Sega/NEC code from that archive; read-only):
+- **Sega SDK copy at the local Sega SDK copy** (Sega/NEC code from that archive; read-only):
   - **Contents:**
     - Kamui 2 and Kamui Darkness C source, version 16.3.5 (Feb 2000; TC links 16.3.0, Jul 1999);
     - English HTML references: 192 Kamui 2 pages and 146 Darkness pages;

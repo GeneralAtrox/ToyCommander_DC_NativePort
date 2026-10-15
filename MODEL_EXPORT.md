@@ -30,14 +30,14 @@ Keep the OBJ, MTL and PNG files together when importing into a 3D application.
 ```powershell
 Set-Location <this repository>
 .\scripts\build.ps1 -Models
-.\dist\toy_model.exe .\artifacts\icon-source\MENU.GHQ .\artifacts\icon-source\MENU.GHQ C:\GameAssets\ToyCommanderAirliner 10
+.\dist\toy_model.exe .\artifacts\icon-source\MENU.GHQ .\artifacts\icon-source\MENU.GHQ .\out\airliner 10
 $env:TOY_RENDERER = '<path to render_app_icon.py>'
-python .\tools\render_model.py C:\GameAssets\ToyCommanderAirliner\object-010.obj C:\GameAssets\ToyCommanderAirliner\review.png
+python .\tools\render_model.py .\out\airliner\object-010.obj .\out\airliner\review.png
 ```
 
 The exporter requires a new output directory. The two input paths are the scene
 bank and shared menu/system bank; this object belongs to the shared bank itself.
-Model builds require the existing Lodoss libraries at `C:/Projects/Lodoss`.
+Model builds require the existing Lodoss libraries, by default in `../Lodoss` next to this repository (`-DLODOSS_ROOT=` overrides).
 The build copies `toy_model.exe` and its required `z.dll` into `dist`.
 
 ## Green jeep with mounted machine gun

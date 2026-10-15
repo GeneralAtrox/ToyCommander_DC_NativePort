@@ -48,4 +48,4 @@ linker map.
   with the decomp's copy. It sets the game's FPSCR mode (DN=1, round toward zero) on MXCSR and the x87.
 - **Float math.** `src/port_libm.c` provides the float math functions that the 32-bit CRT only has inline.
 
-The SDK in `C:/Projects/DreamCast/SegaSDK` is a read-only reference; nothing from it is copied here.
+The SDK in `the local Sega SDK copy` is a read-only reference; nothing from it is copied here.

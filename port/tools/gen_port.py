@@ -32,10 +32,18 @@ CRT = {"atoi", "ceilf", "floorf", "memcmp", "memmove", "memset", "memcpy", "rand
        "strcpy", "strcmp", "abs", "fabsf"}
 
 
+def default_pipeline():
+    """$DECOMP_PIPELINE, else a DecompPipeline checkout next to this repository or one level above."""
+    if os.environ.get("DECOMP_PIPELINE"):
+        return os.environ["DECOMP_PIPELINE"]
+    near = [PORT.parent.parent / "DecompPipeline", PORT.parent.parent.parent / "DecompPipeline"]
+    return str(next((d for d in near if (d / "decomp.py").exists()), near[0]))
+
+
 def args_parse():
     p = argparse.ArgumentParser()
     p.add_argument("--decomp", default=str(PORT.parent / "decomp"))
-    p.add_argument("--pipeline", default=os.environ.get("DECOMP_PIPELINE", "C:/Projects/DecompPipeline"))
+    p.add_argument("--pipeline", default=default_pipeline())
     p.add_argument("--out", default=str(PORT / "build" / "gen"))
     p.add_argument("--engine", action="store_true", help="also compile the engine's readable files (default: stubs)")
     return p.parse_args()

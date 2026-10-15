@@ -16,7 +16,7 @@ Set-Location <this repository>
 .\scripts\build.ps1
 .\dist\toy_ghq.exe list .\artifacts\icon-source\TRAINING.GHQ
 .\dist\toy_ghq.exe verify .\artifacts\icon-source\TRAINING.GHQ
-.\dist\toy_ghq.exe extract .\artifacts\icon-source\TRAINING.GHQ C:\GameAssets\ToyCommanderTraining
+.\dist\toy_ghq.exe extract .\artifacts\icon-source\TRAINING.GHQ .\out\training
 ```
 
 `extract` requires a new output directory and writes `section-00.bin`, etc.,
