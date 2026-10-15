@@ -1,11 +1,42 @@
 {
  "functions": {
+  "8c0702b0": {
+   "proto": "void Lib_ClipStripTexEmitNear(const LibClipPos *a, const LibClipTexAttr *attrA, const LibClipPos *b, const LibClipTexAttr *attrB)"
+  },
+  "8c070340": {
+   "proto": "void Lib_ClipStripTexInside(const f32 *pos4, const f32 *uv, const f32 *baseRgb, const f32 *offsetRgb, f32 alpha)"
+  },
+  "8c0703f4": {
+   "proto": "s32 Lib_ClipStripTexFlush(u32 behindMask, s32 last, f32 alpha)"
+  },
+  "8c070540": {
+   "proto": "void Lib_ClipStripTexClipped(const f32 *pos4, const f32 *uv, const f32 *baseRgb, const f32 *offsetRgb, f32 alpha)"
+  },
+  "8c070626": {
+   "proto": "void Lib_ClipStripTexVertex3(const f32 *pos4, const f32 *uv, const f32 *baseRgb, const f32 *offsetRgb, f32 alpha)"
+  },
+  "8c070736": {
+   "proto": "void Lib_ClipStripTexVertex2(const f32 *pos4, const f32 *uv, const f32 *baseRgb, const f32 *offsetRgb, f32 alpha)"
+  },
   "8c0707d4": {
    "proto": "void Lib_ClipStripVertexTex(const f32 *pos4, const f32 *uv, const f32 *baseRgb, const f32 *offsetRgb, f32 alpha)"
   },
   "8c07086c": {
    "proto": "void Lib_ClipStripEndTex(f32 unusedFr4)"
+  },
+  "8c074e84": {
+   "proto": "void Lib_VtxLerpTexAttr(LibPvrVertexTexF *out, const LibClipTexAttr *a, const LibClipTexAttr *b, f32 t)"
+  },
+  "8c074f18": {
+   "proto": "f32 Lib_VtxLerpTexAttrAlpha(LibPvrVertexTexF *out, const LibClipTexAttr *a, const LibClipTexAttr *b, f32 t)"
+  },
+  "8c075810": {
+   "proto": "void Lib_VtxEmitTexF(const LibClipPos *pos, const LibClipTexAttr *attr, f32 offsetAlpha)"
   }
  },
- "globals": {}
+ "globals": {
+  "8c110d3c": {
+   "decl": "LibClipTexStrip g_clipTexStrip"
+  }
+ }
 }

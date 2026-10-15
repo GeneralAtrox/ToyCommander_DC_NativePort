@@ -25,5 +25,8 @@
    "proto": "void Lib_ModVolEnd(void)"
   }
  },
- "globals": {}
+ "globals": {
+  "8c0ad690": {"decl": "PvrPolyHeader g_libModVolHeader"},
+  "8c1128ac": {"decl": "u32 g_libModVolTransStart"}
+ }
 }

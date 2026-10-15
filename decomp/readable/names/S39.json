@@ -21,11 +21,20 @@
   "8c075490": {
    "proto": "void Lib_GfxInstallHooks(void)"
   },
+  "8c076abe": {
+   "proto": "s32 Lib_WindowTopHitFilter(LibWindow *window, s32 hit)"
+  },
   "8c076ac2": {
    "proto": "void Lib_WindowSetFocus(LibWindow *window, s32 itemId)"
   },
+  "8c077098": {
+   "proto": "LibWinItem *Lib_WindowFindItem(LibWindow *window, s32 itemId)"
+  },
   "8c0770b8": {
    "proto": "LibWinItem *Lib_WindowFindItemByType(LibWindow *window, s32 itemId, u32 type)"
+  },
+  "8c0770de": {
+   "proto": "LibWinItem *Lib_WindowFindClientItem(LibWindow *window, s32 itemId)"
   },
   "8c0771b2": {
    "proto": "void Lib_WindowItemSetStyleBits(LibWindow *window, s32 itemId, u32 mask)"
@@ -33,12 +42,21 @@
   "8c0771d0": {
    "proto": "void Lib_WindowItemClearStyleBits(LibWindow *window, s32 itemId, u32 mask)"
   },
+  "8c077254": {
+   "proto": "void Lib_MsgBoxOnEvent(LibWindow *window)"
+  },
   "8c077286": {
    "proto": "void Lib_MsgBoxShow(const char *text)"
+  },
+  "8c077446": {
+   "proto": "void Lib_MsgBoxAskOnEvent(LibWindow *window, s32 itemId)"
   },
   "8c0774cc": {
    "proto": "s32 Lib_MsgBoxAsk(const char *text, ...)",
    "varargs": "null"
+  },
+  "8c0779b4": {
+   "proto": "void Lib_WindowItemSetId(LibWindow *window, s32 itemId, s32 newId)"
   },
   "8c0779ce": {
    "proto": "void Lib_WindowItemSetColors(LibWindow *window, s32 itemId, u32 color1, u32 color2)"
@@ -49,17 +67,68 @@
   "8c077ab2": {
    "proto": "s32 Lib_WindowItemGetValue(LibWindow *window, s32 itemId)"
   },
+  "8c077b6c": {
+   "proto": "void Lib_WindowCenterMouse(LibWindow *window)"
+  },
+  "8c077c30": {
+   "proto": "void Lib_MsgBoxRun(LibWindow *window)"
+  },
   "8c077da8": {
    "proto": "void Lib_WindowReleaseCapture(void)"
+  },
+  "8c077db6": {
+   "proto": "void Lib_WinItemSwapColors(LibWinItem *item)"
+  },
+  "8c077dcc": {
+   "proto": "void Lib_WindowCancelPress(void)"
+  },
+  "8c077e2c": {
+   "proto": "void Lib_WindowItemSetPressed(LibWindow *window, LibWinItem *item, s32 pressed)"
+  },
+  "8c07a28e": {
+   "proto": "void Lib_WindowRadioSelect(LibWindow *window, LibWinItem *item)"
+  },
+  "8c07a5e4": {
+   "proto": "void Lib_WindowPlace(LibWindow *window, f32 x, f32 y)"
   },
   "8c07a718": {
    "proto": "s32 Lib_WindowCreate(LibWindow *window, s32 cols, s32 rows, u32 style, const char *title, u32 color, u32 focusColor)"
   },
+  "8c07ab6a": {
+   "proto": "void Lib_WindowUnlink(LibWindow *window)"
+  },
   "8c07abe0": {
    "proto": "void Lib_WindowDestroy(LibWindow *window)"
   },
+  "8c07acd8": {
+   "proto": "u32 Lib_WindowUpdateVisible(LibWindow *window)"
+  },
+  "8c07ad3c": {
+   "proto": "u32 Lib_WindowItemUpdateVisible(LibWindow *window, LibWinItem *item)"
+  },
+  "8c07adb6": {
+   "proto": "void Lib_WindowsUpdateVisibility(LibWindow *window)"
+  },
+  "8c07b304": {
+   "proto": "void Lib_WindowsClampToScreen(void)"
+  },
+  "8c07b5ca": {
+   "proto": "void Lib_WindowDispatchKey(LibWindow *window, s32 key)"
+  },
+  "8c07b614": {
+   "proto": "s32 Lib_WindowHitTestItem(LibWindow *window)"
+  },
+  "8c07b738": {
+   "proto": "f32 Lib_WindowTrackMouse(LibWindow *window)"
+  },
+  "8c07c1b4": {
+   "proto": "s32 Lib_WindowsHandleInput(LibWindow *window)"
+  },
   "8c07c2b4": {
    "proto": "s32 Lib_WindowPollEvent(LibWindow *window)"
+  },
+  "8c07c768": {
+   "proto": "LibWindow *Lib_WindowFindAt(LibWindow *window, s32 x, s32 y)"
   },
   "8c07c836": {
    "proto": "void Lib_WindowSetHandlerStub(LibWindow *window, SdkProc callback, void *data)"
@@ -76,12 +145,142 @@
   "8c07ca3c": {
    "proto": "void Lib_WindowResize(LibWindow *window, s32 cols, s32 rows, s32 relayoutFrame)"
   },
+  "8c07cbba": {
+   "proto": "f32 Lib_WindowGridToRect(LibWindow *window, LibWinItem *item, s32 col, s32 row, s32 cols, s32 rows)"
+  },
   "8c07cc22": {
    "proto": "s32 Lib_WindowItemSetGridRect(LibWindow *window, s32 itemId, s32 col, s32 row, s32 cols, s32 rows)"
   },
+  "8c07ce9a": {
+   "proto": "u32 Lib_WindowItemApplyEnabled(LibWindow *window, LibWinItem *item, s32 enabled)"
+  },
   "8c07cf76": {
    "proto": "void Lib_WindowItemSetEnabled(LibWindow *window, s32 itemId, s32 enabled)"
+  },
+  "8c07d154": {
+   "proto": "u32 Lib_WindowMinimize(LibWindow *window)"
+  },
+  "8c07d3f6": {
+   "proto": "u32 Lib_WindowRestore(LibWindow *window)"
+  },
+  "8c07d570": {
+   "proto": "u32 Lib_WindowMaximize(LibWindow *window)"
+  },
+  "8c07d68c": {
+   "proto": "u32 Lib_WindowUnmaximize(LibWindow *window)"
+  },
+  "8c0923dc": {
+   "proto": "void Lib_ClipRectNop(s32 x0, s32 y0, s32 x1, s32 y1)"
+  },
+  "8c0923e0": {
+   "proto": "u32 Lib_ScreenReadPixel(f32 x, f32 y)"
   }
  },
- "globals": {}
+ "globals": {
+  "8c0a26f4": {
+   "decl": "const char g_strTokenDelims[3]"
+  },
+  "8c0a2790": {
+   "decl": "const char g_strMsgBoxTitle[1]"
+  },
+  "8c0a2794": {
+   "decl": "const char g_strMsgBoxDelims[3]"
+  },
+  "8c0a2798": {
+   "decl": "const char g_strWindowEmptyText[1]"
+  },
+  "8c0a27b8": {
+   "decl": "const char g_strWindowTitleCount[8]"
+  },
+  "8c0a27c4": {
+   "decl": "const char g_strUntitled[9]"
+  },
+  "8c0a76ec": {
+   "decl": "u32 g_libBgColor"
+  },
+  "8c0a89e8": {
+   "decl": "u8 g_libCursorPvr[0x210]"
+  },
+  "8c0ad624": {
+   "decl": "LibBgVertex g_libBgVerts[3]"
+  },
+  "8c0ad684": {
+   "decl": "LibBgPlane g_libBgPlane"
+  },
+  "8c0ad6a0": {
+   "decl": "s32 g_libPressedItemId"
+  },
+  "8c0ad6a4": {
+   "decl": "LibWinItem *g_libPressedItem"
+  },
+  "8c0ad6a8": {
+   "decl": "s32 g_libHoverItemId"
+  },
+  "8c0ad6b0": {
+   "decl": "f32 g_libWindowDepthBase"
+  },
+  "8c0ad6b4": {
+   "decl": "f32 g_libWindowDepthStep"
+  },
+  "8c0ad6bc": {
+   "decl": "s32 g_libMouseHeld"
+  },
+  "8c0ad6c0": {
+   "decl": "s32 g_libWindowPolling"
+  },
+  "8c0ad6c4": {
+   "decl": "const u8 *g_libWindowSkinPvrs[3]"
+  },
+  "8c0ad6d0": {
+   "decl": "u8 g_libWindowCursorMode"
+  },
+  "8c0af978": {
+   "decl": "u8 g_libWindowSkin2Pvr[0x210]"
+  },
+  "8c0afb8c": {
+   "decl": "u8 g_libWindowSkin1Pvr[0x210]"
+  },
+  "8c0afda0": {
+   "decl": "u8 g_libCloseIconPvr[0x210]"
+  },
+  "8c0affb4": {
+   "decl": "u8 g_libGripIconPvr[0x210]"
+  },
+  "8c1127e8": {
+   "decl": "u32 g_libBgStripContext[48]"
+  },
+  "8c1128b8": {
+   "decl": "LibWindow *g_libWindowList"
+  },
+  "8c1128bc": {
+   "decl": "LibWindow *g_libWindowTop"
+  },
+  "8c1128c0": {
+   "decl": "LibWindow *g_libDragWindow"
+  },
+  "8c1128f0": {
+   "decl": "LibWindow *g_libResizeWindow"
+  },
+  "8c1128f8": {
+   "decl": "StripHead g_libWindowSkinHeads[3]"
+  },
+  "8c1129a0": {
+   "decl": "s32 g_libWindowSkinLoaded[3]"
+  },
+  "8c1129ac": {
+   "decl": "StripHead g_libWindowCursorHead"
+  },
+  "8c1129e4": {
+   "decl": "char *g_libWindowTextBuf"
+  },
+  "8c1129e8": {
+   "decl": "f32 g_libDragOffsetX"
+  },
+  "8c1129ec": {
+   "decl": "f32 g_libDragOffsetY"
+  },
+  "8c114708": {
+   "decl": "LibReadPixelFn g_screenReadPixelFn"
+  }
+ }
 }

@@ -1,17 +1,45 @@
 {
  "functions": {
+  "8c06fd38": {
+   "proto": "void Lib_ClipStripColorEmitNear(const LibClipPos *a, const LibClipColor *colorA, const LibClipPos *b, const LibClipColor *colorB)"
+  },
+  "8c06fdc6": {
+   "proto": "void Lib_ClipStripColorInside(const f32 *pos4, const f32 *rgb, f32 alpha)"
+  },
+  "8c06fe52": {
+   "proto": "u32 Lib_ClipStripColorFlush(u32 behindMask, s32 last)"
+  },
+  "8c06ff88": {
+   "proto": "void Lib_ClipStripColorClipped(const f32 *pos4, const f32 *rgb, f32 alpha)"
+  },
+  "8c07004e": {
+   "proto": "void Lib_ClipStripColorVertex3(const f32 *pos4, const f32 *rgb, f32 alpha)"
+  },
+  "8c070146": {
+   "proto": "void Lib_ClipStripColorVertex2(const f32 *pos4, const f32 *rgb, f32 alpha)"
+  },
   "8c0701cc": {
    "proto": "void Lib_ClipStripVertexColor(const f32 *pos4, const f32 *rgb, f32 alpha)"
   },
   "8c070244": {
    "proto": "void Lib_ClipStripEndColor(void)"
   },
+  "8c074e3c": {
+   "proto": "void Lib_VtxLerpColorF(LibPvrVertexColorF *out, const LibClipColor *a, const LibClipColor *b, f32 t)"
+  },
   "8c075768": {
    "proto": "void Lib_VtxEmitColorF(const f32 *pos, const f32 *rgb)"
+  },
+  "8c07579c": {
+   "proto": "void Lib_VtxEmitColorAF(const LibClipPos *pos, const LibClipColor *color)"
   },
   "8c075898": {
    "proto": "void Lib_VtxEmitTexQuad(const f32 *xy4, const f32 *rgb, const f32 *uvRect, f32 z)"
   }
  },
- "globals": {}
+ "globals": {
+  "8c110cbc": {
+   "decl": "LibClipColorStrip g_clipColorStrip"
+  }
+ }
 }

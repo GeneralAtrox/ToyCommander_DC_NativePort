@@ -1,7 +1,22 @@
 {
  "functions": {
+  "8c075928": {
+   "proto": "s32 Lib_FileBrowserCompareNames(const void *a, const void *b)"
+  },
+  "8c075942": {
+   "proto": "void Lib_FileBrowserAddEntry(LibFileBrowser *browser, const char *name, u32 color)"
+  },
+  "8c075b4c": {
+   "proto": "void Lib_FileBrowserScanDirs(LibFileBrowser *browser)"
+  },
+  "8c075ec8": {
+   "proto": "void Lib_FileBrowserScanFiles(LibFileBrowser *browser)"
+  },
   "8c07607c": {
    "proto": "void Lib_FileBrowserSetSelection(LibFileBrowser *browser, s32 index)"
+  },
+  "8c0760a4": {
+   "proto": "void Lib_FileBrowserSelectFromDir(LibFileBrowser *browser)"
   },
   "8c07612c": {
    "proto": "void Lib_FileBrowserSelectByName(LibFileBrowser *browser, const char *name)"
@@ -9,12 +24,36 @@
   "8c0761f6": {
    "proto": "void Lib_FileBrowserSetPath(LibFileBrowser *browser, const char *dir, const char *pattern)"
   },
+  "8c076324": {
+   "proto": "s32 Lib_FileBrowserOpenSelected(LibFileBrowser *browser)"
+  },
   "8c07647c": {
    "proto": "const char *Lib_FileBrowserGetSelectedName(LibFileBrowser *browser)"
   },
+  "8c0764e4": {
+   "proto": "void Lib_FileBrowserOnEvent(LibWindow *window, s32 key)"
+  },
   "8c07656c": {
    "proto": "LibFileBrowser *Lib_FileBrowserCreate(LibWindow *window, s32 id, s32 x, s32 y, s32 w, s32 h, u32 style, const char *dir, const char *pattern, u32 flags, u32 color1, u32 color2)"
+  },
+  "8c076d44": {
+   "proto": "void Lib_ListBoxSetSelected(LibListView *list, s32 index)"
+  },
+  "8c076daa": {
+   "proto": "void Lib_ListBoxSetTextColors(LibListView *list, u32 *colors)"
+  },
+  "8c07b554": {
+   "proto": "void Lib_WindowAddKeyHandler(LibWindow *window, s32 key, LibWindowEventFn fn)"
   }
  },
- "globals": {}
+ "globals": {
+  "8c1128b0": {"decl": "const char *g_libFileBrowserSortNames"},
+  "8c0a276c": {"decl": "const char g_strFileBrowserEmpty[1]"},
+  "8c0a2770": {"decl": "const char g_strFileBrowserAllFiles[4]"},
+  "8c0a2774": {"decl": "const char g_strFileBrowserAnyName[2]"},
+  "8c0a2778": {"decl": "const char g_strFileBrowserCurDir[2]"},
+  "8c0a277c": {"decl": "const char g_strFileBrowserDirOpen[2]"},
+  "8c0a2780": {"decl": "const char g_strFileBrowserDirClose[2]"},
+  "8c0a2784": {"decl": "const char g_strFileBrowserPathSep[2]"}
+ }
 }

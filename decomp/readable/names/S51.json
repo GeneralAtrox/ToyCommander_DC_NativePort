@@ -4,5 +4,10 @@
    "proto": "void Lib_DebugFpsDraw(void)"
   }
  },
- "globals": {}
+ "globals": {
+  "8c0a89b0": {"decl": "s32 g_libFpsShow"},
+  "8c0a89b4": {"decl": "f32 g_libFpsX"},
+  "8c0a89b8": {"decl": "f32 g_libFpsY"},
+  "8c0a271c": {"decl": "const char g_strFpsFmt[9]"}
+ }
 }

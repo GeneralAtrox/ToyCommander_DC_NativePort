@@ -1,8 +1,72 @@
 {
  "functions": {
+  "8c06d368": {
+   "proto": "s32 Lib_MovieRunLoop(LibMoviePlayer *player)"
+  },
   "8c06d3da": {
    "proto": "s32 Lib_MoviePlay(LibMoviePlayer *player)"
+  },
+  "8c08d3ac": {
+   "proto": "s32 Lib_MovieGetCommand(void)"
+  },
+  "8c08d3dc": {
+   "proto": "void Lib_MovieSetPendingCommand(s32 command)"
+  },
+  "8c08d3e2": {
+   "proto": "s32 Lib_MoviePendingCommand(void)"
+  },
+  "8c08d400": {
+   "proto": "s32 Lib_MovieOpen(LibMoviePlayer *player)"
+  },
+  "8c08d48c": {
+   "proto": "void Lib_MovieStop(LibMoviePlayer *player)"
+  },
+  "8c08d4ac": {
+   "proto": "s32 Lib_MovieStart(LibMoviePlayer *player)"
+  },
+  "8c08d540": {
+   "proto": "void Lib_MovieClose(LibMoviePlayer *player)"
+  },
+  "8c08d588": {
+   "proto": "s32 Lib_MovieAtEnd(LibMoviePlayer *player)"
+  },
+  "8c08d638": {
+   "proto": "s32 Lib_MovieCommand(LibMoviePlayer *player, s32 command)"
+  },
+  "8c097114": {
+   "proto": "u32 Lib_MovieDrainStream(void *stream, s32 wait)"
+  },
+  "8c0973d8": {
+   "proto": "s32 Lib_MovieOpenStreams(LibMoviePlayer *player)"
+  },
+  "8c097452": {
+   "proto": "void Lib_MovieCloseStreams(LibMoviePlayer *player)"
+  },
+  "8c0974d8": {
+   "proto": "s32 Lib_MovieResumeAudio(LibMoviePlayer *player)"
+  },
+  "8c097534": {
+   "proto": "s32 Lib_MovieSeekStart(LibMoviePlayer *player)"
+  },
+  "8c09774c": {
+   "proto": "s32 Lib_MovieDecodeFrame(LibMoviePlayer *player, s32 draw)"
+  },
+  "8c0977dc": {
+   "proto": "s32 Lib_MovieInitDecoder(LibMoviePlayer *player)"
+  },
+  "8c09780a": {
+   "proto": "void Lib_MovieFreeDecoder(LibMoviePlayer *player)"
+  },
+  "8c09940c": {
+   "proto": "u32 Lib_MovieReaderSetParam(void *reader, u32 value)"
   }
  },
- "globals": {}
+ "globals": {
+  "8c0af80c": {
+   "decl": "s32 g_moviePendingCommand"
+  },
+  "8c1138c4": {
+   "decl": "s32 g_movieFrameLag"
+  }
+ }
 }

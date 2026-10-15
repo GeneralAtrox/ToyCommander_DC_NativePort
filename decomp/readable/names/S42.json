@@ -4,5 +4,15 @@
    "proto": "s32 Lib_LowOpen(const char *name, s32 mode)"
   }
  },
- "globals": {}
+ "globals": {
+  "8c0a26f8": {
+   "decl": "const char g_strStdin[6]"
+  },
+  "8c0a2700": {
+   "decl": "const char g_strStdout[7]"
+  },
+  "8c0a2708": {
+   "decl": "const char g_strStderr[7]"
+  }
+ }
 }

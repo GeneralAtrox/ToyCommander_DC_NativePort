@@ -6,6 +6,12 @@
   "8c07301c": {
    "proto": "void Lib_DisplaySetFlagIfState2(void)"
   },
+  "8c074254": {
+   "proto": "u32 Lib_FontRenderGlyphBold(FontGlyph *glyph, s32 encoding, s32 code)"
+  },
+  "8c074596": {
+   "proto": "u32 Lib_FontRenderGlyph(FontGlyph *glyph, s32 encoding, s32 code)"
+  },
   "8c074884": {
    "proto": "void *Lib_FontGlyphGet(LibFont *font, s32 code)"
   },
@@ -27,9 +33,19 @@
   "8c074bc0": {
    "proto": "u32 Lib_SpriteGetSize(LibSprite *sprite, f32 *width, f32 *height)"
   },
+  "8c074c0c": {
+   "proto": "void Lib_SpriteDraw(LibSprite *sprite, const TaVertexPos *pos)"
+  },
   "8c074dca": {
    "proto": "void Lib_SpriteDrawAt(LibSprite *sprite, f32 x, f32 y, f32 z)"
+  },
+  "8c08ef84": {
+   "proto": "const char *Lib_SjisNextChar(s32 *outCode, const char *text)"
   }
  },
- "globals": {}
+ "globals": {
+  "8c111fe4": {
+   "decl": "u16 g_libGlyphPixels[0x400]"
+  }
+ }
 }

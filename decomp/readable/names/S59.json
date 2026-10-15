@@ -1,17 +1,36 @@
 {
  "functions": {
   "8c080dd8": {
-   "proto": "void *Lib_MeshPartIterBegin(LibMeshPartIter *iter, void *mesh)"
+   "proto": "MeshGroup *Lib_MeshPartIterBegin(LibMeshPartIter *iter, Mesh *mesh)"
   },
   "8c080e02": {
-   "proto": "void *Lib_MeshPartIterNext(LibMeshPartIter *iter)"
+   "proto": "MeshGroup *Lib_MeshPartIterNext(LibMeshPartIter *iter)"
+  },
+  "8c080ec0": {
+   "proto": "void Lib_PadAllocPorts(void)"
   },
   "8c080eea": {
    "proto": "u32 Lib_InputInit(void)"
+  },
+  "8c080f10": {
+   "proto": "void Lib_PadRefresh(void)"
+  },
+  "8c08133a": {
+   "proto": "const char *Lib_PadGetName(s32 index)"
   },
   "8c081370": {
    "proto": "u32 Lib_InputAnyButtonPressed(u32 buttonMask)"
   }
  },
- "globals": {}
+ "globals": {
+  "8c0a27d0": {
+   "decl": "const char g_strPadNoName[1]"
+  },
+  "8c0ad734": {
+   "decl": "const u32 g_padPortIds[4]"
+  },
+  "8c1129f0": {
+   "decl": "u32 g_padPrimaryLocked"
+  }
+ }
 }

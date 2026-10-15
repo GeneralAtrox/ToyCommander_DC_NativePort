@@ -1,8 +1,48 @@
 {
  "functions": {
+  "8c06d424": {
+   "proto": "void Lib_MovieAudioUpdatePos(LibMoviePlayer *player)"
+  },
+  "8c06d476": {
+   "proto": "void Lib_MovieAudioWrite(LibMoviePlayer *player, const u8 *left, const u8 *right, s32 samples)"
+  },
+  "8c06d500": {
+   "proto": "s32 Lib_MovieAudioGetTime(LibMoviePlayer *player)"
+  },
+  "8c06d534": {
+   "proto": "s32 Lib_MovieAudioFill(LibMoviePlayer *player, s32 samples)"
+  },
+  "8c06d604": {
+   "proto": "s32 Lib_MovieAudioOpen(LibMoviePlayer *player)"
+  },
+  "8c06d942": {
+   "proto": "s32 Lib_MovieAudioClose(LibMoviePlayer *player)"
+  },
+  "8c06d9d0": {
+   "proto": "s32 Lib_MovieAudioStart(LibMoviePlayer *player)"
+  },
+  "8c06da24": {
+   "proto": "s32 Lib_MovieAudioStop(LibMoviePlayer *player)"
+  },
+  "8c06da5a": {
+   "proto": "s32 Lib_MovieAudioUpdate(LibMoviePlayer *player, s32 samples)"
+  },
+  "8c06dba0": {
+   "proto": "s32 Lib_MovieAudioShutdown(LibMoviePlayer *player)"
+  },
   "8c06dc28": {
    "proto": "s32 Lib_MovieInstallUserHooks(MovieHooks *hooks)"
+  },
+  "8c08dc52": {
+   "proto": "s32 Lib_MovieAudioDecode(LibMovieAudioSource *source, LibMovieAudioRing *ring, s32 samples)"
   }
  },
- "globals": {}
+ "globals": {
+  "8c0a26dc": {
+   "decl": "const char g_strInitMovieSoundFailed[24]"
+  },
+  "8c0a8954": {
+   "decl": "s32 g_movieAudioUsers"
+  }
+ }
 }

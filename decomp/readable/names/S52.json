@@ -2,7 +2,22 @@
  "functions": {
   "8c0735d0": {
    "proto": "u32 *Lib_ImageLoad(const char *nameOrData, LibImageInfo *info, s32 blackIsTransparent)"
+  },
+  "8c0905f0": {
+   "proto": "u32 *Lib_ImageDecodePic(u8 *data, LibImageInfo *info)"
+  },
+  "8c090b1c": {
+   "proto": "u32 *Lib_ImageDecodeBmp(const u8 *data, LibImageInfo *info)"
+  },
+  "8c092220": {
+   "proto": "u32 *Lib_ImageDecodePvr(u32 *data, LibImageInfo *info)"
   }
  },
- "globals": {}
+ "globals": {
+  "8c0a2728": {"decl": "const char g_strImageUnknownFormat[27]"},
+  "8c0a2744": {"decl": "const char g_strImageLoadNoName[1]"},
+  "8c0a37a8": {"decl": "const char g_strPicId[5]"},
+  "8c0a37b0": {"decl": "const char g_strImageNoMemory[27]"},
+  "8c0a37cc": {"decl": "const char g_strImageDecodeNoName[1]"}
+ }
 }

@@ -6,6 +6,12 @@
   "8c06f580": {
    "proto": "void Lib_AnimCtrlChangeMotionBlend(LibAnimCtrl *ctrl, void *motion, void *blendMotion, u32 startTime)"
   },
+  "8c06f698": {
+   "proto": "void Lib_TransformApplyPose(Transform *xf, const JointPose *pose)"
+  },
+  "8c06f6de": {
+   "proto": "void Lib_TransformApplyPoseScaled(Transform *xf, const JointPose *pose, f32 weight)"
+  },
   "8c06f78c": {
    "proto": "void Lib_AnimCtrlUpdate(LibAnimCtrl *ctrl, u32 time)"
   },

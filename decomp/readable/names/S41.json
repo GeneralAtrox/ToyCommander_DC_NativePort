@@ -9,8 +9,38 @@
   "8c06ed0c": {
    "proto": "u32 Lib_DynArrayPop(LibDynArray *array, void *out)"
   },
+  "8c073038": {
+   "proto": "void Lib_ClipRectPush(void)"
+  },
+  "8c073080": {
+   "proto": "void Lib_ClipRectPop(void)"
+  },
   "8c073e28": {
    "proto": "void Lib_DrawRectFrame(u32 argb, f32 x0, f32 y0, f32 x1, f32 y1, f32 z)"
+  },
+  "8c076818": {
+   "proto": "void Lib_WindowDrawFocus(LibWindow *window)"
+  },
+  "8c077ed4": {
+   "proto": "void Lib_WindowDrawGripBox(LibWindow *window)"
+  },
+  "8c078642": {
+   "proto": "u32 Lib_WindowDrawItemFrame(LibWinItem *item, u32 extraStyle)"
+  },
+  "8c0788fc": {
+   "proto": "void Lib_WindowDrawItemBar(LibWinItem *item, f32 *rect)"
+  },
+  "8c078d5c": {
+   "proto": "void Lib_WindowDrawListBox(LibWinItem *item, const f32 *rect)"
+  },
+  "8c078f94": {
+   "proto": "void Lib_WindowDrawItemContent(LibWinItem *item, u32 unused)"
+  },
+  "8c0794e8": {
+   "proto": "void Lib_WindowDrawItemCustom(LibWindow *window, LibWinItem *item)"
+  },
+  "8c07b0c8": {
+   "proto": "f32 Lib_WindowDraw(LibWindow *window)"
   },
   "8c07b49e": {
    "proto": "void Lib_WindowDrawAll(void)"
@@ -20,7 +50,47 @@
   },
   "8c07d068": {
    "proto": "void Lib_WindowStackPop(void)"
+  },
+  "8c08f184": {
+   "proto": "void Lib_TaPosSet(TaVertexPos *out, f32 x, f32 y, f32 z)"
+  },
+  "8c08f196": {
+   "proto": "void Lib_DrawColorVertex(u32 argb, f32 x, f32 y, f32 z)"
+  },
+  "8c08f1c4": {
+   "proto": "void Lib_DrawColorVertexEnd(u32 argb, f32 x, f32 y, f32 z)"
+  },
+  "8c08f1f2": {
+   "proto": "void Lib_DrawBevelBox(u32 style, u32 argb, f32 x0, f32 y0, f32 x1, f32 y1)"
+  },
+  "8c08f664": {
+   "proto": "void Lib_DrawBevelHalfBox(u32 style, u32 argb, f32 x0, f32 y0, f32 x1, f32 y1)"
+  },
+  "8c08f6b6": {
+   "proto": "void Lib_DrawBevelDiamond(u32 style, u32 argb, f32 x0, f32 y0, f32 x1, f32 y1)"
+  },
+  "8c08fc00": {
+   "proto": "void Lib_DrawDiamond(u32 argb, f32 x0, f32 y0, f32 x1, f32 y1)"
+  },
+  "8c08fd64": {
+   "proto": "void Lib_DrawStrip6(u32 argb, f32 x0, f32 y0, f32 x1, f32 y1, f32 x2, f32 y2, f32 x3, f32 y3, f32 x4, f32 y4, f32 x5, f32 y5)"
+  },
+  "8c08ff2c": {
+   "proto": "void Lib_DrawStrip4(u32 argb, f32 x0, f32 y0, f32 x1, f32 y1, f32 x2, f32 y2, f32 x3, f32 y3)"
+  },
+  "8c08ffca": {
+   "proto": "void Lib_DrawTriangle(u32 argb, f32 x0, f32 y0, f32 x1, f32 y1, f32 x2, f32 y2)"
+  },
+  "8c09000a": {
+   "proto": "void Lib_DrawBevelArrow(u32 style, u32 argb, f32 x0, f32 y0, f32 x1, f32 y1)"
   }
  },
- "globals": {}
+ "globals": {
+  "8c0a27a8": {"decl": "const char g_strLibFloatFmt[3]"},
+  "8c0ad6ac": {"decl": "u32 g_libWindowUnusedAc"},
+  "8c110e0c": {"decl": "LibDynArray g_clipRectStack"},
+  "8c1128d0": {"decl": "LibDynArray g_libWindowListStack"},
+  "8c1128e0": {"decl": "LibDynArray g_libWindowTopStack"},
+  "8c1128f4": {"decl": "u32 g_libWindowUnusedF4"}
+ }
 }

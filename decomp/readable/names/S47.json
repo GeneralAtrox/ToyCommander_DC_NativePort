@@ -19,5 +19,9 @@
    "proto": "s32 Lib_MeshTriTest0(s32 flip, const f32 *v0, const f32 *v1, const f32 *v2)"
   }
  },
- "globals": {}
+ "globals": {
+  "8c0a89a8": {
+   "decl": "f32 g_meshCullEpsilon"
+  }
+ }
 }

@@ -59,8 +59,11 @@ static u32 call_fn_8c0c108c(void)
  * the texture is freed and the slot is cleared.
  *
  * Slot layout: +0 texture, +4/+8 UV offset (zero), +12/+16 UV scale, +20/+24 second offset (zero), +36 param_r6. */
-u32 fn_8c074254(u32 param_r4, u32 param_r5, u32 param_r6)
+u32 Lib_FontRenderGlyphBold(FontGlyph *glyph, s32 encoding, s32 code)
 {
+    u32 param_r4 = (u32)(uintptr_t)glyph;
+    u32 param_r5 = encoding;
+    u32 param_r6 = code;
     u8 *image = (u8 *)(uintptr_t)param_r4;
     u16 *texels = (u16 *)((u8 *)&g_displayModeIndex + 0xf8);
     /* The packed cell bits are copied to the start of cellBytes. The map dimensions sit at offset 128, so a

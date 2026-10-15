@@ -3,9 +3,19 @@
   "8c06ae88": {
    "proto": "u32 Lib_SoundLoadAiff(const char *nameOrData, LibSoundSample *out)"
   },
+  "8c06b6a8": {
+   "proto": "u32 Lib_SoundParseWav(const u8 *file, LibSoundSample *out)"
+  },
+  "8c06b896": {
+   "proto": "const char *Lib_PathFileName(const char *path)"
+  },
   "8c06b8d0": {
    "proto": "u32 Lib_SoundLoadWav(const char *nameOrData, LibSoundSample *out)"
   }
  },
- "globals": {}
+ "globals": {
+  "8c0da2b0": {
+   "decl": "u32 g_libSoundFromMemory"
+  }
+ }
 }

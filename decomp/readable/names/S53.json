@@ -1,5 +1,8 @@
 {
  "functions": {
+  "8c073c30": {
+   "proto": "const char *Lib_StrListGet(const char *list, s32 count, s32 index)"
+  },
   "8c073c52": {
    "proto": "s32 Lib_SpriteListLoad(LibSpriteList *out, const char *path)"
   }

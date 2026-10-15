@@ -3,9 +3,32 @@
   "8c0734a0": {
    "proto": "s32 Lib_DisplayDriverEnum(void)"
   },
+  "8c0738e0": {
+   "proto": "void Lib_ColorDepthListReset(void)"
+  },
+  "8c073908": {
+   "proto": "void Lib_ColorDepthListAdd(s32 bits)"
+  },
+  "8c0739a2": {
+   "proto": "void Lib_DisplayModeListAddKamui(void)"
+  },
+  "8c073a56": {
+   "proto": "s32 Lib_DisplayModeFindBest(s32 width, s32 height)"
+  },
   "8c073aee": {
    "proto": "s32 Lib_DisplayModeEnum(void)"
   }
  },
- "globals": {}
+ "globals": {
+  "8c110e1c": {"decl": "LibDisplayDevice g_displayDevices[10]"},
+  "8c111ef0": {"decl": "LibColorDepth g_libColorDepths[10]"},
+  "8c111fe0": {"decl": "s32 g_libColorDepthCount"},
+  "8c0a89dc": {"decl": "const char *const g_displayCableNames[3]"},
+  "8c0a2710": {"decl": "const char g_strKamuiVersionFmt[10]"},
+  "8c0a2748": {"decl": "const char g_strColorDepthAll[4]"},
+  "8c0a274c": {"decl": "const char g_strDisplayModeFmt[16]"},
+  "8c0a275c": {"decl": "const char g_strCableNtsc[5]"},
+  "8c0a2764": {"decl": "const char g_strCableVga[4]"},
+  "8c0a2768": {"decl": "const char g_strCablePal[4]"}
+ }
 }

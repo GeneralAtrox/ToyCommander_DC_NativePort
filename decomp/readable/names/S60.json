@@ -4,5 +4,9 @@
    "proto": "u32 Lib_ManifestGetState(void)"
   }
  },
- "globals": {}
+ "globals": {
+  "8c0ad764": {
+   "decl": "u32 g_manifestState"
+  }
+ }
 }

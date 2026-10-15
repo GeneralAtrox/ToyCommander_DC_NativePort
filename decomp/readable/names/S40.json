@@ -1,5 +1,11 @@
 {
  "functions": {
+  "8c06e958": {
+   "proto": "LibCacheNode *Lib_CacheFindKey(LibCache *cache, u32 key)"
+  },
+  "8c06e994": {
+   "proto": "LibCacheNode *Lib_CacheFindEntry(LibCache *cache, s32 entry)"
+  },
   "8c06e9b0": {
    "proto": "s32 Lib_CacheAcquire(LibCache *cache, u32 key, u32 arg)"
   },

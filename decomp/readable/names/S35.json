@@ -1,5 +1,14 @@
 {
  "functions": {
+  "8c06d254": {
+   "proto": "s32 Lib_MovieNopHook(LibMoviePlayer *player)"
+  },
+  "8c06d258": {
+   "proto": "s32 Lib_MovieNopTime(LibMoviePlayer *player)"
+  },
+  "8c06d25c": {
+   "proto": "s32 Lib_MovieNopUpdate(LibMoviePlayer *player, s32 samples)"
+  },
   "8c06d260": {
    "proto": "s32 Lib_MovieInit(LibMoviePlayer *player, SdkProc eventCallback, SdkProc userCallback)"
   }

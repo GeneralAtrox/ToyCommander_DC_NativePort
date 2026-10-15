@@ -30,8 +30,9 @@ static void find_close(u32 handle)
 /* Lists the matching directory entries into the record at param_1 (count at +0x208), then, for each
  * entry of its table (+0x240, stride +0x244), builds a name and searches for it, growing the table
  * block (+0x24c, capacity +0x254) when the index runs past it and marking the slot. */
-void fn_8c075b4c(s32 param_1)
+void Lib_FileBrowserScanDirs(LibFileBrowser *browser)
 {
+    s32 param_1 = (s32)(uintptr_t)browser;
     /* The record has no struct declared yet: its fields are read at their offsets. */
     u8 *rec = (u8 *)(uintptr_t)(u32)param_1;
     /* The string constants and the word after g_curListPtr have no names yet; they are reached
@@ -83,7 +84,7 @@ void fn_8c075b4c(s32 param_1)
                     *(u16 *)frame.built = *(u16 *)(globals - 0x4e10);
                     strcat(frame.built, frame.entry.name);
                     strcat(frame.built, (const char *)(globals - 0x4e0c));
-                    fn_8c075942(param_1, (u32)(uintptr_t)frame.built, *(u32 *)(rec + 0x214));
+                    Lib_FileBrowserAddEntry((LibFileBrowser *)(uintptr_t)param_1, (const char *)frame.built, *(u32 *)(rec + 0x214));
                     *(u32 *)(rec + 0x208) += 1u;
                 }
             }
@@ -97,7 +98,7 @@ void fn_8c075b4c(s32 param_1)
         if ((s32)entry_count > 1) {
             *(u32 *)cur_list_word = *(u32 *)(rec + 0x234);
             entry_ptr = *(u32 *)(rec + 0x240) + frame.first_index * *(u32 *)(rec + 0x244);
-            fn_8c094960(entry_ptr, 4u, (u32)(uintptr_t)fn_8c075928, entry_count);
+            fn_8c094960(entry_ptr, 4u, (u32)(uintptr_t)Lib_FileBrowserCompareNames, entry_count);
         }
     }
 

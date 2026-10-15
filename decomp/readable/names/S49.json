@@ -1,5 +1,11 @@
 {
  "functions": {
+  "8c073138": {
+   "proto": "s32 Lib_MaskLowBitShift(u32 mask)"
+  },
+  "8c073150": {
+   "proto": "u32 Lib_MaskNormalize(u32 mask)"
+  },
   "8c073168": {
    "proto": "void Lib_PixelsConvertArgb8888(u8 *dst, s32 dstPitch, s32 width, s32 height, s32 bitsPerPixel, u32 rMask, u32 gMask, u32 bMask, u32 aMask, const u32 *src, s32 srcPitchPixels)"
   },

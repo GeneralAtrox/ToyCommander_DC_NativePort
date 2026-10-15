@@ -47,6 +47,66 @@ phase (platform layer, build, running the game). Newest entries first. Older ent
   asm). TASK.md/context.md should state it. Brief change, not a checker change.
 - Ghidra timeouts (900 s) in preparation: 8c01ad3a, 8c038b7e (second time).
 
+## 2026-10-15 12:15: engine designers S34..S60 done (313/313 functions named); GitHub repos pushed
+
+- **Engine design (item 6, part 1), resumed on the user's "Go".** Four Opus designers ran one at a time, each one
+  following `readable/ENGINE_DESIGN_BRIEF.md`: S34-S40 (117 functions), S41-S48 (85), S49-S57 (60), S58-S60
+  (51). A short S39 fix-up followed. The batch 26 gate ran in the gap between designers 3 and 4.
+  - All 313 engine functions are named in their system's `names/SNN.json`, with 93 engine globals and strings.
+    New types are in `include/sys/s34.h`..`s60.h`. Layouts were corrected in `sys/sdk_lib.h` (LibWindow,
+    LibMoviePlayer 0x250, LibListView, LibFileBrowser); it is now 389 lines.
+  - `refine.py header`: headers OK. `coverage` S34..S60: 0 overlapping named globals in all 27 systems.
+  - Prototype changes were verified on the readable files that use them: designer 2 6/6, designer 3 14/15,
+    designer 4 10/10.
+  - **Redo in the next readable round:**
+    - 8c0905f0 is STALE: its prototype went from 3 parameters to 2, and the third was an accidental read.
+    - 8c07d788 still calls 8c07f4b8 by its raw name.
+  - Open requests are in `readable/requests/S34.md`..`S60.md`: renames for game systems S05, S09, S32 and
+    others, and SDK names wanted.
+  - Pipeline items:
+    - raw return types for 8c07b738, 8c07cbba and 8c075928;
+    - 8c0811fe (pad read) has no packet;
+    - Lib_PadRefresh ORs an uninitialized stack word, which readable C cannot express at /WX.
+- **GitHub (user request):** both repos were pushed as private, MIT-licensed:
+  - GeneralAtrox/DecompPipeline;
+  - GeneralAtrox/ToyCommander (the root is the ToyCommander folder; its `.gitignore` is an allow-list: no disc
+    data, SDK material, Ghidra projects, packets, harnesses or vectors).
+
+  Machine paths in the docs were replaced with `<pipeline>`/`<workspace>` and repo-relative defaults. Older
+  PROGRESS entries moved to `progress/DAY.md` (index: PROGRESS_ARCHIVE.md). The pipeline onboarding guide is
+  `docs/NEW_GAME.md`.
+- Weekly usage went from 90% to about 93% over the four designers.
+
+## 2026-10-15 12:00: batch 26 deployed (string names, large-function effort, hidden constants, no machine paths)
+
+Batch 26 is deployed to the live DecompPipeline (backup/batch26-20261015-115826). The gate passed: 389 items, with
+only the 8 known Spawn samples failing. Live tests pass 226/226. Report: DecompPipeline_stage/STAGE_REPORT_batch26.md.
+
+**What changed**
+1. `refine.py strings [targets|@FILE|--scope] [--write]` gives read-only strings machine names (`g_str_*`,
+   `g_fmt_*`), written into the owning system's names file. It never overrides an existing entry.
+2. A raw.c over `readable_large_bytes` (4096) runs at `readable_effort_large` ("medium"), with a long-function note.
+   Set it to 0 to turn this off.
+3. The constants that batch 25's projection hid come back in part: 139 hidden names drop to 118, and the
+   WEAPON_LEVEL_MIN/MAX names are back. context.md grows by 110 B at the median.
+4. Machine paths moved from config.json and tests/patterns.json into the git-ignored config.local.json and
+   tests/patterns.local.json.
+
+**Haiku A/B** (40 functions on two TC copies, one attempt each)
+- Pass rate is 38/40 new against 36/40 old. The engine pilot went from 17/20 to 19/20, and all 3 string failures now
+  pass.
+- Notional cost fell by 20% ($1.99 to $1.59), and median output by 30%.
+- The 7 files whose constants came back use the names in 7/7 cases, against 0/7 before.
+- 8c08d48c (R8) and 8c011694 fail in both arms.
+
+**Post-deploy, done at 12:15.**
+- `strings --scope` on live TC found 0 unnamed strings: the engine designers had named all 224.
+- 5 redos all passed on their first attempt: 8c0734a0, 8c073536, 8c06d604, 8c0905f0 (new 2-parameter prototype)
+  and 8c07d788 (the raw callee name is gone).
+- MISSING FIELDS, for the designers:
+  - 8c0905f0: the PIC file header struct;
+  - 8c06d604: the u32 at player+0xb8.
+
 ## 2026-10-15 06:05: goal item 6 stopped under the goal's stop conditions; overnight run ends
 
 Item 6 is "if time is left". Both of its parts stop here, each under a stop condition the goal lists.
@@ -313,66 +373,3 @@ Tests: `python -W error tests/test_tooling.py`, 186 pass, 13 of them new.
 Follow-ups:
 - 8c067c2c..8c067fe0 is SDK runtime code, so `game_end` should probably be 8c067c2c.
 - The 23 SDK.json name differences are candidates for renaming.
-
-## 2026-10-15 01:40: port phase B: skeleton builds, loads 1GUTH.BIN from the disc, runs Game_Main
-
-Location: ``port/``; the README there explains the design. Built by the fork
-session "phase B". It reads decomp/ only and writes nothing here except this entry.
-
-The port:
-- is a 32-bit x86 CMake + Ninja project (MSVC 19.38). It builds with `python tools/build.py`.
-- compiles all 2229 readable files at the judge's flags (`/fp:strict /arch:SSE2 /std:c11 /W4 /WX /O1`), plus the
-  platform layer and the generated code. The result is 0 compiler, librarian or linker diagnostics; it links with
-  nothing unresolved.
-- generates its game.h with `tools/gen_port.py`, which uses the pipeline core read-only. game.h has the 2546
-  registry prototypes and the 826 globals as lvalues on their guest addresses.
-- has logging stubs for every function it does not compile: 285 typed stubs (SDK and engine functions that have
-  names) and 1627 bare `fn_ADDR` stubs (unnamed library code).
-- has a dispatch table of all 4173 catalog functions. Calls through guest function pointers fault on the
-  non-executable guest RAM and are resumed in the host function by a vectored handler.
-- replaces the 11 named hardware functions in `src/hw.c`; 21 game C-library functions bind to the host CRT, with
-  8 float math functions defined in `src/port_libm.c`.
-- reserves guest RAM: one 16 MB section at 0x8c000000 and its 0x0c000000 mirror (/LARGEADDRESSAWARE, /BASE
-  0x5a000000).
-- reads the European Redump `.cue` (a `.gdi` works too) at run time with its own ISO 9660 reader. 1GUTH.BIN loads
-  at 0x8c010000: 748444 bytes, sha256 identical to project.json `binary_sha256`.
-- computes the fsca table at start-up: 0 of 65536 entries differ from state/fsca_table.bin. It sets FPSCR
-  0x00040001 (DN, round toward zero) on MXCSR and the x87.
-
-Run (`--seconds 10`, watchdog):
-- Game_Main reaches 9 stubs in this order: Sys_Init, Lib_ManifestGetState, Lib_DisplayDriverEnum,
-  Lib_DisplayModeEnum, Lib_DisplaySetFlagIfState2, syMalloc, pdVibMxIsReady, buExit, Km_GetTextureStatus.
-- **The first stub that must really work: display mode selection.** Display_Init -> Display_SelectMode needs
-  Lib_DisplayDriverEnum / Lib_DisplayModeEnum (engine display enumeration over Kamui). With them returning 0,
-  Display_Init fails and Game_Main calls App_Exit(0).
-- The exit path then hangs: App_Exit -> App_ConfirmQuit -> Game_Shutdown -> World_FreeAll -> Ghq_FreeScene ->
-  Pvr_WaitRenderDone polls Km_GetTextureStatus forever (2.0e9 calls in 10 s). The watchdog's symbolized stack shows
-  the chain (build/run/port_sym.log).
-
-Next for the port: the platform layer starts with display init (the Kamui device/mode calls) and render
-completion (Km_GetTextureStatus). Notes:
-- Stubs return 0. Some must return "done" values for start-up to proceed.
-- 64-bit stays at the end (phase G).
-
-## 2026-10-15 00:50: batch 24 deployed (draft adoption gate, complete lean sandbox headers)
-
-- **Deployed:** backup `DecompPipeline/backup/batch24-20261015-000323`; 14 files. Gate: 389 items, only the 8 known
-  Spawn samples fail (41 min). Live tests: 165 OK.
-- **Batch 23's post-deploy check found 64 lean failures.** `verify --lean` gave 2165/2229. The sandbox headers
-  followed raw.c's uses only, so constants, enums, macros and string globals the designers added never reached the
-  sandbox, and a parser bug lost the KMVERTEXBUFFDESC typedef. The full game.h and the audit were unaffected.
-- **Fixes:**
-  - **Sandbox selection** now includes everything the current readable file uses, plus header constants for
-    values raw.c writes as literals.
-  - **Parser:** a declaration's trailing comment that closes on a later line now stays one item.
-  - **Side fixes:** a thread-safe value cache, and killed runners are now reaped.
-  - **Result:** `verify --lean` on live TC gives **2229/2229**.
-- **The draft adoption gate (core/draft_gate):** a passing draft is adopted only when it has at most 6 non-blank
-  lines (config `readable_draft_max_lines`) and no literal (other than 0 or 1) whose value a header constant names.
-  - On TC that is 152 adoptable drafts, down from 231. The spot-check showed the longer ones kept magic numbers,
-    meaningless locals and unrolled code.
-  - Other passing drafts become the agent's starting work.c.
-- **Next candidate (not started):** a lean types.h is about 112 KB at the median (about 32k tokens), most of an
-  attempt's cache reads. Shrink it before Haiku production on a new game.
-- **Rule from the user:** 64-bit is done at the end of a project. The readable stage and the port stay 32-bit.
-- **Also:** the TC native port is being implemented in another session.

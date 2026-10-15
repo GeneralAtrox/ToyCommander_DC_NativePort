@@ -1,13 +1,31 @@
 {
  "functions": {
+  "8c07d788": {
+   "proto": "u32 Lib_SegmentHitsBox(const f32 *a, const f32 *b, const f32 *corners, const f32 *normals)"
+  },
   "8c07d854": {
    "proto": "u32 Lib_ObbSeparatingAxis(const f32 *rotA, const f32 *halfA, const f32 *posA, const f32 *rotB, const f32 *halfB, const f32 *posB)"
   },
   "8c07dcca": {
    "proto": "u32 Lib_BoxOverlapBox(const f32 *cornersA, const f32 *cornersB, const f32 *normalsA, const f32 *normalsB)"
   },
+  "8c07dd46": {
+   "proto": "s32 Lib_ClipPolygonToPlane(f32 *verts, f32 *out, s32 count, const f32 *planePoint, const f32 *planeNormal)"
+  },
   "8c07de6c": {
    "proto": "void Lib_BoxBoxContact(LibContact *out, const f32 *cornersA, const f32 *cornersB, const f32 *normalsA, const f32 *normalsB)"
+  },
+  "8c07e448": {
+   "proto": "f32 *Lib_Vec3Negate(f32 *out, const f32 *v)"
+  },
+  "8c07e462": {
+   "proto": "f32 *Lib_Vec3Scale(f32 *out, const f32 *v, f32 scale)"
+  },
+  "8c07e47c": {
+   "proto": "f32 *Lib_Vec3Sub(f32 *out, const f32 *a, const f32 *b)"
+  },
+  "8c07e49c": {
+   "proto": "f32 *Lib_Vec3AddScaled(f32 *out, const f32 *a, const f32 *b, f32 scale)"
   },
   "8c07e4be": {
    "proto": "void Lib_SphereTaperedCapsuleContact(LibContact *out, const f32 *center, const f32 *capA, const f32 *capB, f32 sphereRadius, f32 radiusA, f32 radiusB)"
@@ -30,12 +48,97 @@
   "8c07f2a8": {
    "proto": "u32 Lib_QuadContainsPoint(const f32 *point, const f32 *corners, const f32 *normal)"
   },
+  "8c07f350": {
+   "proto": "u32 Lib_QuadPointsContainPoint(const f32 *point, const f32 *c0, const f32 *c1, const f32 *c2, const f32 *c3, const f32 *normal)"
+  },
+  "8c07f408": {
+   "proto": "u32 Lib_QuadPrismContainsPoint(const f32 *point, const f32 *c0, const f32 *c1, const f32 *c2, const f32 *c3, const f32 *normal)"
+  },
+  "8c07f4b8": {
+   "proto": "u32 Lib_SegmentHitsBoxFace(const f32 *a, const f32 *b, const f32 *corners, const f32 *normals, s32 face)"
+  },
+  "8c07f5c0": {
+   "proto": "void Lib_ClosestPointOnSegment(f32 *out, const f32 *point, const f32 *a, const f32 *b)"
+  },
+  "8c07f670": {
+   "proto": "f32 *Lib_Vec3NegateB(f32 *out, const f32 *v)"
+  },
+  "8c07f68a": {
+   "proto": "f32 *Lib_Vec3ScaleB(f32 *out, const f32 *v, f32 scale)"
+  },
+  "8c07f6a4": {
+   "proto": "f32 *Lib_Vec3AddB(f32 *out, const f32 *a, const f32 *b)"
+  },
+  "8c07f6c4": {
+   "proto": "f32 *Lib_Vec3SubB(f32 *out, const f32 *a, const f32 *b)"
+  },
+  "8c07f6e4": {
+   "proto": "f32 *Lib_Vec3AddScaledB(f32 *out, const f32 *a, const f32 *b, f32 scale)"
+  },
+  "8c07f706": {
+   "proto": "f32 *Lib_Vec3CrossB(f32 *out, const f32 *a, const f32 *b)"
+  },
+  "8c07f73c": {
+   "proto": "u32 Lib_TaperedCapsuleSeparation(LibContact *out, const f32 *planePoint, const f32 *normal, const f32 *capA, const f32 *capB, f32 radiusA, f32 radiusB, f32 normalScale)"
+  },
+  "8c07f9ac": {
+   "proto": "void Lib_CapsuleBoxBestAxis(LibContact *out, const f32 *corners, const f32 *capA, const f32 *capB, f32 radiusA, f32 radiusB)"
+  },
   "8c080098": {
    "proto": "u32 Lib_CapsuleBoxContact(LibContact *out, const f32 *corners, const f32 *normals, const f32 *capA, const f32 *capB, f32 radiusA, f32 radiusB)"
   },
+  "8c0805a0": {
+   "proto": "u32 Lib_SegmentHitsTaperedCapsule(const f32 *p0, const f32 *p1, const f32 *capA, const f32 *capB, f32 radiusA, f32 radiusB)"
+  },
   "8c080938": {
    "proto": "void Lib_TaperedCapsulesContact(LibContact *out, const f32 *a0, const f32 *a1, const f32 *b0, const f32 *b1, f32 radiusA0, f32 radiusA1, f32 radiusB0, f32 radiusB1)"
+  },
+  "8c09249c": {
+   "proto": "f32 *Lib_Vec3ScaleC(f32 *out, const f32 *v, f32 scale)"
+  },
+  "8c0924b6": {
+   "proto": "f32 *Lib_Vec3AddC(f32 *out, const f32 *a, const f32 *b)"
+  },
+  "8c0924d6": {
+   "proto": "f32 *Lib_Vec3AddToC(f32 *acc, const f32 *v)"
+  },
+  "8c0924f4": {
+   "proto": "f32 *Lib_Vec3SubC(f32 *out, const f32 *a, const f32 *b)"
+  },
+  "8c092514": {
+   "proto": "f32 *Lib_Vec3AddScaledC(f32 *out, const f32 *a, const f32 *b, f32 scale)"
+  },
+  "8c092536": {
+   "proto": "f32 *Lib_Vec3CrossC(f32 *out, const f32 *a, const f32 *b)"
+  },
+  "8c09256c": {
+   "proto": "void Lib_EdgeTaperedCapsuleDepth(f32 *point, f32 *minDepth, const f32 *planePoint, const f32 *normal, const f32 *edgeA, const f32 *edgeB, const f32 *capA, const f32 *capB, f32 radiusA, f32 radiusB)"
+  },
+  "8c092b08": {
+   "proto": "u32 Lib_CylinderCrossesQuad(const f32 *c0, const f32 *c1, const f32 *c2, const f32 *c3, const f32 *normal, const f32 *axisA, const f32 *axisB, f32 radius)"
+  },
+  "8c092d58": {
+   "proto": "u32 Lib_CylinderPlaneChord(f32 *outA, f32 *outB, const f32 *planePoint, const f32 *normal, const f32 *axisA, const f32 *axisB, f32 radius)"
+  },
+  "8c092ea0": {
+   "proto": "u32 Lib_ClipSegmentToPlane(f32 *a, f32 *b, const f32 *planePoint, const f32 *normal)"
+  },
+  "8c092f58": {
+   "proto": "void Lib_CylinderFaceDepth(f32 *point, f32 *minDepth, const f32 *depthNormal, const f32 *planePoint, const f32 *planeNormal, const f32 *clipPoint0, const f32 *clipNormal0, const f32 *clipPoint1, const f32 *clipNormal1, const f32 *clipPoint2, const f32 *clipNormal2, const f32 *axisA, const f32 *axisB, f32 radius)"
+  },
+  "8c093040": {
+   "proto": "void Lib_TaperedCapsuleBoxFaceContact(LibContact *out, const f32 *corners, const f32 *normals, s32 face, const f32 *capA, const f32 *capB, f32 radiusA, f32 radiusB)"
   }
  },
- "globals": {}
+ "globals": {
+  "8c0ad6d4": {
+   "decl": "const s8 g_hullFaceNeighbors[6][4]"
+  },
+  "8c0ad704": {
+   "decl": "const s8 g_hullFaceOppositeCorners[6][4]"
+  },
+  "8c0ad71c": {
+   "decl": "const s8 g_hullEdges[12][2]"
+  }
+ }
 }
