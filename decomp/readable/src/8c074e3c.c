@@ -1,0 +1,25 @@
+#include "game.h"
+
+/* One channel of the lerp: from + t * (to - from). */
+static f32 LerpChannel(f32 from, f32 to, f32 t)
+{
+    return from + t * (to - from);
+}
+
+/* Blends the rgb and alpha of two clip colours into a float-colour TA vertex. */
+void Lib_VtxLerpColorF(LibPvrVertexColorF *out, const LibClipColor *a, const LibClipColor *b, f32 t)
+{
+    f32 a_r = a->rgb[0];
+    f32 b_r = b->rgb[0];
+    f32 a_g = a->rgb[1];
+    f32 b_g = b->rgb[1];
+    f32 a_b = a->rgb[2];
+    f32 b_b = b->rgb[2];
+    f32 a_alpha = a->alpha;
+    f32 b_alpha = b->alpha;
+
+    out->b = LerpChannel(a_b, b_b, t);
+    out->g = LerpChannel(a_g, b_g, t);
+    out->r = LerpChannel(a_r, b_r, t);
+    out->a = LerpChannel(a_alpha, b_alpha, t);
+}

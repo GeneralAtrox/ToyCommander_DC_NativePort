@@ -47,6 +47,27 @@ phase (platform layer, build, running the game). Newest entries first. Older ent
   asm). TASK.md/context.md should state it. Brief change, not a checker change.
 - Ghidra timeouts (900 s) in preparation: 8c01ad3a, 8c038b7e (second time).
 
+## 2026-10-15 13:50: engine readable round: 302 of 309 matched engine functions readable
+
+Run after the S34..S60 design (user: continue past 95% weekly). Haiku, 3 attempts per function, on a header
+snapshot.
+- **Pilot:** 20 functions spread over the engine systems (145 B to 8.3 KB raw), 10 workers. Result: 20/20
+  readable, no MISSING FIELDS, no repeating failure class. The pre-design pilot was 16/20.
+  Log: `state/readable_pilot2.log`.
+- **Full round:** the other 269 matched engine functions without a readable file, 40 workers (cap 48 while
+  batch 27's stage Opus ran). Result: 263 readable, 6 failed. 285 attempts, about $5.7 notional; 7 machine
+  drafts were adopted. Log: `state/readable_engine_full.log`.
+- **Engine total:** 313 functions, 309 matched (4 blocked: ENGINE_BLOCKERS.md), 302 readable.
+- **The 6 failures:** no shared class.
+  - 8c080eea: RR3, the guest address 0x8c0811fe as a number; that is the pad read function with no catalog
+    entry, covered by batch 27 item 2.
+  - 8c080f10 Lib_PadRefresh: ORs an uninitialized stack word; batch 27 item 3.
+  - 8c06dc28: stores its own function address into guest memory; readable C writes the host address, not
+    the guest one. Tooling item.
+  - 8c07de6c (12.8 KB): 1/96 hidden, infinity vs NaN in one float store.
+  - 8c07e4be (17.9 KB): 1/96 hidden, a stack-slot argument pointer differs between calls.
+  - 8c08d638 (6.3 KB): 2/96 hidden, one crash with a missing call.
+
 ## 2026-10-15 12:15: engine designers S34..S60 done (313/313 functions named); GitHub repos pushed
 
 - **Engine design (item 6, part 1), resumed on the user's "Go".** Four Opus designers ran one at a time, each one
@@ -336,40 +357,3 @@ Decisions taken (defaults, reversible):
 
 Note for the records: the 2026-10-14 final audit PASS (2229/2229) covered the old scope (game range only).
 With the 313 engine functions in scope, a new final audit is needed once they are matched and readable.
-
-## 2026-10-15 01:50: SDK-FID (goal item 1, planned as "25a"): TC's library split into SDK and engine
-
-An Opus stage agent did this; it is not deployed yet and will go live with the scope-list batch under one gate.
-The tools are new files in DecompPipeline_stage: `tools/sdk_fid.py`, `sdk_fid_lib.py`, `sdk_classify.py`,
-`is5cab.py` and `tools/fid_scripts/*.java`. The report is `STAGE_REPORT_sdkfid.md`; the data is in stage
-`tests/.work/b25a/` (`tc_fid.tsv`, `classify.tsv`, `validate.tsv`, `engine_functions.txt`).
-
-How it was done:
-- R9 was extracted from its installer ISO into `SegaSDK_work/r9`; SegaSDK_work is 4.6 GB in
-  total.
-- Function-ID databases were built from R9 and R10.1 under `SuperH4:LE:32:tcfix`, using libsplit and elfcnv from
-  the SDK (both approved). Each build takes about 9 min, and a re-run skips finished work.
-- The databases were applied to a fresh TC import, with function starts from our catalog.
-
-Results:
-- **FID names:** 850 of TC's 1931 library functions. 742 have a single name, 6 have a clear winner and 102 are
-  tied. R9 matches more than R10.1 (908 against 837).
-- **Check against SDK.json** (the 153 names that are not `Lib_*`): 68 agree, 23 differ and 62 get no FID name.
-  - 17 of the 23 are placeholder names whose real name is now known.
-  - 6 are real conflicts. For example, our acosf and atan2f are the SHC internals `_in_acoss` and `_in_atan2s`.
-  - 15 `Lib_*` guesses are SDK code: Duck TrueMotion video, host file I/O, lseek/read/write and the Ginsu menu.
-- **Classification:** 1469 sdk, 313 engine, 149 unknown (148 unreachable from the game, 1 hardware function).
-- **Engine list:** 313 functions, 77,972 bytes, from 8c06ae88 to 8c09940c (136 `Lib_*`, 177 unnamed).
-- **The Kamui-adjacent `Lib_*` (VtxList/PolyHeader/ModVol/ClipStrip/VtxEmit, 15 functions):** engine code, not
-  Kamui internals. None matches either SDK release, none sits in Kamui's ranges, and TC uses none of Kamui's strip
-  API.
-- **The "115":** this did not reproduce; the fresh graph gives 343 (164 sdk, 177 engine, 2 unknown).
-  - Under Lib_MoviePlay, the movies use Duck TrueMotion (not Sofdec). 19 player/GD-ROM glue functions (3,166 B)
-    are borderline and stay in the engine list.
-  - Everything under Lib_Host*/Lib_Low* is SDK.
-
-Tests: `python -W error tests/test_tooling.py`, 186 pass, 13 of them new.
-
-Follow-ups:
-- 8c067c2c..8c067fe0 is SDK runtime code, so `game_end` should probably be 8c067c2c.
-- The 23 SDK.json name differences are candidates for renaming.
