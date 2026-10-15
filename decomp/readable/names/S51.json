@@ -1,0 +1,8 @@
+{
+ "functions": {
+  "8c073536": {
+   "proto": "void Lib_DebugFpsDraw(void)"
+  }
+ },
+ "globals": {}
+}

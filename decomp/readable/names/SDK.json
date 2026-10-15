@@ -1,0 +1,535 @@
+{
+ "functions": {
+  "8c068030": {
+   "proto": "s32 atoi(const char *s)"
+  },
+  "8c06803c": {
+   "proto": "f32 ceilf(f32 x)"
+  },
+  "8c06808c": {
+   "proto": "void Shc_Div(s32 numer, s32 denom, u32 unusedR6, u32 unusedR7, ShcDivResult *out)"
+  },
+  "8c068140": {
+   "proto": "f32 floorf(f32 x)"
+  },
+  "8c068190": {
+   "proto": "s32 memcmp(const void *a, const void *b, u32 n)"
+  },
+  "8c0681c4": {
+   "proto": "void *memmove(void *dst, const void *src, u32 n)"
+  },
+  "8c068208": {
+   "proto": "void *memset(void *dst, s32 c, u32 n)"
+  },
+  "8c068220": {
+   "proto": "s32 rand(void)"
+  },
+  "8c06824c": {
+   "proto": "f32 sinf(f32 x)"
+  },
+  "8c06829c": {
+   "proto": "s32 sprintf(char *buf, const char *fmt, ...)",
+   "varargs": "printf"
+  },
+  "8c0682d8": {
+   "proto": "void srand(u32 seed)"
+  },
+  "8c0682e4": {
+   "proto": "char *strcat(char *dst, const char *src)"
+  },
+  "8c068304": {
+   "proto": "char *strchr(const char *s, s32 c)"
+  },
+  "8c068320": {
+   "proto": "u32 strlen(const char *s)"
+  },
+  "8c068330": {
+   "proto": "s32 strncmp(const char *a, const char *b, u32 n)"
+  },
+  "8c068370": {
+   "proto": "char *strncpy(char *dst, const char *src, u32 n)"
+  },
+  "8c0683a0": {
+   "proto": "f32 tanf(f32 x)"
+  },
+  "8c0683f0": {
+   "proto": "s32 vsprintf(char *buf, const char *fmt, void *args)"
+  },
+  "8c068418": {
+   "proto": "s32 acDigiGetCurrentReadPosition(u32 port, u32 *position)"
+  },
+  "8c06848a": {
+   "proto": "s32 acDigiPlay(u32 port, u32 startOffset, s16 loopFlag)"
+  },
+  "8c0686a8": {
+   "proto": "s32 acDigiPlayWithParameters(u32 port, u32 volume, u32 pan, u32 effectA, u32 effectB, u32 pitch, u32 pitchMode, u32 unknown, s16 loopFlag, u32 startOffset)"
+  },
+  "8c068982": {
+   "proto": "s32 acSetMultiPlayMask(u32 port, u32 *upperMask, u32 *lowerMask)"
+  },
+  "8c0689fc": {
+   "proto": "s32 acDigiMultiPlay(s32 loopFlag, u32 upperMask, u32 lowerMask)"
+  },
+  "8c068a8e": {
+   "proto": "s32 acDigiMultiStop(u32 upperMask, u32 lowerMask)"
+  },
+  "8c068b20": {
+   "proto": "s32 acDigiOpen(u32 port, u32 aicaAddress, u32 sizeInBytes, u32 audioType, u32 sampleRate)"
+  },
+  "8c068c50": {
+   "proto": "s32 acDigiSetSampleRate(u32 port, u32 sampleRate)"
+  },
+  "8c068f18": {
+   "proto": "s32 acDigiClose(u32 port)"
+  },
+  "8c0690cc": {
+   "proto": "s32 acDigiSetVolume(u32 port, u32 volume)"
+  },
+  "8c069150": {
+   "proto": "s32 acDigiSetPan(u32 port, u32 pan)"
+  },
+  "8c0691b2": {
+   "proto": "s32 acDigiRequestEvent(u32 port, u32 offset)"
+  },
+  "8c06920e": {
+   "proto": "s32 acDigiStop(u32 port)"
+  },
+  "8c0698a8": {
+   "proto": "s32 acCdSetVolume(u32 left, u32 right)"
+  },
+  "8c0698fa": {
+   "proto": "s32 acCdSetPan(u32 left, u32 right)"
+  },
+  "8c069970": {
+   "proto": "s32 acCdInit(void)"
+  },
+  "8c0699a0": {
+   "proto": "void Ac_SetChainDeleteFunc(SdkProc func)"
+  },
+  "8c0699b4": {
+   "proto": "void Ac_SetChainAddFunc(SdkProc func)"
+  },
+  "8c0699c8": {
+   "proto": "void Ac_SetIntCallback(SdkProc func)"
+  },
+  "8c0699f8": {
+   "proto": "void Ac_SetIntEventId(u32 id)"
+  },
+  "8c069bf8": {
+   "proto": "s32 amHeapAlloc(void **buffer, u32 size, u32 alignment, u32 memoryType, SdkProc purgeCallback)"
+  },
+  "8c069e74": {
+   "proto": "s32 amHeapFree(void *buffer)"
+  },
+  "8c06a920": {
+   "proto": "const char *Am_GetDriverFileName(void)"
+  },
+  "8c06a9a8": {
+   "proto": "s32 amSelectDriver(s32 driverType)"
+  },
+  "8c06aa06": {
+   "proto": "void amShutdown(void)"
+  },
+  "8c06aa7e": {
+   "proto": "s32 amInit(void *driverBuffer, u32 driverSize)"
+  },
+  "8c06ad58": {
+   "proto": "s32 amFileGetSize(const char *fileName, u32 *size)"
+  },
+  "8c06ad90": {
+   "proto": "void Am_SetFileCallback(SdkProc func)"
+  },
+  "8c06ae08": {
+   "proto": "void Am_SetMemoryCallbacks(SdkProc allocFunc, SdkProc freeFunc)"
+  },
+  "8c06b994": {
+   "proto": "s32 kmSetFogDensity(u32 density)"
+  },
+  "8c06b9ac": {
+   "proto": "s32 kmSetFogTable(const f32 *table)"
+  },
+  "8c06ba08": {
+   "proto": "s32 kmSetFogTableColor(u32 unusedR4, u32 unusedR5, u32 unusedR6, u32 unusedR7, u32 argb)"
+  },
+  "8c06ba24": {
+   "proto": "s32 Km_AdjustDisplayPosition(s32 x, s32 y)"
+  },
+  "8c06bbf0": {
+   "proto": "u32 Km_GetFrameCounter(void)"
+  },
+  "8c06bbfc": {
+   "proto": "s32 Km_GetQueueStatus(s32 id)"
+  },
+  "8c06bd24": {
+   "proto": "s32 Km_SetCallback(s32 slot, KmCallbackFunc func, void *arg)"
+  },
+  "8c06bd4c": {
+   "proto": "s32 kmSetBorderColor(u32 argb)"
+  },
+  "8c06bd70": {
+   "proto": "s32 Km_SetCallback11(KmCallbackFunc func)"
+  },
+  "8c06bd88": {
+   "proto": "s32 Km_StubNotImplemented(u32 flag, void *out)"
+  },
+  "8c06bd98": {
+   "proto": "s32 Km_GetFrameBufferSurface(KMSURFACEDESC *surface)"
+  },
+  "8c06be60": {
+   "proto": "s32 Km_InitDevice(u32 flags)"
+  },
+  "8c06bf7c": {
+   "proto": "s32 kmSetDisplayMode(u32 mode, u32 bpp, u32 dither, u32 antiAlias)"
+  },
+  "8c06c090": {
+   "proto": "s32 Km_WaitVSync(void)"
+  },
+  "8c06c11c": {
+   "proto": "s32 kmBeginPass(KMVERTEXBUFFDESC *vertexBuffer)"
+  },
+  "8c06c278": {
+   "proto": "s32 kmBeginScene(KMSYSTEMCONFIGSTRUCT *config)"
+  },
+  "8c06c444": {
+   "proto": "s32 kmEndPass(KMVERTEXBUFFDESC *vertexBuffer)"
+  },
+  "8c06ca60": {
+   "proto": "s32 kmEndScene(KMSYSTEMCONFIGSTRUCT *config)"
+  },
+  "8c06cb80": {
+   "proto": "s32 Km_SetClipRect(u32 x0, u32 y0, u32 x1, u32 y1)"
+  },
+  "8c06cb9c": {
+   "proto": "s32 Km_SetFlag8Value(u32 value)"
+  },
+  "8c06cbe4": {
+   "proto": "s32 Km_GetTextureStatus(s32 id)"
+  },
+  "8c06cc48": {
+   "proto": "s32 kmRender(u32 flip)"
+  },
+  "8c06ccc4": {
+   "proto": "s32 Km_RenderToTexture(KMSURFACEDESC *texture, u32 mode)"
+  },
+  "8c06cf44": {
+   "proto": "s32 kmCreateTextureSurface(KMSURFACEDESC *surface, u32 width, u32 height, u32 type)"
+  },
+  "8c06cff0": {
+   "proto": "s32 kmFreeTexture(KMSURFACEDESC *surface)"
+  },
+  "8c06d028": {
+   "proto": "s32 Km_ReadSurface(void *dst, KMSURFACEDESC *surface)"
+  },
+  "8c06d144": {
+   "proto": "s32 kmLoadTexture(KMSURFACEDESC *surface, const void *texture)"
+  },
+  "8c06dd5e": {
+   "proto": "s32 Lib_VideoStart(LibVideo *video)"
+  },
+  "8c06ddfe": {
+   "proto": "s32 Lib_VideoGetRect(LibVideo *video, s32 *x, s32 *y, s32 *width, s32 *height)"
+  },
+  "8c06edbc": {
+   "proto": "s32 Lib_HostSeek(s32 fd, s32 offset, s32 whence)"
+  },
+  "8c06ee0e": {
+   "proto": "void Lib_HostClose(s32 fd)"
+  },
+  "8c06ee38": {
+   "proto": "s32 Lib_HostGetCwd(char *buf, s32 size)"
+  },
+  "8c06ee64": {
+   "proto": "s32 Lib_HostChDir(const char *path)"
+  },
+  "8c06eee0": {
+   "proto": "s32 Lib_HostFindFirst(const char *pattern, LibHostFindData *findData)"
+  },
+  "8c06ef0c": {
+   "proto": "s32 Lib_HostFindNext(s32 handle, LibHostFindData *findData)"
+  },
+  "8c06f0f4": {
+   "proto": "s32 Lib_LowRead(s32 fd, void *buf, s32 size)"
+  },
+  "8c06f120": {
+   "proto": "s32 Lib_LowWrite(s32 fd, const void *buf, s32 size)"
+  },
+  "8c08156c": {
+   "proto": "s32 Lib_ReturnZero(void)"
+  },
+  "8c081570": {
+   "proto": "s32 Lib_ManifestPollExit(void)"
+  },
+  "8c0815c0": {
+   "proto": "void Lib_ManifestReturnToMenu(void)"
+  },
+  "8c081a20": {
+   "proto": "s32 Lib_ManifestMapCddaTrack(s32 track)"
+  },
+  "8c081a3c": {
+   "proto": "void *Lib_ManifestGetData(void)"
+  },
+  "8c081a54": {
+   "proto": "s32 Lib_ManifestCount(void)"
+  },
+  "8c081a72": {
+   "proto": "const char *Lib_ManifestGetEntry(s32 index)"
+  },
+  "8c081b40": {
+   "proto": "u32 Shc_BitFieldGetU32(u32 spec, const u32 *word)"
+  },
+  "8c081b58": {
+   "proto": "u32 Shc_BitFieldGetU16(u32 spec, const u16 *half)"
+  },
+  "8c081b74": {
+   "proto": "u32 Shc_ModU32(u32 divisor, u32 dividend)"
+  },
+  "8c081c2c": {
+   "proto": "void Shc_BlockCopy(u32 size, void *dst, const void *src)"
+  },
+  "8c081cec": {
+   "proto": "void Shc_StrCpy(char *dst, const char *src)"
+  },
+  "8c082720": {
+   "proto": "f32 acosf(f32 x)"
+  },
+  "8c08273c": {
+   "proto": "f32 atan2f(f32 y, f32 x)"
+  },
+  "8c082b6c": {
+   "proto": "f32 cosf(f32 x)"
+  },
+  "8c082bbc": {
+   "proto": "f32 log10f(f32 x)"
+  },
+  "8c082c0c": {
+   "proto": "f32 powf(f32 x, f32 y)"
+  },
+  "8c0b0340": {
+   "proto": "void Sy_StartupMain(void)"
+  },
+  "8c0b0758": {
+   "proto": "s32 syCblCheck(void)"
+  },
+  "8c0b0780": {
+   "proto": "s32 buInit(s32 capacity, s32 drive, void *work, SdkProc func)"
+  },
+  "8c0b0866": {
+   "proto": "s32 buExit(void)"
+  },
+  "8c0b0a08": {
+   "proto": "void Bu_SetCallback74(SdkProc func)"
+  },
+  "8c0b0a0e": {
+   "proto": "void Bu_SetCallback78(SdkProc func)"
+  },
+  "8c0b0b90": {
+   "proto": "s32 Bu_GetDiskInfo(s32 drive, BuDiskInfo *info)"
+  },
+  "8c0b0bec": {
+   "proto": "s32 buFindFirstFile(s32 drive, char *fileName)"
+  },
+  "8c0b0c1a": {
+   "proto": "s32 buFindNextFile(s32 drive, char *fileName)"
+  },
+  "8c0b0ec6": {
+   "proto": "s32 Bu_DeleteFile(s32 drive, const char *fileName)"
+  },
+  "8c0b0f58": {
+   "proto": "s32 Bu_FileOp10(s32 drive, const char *fileName, u32 value16, s32 value8)"
+  },
+  "8c0b0fb8": {
+   "proto": "s32 Bu_FindFile(s32 drive, const char *fileName)"
+  },
+  "8c0b0fe6": {
+   "proto": "s32 Bu_GetFileInfo(s32 drive, const char *fileName, BuFileInfo *info)"
+  },
+  "8c0b1018": {
+   "proto": "s32 Bu_CheckBusy(s32 drive)"
+  },
+  "8c0b10a8": {
+   "proto": "s32 Bu_GetFileSize(s32 drive, const char *fileName)"
+  },
+  "8c0b113c": {
+   "proto": "s32 buLoadFile(s32 drive, const char *fileName, void *buffer, u32 blocks)"
+  },
+  "8c0b1194": {
+   "proto": "s32 buSaveFile(s32 drive, const char *fileName, const void *buffer, u32 blocks, const BUS_TIME *time, u32 flag)"
+  },
+  "8c0b1a46": {
+   "proto": "s32 gdFsInit(s32 maxOpen, void *work, s32 maxDirent, void *dirBuffer)"
+  },
+  "8c0b27e4": {
+   "proto": "GDFS_DIRREC gdFsCreateDirhn(void *dirBuffer, s32 maxDirent)"
+  },
+  "8c0b27f0": {
+   "proto": "s32 gdFsChangeDir(const char *dirName)"
+  },
+  "8c0b2808": {
+   "proto": "void gdFsClose(GDFS gdfs)"
+  },
+  "8c0b2840": {
+   "proto": "s32 gdFsGetFileSize(GDFS gdfs, s32 *size)"
+  },
+  "8c0b288e": {
+   "proto": "s32 gdFsSeek(GDFS gdfs, s32 offset, s32 origin)"
+  },
+  "8c0b28da": {
+   "proto": "s32 gdFsTell(GDFS gdfs)"
+  },
+  "8c0b2932": {
+   "proto": "s32 gdFsRead(GDFS gdfs, s32 sectors, void *buffer)"
+  },
+  "8c0b2a98": {
+   "proto": "s32 gdFsReqRd32(GDFS gdfs, s32 sectors, void *buffer)"
+  },
+  "8c0b2d0c": {
+   "proto": "s32 gdFsGetStat(GDFS gdfs)"
+  },
+  "8c0b3048": {
+   "proto": "s32 Gd_RemountDisc(void)"
+  },
+  "8c0b305e": {
+   "proto": "void gdFsFinish(void)"
+  },
+  "8c0b3092": {
+   "proto": "s32 gdFsLoadDir(const char *dirName, GDFS_DIRREC dirRec)"
+  },
+  "8c0b30be": {
+   "proto": "s32 gdFsSetDir(GDFS_DIRREC dirRec)"
+  },
+  "8c0b30ea": {
+   "proto": "GDFS gdFsOpen(const char *fileName, GDFS_DIRREC dirRec)"
+  },
+  "8c0b3172": {
+   "proto": "void gdFsEntryErrFuncAll(SdkProc func, void *obj)"
+  },
+  "8c0b3188": {
+   "proto": "s32 Gd_GetToc(s32 area, u32 *toc)"
+  },
+  "8c0b31a0": {
+   "proto": "s32 gdFsGetDrvStat(void)"
+  },
+  "8c0b31b8": {
+   "proto": "s32 gdFsReqDrvStat(void)"
+  },
+  "8c0b31d0": {
+   "proto": "s32 gdFsDaPlay(s32 firstTrack, s32 lastTrack, s32 repeat)"
+  },
+  "8c0b3200": {
+   "proto": "s32 Gd_DaStop(void)"
+  },
+  "8c0b3218": {
+   "proto": "s32 Gd_DaPause(void)"
+  },
+  "8c0b323a": {
+   "proto": "s32 Gd_DaResume(void)"
+  },
+  "8c0b3288": {
+   "proto": "void pdInitPeripheral(s32 logic, void *recvBuffer, void *sendBuffer)"
+  },
+  "8c0b367e": {
+   "proto": "void pdExecPeripheralServer(void)"
+  },
+  "8c0b37a8": {
+   "proto": "void pdExitPeripheral(void)"
+  },
+  "8c0b3e10": {
+   "proto": "void syMallocInit(void *heap, u32 size)"
+  },
+  "8c0b3e6a": {
+   "proto": "void syMallocFinish(void)"
+  },
+  "8c0b3ede": {
+   "proto": "void *syMalloc(u32 size)"
+  },
+  "8c0b3fac": {
+   "proto": "void syFree(void *ptr)"
+  },
+  "8c0b4244": {
+   "proto": "s32 syRtcInit(void)"
+  },
+  "8c0b426e": {
+   "proto": "void syRtcFinish(void)"
+  },
+  "8c0b427c": {
+   "proto": "void Sy_RtcUpdate(void)"
+  },
+  "8c0b42a6": {
+   "proto": "s32 syRtcGetDate(SYS_RTC_DATE *date)"
+  },
+  "8c0b4840": {
+   "proto": "void syHwInit(void)"
+  },
+  "8c0b486a": {
+   "proto": "void syHwInit2(void)"
+  },
+  "8c0b487a": {
+   "proto": "void syHwFinish(void)"
+  },
+  "8c0b4958": {
+   "proto": "void Sy_TimerStart(void)"
+  },
+  "8c0b497e": {
+   "proto": "s32 Sy_TimerGetCount(void)"
+  },
+  "8c0b6160": {
+   "proto": "s32 pdVmsLcdGetDirection(u32 port)"
+  },
+  "8c0b61cc": {
+   "proto": "s32 pdVmsLcdWrite(u32 port, const void *bitmap, u32 flag)"
+  },
+  "8c0b627c": {
+   "proto": "s32 pdVmsLcdIsReady(u32 port)"
+  },
+  "8c0bab98": {
+   "proto": "s32 Sy_CfgInit(void *work)"
+  },
+  "8c0babaa": {
+   "proto": "s32 Sy_CfgExit(void)"
+  },
+  "8c0babb4": {
+   "proto": "s32 Sy_CfgSetSoundMode(s32 mode)"
+  },
+  "8c0babea": {
+   "proto": "s32 Sy_CfgGetSoundMode(s32 *mode)"
+  },
+  "8c0bac38": {
+   "proto": "s32 Sy_CfgGetCountry(s32 *country)"
+  },
+  "8c0bac68": {
+   "proto": "s32 Sy_CfgGetLanguage(s32 *language)"
+  },
+  "8c0bacf0": {
+   "proto": "s32 Sy_CfgGetBroadcast(s32 *broadcast)"
+  },
+  "8c0bae40": {
+   "proto": "s32 pdVibMxIsReady(u32 port)"
+  },
+  "8c0baeaa": {
+   "proto": "s32 pdVibMxStart(u32 port, const PDS_VIBPARAM *param)"
+  },
+  "8c0baed8": {
+   "proto": "s32 pdVibMxStop(u32 port)"
+  }
+ },
+ "globals": {
+  "8c0a89bc": {
+   "decl": "LibCache g_libMaterialCache"
+  },
+  "8c10f52c": {
+   "decl": "KmDriverState g_kmDriverState"
+  },
+  "8c1129f4": {
+   "decl": "s32 g_errno"
+  },
+  "8c1128c4": {
+   "decl": "LibWindow *g_libActiveWindow"
+  },
+  "8c1128c8": {
+   "decl": "LibWindow *g_libCaptureWindow"
+  },
+  "8c1128cc": {
+   "decl": "u32 g_libWindowsDirty"
+  }
+ }
+}

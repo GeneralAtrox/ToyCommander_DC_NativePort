@@ -1,0 +1,42 @@
+{
+ "functions": {
+  "8c01fb80": {"proto": "void Entity_Damage(s32 entity_id, s32 amount)"},
+  "8c01fc18": {"proto": "void Entity_SetActive(s32 entity_id, s32 on)"},
+  "8c01fc5e": {"proto": "void Entity_SetBlocking(s32 entity_id, s32 on)"},
+  "8c020be0": {"proto": "void Entity_Explode(s32 entity_id, s32 point, s32 damage, f32 radius, f32 force)"},
+  "8c020c48": {"proto": "void Locator_Explode(s32 locator_id, s32 damage, f32 radius, f32 force)"},
+  "8c034396": {"proto": "void Sphere_Set(CollSphere *out, const Vec3 *center, f32 radius)"},
+  "8c040482": {"proto": "void Unit_NotifyAttacker(Entity *unit, Entity *attacker)"},
+  "8c0447d0": {"proto": "Vec3 *Vec3_Splat(Vec3 *out, f32 value)"},
+  "8c0447de": {"proto": "Vec3 *Vec3_Set(Vec3 *out, f32 x, f32 y, f32 z)"},
+  "8c0447ec": {"proto": "Vec3 *Vec3_Negate(Vec3 *out, const Vec3 *v)"},
+  "8c044806": {"proto": "Vec3 *Vec3_MulScalar(Vec3 *out, const Vec3 *v, f32 scale)"},
+  "8c044820": {"proto": "Vec3 *Vec3_Add(Vec3 *out, const Vec3 *a, const Vec3 *b)"},
+  "8c044840": {"proto": "Vec3 *Vec3_Sub(Vec3 *out, const Vec3 *a, const Vec3 *b)"},
+  "8c044860": {"proto": "void Grid_NewQuery(void)"},
+  "8c0448e4": {"proto": "void Grid_WalkRay(GridQuery *q, GridCellFn visit, f32 unused_fr4, f32 pass_fr5)"},
+  "8c04494e": {"proto": "void Grid_CellsFromBox(GridRange *cells, Aabb *box)"},
+  "8c046b2a": {"proto": "s32 GridCell_RayHitBodies(s32 x, s32 y, s32 z, GridQuery *q)"},
+  "8c046c6c": {"proto": "s32 GridCell_RayHitScenery(s32 x, s32 y, s32 z, GridQuery *q)"},
+  "8c046f24": {"proto": "void Grid_RayQuery(GridQuery *q, Entity *ignore, const Vec3 *from, const Vec3 *to, f32 unused_fr4, f32 pass_fr5)"},
+  "8c046ffa": {"proto": "s32 Grid_Raycast(Vec3 *out_hit, Entity *ignore, const Vec3 *from, const Vec3 *to, f32 unused_fr4, f32 pass_fr5)"},
+  "8c047304": {"proto": "s32 Grid_ShapeHitsBlocker(const BodyShape *shape)"},
+  "8c0475c0": {"proto": "void Explosion_Apply(Entity *source, const Vec3 *center, s32 damage, f32 radius, f32 force)"},
+  "8c0479bc": {"proto": "void Explosion_ApplyDesc(Entity *source, Entity *ignore, const Vec3 *center, const ExplosionDesc *desc, f32 unused_fr4, f32 pass_fr5)"},
+  "8c047e14": {"proto": "f32 Entity_ProbeDown(Entity *entity, const Transform *frame)"},
+  "8c047e82": {"proto": "f32 Entity_ProbeDownFrom(Entity *entity, const Vec3 *from)"},
+  "8c049704": {"proto": "void Unit_RumbleOnDamage(Entity *unit, s32 damage)"},
+  "8c05a90a": {"proto": "void RigidBody_ApplyImpulse(RigidBody *body, const Vec3 *point, const Vec3 *impulse)"},
+  "8c05ff2c": {"proto": "f32 RigidBody_CastRay(RigidBody *body, Vec3 *hit, const Vec3 *origin, const Vec3 *dir)"},
+  "8c01d9e2": {"proto": "s32 ScriptOp_SetActive(ScriptCtx *ctx)"},
+  "8c01da00": {"proto": "s32 ScriptOp_SetBlocking(ScriptCtx *ctx)"},
+  "8c01e1fc": {"proto": "s32 ScriptOp_ExplodeEntity(ScriptCtx *ctx)"},
+  "8c01e244": {"proto": "s32 ScriptOp_ExplodeLocator(ScriptCtx *ctx)"},
+  "8c01e8dc": {"proto": "s32 ScriptOp_Damage(ScriptCtx *ctx)"},
+  "8c021cba": {"proto": "s32 GridCell_RayHitActive(s32 x, s32 y, s32 z, GridQuery *q)"}
+ },
+ "globals": {
+  "8c0a0ee4": {"decl": "const f32 g_floatMax"},
+  "8c0a72fc": {"decl": "s32 g_gameMode"}
+ }
+}

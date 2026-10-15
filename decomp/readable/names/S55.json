@@ -1,0 +1,29 @@
+{
+ "functions": {
+  "8c07552c": {
+   "proto": "void Lib_VtxListSelectOpaque(void)"
+  },
+  "8c07553c": {
+   "proto": "void Lib_VtxListSelectTranslucent(void)"
+  },
+  "8c07554c": {
+   "proto": "void Lib_VtxListSelectPunchThrough(void)"
+  },
+  "8c07555c": {
+   "proto": "void Lib_VtxListSelectOpaqueMod(void)"
+  },
+  "8c07556c": {
+   "proto": "void Lib_VtxListSelectTransMod(void)"
+  },
+  "8c07557c": {
+   "proto": "void Lib_PolyHeaderEmit(const PvrPolyHeader *header)"
+  },
+  "8c0755aa": {
+   "proto": "void Lib_ModVolBegin(void)"
+  },
+  "8c07564c": {
+   "proto": "void Lib_ModVolEnd(void)"
+  }
+ },
+ "globals": {}
+}

@@ -1,0 +1,3 @@
+# hints for fn_8c049bfc
+# the 0x198-byte stack buffer at SP-0x1a8 is filled by the stubbed callee; the scan looks for words with top byte 1
+gentopbyte 0x8cffde58 0x198 1 25

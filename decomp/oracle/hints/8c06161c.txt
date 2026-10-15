@@ -1,0 +1,4 @@
+# hints for fn_8c06161c (Mat3_Mul)
+# The second call goes through r0 left by the first call; the real callee Xmtrx_LoadMat3 (0x8c0613cc) leaves r0
+# holding its own address, so the mock's r0 after call 0 must be 0x8c0613cc (batch 20 report)
+genret 0 0x8c0613cc

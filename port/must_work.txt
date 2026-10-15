@@ -1,0 +1,7 @@
+# Stubs that must really work before the game's start-up can go on (port.exe --must-work; build.py --run uses it).
+# The run stops at the first call of any of them, exit code 3. Remove a line once the platform layer implements it.
+#
+# Display_Init (8c053a90) -> Display_SelectMode enumerates the display drivers and modes. With these returning 0 no
+# mode is found, Display_Init fails and Game_Main calls App_Exit(0) (run of 2026-10-15 01:40).
+Lib_DisplayDriverEnum
+Lib_DisplayModeEnum

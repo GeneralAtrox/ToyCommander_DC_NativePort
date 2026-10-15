@@ -1,0 +1,116 @@
+addr	class	rule	fid_names	in_extra_functions	reason
+8c082c5c	sdk	fid	strcpy	False	FID unique (3 candidates): strcpy from sh4nlfzn:/sh4nlfzn/strcpy.elf|sh4nlfzz:/sh4nlfzz/strcpy.elf
+8c087df4	sdk	fid	kmGetVersionInfo	False	FID unique (2 candidates): kmGetVersionInfo from kamui2:/kamui2/km2ver_kamui2_lib_.elf
+8c0898d8	sdk	fid	kmSetBackGroundRenderState	False	FID unique (2 candidates): kmSetBackGroundRenderState from kamui2:/kamui2/kmSetBackGround_km2misc_lib_.elf
+8c089a04	sdk	library		False	between 8c0898d8 (kmSetBackGround_km2misc_lib_) and 8c08c552 (kmicfgutil_km2syscfg_lib_), both library kamui2
+8c08cdec	sdk	fid	kmProcessVertexRenderState	False	FID unique (2 candidates): kmProcessVertexRenderState from kamui2:/kamui2/kmProcessVertexRenderState_km2vtxprm_lib_.elf
+8c08d3ac	engine	reach		True	reached from the game, no SDK evidence
+8c08d3dc	engine	reach		True	reached from the game, no SDK evidence
+8c08d3e2	engine	reach		True	reached from the game, no SDK evidence
+8c08d48c	engine	reach		True	reached from the game, no SDK evidence
+8c08d4ac	engine	reach		True	reached from the game, no SDK evidence
+8c08d540	engine	reach		True	reached from the game, no SDK evidence
+8c08d588	engine	reach		True	reached from the game, no SDK evidence
+8c08d638	engine	reach		True	reached from the game, no SDK evidence
+8c08de5e	sdk	fid	DXL_GetBlitFunc	False	FID unique (2 candidates): DXL_GetBlitFunc from duck_tm:/duck_tm/dxl_reg.elf
+8c08deaa	sdk	fid	DXL_GetBlitSetupFunc	False	FID unique (2 candidates): DXL_GetBlitSetupFunc from duck_tm:/duck_tm/dxl_reg.elf
+8c08dee2	sdk	fid	DXL_GetBlitExitFunc	False	FID unique (2 candidates): DXL_GetBlitExitFunc from duck_tm:/duck_tm/dxl_reg.elf
+8c08df1c	sdk	fid	DXL_GetVScreenBlitFormat	False	FID unique (2 candidates): DXL_GetVScreenBlitFormat from duck_tm:/duck_tm/dxl_reg.elf
+8c08df64	sdk	fid	resetBlitters	False	FID unique (2 candidates): resetBlitters from duck_tm:/duck_tm/dxl_reg.elf
+8c08df82	sdk	fid	dxl_RegisterInternalFormat	False	FID unique (2 candidates): dxl_RegisterInternalFormat from duck_tm:/duck_tm/dxl_reg.elf
+8c08e2b8	sdk	library		False	between 8c08e22c (dxlaudio) and 8c08e304 (dxlvinfd), both library duck_tm
+8c08e2e8	sdk	library		False	between 8c08e22c (dxlaudio) and 8c08e304 (dxlvinfd), both library duck_tm
+8c08e304	sdk	fid	DXL_VScreenInfoDots	False	FID unique (2 candidates): DXL_VScreenInfoDots from duck_tm:/duck_tm/dxlvinfd.elf
+8c08e4ba	sdk	fid	DXL_DestroyVScreen	False	FID unique (2 candidates): DXL_DestroyVScreen from duck_tm:/duck_tm/vscreen.elf
+8c08ed42	sdk	fid	AVIFileClose	False	FID unique (2 candidates): AVIFileClose from duck_tm:/duck_tm/hfb_avi.elf
+8c08ed94	sdk	library		False	between 8c08ed42 (hfb_avi) and 8c08eda0 (hfb_mems), both library duck_tm
+8c08ed9a	sdk	library		False	between 8c08ed42 (hfb_avi) and 8c08eda0 (hfb_mems), both library duck_tm
+8c08edbc	sdk	library		False	between 8c08eda0 (hfb_mems) and 8c08ef34 (hfb_strm), both library duck_tm
+8c08ef34	sdk	fid	HFB_ReleaseStreamingData	False	FID unique (2 candidates): HFB_ReleaseStreamingData from duck_tm:/duck_tm/hfb_strm.elf
+8c08ef84	engine	reach		True	reached from the game, no SDK evidence
+8c08efa4	sdk	callers		False	only reached from SDK functions (2: 8c08efcc, 8c08f054)
+8c08efb8	sdk	callers		False	only reached from SDK functions (2: 8c08efcc, 8c08f054)
+8c08efcc	sdk	callers		False	only reached from SDK functions (1: 8c08f054)
+8c08f054	sdk	fid	SNASM_command	False	FID unique (1 candidates): SNASM_command from snasm:/snasm/SNASM.elf
+8c08f184	engine	reach		True	reached from the game, no SDK evidence
+8c08f196	engine	reach		True	reached from the game, no SDK evidence
+8c08f1c4	engine	reach		True	reached from the game, no SDK evidence
+8c08f1f2	engine	reach		True	reached from the game, no SDK evidence
+8c08f664	engine	reach		True	reached from the game, no SDK evidence
+8c08f6b6	engine	reach		True	reached from the game, no SDK evidence
+8c08fc00	engine	reach		True	reached from the game, no SDK evidence
+8c08fd64	engine	reach		True	reached from the game, no SDK evidence
+8c08ff2c	engine	reach		True	reached from the game, no SDK evidence
+8c08ffca	engine	reach		True	reached from the game, no SDK evidence
+8c09000a	engine	reach		True	reached from the game, no SDK evidence
+8c0905f0	engine	reach		True	reached from the game, no SDK evidence
+8c090b1c	engine	reach		True	reached from the game, no SDK evidence
+8c092220	engine	reach		True	reached from the game, no SDK evidence
+8c09249c	engine	reach		True	reached from the game, no SDK evidence
+8c0924b6	engine	reach		True	reached from the game, no SDK evidence
+8c0924d6	engine	reach		True	reached from the game, no SDK evidence
+8c0924f4	engine	reach		True	reached from the game, no SDK evidence
+8c092514	engine	reach		True	reached from the game, no SDK evidence
+8c092536	engine	reach		True	reached from the game, no SDK evidence
+8c09256c	engine	reach		True	reached from the game, no SDK evidence
+8c092b08	engine	reach		True	reached from the game, no SDK evidence
+8c092d58	engine	reach		True	reached from the game, no SDK evidence
+8c092ea0	engine	reach		True	reached from the game, no SDK evidence
+8c092f58	engine	reach		True	reached from the game, no SDK evidence
+8c093040	engine	reach		True	reached from the game, no SDK evidence
+8c0947e0	sdk	library		False	between 8c094028 (_xtostr) and 8c094850 (memcpy), both library sh4nlfzz
+8c0947f0	sdk	library		False	between 8c094028 (_xtostr) and 8c094850 (memcpy), both library sh4nlfzz
+8c094800	sdk	fid	ldexp|ldexpf	False	FID tied (6 candidates): ldexp from sh4nlfzn:/sh4nlfzn/ldexp.elf|sh4nlfzz:/sh4nlfzz/ldexp.elf
+8c094850	sdk	fid	memcpy	False	FID unique (2 candidates): memcpy from sh4nlfzz:/sh4nlfzz/memcpy.elf
+8c094960	sdk	fid	qsort	False	FID unique (3 candidates): qsort from sh4nlfzn:/sh4nlfzn/qsort.elf|sh4nlfzz:/sh4nlfzz/qsort.elf
+8c094978	sdk	fid	_qsort	False	FID unique (3 candidates): _qsort from sh4nlfzn:/sh4nlfzn/qsort.elf|sh4nlfzz:/sh4nlfzz/qsort.elf
+8c094ae8	sdk	callers		False	only reached from SDK functions (1: 8c06efc4)
+8c097114	engine	reach		True	reached from the game, no SDK evidence
+8c097180	sdk	callers		False	only reached from SDK functions (1: 8c08ed42)
+8c097186	unknown	unreached		False	not reached from the game's calls, no SDK evidence
+8c09733a	sdk	callers		False	only reached from SDK functions (3: 8c08ea7c, 8c097d14, 8c098388)
+8c097452	engine	reach		True	reached from the game, no SDK evidence
+8c09774c	engine	reach		True	reached from the game, no SDK evidence
+8c0977dc	engine	reach		True	reached from the game, no SDK evidence
+8c09780a	engine	reach		True	reached from the game, no SDK evidence
+8c097b54	sdk	fid	DXL_GetVScreenBlitQuality	False	FID unique (2 candidates): DXL_GetVScreenBlitQuality from duck_tm:/duck_tm/dxl_attr.elf
+8c097b64	sdk	fid	DXL_InitVideo	False	FID unique (2 candidates): DXL_InitVideo from duck_tm:/duck_tm/dxl_main.elf
+8c097bb0	sdk	fid	DXL_ExitVideo	False	FID unique (2 candidates): DXL_ExitVideo from duck_tm:/duck_tm/dxl_main.elf
+8c097c58	sdk	library		False	between 8c097bfe (dxl_main) and 8c097cb8 (hfb_buff), both library duck_tm
+8c098388	sdk	object		False	between 8c097cb8 and 8c098a14, both in object hfb_buff
+8c098a14	sdk	fid	HFB_FillBuffer	False	FID unique (2 candidates): HFB_FillBuffer from duck_tm:/duck_tm/hfb_buff.elf
+8c098b7c	sdk	fid	HFB_GetDataPosition	False	FID unique (2 candidates): HFB_GetDataPosition from duck_tm:/duck_tm/hfb_dpos.elf
+8c098c40	sdk	fid	HFB_GetIndexFlags	False	FID unique (2 candidates): HFB_GetIndexFlags from duck_tm:/duck_tm/hfb_flag.elf
+8c098ea0	sdk	fid	HFB_Init	False	FID unique (2 candidates): HFB_Init from duck_tm:/duck_tm/hfb_main.elf
+8c098f66	sdk	fid	HFB_Exit	False	FID unique (2 candidates): HFB_Exit from duck_tm:/duck_tm/hfb_main.elf
+8c099044	sdk	fid	HFB_CloseFile	False	FID unique (2 candidates): HFB_CloseFile from duck_tm:/duck_tm/hfb_main.elf
+8c099298	sdk	fid	HFB_ReleaseStream	False	FID unique (2 candidates): HFB_ReleaseStream from duck_tm:/duck_tm/hfb_main.elf
+8c099316	sdk	object		False	between 8c099298 and 8c09932e, both in object hfb_main
+8c09932a	sdk	object		False	between 8c099298 and 8c09932e, both in object hfb_main
+8c0993d8	sdk	fid	HFB_DestroyBuffer	False	FID unique (2 candidates): HFB_DestroyBuffer from duck_tm:/duck_tm/hfb_main.elf
+8c099468	sdk	callers		False	only reached from SDK functions (1: 8c08efa4)
+8c099470	sdk	callers		False	only reached from SDK functions (2: 8c08efcc, 8c08f054)
+8c099484	sdk	callers		False	only reached from SDK functions (1: 8c099500)
+8c099500	sdk	fid	SNASM_SendCommsPacket	False	FID unique (2 candidates): SNASM_SendCommsPacket from lock:/lock/lock.elf
+8c09a458	sdk	fid	_in_ldexps	False	FID unique (3 candidates): _in_ldexps from sh4nlfzn:/sh4nlfzn/_i_ldes.elf|sh4nlfzz:/sh4nlfzz/_i_ldes.elf
+8c09acc0	sdk	callers		False	only reached from SDK functions (1: 8c097b64)
+8c09c5e6	sdk	fid	torq_Init	False	FID unique (2 candidates): torq_Init from duck_tm:/duck_tm/torq.elf
+8c09ea20	sdk	fid	torqSetBlit	False	FID unique (2 candidates): torqSetBlit from duck_tm:/duck_tm/tqsetblt.elf
+8c0b2db8	sdk	fid	gdFsGetStat	False	FID unique (2 candidates): gdFsGetStat from shinobi:/shinobi/gdfshn_.elf
+8c0b315c	sdk	library		False	between 8c0b305e (gdfsif_) and 8c0b3288 (pdmain_), both library shinobi
+8c0b3784	sdk	object		False	between 8c0b364a and 8c0b37a8, both in object pdmain_
+8c0bade0	sdk	fid	syBtExit	False	FID unique (1 candidates): syBtExit from shinobi:/shinobi/sg_sybt_.elf
+8c0bcfe0	sdk	fid	syDdsSetAppDir	False	FID unique (2 candidates): syDdsSetAppDir from sg_sydds:/sg_sydds/sgSyDds_.elf
+8c0bd032	sdk	fid	syDdsSetAppTno	False	FID unique (2 candidates): syDdsSetAppTno from sg_sydds:/sg_sydds/sgSyDds_.elf
+8c0bdb94	sdk	library		False	between 8c0bd9ba (gdfsdir_) and 8c0be29a (syCache_), both library shinobi
+8c0be046	sdk	library		False	between 8c0bd9ba (gdfsdir_) and 8c0be29a (syCache_), both library shinobi
+8c0c1078	sdk	library		False	between 8c0c100c (vmsio_) and 8c0c10bc (sg_btf_u), both library shinobi
+8c0c108c	sdk	library		False	between 8c0c100c (vmsio_) and 8c0c10bc (sg_btf_u), both library shinobi
+8c0c10a0	sdk	library		False	between 8c0c100c (vmsio_) and 8c0c10bc (sg_btf_u), both library shinobi
+8c0c10bc	sdk	fid	syBtFntGetAddr	False	FID unique (2 candidates): syBtFntGetAddr from shinobi:/shinobi/sg_btf_u.elf
+8c0c10e6	sdk	fid	syBtFntGetGaijAddr	False	FID unique (2 candidates): syBtFntGetGaijAddr from shinobi:/shinobi/sg_btf_u.elf
+8c0c1108	sdk	fid	syBtFntGetIconAddr	False	FID unique (2 candidates): syBtFntGetIconAddr from shinobi:/shinobi/sg_btf_u.elf
+8c0c1126	sdk	fid	syBtFntGetFontAddr	False	FID unique (2 candidates): syBtFntGetFontAddr from shinobi:/shinobi/sg_btf_u.elf
+8c0c1374	sdk	fid	syBtFntGetInfo	False	FID unique (2 candidates): syBtFntGetInfo from shinobi:/shinobi/sg_btf_u.elf
+8c0c13fa	sdk	fid	syBtFntCheckCode	False	FID unique (2 candidates): syBtFntCheckCode from shinobi:/shinobi/sg_btf_u.elf
+8c0c14c4	sdk	fid	syBtFntSjis2Jis	False	FID unique (2 candidates): syBtFntSjis2Jis from shinobi:/shinobi/sg_btf_u.elf

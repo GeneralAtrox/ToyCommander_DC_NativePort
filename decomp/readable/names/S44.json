@@ -1,0 +1,23 @@
+{
+ "functions": {
+  "8c06f524": {
+   "proto": "void Lib_AnimCtrlChangeMotion(LibAnimCtrl *ctrl, void *motion, u32 startTime)"
+  },
+  "8c06f580": {
+   "proto": "void Lib_AnimCtrlChangeMotionBlend(LibAnimCtrl *ctrl, void *motion, void *blendMotion, u32 startTime)"
+  },
+  "8c06f78c": {
+   "proto": "void Lib_AnimCtrlUpdate(LibAnimCtrl *ctrl, u32 time)"
+  },
+  "8c06fbc0": {
+   "proto": "void Lib_AnimCtrlApplyRootMatrix(LibAnimCtrl *ctrl, f32 *objectMatrix)"
+  },
+  "8c06fc14": {
+   "proto": "void Lib_PoseMixerInit(LibPoseMixer *mixer, void *motion)"
+  },
+  "8c06fc8e": {
+   "proto": "void Lib_PoseMixerEvaluate(LibPoseMixer *mixer)"
+  }
+ },
+ "globals": {}
+}

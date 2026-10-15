@@ -1,0 +1,23 @@
+{
+ "functions": {
+  "8c0708d8": {
+   "proto": "s32 Lib_MeshTriTest1(s32 flip, s32 i0, s32 i1, s32 i2)"
+  },
+  "8c070934": {
+   "proto": "s32 Lib_MeshTriTest2(s32 flip, const f32 *a, const f32 *b, const f32 *c)"
+  },
+  "8c070a4e": {
+   "proto": "s32 Lib_MeshTriTest0Store(s32 flip, const f32 *v0, const f32 *v1, const f32 *v2)"
+  },
+  "8c070a6e": {
+   "proto": "s32 Lib_MeshTriTest1Store(s32 flip, s32 i0, s32 i1, s32 i2)"
+  },
+  "8c070a7e": {
+   "proto": "s32 Lib_MeshTriTest2Store(s32 flip, const f32 *a, const f32 *b, const f32 *c)"
+  },
+  "8c070ac0": {
+   "proto": "s32 Lib_MeshTriTest0(s32 flip, const f32 *v0, const f32 *v1, const f32 *v2)"
+  }
+ },
+ "globals": {}
+}

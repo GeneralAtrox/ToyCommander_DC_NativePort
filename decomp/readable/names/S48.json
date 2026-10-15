@@ -1,0 +1,35 @@
+{
+ "functions": {
+  "8c072fa8": {
+   "proto": "void Lib_ModVolEmitPoly(const MeshVertRef *verts, const f32 *uvs, s32 count)"
+  },
+  "8c07301c": {
+   "proto": "void Lib_DisplaySetFlagIfState2(void)"
+  },
+  "8c074884": {
+   "proto": "void *Lib_FontGlyphGet(LibFont *font, s32 code)"
+  },
+  "8c0748f2": {
+   "proto": "void Lib_FontGlyphRelease(LibFont *font, s32 code)"
+  },
+  "8c0749aa": {
+   "proto": "void Lib_FontReleaseString(LibFont *font, const char *text)"
+  },
+  "8c0749e8": {
+   "proto": "const char *Lib_FontNextChar(LibFont *font, const char *text, s32 *outCode)"
+  },
+  "8c074a0c": {
+   "proto": "LibSprite *Lib_SpriteInit(LibSprite *sprite, SpriteTexture *texture, u32 argb, f32 u0, f32 v0, f32 u1, f32 v1, f32 width, f32 height, f32 pivotX, f32 pivotY)"
+  },
+  "8c074aea": {
+   "proto": "void Lib_SpriteSetPivot(LibSprite *sprite, u32 alignFlags, f32 x, f32 y)"
+  },
+  "8c074bc0": {
+   "proto": "u32 Lib_SpriteGetSize(LibSprite *sprite, f32 *width, f32 *height)"
+  },
+  "8c074dca": {
+   "proto": "void Lib_SpriteDrawAt(LibSprite *sprite, f32 x, f32 y, f32 z)"
+  }
+ },
+ "globals": {}
+}

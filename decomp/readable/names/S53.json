@@ -1,0 +1,8 @@
+{
+ "functions": {
+  "8c073c52": {
+   "proto": "s32 Lib_SpriteListLoad(LibSpriteList *out, const char *path)"
+  }
+ },
+ "globals": {}
+}

@@ -1,0 +1,22 @@
+{
+ "functions": {
+  "8c01e460": {"proto": "s32 ScriptOp_SetLink(ScriptCtx *ctx)"},
+  "8c01e522": {"proto": "s32 ScriptOp_ApplyMotionXform(ScriptCtx *ctx)"},
+  "8c020dd8": {"proto": "void Entity_SetLink(s32 entity_id, s32 other_id)"},
+  "8c020f68": {"proto": "void Entity_SetAttach(s32 entity_id, s32 attach_id)"},
+  "8c02105e": {"proto": "void Entity_ApplyMotionXform(s32 entity_id)"},
+  "8c049424": {"proto": "void Entity_StartMotion(s32 entity_id, s32 script_id, s32 mode)"},
+  "8c049480": {"proto": "void Entity_EndMotion(s32 entity_id)"},
+  "8c01d342": {"proto": "s32 ScriptOp_StartMotion(ScriptCtx *ctx)"},
+  "8c01d35a": {"proto": "s32 ScriptOp_StartMotionMode2(ScriptCtx *ctx)"},
+  "8c01d602": {"proto": "s32 ScriptOp_EndMotion(ScriptCtx *ctx)"},
+  "8c01d612": {"proto": "s32 ScriptOp_RestoreMotion(ScriptCtx *ctx)"},
+  "8c049500": {"proto": "void Entity_RestoreMotion(s32 entity_id)"},
+  "8c01d622": {"proto": "s32 ScriptOp_SetGameFlagsOne(ScriptCtx *ctx)"},
+  "8c01e4a4": {"proto": "s32 ScriptOp_SetAttach(ScriptCtx *ctx)"},
+  "8c01e4c6": {"proto": "s32 ScriptOp_StartMotionByKind(ScriptCtx *ctx)"},
+  "8c021010": {"proto": "void Entity_StartMotionByKind(s32 entity_id, s32 script_id)"}
+ },
+ "globals": {
+ }
+}

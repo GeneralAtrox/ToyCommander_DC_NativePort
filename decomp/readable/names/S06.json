@@ -1,0 +1,39 @@
+{
+ "functions": {
+  "8c010a58": {"proto": "s32 Unit_RaiseMainWeaponLevel(Entity *unit)"},
+  "8c010a86": {"proto": "s32 Unit_RaiseWeaponLevels(Entity *unit)"},
+  "8c010ae8": {"proto": "s32 Unit_AddAmmo1(Entity *unit, s32 amount)"},
+  "8c010b38": {"proto": "s32 Unit_AddAmmo2(Entity *unit, s32 amount)"},
+  "8c010b74": {"proto": "s32 Unit_AddAmmo3(Entity *unit, s32 amount)"},
+  "8c010bb0": {"proto": "s32 Unit_RefillFuel(Entity *unit)"},
+  "8c010c4c": {"proto": "s32 Unit_RefillHealth(Entity *unit)"},
+  "8c010c76": {"proto": "s32 Unit_AddBonusTime(Entity *unit, s32 ticks)"},
+  "8c010cd0": {"proto": "s32 Pickup_Apply(s32 type, s32 amount, Entity *unit)"},
+  "8c014390": {"proto": "void Cheat_ClearInput(void)"},
+  "8c0143ba": {"proto": "f32 Cheat_DebugPrint(f32 x, f32 y)"},
+  "8c0144da": {"proto": "s32 Cheat_Update(Player *player)"},
+  "8c014878": {"proto": "void Ramp_SetMax(RampedValue *ramp, f32 max)"},
+  "8c0148a8": {"proto": "void Ramp_SetMin(RampedValue *ramp, f32 min)"},
+  "8c0148d8": {"proto": "void Ramp_SetLimits(RampedValue *ramp, f32 min, f32 max)"},
+  "8c0148f2": {"proto": "void Ramp_Start(RampedValue *ramp, s32 duration)"},
+  "8c0225da": {"proto": "void Cheat_SetProgressBits(void)"}
+ },
+ "globals": {
+  "8c0a76c4": {"decl": "u32 g_gameTime"},
+  "8c0a40a0": {"decl": "u32 g_cheatDeadline"},
+  "8c0c6bf0": {"decl": "u32 g_cheatInput[6]"},
+  "8c0c6c08": {"decl": "s32 g_cheatInputCount"},
+  "8c0a3f08": {"decl": "const u32 g_cheatCodes[17][6]"},
+  "8c0c7dc4": {"decl": "u16 g_progressFlags[8]"},
+  "8c0a5a5c": {"decl": "u16 g_progressMask"},
+  "8c09f624": {"decl": "const char g_strCheatCodeCount[24]"},
+  "8c09f63c": {"decl": "const char g_strCheatBuffer[12]"},
+  "8c09f648": {"decl": "const char g_strCheatKeyA[4]"},
+  "8c09f64c": {"decl": "const char g_strCheatKeyB[4]"},
+  "8c09f650": {"decl": "const char g_strCheatKeyX[4]"},
+  "8c09f654": {"decl": "const char g_strCheatKeyY[4]"},
+  "8c09f658": {"decl": "const char g_strCheatKeyNone[4]"},
+  "8c09f65c": {"decl": "const char g_strCheatKeyOther[4]"},
+  "8c09f660": {"decl": "const char g_strCheatFmt[4]"}
+ }
+}

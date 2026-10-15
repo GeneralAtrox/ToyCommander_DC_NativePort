@@ -1,0 +1,87 @@
+{
+ "functions": {
+  "8c06e66e": {
+   "proto": "s32 Lib_StreamSeek(LibStream *stream, s32 offset, s32 whence)"
+  },
+  "8c06e6f0": {
+   "proto": "LibTokenList *Lib_TokenListCreate(const char *text, const char *delims, s32 maxTokens)"
+  },
+  "8c06e926": {
+   "proto": "void Lib_TokenListFree(LibTokenList *list)"
+  },
+  "8c07523e": {
+   "proto": "void Lib_MeshUvCopy(f32 *out_uv, const f32 *uv)"
+  },
+  "8c075258": {
+   "proto": "void Lib_GfxResetWithBgColor(u32 argb)"
+  },
+  "8c075344": {
+   "proto": "void Lib_FogComputeTable(LibFogParams *fog, f32 unknownModeValue)"
+  },
+  "8c075490": {
+   "proto": "void Lib_GfxInstallHooks(void)"
+  },
+  "8c076ac2": {
+   "proto": "void Lib_WindowSetFocus(LibWindow *window, s32 itemId)"
+  },
+  "8c0770b8": {
+   "proto": "LibWinItem *Lib_WindowFindItemByType(LibWindow *window, s32 itemId, u32 type)"
+  },
+  "8c0771b2": {
+   "proto": "void Lib_WindowItemSetStyleBits(LibWindow *window, s32 itemId, u32 mask)"
+  },
+  "8c0771d0": {
+   "proto": "void Lib_WindowItemClearStyleBits(LibWindow *window, s32 itemId, u32 mask)"
+  },
+  "8c077286": {
+   "proto": "void Lib_MsgBoxShow(const char *text)"
+  },
+  "8c0774cc": {
+   "proto": "s32 Lib_MsgBoxAsk(const char *text, ...)",
+   "varargs": "null"
+  },
+  "8c0779ce": {
+   "proto": "void Lib_WindowItemSetColors(LibWindow *window, s32 itemId, u32 color1, u32 color2)"
+  },
+  "8c077a96": {
+   "proto": "void Lib_WindowItemSetValue(LibWindow *window, s32 itemId, s32 value)"
+  },
+  "8c077ab2": {
+   "proto": "s32 Lib_WindowItemGetValue(LibWindow *window, s32 itemId)"
+  },
+  "8c077da8": {
+   "proto": "void Lib_WindowReleaseCapture(void)"
+  },
+  "8c07a718": {
+   "proto": "s32 Lib_WindowCreate(LibWindow *window, s32 cols, s32 rows, u32 style, const char *title, u32 color, u32 focusColor)"
+  },
+  "8c07abe0": {
+   "proto": "void Lib_WindowDestroy(LibWindow *window)"
+  },
+  "8c07c2b4": {
+   "proto": "s32 Lib_WindowPollEvent(LibWindow *window)"
+  },
+  "8c07c836": {
+   "proto": "void Lib_WindowSetHandlerStub(LibWindow *window, SdkProc callback, void *data)"
+  },
+  "8c07c83a": {
+   "proto": "void Lib_WindowSetSizeLimits(LibWindow *window, s32 minCols, s32 minRows, s32 maxCols, s32 maxRows)"
+  },
+  "8c07c8d8": {
+   "proto": "void Lib_WindowBringToFront(LibWindow *window)"
+  },
+  "8c07c964": {
+   "proto": "void Lib_WindowMoveTo(LibWindow *window, f32 x, f32 y)"
+  },
+  "8c07ca3c": {
+   "proto": "void Lib_WindowResize(LibWindow *window, s32 cols, s32 rows, s32 relayoutFrame)"
+  },
+  "8c07cc22": {
+   "proto": "s32 Lib_WindowItemSetGridRect(LibWindow *window, s32 itemId, s32 col, s32 row, s32 cols, s32 rows)"
+  },
+  "8c07cf76": {
+   "proto": "void Lib_WindowItemSetEnabled(LibWindow *window, s32 itemId, s32 enabled)"
+  }
+ },
+ "globals": {}
+}

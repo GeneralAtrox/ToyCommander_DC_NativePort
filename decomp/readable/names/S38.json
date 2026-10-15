@@ -1,0 +1,14 @@
+{
+ "functions": {
+  "8c06e180": {
+   "proto": "LibStream *Lib_StreamOpen(const char *name, s32 mode, void *buffer, u32 bufferSize)"
+  },
+  "8c06e298": {
+   "proto": "void Lib_StreamClose(LibStream *stream)"
+  },
+  "8c06e2e4": {
+   "proto": "u32 Lib_StreamRead(LibStream *stream, void *buf, u32 size)"
+  }
+ },
+ "globals": {}
+}

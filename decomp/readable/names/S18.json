@@ -1,0 +1,191 @@
+{
+ "functions": {
+  "8c04f154": {
+   "proto": "f32 Math_LerpRatio(f32 from, f32 to, f32 total, f32 elapsed)"
+  },
+  "8c055094": {
+   "proto": "void Color_UnpackRgb(u32 rgb, ColorRgbF *out)"
+  },
+  "8c0550c8": {
+   "proto": "void PvrHeader_Init(PvrPolyHeader *h)"
+  },
+  "8c055104": {
+   "proto": "void PvrHeader_InitGouraud(PvrPolyHeader *h)"
+  },
+  "8c05514c": {
+   "proto": "void PvrHeader_InitTextured(PvrPolyHeader *h, SpriteTexture *tex)"
+  },
+  "8c055176": {
+   "proto": "void PvrHeader_InitTexturedGouraud(PvrPolyHeader *h, SpriteTexture *tex)"
+  },
+  "8c05518e": {
+   "proto": "void PvrHeader_InitTexturedNoDepth(PvrPolyHeader *h, SpriteTexture *tex)"
+  },
+  "8c0551b2": {
+   "proto": "void PvrHeader_InitTexturedGouraudNoDepth(PvrPolyHeader *h, SpriteTexture *tex)"
+  },
+  "8c0551e2": {
+   "proto": "void PvrHeader_InitAlpha(PvrPolyHeader *h)"
+  },
+  "8c05520a": {
+   "proto": "void PvrHeader_InitAlphaNoDepth(PvrPolyHeader *h)"
+  },
+  "8c05523c": {
+   "proto": "void PvrHeader_InitAlphaGouraud(PvrPolyHeader *h)"
+  },
+  "8c055268": {
+   "proto": "void PvrHeader_InitAlphaGouraudNoDepth(PvrPolyHeader *h)"
+  },
+  "8c0552a0": {
+   "proto": "void PvrHeader_InitTexturedAlpha(PvrPolyHeader *h, SpriteTexture *tex)"
+  },
+  "8c0552c0": {
+   "proto": "void PvrHeader_InitTexturedAlphaGouraud(PvrPolyHeader *h, SpriteTexture *tex)"
+  },
+  "8c0552ec": {
+   "proto": "void PvrHeader_InitTexturedAlphaNoDepth(PvrPolyHeader *h, SpriteTexture *tex)"
+  },
+  "8c05530c": {
+   "proto": "void PvrHeader_InitTexturedAlphaGouraudNoDepth(PvrPolyHeader *h, SpriteTexture *tex)"
+  },
+  "8c055330": {
+   "proto": "void PvrHeaders_InitAll(void)"
+  },
+  "8c056268": {
+   "proto": "void SpriteUv_Set(f32 width, f32 height, SpriteUv *out)"
+  },
+  "8c05628c": {
+   "proto": "void SpriteUv_FromTexture(SpriteUv *out, SpriteTexture *tex)"
+  },
+  "8c063fd8": {
+   "proto": "void SpriteSys_ClearState(void)"
+  },
+  "8c063fe0": {
+   "proto": "s32 SpritePools_Create(s32 count_a, s32 count_b)"
+  },
+  "8c0640ac": {
+   "proto": "void SpritePools_Destroy(void)"
+  },
+  "8c0640e4": {
+   "proto": "void SpritePools_Reset(void)"
+  },
+  "8c065c4c": {
+   "proto": "s32 SpriteSys_Init(s32 count_a, s32 count_b)"
+  },
+  "8c065c82": {
+   "proto": "void SpriteSys_Shutdown(void)"
+  },
+  "8c065c88": {
+   "proto": "void SpriteSys_Reset(void)"
+  },
+  "8c015946": {
+   "proto": "void Sprite_DrawTextured(const SpriteInst *sprite, SpriteTexture *tex, u32 rgb)"
+  },
+  "8c066388": {
+   "proto": "void Sprite_DrawQuad(const SpriteInst *sprite, UvRect *uv, ColorRgbF *color, f32 scale, f32 param_b, f32 depth)"
+  },
+  "8c0555f8": {
+   "proto": "s32 Font_Load(const char *texture_name, FontSheet *font, f32 glyph_w, f32 glyph_h)"
+  },
+  "8c0661f4": {
+   "proto": "void Sprite_DrawQuadRotated(const SpriteInst *sprite, UvRect *uv, s32 angle, ColorRgbF *color, f32 scale, f32 param_b, f32 depth)"
+  },
+  "8c05650e": {
+   "proto": "SpriteTexture *Texture_Load(const char *name, s32 mode)"
+  },
+  "8c01c016": {
+   "proto": "f32 ScriptOp_LerpRatioFloat(ScriptCtx *ctx)"
+  },
+  "8c01c5c4": {
+   "proto": "s32 ScriptOp_LerpRatio(ScriptCtx *ctx)"
+  },
+  "8c0550dc": {
+   "proto": "void PvrHeader_InitNoDepth(PvrPolyHeader *h)"
+  },
+  "8c055120": {
+   "proto": "void PvrHeader_InitGouraudNoDepth(PvrPolyHeader *h)"
+  },
+  "8c064116": {
+   "proto": "s32 SpritePools_Count(s32 *active_a, s32 *sum_a)"
+  },
+  "8c06419c": {
+   "proto": "FxEmitter *Effect_SpawnEmitter(const FxEmitterDesc *desc, u32 unused_r5, const Transform *origin, const void *user_a, u32 user_b, u32 user_c, EffectPosFn pos_fn)"
+  },
+  "8c064e48": {
+   "proto": "void Effects_Draw(u32 time, f32 unused_fr4)"
+  }
+ },
+ "globals": {
+  "8c0550c4": {
+   "decl": "const f32 g_byteToUnit"
+  },
+  "8c0a782c": {
+   "decl": "const PvrPolyHeader g_pvrHeaderTemplate"
+  },
+  "8c0fc4dc": {
+   "decl": "PvrPolyHeader g_pvrHeaders[16]"
+  },
+  "8c0c6c3c": {
+   "decl": "PvrPolyHeader g_spriteHeader"
+  },
+  "8c0a84b4": {
+   "decl": "s32 g_spritePoolCountA"
+  },
+  "8c0a84b8": {
+   "decl": "s32 g_spritePoolCountB"
+  },
+  "8c0fd670": {
+   "decl": "SpriteSlotA *g_spritePoolA"
+  },
+  "8c0fd674": {
+   "decl": "SpriteSlotB *g_spritePoolB"
+  },
+  "8c0fd678": {
+   "decl": "UvRect *g_spriteUvRect"
+  },
+  "8c0fd67c": {
+   "decl": "Vec2 *g_spriteQuad"
+  },
+  "8c0fd680": {
+   "decl": "u8 g_spriteSysState[0x34]"
+  },
+  "8c0a77a0": {
+   "decl": "f32 g_spriteDepthNoAlpha"
+  },
+  "8c0a77a4": {
+   "decl": "f32 g_spriteDepthAlpha"
+  },
+  "8c0fd604": {
+   "decl": "f32 g_screenScaleX"
+  },
+  "8c0fd608": {
+   "decl": "f32 g_screenScaleY"
+  },
+  "8c110dfc": {
+   "decl": "f32 g_clipMinX"
+  },
+  "8c110e00": {
+   "decl": "f32 g_clipMinY"
+  },
+  "8c110e04": {
+   "decl": "f32 g_clipMaxX"
+  },
+  "8c110e08": {
+   "decl": "f32 g_clipMaxY"
+  },
+  "8c0fc3b0": {
+   "decl": "f32 g_spriteParamB"
+  },
+  "8c0fc5dc": {
+   "decl": "FontSheet g_defaultFont"
+  },
+  "8c0a899c": {
+   "decl": "ClipVertexColorFn g_clipVertexColorFn"
+  },
+  "8c0a89a0": {
+   "decl": "ClipVertexTexFn g_clipVertexTexFn"
+  },
+  "8c0a07a8": {"decl": "const char g_strPvrExt[5]"},
+  "8c0a07b0": {"decl": "const char g_strImagesDir[8]"}
+ }
+}

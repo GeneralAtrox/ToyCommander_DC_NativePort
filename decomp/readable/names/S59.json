@@ -1,0 +1,17 @@
+{
+ "functions": {
+  "8c080dd8": {
+   "proto": "void *Lib_MeshPartIterBegin(LibMeshPartIter *iter, void *mesh)"
+  },
+  "8c080e02": {
+   "proto": "void *Lib_MeshPartIterNext(LibMeshPartIter *iter)"
+  },
+  "8c080eea": {
+   "proto": "u32 Lib_InputInit(void)"
+  },
+  "8c081370": {
+   "proto": "u32 Lib_InputAnyButtonPressed(u32 buttonMask)"
+  }
+ },
+ "globals": {}
+}

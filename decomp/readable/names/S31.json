@@ -1,0 +1,14 @@
+{
+ "functions": {
+  "8c04c080": {"proto": "void Heap_Init(void)"},
+  "8c04c088": {"proto": "void Heap_AddRegion(HeapBlock *region, u32 size)"},
+  "8c04c0a2": {"proto": "void *Heap_Alloc(u32 size)"},
+  "8c04c0f8": {"proto": "s32 Heap_Free(void *ptr)"},
+  "8c04c164": {"proto": "void *Mem_Alloc(u32 size)"},
+  "8c04c18c": {"proto": "void *Mem_Calloc(s32 count, s32 size, u32 unused)"},
+  "8c04c1be": {"proto": "void Mem_Free(void *ptr)"}
+ },
+ "globals": {
+  "8c0df1c0": {"decl": "HeapBlock *g_heapBlocks"}
+ }
+}

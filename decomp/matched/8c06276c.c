@@ -1,0 +1,92 @@
+#include "tc_rt.h"
+
+u32 fn_8c06276c(u32 param_1, u32 param_2, u32 param_3)
+{
+    u32 sp = 0x8cffdff8u;
+    u32 r1;
+    u32 r2;
+    u32 r5;
+    u32 r6;
+    u32 r7;
+    u32 r13;
+    f32 fr4;
+    f32 fr5;
+    f32 fr6;
+    f32 fr7;
+    f32 fr8;
+    f32 fr9;
+
+    /* The entry save of r13 (mov.l r13,@-r15) is not modelled: r13 is not an input here. */
+    r1 = param_3;
+    r7 = param_2;
+    r2 = param_1;
+    r13 = param_1 + 8;
+    wr32(sp, param_3);
+    fr7 = rdf32(r1);
+    r1 += 4;
+    fr9 = rdf32(r7);
+    r7 += 4;
+    fr6 = rdf32(r1);
+    r1 += 4;
+    fr8 = rdf32(r7);
+    r7 += 4;
+    fr9 = fr9 + fr7;
+    fr4 = rdf32(r1);
+    fr5 = rdf32(r7);
+    fr8 = fr8 + fr6;
+    r7 = param_2 + 0xc;
+    fr5 = fr5 + fr4;
+    wrf32(r13, fr5);
+    r13 -= 4;
+    wrf32(r13, fr8);
+    wrf32(r2, fr9);
+    r2 = param_3 + 0xc;
+    wr32(sp, r2);
+    r2 = param_1;
+    fr9 = rdf32(r7);
+    r7 += 4;
+    r2 += 0xc;
+    r1 = rd32(sp);
+    r13 = r2;
+    fr8 = rdf32(r7);
+    r7 += 4;
+    r13 += 8;
+    fr7 = rdf32(r1);
+    r1 += 4;
+    fr5 = rdf32(r7);
+    fr6 = rdf32(r1);
+    r1 += 4;
+    fr9 = fr9 + fr7;
+    r7 = param_3 + 0x18;
+    fr4 = rdf32(r1);
+    fr8 = fr8 + fr6;
+    r5 = param_2 + 0x18;
+    fr5 = fr5 + fr4;
+    wrf32(r13, fr5);
+    r13 -= 4;
+    wrf32(r13, fr8);
+    r13 = param_1;
+    wrf32(r2, fr9);
+    r13 += 0x18;
+    fr8 = rdf32(r5);
+    r5 += 4;
+    r6 = r13;
+    fr7 = rdf32(r7);
+    r7 += 4;
+    r6 += 8;
+    fr9 = rdf32(r5);
+    r5 += 4;
+    fr6 = rdf32(r7);
+    r7 += 4;
+    fr8 = fr8 + fr7;
+    fr5 = rdf32(r5);
+    fr4 = rdf32(r7);
+    fr9 = fr9 + fr6;
+    fr5 = fr5 + fr4;
+    wrf32(r6, fr5);
+    r6 -= 4;
+    wrf32(r6, fr9);
+    wrf32(r13, fr8);
+
+    return param_1;
+}

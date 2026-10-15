@@ -1,0 +1,41 @@
+{
+ "functions": {
+  "8c07d854": {
+   "proto": "u32 Lib_ObbSeparatingAxis(const f32 *rotA, const f32 *halfA, const f32 *posA, const f32 *rotB, const f32 *halfB, const f32 *posB)"
+  },
+  "8c07dcca": {
+   "proto": "u32 Lib_BoxOverlapBox(const f32 *cornersA, const f32 *cornersB, const f32 *normalsA, const f32 *normalsB)"
+  },
+  "8c07de6c": {
+   "proto": "void Lib_BoxBoxContact(LibContact *out, const f32 *cornersA, const f32 *cornersB, const f32 *normalsA, const f32 *normalsB)"
+  },
+  "8c07e4be": {
+   "proto": "void Lib_SphereTaperedCapsuleContact(LibContact *out, const f32 *center, const f32 *capA, const f32 *capB, f32 sphereRadius, f32 radiusA, f32 radiusB)"
+  },
+  "8c07ea08": {
+   "proto": "void Lib_SphereSphereContact(LibContact *out, const f32 *centerA, const f32 *centerB, f32 radiusA, f32 radiusB)"
+  },
+  "8c07eadc": {
+   "proto": "u32 Lib_SphereOverlap(const f32 *centerA, const f32 *centerB, f32 radiusA, f32 radiusB)"
+  },
+  "8c07eb14": {
+   "proto": "void Lib_SphereBoxContact(LibContact *out, const f32 *center, const f32 *corners, const f32 *normals, f32 radius)"
+  },
+  "8c07f17c": {
+   "proto": "u32 Lib_BoxContainsPoint(const f32 *point, const f32 *corners, const f32 *normals)"
+  },
+  "8c07f1fc": {
+   "proto": "u32 Lib_TaperedCylinderContainsPoint(const f32 *point, const f32 *a, const f32 *b, f32 radiusA, f32 radiusB)"
+  },
+  "8c07f2a8": {
+   "proto": "u32 Lib_QuadContainsPoint(const f32 *point, const f32 *corners, const f32 *normal)"
+  },
+  "8c080098": {
+   "proto": "u32 Lib_CapsuleBoxContact(LibContact *out, const f32 *corners, const f32 *normals, const f32 *capA, const f32 *capB, f32 radiusA, f32 radiusB)"
+  },
+  "8c080938": {
+   "proto": "void Lib_TaperedCapsulesContact(LibContact *out, const f32 *a0, const f32 *a1, const f32 *b0, const f32 *b1, f32 radiusA0, f32 radiusA1, f32 radiusB0, f32 radiusB1)"
+  }
+ },
+ "globals": {}
+}

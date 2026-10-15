@@ -1,0 +1,8 @@
+{
+ "functions": {
+  "8c081b0e": {
+   "proto": "u32 Lib_ManifestGetState(void)"
+  }
+ },
+ "globals": {}
+}

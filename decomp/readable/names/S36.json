@@ -1,0 +1,8 @@
+{
+ "functions": {
+  "8c06d3da": {
+   "proto": "s32 Lib_MoviePlay(LibMoviePlayer *player)"
+  }
+ },
+ "globals": {}
+}

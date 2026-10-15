@@ -1,0 +1,23 @@
+{
+ "functions": {
+  "8c076dda": {
+   "proto": "LibListView *Lib_ListBoxCreate(LibWindow *window, s32 id, s32 x, s32 y, s32 w, s32 h, u32 style, const char *text, void *userData, s32 count, u32 color1, u32 color2)"
+  },
+  "8c079768": {
+   "proto": "void Lib_WindowItemGetRect(LibWinItem *item, f32 *x0, f32 *y0, f32 *x1, f32 *y1)"
+  },
+  "8c0797de": {
+   "proto": "void Lib_WindowGetItemRectById(LibWindow *window, s32 itemId, f32 *x0, f32 *y0, f32 *x1, f32 *y1)"
+  },
+  "8c07989c": {
+   "proto": "void Lib_WindowAddTextItem(LibWindow *window, s32 id, s32 col, s32 row, s32 cols, s32 rows, u32 flags, const char *text, u32 color, u32 focusColor)"
+  },
+  "8c07a0b0": {
+   "proto": "void Lib_WindowAddTextField(LibWindow *window, s32 id, s32 col, s32 row, s32 cols, s32 rows, u32 flags, void *data, s32 maxLength, u32 color, u32 focusColor)"
+  },
+  "8c07a0f8": {
+   "proto": "void Lib_WindowAddValueItem(LibWindow *window, s32 id, s32 col, s32 row, s32 cols, s32 rows, u32 flags, const char *label, u32 valueA, u32 valueB, u32 color, u32 focusColor)"
+  }
+ },
+ "globals": {}
+}

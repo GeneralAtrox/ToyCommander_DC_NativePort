@@ -1,0 +1,8 @@
+{
+ "functions": {
+  "8c06dc28": {
+   "proto": "s32 Lib_MovieInstallUserHooks(MovieHooks *hooks)"
+  }
+ },
+ "globals": {}
+}

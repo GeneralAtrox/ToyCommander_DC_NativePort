@@ -1,0 +1,11 @@
+{
+ "functions": {
+  "8c073168": {
+   "proto": "void Lib_PixelsConvertArgb8888(u8 *dst, s32 dstPitch, s32 width, s32 height, s32 bitsPerPixel, u32 rMask, u32 gMask, u32 bMask, u32 aMask, const u32 *src, s32 srcPitchPixels)"
+  },
+  "8c0732c2": {
+   "proto": "void Lib_PixelsConvertToArgb8888(u32 *dst, s32 dstPitchPixels, const u8 *src, s32 srcPitchBytes, s32 width, s32 height, s32 bitsPerPixel, u32 rMask, u32 gMask, u32 bMask, u32 aMask)"
+  }
+ },
+ "globals": {}
+}

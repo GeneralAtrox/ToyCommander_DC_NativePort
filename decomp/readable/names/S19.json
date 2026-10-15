@@ -1,0 +1,462 @@
+{
+ "functions": {
+  "8c016344": {
+   "proto": "const u8 *Script_SkipNamedArg(const u8 *pc, s32 arg_type)"
+  },
+  "8c01ca2c": {
+   "proto": "s32 Script_EvalInt(ScriptCtx *ctx)"
+  },
+  "8c01c0e8": {
+   "proto": "f32 Script_EvalFloat(ScriptCtx *ctx)"
+  },
+  "8c01bf06": {
+   "proto": "f32 ScriptOp_EntityVarFloat(ScriptCtx *ctx)"
+  },
+  "8c01bf26": {
+   "proto": "f32 ScriptOp_GlobalVarFloat(ScriptCtx *ctx)"
+  },
+  "8c01bfc0": {
+   "proto": "f32 ScriptOp_NegFloat(ScriptCtx *ctx)"
+  },
+  "8c01c1a8": {
+   "proto": "s32 ScriptOp_EntityVarInt(ScriptCtx *ctx)"
+  },
+  "8c01c1f6": {
+   "proto": "s32 ScriptOp_GlobalVarInt(ScriptCtx *ctx)"
+  },
+  "8c01c214": {
+   "proto": "s32 ScriptOp_Add(ScriptCtx *ctx)"
+  },
+  "8c01c2a4": {
+   "proto": "s32 ScriptOp_Or(ScriptCtx *ctx)"
+  },
+  "8c01c2d0": {
+   "proto": "s32 ScriptOp_And(ScriptCtx *ctx)"
+  },
+  "8c01c2fc": {
+   "proto": "s32 ScriptOp_Neg(ScriptCtx *ctx)"
+  },
+  "8c01c610": {
+   "proto": "s32 ScriptOp_SelfTargets(ScriptCtx *ctx)"
+  },
+  "8c01d6e0": {
+   "proto": "s32 ScriptOp_SetRotX(ScriptCtx *ctx)"
+  },
+  "8c01d77a": {
+   "proto": "s32 ScriptOp_SetPosX(ScriptCtx *ctx, f32 unused_fr4, f32 unused_fr5)"
+  },
+  "8c01d8e6": {
+   "proto": "s32 ScriptOp_Detach(ScriptCtx *ctx)"
+  },
+  "8c01dab0": {
+   "proto": "s32 ScriptOp_SetFlag200(ScriptCtx *ctx)"
+  },
+  "8c01dbba": {
+   "proto": "s32 ScriptOp_SetValue158(ScriptCtx *ctx)"
+  },
+  "8c01e2c4": {
+   "proto": "s32 ScriptOp_SetAccelScale(ScriptCtx *ctx, f32 unused_fr4, f32 unused_fr5)"
+  },
+  "8c018bd0": {
+   "proto": "Transform *World_GetLocator(s32 locator_id)"
+  },
+  "8c0224b2": {
+   "proto": "void World_SetTarget(u32 target)"
+  },
+  "8c0224c4": {
+   "proto": "void World_SetTargetLocator(s32 locator_id)"
+  },
+  "8c0268ec": {
+   "proto": "u8 *World_GetGlobalVar(s32 offset)"
+  },
+  "8c0268a8": {
+   "proto": "u8 *Entity_GetVar(s32 entity_id, s32 offset)"
+  },
+  "8c0268ca": {
+   "proto": "u8 *Entity_GetExtField(s32 entity_id, s32 offset)"
+  },
+  "8c01ed50": {"proto": "void Entity_ResetRot(s32 entity_id, s32 angle_x, s32 angle_y, s32 angle_z)"},
+  "8c01edb2": {
+   "proto": "void Entity_SetRotX(s32 entity_id, s32 angle)"
+  },
+  "8c01ee14": {
+   "proto": "void Entity_SetRotY(s32 entity_id, s32 angle)"
+  },
+  "8c01ee98": {
+   "proto": "void Entity_SetRotZ(s32 entity_id, s32 angle)"
+  },
+  "8c01f002": {
+   "proto": "void Entity_SetPosX(s32 entity_id, f32 x)"
+  },
+  "8c01f144": {
+   "proto": "void Entity_SetPosY(s32 entity_id, f32 y)"
+  },
+  "8c01f288": {
+   "proto": "void Entity_SetPosZ(s32 entity_id, f32 z)"
+  },
+  "8c01f55a": {
+   "proto": "void Entity_SetLightOn(s32 entity_id, s32 on)"
+  },
+  "8c01f5d8": {
+   "proto": "void Entity_SetLightConeInner(s32 entity_id, s32 angle)"
+  },
+  "8c01f640": {
+   "proto": "void Entity_SetLightConeOuter(s32 entity_id, s32 angle)"
+  },
+  "8c01f6cc": {
+   "proto": "void Entity_SetLightNear(s32 entity_id, f32 dist)"
+  },
+  "8c01f722": {
+   "proto": "void Entity_SetLightFar(s32 entity_id, f32 dist)"
+  },
+  "8c01f778": {
+   "proto": "s32 Entity_IsTargeting(s32 entity_id, s32 target_id)"
+  },
+  "8c01f950": {
+   "proto": "void Entity_AttachTo(s32 entity_id, s32 other_id, u32 mode)"
+  },
+  "8c01f9cc": {
+   "proto": "void Entity_Detach(s32 entity_id)"
+  },
+  "8c01ffc8": {
+   "proto": "void EntityRef_Set(EntityRef *ref, s32 entity_id)"
+  },
+  "8c0204a2": {
+   "proto": "void Entity_SetFlag200(s32 entity_id, s32 on)"
+  },
+  "8c0208e0": {
+   "proto": "void Entity_SetValue158(s32 entity_id, u32 value)"
+  },
+  "8c02099c": {
+   "proto": "void Entity_SetValue114(s32 entity_id, u32 value)"
+  },
+  "8c020c86": {
+   "proto": "void Entity_SetAccelDir(f32 x, f32 y, f32 z, s32 entity_id)"
+  },
+  "8c020ce0": {
+   "proto": "void Entity_SetAccelScale(s32 entity_id, f32 scale)"
+  },
+  "8c044686": {
+   "proto": "void GridNode_Move(const s32 *cells, GridNode *node)"
+  },
+  "8c0446e4": {
+   "proto": "s32 GridNode_Refresh(GridNode *node)"
+  },
+  "8c04472a": {
+   "proto": "s32 GridNode_Update(GridNode *node)"
+  },
+  "8c053e70": {
+   "proto": "void Light_SetConeInner(Light *light, f32 tan_half_angle)"
+  },
+  "8c053e84": {
+   "proto": "void Light_SetConeOuter(Light *light, f32 tan_half_angle)"
+  },
+  "8c053ebc": {
+   "proto": "void Light_UpdateRange(Light *light)"
+  },
+  "8c053ef2": {
+   "proto": "void Light_SetNear(Light *light, f32 dist)"
+  },
+  "8c053efc": {
+   "proto": "void Light_SetFar(Light *light, f32 dist)"
+  },
+  "8c0611d0": {
+   "proto": "f32 Math_Tan(u32 angle)"
+  },
+  "8c062c48": {
+   "proto": "Mat3 *Mat3_SetRotX(Mat3 *m, s32 angle)"
+  },
+  "8c01bee6": {
+   "proto": "f32 ScriptOp_ExtFieldFloat(ScriptCtx *ctx)"
+  },
+  "8c01bf38": {
+   "proto": "f32 ScriptOp_AddFloat(ScriptCtx *ctx)"
+  },
+  "8c01bf56": {
+   "proto": "f32 ScriptOp_SubFloat(ScriptCtx *ctx)"
+  },
+  "8c01bf74": {
+   "proto": "f32 ScriptOp_MulFloat(ScriptCtx *ctx)"
+  },
+  "8c01bf92": {
+   "proto": "f32 ScriptOp_DivFloat(ScriptCtx *ctx)"
+  },
+  "8c01c076": {
+   "proto": "f32 ScriptOp_GetLightColorR(ScriptCtx *ctx)"
+  },
+  "8c01c084": {
+   "proto": "f32 ScriptOp_GetLightColorG(ScriptCtx *ctx)"
+  },
+  "8c01c092": {
+   "proto": "f32 ScriptOp_GetLightColorB(ScriptCtx *ctx)"
+  },
+  "8c01c118": {
+   "proto": "s32 ScriptOp_ConstS8(ScriptCtx *ctx)"
+  },
+  "8c01c124": {
+   "proto": "s32 ScriptOp_ConstS16(ScriptCtx *ctx)"
+  },
+  "8c01c146": {
+   "proto": "s32 ScriptOp_ConstS32(ScriptCtx *ctx)"
+  },
+  "8c01c168": {
+   "proto": "s32 ScriptOp_Zero(ScriptCtx *ctx)"
+  },
+  "8c01c16c": {
+   "proto": "s32 ScriptOp_Zero2(ScriptCtx *ctx)"
+  },
+  "8c01c170": {
+   "proto": "s32 ScriptOp_MinusOne(ScriptCtx *ctx)"
+  },
+  "8c01c174": {
+   "proto": "s32 ScriptOp_One(ScriptCtx *ctx)"
+  },
+  "8c01c178": {
+   "proto": "s32 ScriptOp_FloatToInt(ScriptCtx *ctx)"
+  },
+  "8c01c188": {
+   "proto": "s32 ScriptOp_ExtFieldInt(ScriptCtx *ctx)"
+  },
+  "8c01c1c8": {
+   "proto": "s32 ScriptOp_EntityVarAddr(ScriptCtx *ctx)"
+  },
+  "8c01c208": {
+   "proto": "s32 ScriptOp_Paren(ScriptCtx *ctx)"
+  },
+  "8c01c22e": {
+   "proto": "s32 ScriptOp_Sub(ScriptCtx *ctx)"
+  },
+  "8c01c25c": {
+   "proto": "s32 ScriptOp_Mul(ScriptCtx *ctx)"
+  },
+  "8c01c30a": {
+   "proto": "s32 ScriptOp_Eq(ScriptCtx *ctx)"
+  },
+  "8c01c36c": {
+   "proto": "s32 ScriptOp_Ne(ScriptCtx *ctx)"
+  },
+  "8c01c3c8": {
+   "proto": "s32 ScriptOp_Gt(ScriptCtx *ctx)"
+  },
+  "8c01c422": {
+   "proto": "s32 ScriptOp_Ge(ScriptCtx *ctx)"
+  },
+  "8c01c488": {
+   "proto": "s32 ScriptOp_Lt(ScriptCtx *ctx)"
+  },
+  "8c01c4ec": {
+   "proto": "s32 ScriptOp_Le(ScriptCtx *ctx)"
+  },
+  "8c01c620": {
+   "proto": "s32 ScriptOp_SelfWasAttackedBy(ScriptCtx *ctx)"
+  },
+  "8c01c630": {
+   "proto": "s32 ScriptOp_SelfWasShotBy(ScriptCtx *ctx)"
+  },
+  "8c01c6ee": {
+   "proto": "s32 ScriptOp_GetFlag200(ScriptCtx *ctx)"
+  },
+  "8c01c6fc": {
+   "proto": "s32 ScriptOp_GetMotionPc(ScriptCtx *ctx)"
+  },
+  "8c01c730": {
+   "proto": "s32 ScriptOp_GetValue118(ScriptCtx *ctx)"
+  },
+  "8c01c956": {
+   "proto": "s32 ScriptOp_GetViewIndex(ScriptCtx *ctx)"
+  },
+  "8c01c964": {
+   "proto": "s32 ScriptOp_GetTeam(ScriptCtx *ctx)"
+  },
+  "8c01c972": {
+   "proto": "s32 ScriptOp_IsKind6Unset(ScriptCtx *ctx)"
+  },
+  "8c01ca5c": {
+   "proto": "s32 ScriptCase_Eq(ScriptCtx *ctx, s32 value)"
+  },
+  "8c01ca72": {
+   "proto": "s32 ScriptCase_Ne(ScriptCtx *ctx, s32 value)"
+  },
+  "8c01ca8a": {
+   "proto": "s32 ScriptCase_ValueGt(ScriptCtx *ctx, s32 value)"
+  },
+  "8c01caa0": {
+   "proto": "s32 ScriptCase_ValueGe(ScriptCtx *ctx, s32 value)"
+  },
+  "8c01cab6": {
+   "proto": "s32 ScriptCase_ValueLt(ScriptCtx *ctx, s32 value)"
+  },
+  "8c01cace": {
+   "proto": "s32 ScriptCase_ValueLe(ScriptCtx *ctx, s32 value)"
+  },
+  "8c01cdaa": {
+   "proto": "s32 ScriptOp_Assign(ScriptCtx *ctx)"
+  },
+  "8c01ceaa": {
+   "proto": "s32 ScriptOp_AddAssign(ScriptCtx *ctx)"
+  },
+  "8c01cf8c": {
+   "proto": "s32 ScriptOp_SubAssign(ScriptCtx *ctx)"
+  },
+  "8c01d070": {
+   "proto": "s32 ScriptOp_MulAssign(ScriptCtx *ctx)"
+  },
+  "8c01d156": {
+   "proto": "s32 ScriptOp_DivAssign(ScriptCtx *ctx)"
+  },
+  "8c01d324": {
+   "proto": "s32 ScriptOp_SetMesh(ScriptCtx *ctx)"
+  },
+  "8c01d3fc": {
+   "proto": "s32 ScriptOp_SkipArgNone(ScriptCtx *ctx)"
+  },
+  "8c01d41a": {
+   "proto": "s32 ScriptOp_SkipArgInt(ScriptCtx *ctx)"
+  },
+  "8c01d438": {
+   "proto": "s32 ScriptOp_SkipArgFloat(ScriptCtx *ctx)"
+  },
+  "8c01d456": {
+   "proto": "s32 ScriptOp_SkipArgType3(ScriptCtx *ctx)"
+  },
+  "8c01d474": {
+   "proto": "s32 ScriptOp_SkipArgType4(ScriptCtx *ctx)"
+  },
+  "8c01d492": {
+   "proto": "s32 ScriptOp_SkipArgType5(ScriptCtx *ctx)"
+  },
+  "8c01d55a": {
+   "proto": "s32 ScriptOp_SetEntityRef(ScriptCtx *ctx)"
+  },
+  "8c01d6ae": {
+   "proto": "s32 ScriptOp_ResetRot(ScriptCtx *ctx)"
+  },
+  "8c01d6fe": {
+   "proto": "s32 ScriptOp_SetRotY(ScriptCtx *ctx)"
+  },
+  "8c01d71c": {
+   "proto": "s32 ScriptOp_SetRotZ(ScriptCtx *ctx)"
+  },
+  "8c01d73a": {
+   "proto": "s32 ScriptOp_SetPos(ScriptCtx *ctx)"
+  },
+  "8c01d79a": {
+   "proto": "s32 ScriptOp_SetPosY(ScriptCtx *ctx)"
+  },
+  "8c01d7ba": {
+   "proto": "s32 ScriptOp_SetPosZ(ScriptCtx *ctx)"
+  },
+  "8c01d7da": {
+   "proto": "s32 ScriptOp_SetLightOn(ScriptCtx *ctx)"
+  },
+  "8c01d7f8": {
+   "proto": "s32 ScriptOp_SetLightConeInner(ScriptCtx *ctx)"
+  },
+  "8c01d816": {
+   "proto": "s32 ScriptOp_SetLightConeOuter(ScriptCtx *ctx)"
+  },
+  "8c01d834": {
+   "proto": "s32 ScriptOp_SetLightNear(ScriptCtx *ctx)"
+  },
+  "8c01d854": {
+   "proto": "s32 ScriptOp_SetLightFar(ScriptCtx *ctx)"
+  },
+  "8c01d8bc": {
+   "proto": "s32 ScriptOp_AttachTo(ScriptCtx *ctx)"
+  },
+  "8c01da6e": {
+   "proto": "s32 ScriptOp_SetLightColor(ScriptCtx *ctx)"
+  },
+  "8c01dad2": {
+   "proto": "s32 ScriptOp_SetSelfMotionSpeed(ScriptCtx *ctx)"
+  },
+  "8c01daea": {
+   "proto": "s32 ScriptOp_MoveToLocator(ScriptCtx *ctx)"
+  },
+  "8c01de9c": {
+   "proto": "s32 ScriptOp_SetValue114(ScriptCtx *ctx)"
+  },
+  "8c01e282": {
+   "proto": "s32 ScriptOp_SetAccelDir(ScriptCtx *ctx)"
+  },
+  "8c01e6c2": {
+   "proto": "s32 ScriptOp_SetPosToLocator(ScriptCtx *ctx)"
+  },
+  "8c01e8a0": {
+   "proto": "s32 ScriptOp_SetTarget(ScriptCtx *ctx)"
+  },
+  "8c01e8b4": {
+   "proto": "s32 ScriptOp_SetTargetLocator(ScriptCtx *ctx)"
+  },
+  "8c01ea4a": {
+   "proto": "void Body_SetMeshOffsetAdded(RigidBody *body, s32 added)"
+  },
+  "8c01eefa": {
+   "proto": "void Entity_SetPos(s32 entity_id, f32 x, f32 y, f32 z)"
+  },
+  "8c01f7f0": {
+   "proto": "s32 Entity_WasAttackedBy(s32 entity_id, s32 attacker_id)"
+  },
+  "8c01f846": {
+   "proto": "s32 Entity_WasShotBy(s32 entity_id, s32 shooter_id)"
+  },
+  "8c01f89c": {
+   "proto": "s32 Entity_WasShotByB(s32 entity_id, s32 shooter_id)"
+  },
+  "8c02036e": {
+   "proto": "void Entity_SetLightColor(f32 r, f32 g, f32 b, s32 entity_id)"
+  },
+  "8c0203f4": {
+   "proto": "f32 Entity_GetLightColorR(s32 entity_id)"
+  },
+  "8c02042e": {
+   "proto": "f32 Entity_GetLightColorG(s32 entity_id)"
+  },
+  "8c020468": {
+   "proto": "f32 Entity_GetLightColorB(s32 entity_id)"
+  },
+  "8c0204fc": {
+   "proto": "s32 Entity_GetFlag200(s32 entity_id)"
+  },
+  "8c02053a": {
+   "proto": "void Entity_SetMotionSpeed(f32 speed, s32 entity_id)"
+  },
+  "8c020654": {
+   "proto": "s32 Entity_GetMotionPc(s32 entity_id)"
+  },
+  "8c0206b0": {
+   "proto": "void Entity_MoveToLocator(s32 entity_id, s32 locator_id)"
+  },
+  "8c020916": {
+   "proto": "u32 Entity_GetValue118(s32 entity_id)"
+  },
+  "8c02122a": {
+   "proto": "s32 Entity_GetTeam(s32 entity_id)"
+  },
+  "8c021264": {
+   "proto": "s32 Entity_GetViewIndex(s32 entity_id)"
+  },
+  "8c0212cc": {
+   "proto": "s32 Entity_IsKind6Unset(s32 entity_id)"
+  },
+  "8c02130a": {
+   "proto": "void Entity_SetPosToLocator(s32 entity_id, s32 locator_id)"
+  },
+  "8c022344": {
+   "proto": "void Entity_SetMesh(s32 entity_id, s32 mesh_id)"
+  },
+  "8c036226": {
+   "proto": "void Entity_StepGrid(Entity *e)"
+  },
+  "8c03b938": {
+   "proto": "Entity *Unit_FindTargetInView(Entity *unit)"
+  },
+  "8c040040": {
+   "proto": "void Viewports_UpdateTargets(void)"
+  }
+ },
+ "globals": {
+  "8c0a5614": {"decl": "const ScriptIntOp g_scriptIntOps[SCRIPT_INT_OP_COUNT]"},
+  "8c0a5598": {"decl": "const ScriptFloatOp g_scriptFloatOps[SCRIPT_FLOAT_OP_COUNT]"}
+ }
+}

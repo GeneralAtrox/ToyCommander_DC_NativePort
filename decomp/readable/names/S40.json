@@ -1,0 +1,47 @@
+{
+ "functions": {
+  "8c06e9b0": {
+   "proto": "s32 Lib_CacheAcquire(LibCache *cache, u32 key, u32 arg)"
+  },
+  "8c06ea36": {
+   "proto": "void Lib_CacheRelease(LibCache *cache, s32 entry)"
+  },
+  "8c06ea9a": {
+   "proto": "void Lib_CacheClear(LibCache *cache)"
+  },
+  "8c06ead6": {
+   "proto": "void Lib_CacheForEach(LibCache *cache)"
+  },
+  "8c06eafe": {
+   "proto": "void Lib_CacheReloadAll(LibCache *cache)"
+  },
+  "8c06eb38": {
+   "proto": "s32 Lib_CacheScanNodes(LibCache *cache)"
+  },
+  "8c06eb6a": {
+   "proto": "void Lib_CacheAddRef(LibCache *cache, s32 entry)"
+  },
+  "8c06eb86": {
+   "proto": "void Lib_CacheLimitRef(LibCache *cache, s32 entry)"
+  },
+  "8c06eba6": {
+   "proto": "u32 Lib_CacheGetUserData(LibCache *cache, s32 entry)"
+  },
+  "8c06ebc4": {
+   "proto": "void *Lib_CacheGetKey(LibCache *cache, s32 entry)"
+  },
+  "8c073766": {
+   "proto": "Material *Lib_MaterialLoadFromList(s32 index, const LibMaterialList *list)"
+  },
+  "8c073888": {
+   "proto": "void Lib_ResCacheRelease(u32 key)"
+  },
+  "8c07389c": {
+   "proto": "void *Lib_ResCacheAcquire(const void *desc)"
+  },
+  "8c0738ac": {
+   "proto": "void Lib_ResCacheAddRef(s32 entry)"
+  }
+ },
+ "globals": {}
+}

@@ -1,0 +1,26 @@
+{
+ "functions": {
+  "8c06ec10": {
+   "proto": "u32 Lib_DynArrayInit(LibDynArray *array, s32 elemSize, s32 capacity)"
+  },
+  "8c06ec80": {
+   "proto": "u32 Lib_DynArrayPush(LibDynArray *array, const void *item)"
+  },
+  "8c06ed0c": {
+   "proto": "u32 Lib_DynArrayPop(LibDynArray *array, void *out)"
+  },
+  "8c073e28": {
+   "proto": "void Lib_DrawRectFrame(u32 argb, f32 x0, f32 y0, f32 x1, f32 y1, f32 z)"
+  },
+  "8c07b49e": {
+   "proto": "void Lib_WindowDrawAll(void)"
+  },
+  "8c07d002": {
+   "proto": "void Lib_WindowStackPush(void)"
+  },
+  "8c07d068": {
+   "proto": "void Lib_WindowStackPop(void)"
+  }
+ },
+ "globals": {}
+}

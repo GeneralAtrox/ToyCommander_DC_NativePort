@@ -1,0 +1,17 @@
+{
+ "functions": {
+  "8c0701cc": {
+   "proto": "void Lib_ClipStripVertexColor(const f32 *pos4, const f32 *rgb, f32 alpha)"
+  },
+  "8c070244": {
+   "proto": "void Lib_ClipStripEndColor(void)"
+  },
+  "8c075768": {
+   "proto": "void Lib_VtxEmitColorF(const f32 *pos, const f32 *rgb)"
+  },
+  "8c075898": {
+   "proto": "void Lib_VtxEmitTexQuad(const f32 *xy4, const f32 *rgb, const f32 *uvRect, f32 z)"
+  }
+ },
+ "globals": {}
+}

@@ -1,0 +1,5 @@
+# hints for fn_8c061ec4
+# lds of the literal at 0x8c061ed4 sets PR to a shared epilogue outside this body before the tail
+# jump, so the mocked callee "returns" into another mocked call forever. Make that return address
+# the oracle's sentinel, i.e. the epilogue returns to our caller as it really does.
+genrange 0x8c061ed4 0x8cfff000 0x8cfff000

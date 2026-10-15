@@ -1,0 +1,39 @@
+{
+ "functions": {
+  "8c0522e8": {"proto": "u32 Font_LoadBuiltin(TextFont *font)"},
+  "8c052380": {"proto": "void Font_ReleaseGlyphs(TextFont *font)"},
+  "8c052400": {"proto": "void Font_Free(TextFont *font)"},
+  "8c052426": {"proto": "void Glyph_ComputeSize(FontGlyph *glyph, f32 scale)"},
+  "8c0524dc": {"proto": "void Font_SetScale(TextFont *font, f32 scale)"},
+  "8c052568": {"proto": "void Font_Select(TextFont *font, f32 scale, f32 gap, f32 space_width)"},
+  "8c0525ba": {"proto": "FontGlyph *Font_GetGlyph(TextFont *font, s32 code)"},
+  "8c0525ee": {"proto": "void Font_GetGlyphSize(TextFont *font, s32 code, f32 *width, f32 *height)"},
+  "8c053188": {"proto": "void Font_ReleaseGlyph(TextFont *font, s32 code)"},
+  "8c052ac2": {"proto": "const char *Font_NextChar(const char *text, s32 *code)"},
+  "8c052e5a": {"proto": "f32 Font_GetTextWidth(const char *text)"},
+  "8c052630": {"proto": "void Font_DrawGlyph(s32 code, f32 x, f32 y)"},
+  "8c052864": {"proto": "void Font_DrawGlyphRotated(s32 code, const Vec2 *dir, f32 x, f32 y)"},
+  "8c052b24": {"proto": "void Font_DrawText(const char *text, f32 x, f32 y, f32 depth)"},
+  "8c052c78": {"proto": "void Font_DrawTextRotated(s32 angle, u32 align, const char *text, f32 x, f32 y, f32 depth)"},
+  "8c052ec4": {"proto": "void Font_GetTextQuad(TextQuad *out, s32 angle, u32 align, const char *text, f32 x, f32 y)"},
+
+  "8c047f20": {"proto": "void TextBox_Layout(const char *text, f32 x0, f32 y0, f32 x1, f32 y1, f32 scale)"},
+  "8c0482c0": {"proto": "void TextScroll_Layout(const char *text, s32 stop_at_page_mark, f32 x0, f32 y0, f32 x1, f32 y1, f32 scale)"},
+  "8c048658": {"proto": "void TextBox_Draw(void)"},
+  "8c0486e0": {"proto": "void TextScroll_Draw(f32 *scroll)"},
+  "8c025b54": {"proto": "void TextBox_Show(s32 text_id, s32 x0, s32 y0, s32 x1, s32 y1, f32 scale)"},
+  "8c01e74c": {"proto": "s32 ScriptOp_TextBox(ScriptCtx *ctx)"}
+ },
+ "globals": {
+  "8c0fc35c": {"decl": "TextFont g_defaultTextFont"},
+  "8c0fc388": {"decl": "s32 g_textDrawing"},
+  "8c0a76f4": {"decl": "SpriteTexture *g_lastGlyphTexture"},
+  "8c0d64d4": {"decl": "TextWord g_textWords[400]"},
+  "8c0d8414": {"decl": "TextRect g_textScrollClip"},
+  "8c0d8424": {"decl": "s32 g_textJustify"},
+  "8c0d8428": {"decl": "char g_textBuffer[0xc18]"},
+  "8c0a7308": {"decl": "s32 g_textScrollWordCount"},
+  "8c0a7310": {"decl": "f32 g_textBoxScale"},
+  "8c0a7314": {"decl": "f32 g_textScrollHeight"}
+ }
+}

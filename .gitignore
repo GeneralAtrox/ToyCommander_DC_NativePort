@@ -1,0 +1,54 @@
+# Toy Commander repo: an allow-list. Everything at the top is ignored unless listed below, so game data (the disc
+# image, 1GUTH.BIN, extracted assets), Sega SDK material and machine-local working files can never be added.
+/*
+!/.gitignore
+!/.github/
+!/README.md
+!/LICENSE
+!/MODEL_EXPORT.md
+!/DECODER_VALIDATION.md
+!/CMakeLists.txt
+!/launch.bat
+!/src/
+!/scripts/
+!/tools/
+!/decomp/
+!/port/
+
+# decomp/: the DecompPipeline workspace. Tracked: the matched and readable C, the design (headers, names,
+# requests, briefs), the docs and the function catalog. Disc-derived data (Ghidra projects, packets, harnesses,
+# test vectors) and working files are regenerated from your own disc by the pipeline.
+/decomp/*
+!/decomp/*.md
+!/decomp/project.json
+!/decomp/xref.json
+!/decomp/progress/
+!/decomp/matched/
+!/decomp/readable/
+!/decomp/reference/
+!/decomp/oracle/
+!/decomp/state/
+/decomp/state/*
+!/decomp/state/catalog.json
+!/decomp/state/catalog_overrides.txt
+!/decomp/state/code_ranges.txt
+!/decomp/state/function_bodies.txt
+!/decomp/state/switch_tables.tsv
+!/decomp/state/dead_functions.tsv
+!/decomp/state/graph.tsv
+!/decomp/state/systems.json
+!/decomp/state/systems_assigned.json
+!/decomp/state/sdk_fid_115.tsv
+# Ghidra exports of Sega SDK functions: SDK code, never published.
+/decomp/readable/sdk/
+
+# port/: sources only.
+/port/build/
+
+# Backups and locks anywhere.
+*.before-*
+*.bak*
+*.lock
+*.orig
+__pycache__/
+*.pyc

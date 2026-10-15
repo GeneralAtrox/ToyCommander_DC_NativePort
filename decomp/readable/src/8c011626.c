@@ -1,0 +1,17 @@
+#include "game.h"
+
+/* Component-wise a + b. Both inputs are read before out is written, so out may alias a or b. */
+Vec3 *CamVec_Add(Vec3 *out, const Vec3 *a, const Vec3 *b)
+{
+    f32 x;
+    f32 y;
+    f32 z;
+
+    x = a->x + b->x;
+    y = a->y + b->y;
+    z = a->z + b->z;
+    out->x = x;
+    out->y = y;
+    out->z = z;
+    return out;
+}

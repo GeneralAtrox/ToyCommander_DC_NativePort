@@ -1,0 +1,14 @@
+{
+ "functions": {
+  "8c06f172": {
+   "proto": "void Lib_AnimCtrlInit(LibAnimCtrl *ctrl, void *motion, u32 startTime)"
+  },
+  "8c06f1ec": {
+   "proto": "void Lib_AnimCtrlInitBlend(LibAnimCtrl *ctrl, void *motion, void *blendMotion, u32 startTime)"
+  },
+  "8c06f2b8": {
+   "proto": "void Lib_AnimCtrlSetFrame(LibAnimCtrl *ctrl, u32 frame, u32 startTime)"
+  }
+ },
+ "globals": {}
+}

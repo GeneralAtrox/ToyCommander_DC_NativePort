@@ -1,0 +1,4 @@
+# hints for fn_8c061d74
+# r0 holds the saved PR across both bsr calls (the real callees preserve r0); the mock's r0 from the
+# second call becomes PR, where the tail-called 8c061af8 returns
+genret 1 sentinel

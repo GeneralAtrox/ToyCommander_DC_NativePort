@@ -1,0 +1,11 @@
+{
+ "functions": {
+  "8c0707d4": {
+   "proto": "void Lib_ClipStripVertexTex(const f32 *pos4, const f32 *uv, const f32 *baseRgb, const f32 *offsetRgb, f32 alpha)"
+  },
+  "8c07086c": {
+   "proto": "void Lib_ClipStripEndTex(f32 unusedFr4)"
+  }
+ },
+ "globals": {}
+}

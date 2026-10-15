@@ -1,0 +1,371 @@
+{
+  "functions": {
+    "8c014c8c": {
+      "proto": "Vec2 *Vec2_Set(Vec2 *out, f32 x, f32 y)"
+    },
+    "8c014c98": {
+      "proto": "Vec2 *Vec2_FromAngle(Vec2 *out, s32 angle)"
+    },
+    "8c014caa": {
+      "proto": "Vec2 *Vec2_Mul(Vec2 *out, const Vec2 *a, const Vec2 *b)"
+    },
+    "8c014cc2": {
+      "proto": "Vec2 *Vec2_AddTo(Vec2 *v, const Vec2 *add)"
+    },
+    "8c014cd8": {
+      "proto": "Vec2 *Vec2_Sub(Vec2 *out, const Vec2 *a, const Vec2 *b)"
+    },
+    "8c014cf0": {
+      "proto": "Vec2 *Vec2_Rotate(Vec2 *out, const Vec2 *v, const Vec2 *rot)"
+    },
+    "8c014d18": {
+      "proto": "void PvrHeader_SubmitFlatNoDepth(void)"
+    },
+    "8c014d20": {
+      "proto": "void PvrHeader_SubmitAlphaNoDepth(void)"
+    },
+    "8c014e04": {
+      "proto": "void Draw_SetLineWidth(f32 width)"
+    },
+    "8c014e18": {
+      "proto": "f32 Texture_GetWidth(SpriteTexture *tex)"
+    },
+    "8c014e28": {
+      "proto": "f32 Texture_GetHeight(SpriteTexture *tex)"
+    },
+    "8c014e38": {
+      "proto": "u32 Texture_HasAlpha(SpriteTexture *tex)"
+    },
+    "8c014ece": {
+      "proto": "void Sprite_DrawRect(PvrPolyHeader *h, SpriteTexture *tex, f32 x0, f32 y0, f32 x1, f32 y1, f32 depth)"
+    },
+    "8c0155ea": {
+      "proto": "s32 Sprite_DrawAt(PvrPolyHeader *h, SpriteTexture *tex, f32 x, f32 y, f32 depth)"
+    },
+    "8c015644": {
+      "proto": "s32 Sprite_DrawAtLayer(PvrPolyHeader *h, SpriteTexture *tex, f32 x, f32 y, f32 layer)"
+    },
+    "8c01569c": {
+      "proto": "s32 Sprite_DrawTintedAtLayer(PvrPolyHeader *h, SpriteTexture *tex, u32 color, f32 x, f32 y, f32 layer)"
+    },
+    "8c0156f8": {
+      "proto": "s32 Sprite_DrawRightAtLayer(PvrPolyHeader *h, SpriteTexture *tex, f32 x, f32 y, f32 layer)"
+    },
+    "8c01575a": {
+      "proto": "s32 Sprite_DrawCentered(PvrPolyHeader *h, SpriteTexture *tex, f32 x, f32 y, f32 depth)"
+    },
+    "8c0158ba": {
+      "proto": "s32 Sprite_DrawTintedCentered(PvrPolyHeader *h, SpriteTexture *tex, u32 color, f32 x, f32 y)"
+    },
+    "8c015912": {
+      "proto": "void Hud_DrawIcon(SpriteTexture *tex, f32 x, f32 y)"
+    },
+    "8c015920": {
+      "proto": "void Hud_DrawIconAtLayer(SpriteTexture *tex, f32 x, f32 y, f32 layer)"
+    },
+    "8c01592a": {
+      "proto": "void Hud_DrawIconRight(SpriteTexture *tex, f32 x, f32 y)"
+    },
+    "8c015938": {
+      "proto": "void Hud_DrawIconB(SpriteTexture *tex, f32 x, f32 y)"
+    },
+    "8c015a0a": {
+      "proto": "void Hud_DrawDialNeedles(f32 x, f32 y, f32 value_a, f32 value_b)"
+    },
+    "8c015abc": {
+      "proto": "void Hud_DrawUnitMeters(Entity *unit, const HudMeterIcons *icons, f32 x, f32 y)"
+    },
+    "8c015c18": {
+      "proto": "void Hud_DrawMeterBar(f32 x, f32 y, f32 fill)"
+    },
+    "8c015cb6": {
+      "proto": "void Hud_DrawUnitMetersAlt(Entity *unit, const HudMeterIcons *icons, f32 x, f32 y)"
+    },
+    "8c015df6": {
+      "proto": "void Hud_DrawIconTinted(u32 tex_id, u32 color, f32 x, f32 y)"
+    },
+    "8c015e54": {
+      "proto": "void Hud_DrawIconTeamColor(u32 tex_id, Entity *unit, f32 x, f32 y)"
+    },
+    "8c015ea0": {
+      "proto": "void Hud_DrawTeamMarker(s32 alpha, f32 x, f32 y)"
+    },
+    "8c015f0a": {
+      "proto": "void Hud_InitHeaders(void)"
+    },
+    "8c016148": {
+      "proto": "void Hud_DrawDialNeedle(f32 x, f32 y, f32 value, f32 length)"
+    },
+    "8c0161c0": {
+      "proto": "void Hud_DrawLockMarker(Viewport *vp, const ScreenPoint *pt, u32 color)"
+    },
+    "8c016482": {
+      "proto": "void Hud_LoadAnimTexture(void)"
+    },
+    "8c0164e4": {
+      "proto": "void Hud_UpdateAnimTexture(void)"
+    },
+    "8c027ef4": {
+      "proto": "void ScreenMargins_SetDefaults(void)"
+    },
+    "8c027f44": {
+      "proto": "void Hud_DrawMarginPreview(void)"
+    },
+    "8c02846c": {
+      "proto": "void ScreenMargins_ApplyEdit(void)"
+    },
+    "8c02848e": {
+      "proto": "void ScreenMargins_BeginEdit(void)"
+    },
+    "8c0284b0": {
+      "proto": "void ScreenMargins_Reset(void)"
+    },
+    "8c039738": {
+      "proto": "u32 WeaponDef_GetIcon(const WeaponDef *def, s32 level)"
+    },
+    "8c039774": {
+      "proto": "u32 WeaponDef_GetIconAlt(const WeaponDef *def, s32 level)"
+    },
+    "8c0397a2": {
+      "proto": "u32 WeaponDef_GetAimIcon(const WeaponDef *def, s32 level)"
+    },
+    "8c03a824": {
+      "proto": "void Hud_DrawTargeting(Viewport *vp)"
+    },
+    "8c03aa4c": {
+      "proto": "void Viewport_UpdateLockOn(Viewport *vp)"
+    },
+    "8c03abd2": {
+      "proto": "void Hud_DrawRadar(Viewport *vp)"
+    },
+    "8c03ad30": {
+      "proto": "void Hud_DrawViewportMeters(Viewport *vp)"
+    },
+    "8c03adbc": {
+      "proto": "void Hud_DrawUnitIcons(Viewport *vp)"
+    },
+    "8c03b8ba": {
+      "proto": "s32 Unit_IsUnarmed(Entity *unit)"
+    },
+    "8c03bd02": {
+      "proto": "void Hud_DrawUnitSlots(Viewport *vp, Entity *unit)"
+    },
+    "8c03d0e0": {
+      "proto": "Vec3 *Vec3_Diff(Vec3 *out, const Vec3 *a, const Vec3 *b)"
+    },
+    "8c03e95c": {
+      "proto": "void Draw_Box3D(const Vec3 *corners, u32 color)"
+    },
+    "8c03eef8": {
+      "proto": "void Hud_DrawTargetingForView(s32 view)"
+    },
+    "8c03ef3e": {
+      "proto": "void Hud_DrawAmmoCount(s32 count, f32 x, f32 y)"
+    },
+    "8c03efc4": {
+      "proto": "f32 Hud_DrawWeaponSlot(WeaponSlot *slot, s32 show_ammo, f32 x, f32 y)"
+    },
+    "8c03f9de": {
+      "proto": "void Hud_DrawTeamIcon(Viewport *vp)"
+    },
+    "8c03fdbe": {
+      "proto": "void Hud_DrawViewport(Viewport *vp)"
+    },
+    "8c03ff22": {
+      "proto": "s32 Unit_GetPlayerWeapon(Entity *unit)"
+    },
+    "8c04017c": {
+      "proto": "s32 Viewport_CanSeeEntity(Viewport *vp, Entity *target, f32 range)"
+    },
+    "8c04041a": {
+      "proto": "void Viewport_UpdateLockOnForView(s32 view)"
+    },
+    "8c0404a6": {
+      "proto": "void Hud_DrawSpareViewport(void)"
+    },
+    "8c040e98": {
+      "proto": "SpriteTexture *Texture_Get(u32 texture_id)"
+    },
+    "8c047042": {
+      "proto": "Entity *Grid_RayHitEntity(Entity *ignore, const Vec3 *from, const Vec3 *to, f32 pass_fr4, f32 pass_fr5)"
+    },
+    "8c04ea84": {
+      "proto": "char *Text_FormatInt(s32 value)"
+    },
+    "8c054242": {
+      "proto": "s32 Emitter_SetMode(Emitter *em, u32 mode)"
+    },
+    "8c0542c4": {
+      "proto": "void Emitter_Init(Emitter *em, u32 flags, s32 duration, const Vec3 *pos, f32 pos_jitter, const Vec3 *dir, f32 dir_jitter, s32 base_a, f32 jitter_a, s32 base_b, f32 jitter_b, s32 base_c, f32 jitter_c, s32 base_d, f32 jitter_d, s32 value_e4, f32 value_e8)"
+    },
+    "8c05438a": {
+      "proto": "void Emitter_Start(Emitter *em, u32 flags, s32 duration, const Vec3 *pos)"
+    },
+    "8c054830": {
+      "proto": "void Draw_LineProjected(const ScreenPoint *a, const ScreenPoint *b, u32 color)"
+    },
+    "8c054958": {
+      "proto": "void Draw_Line3D(const Vec3 *a, const Vec3 *b, u32 color)"
+    },
+    "8c054adc": {
+      "proto": "void Draw_Line2D(u32 color, f32 x0, f32 y0, f32 x1, f32 y1)"
+    },
+    "8c054c0c": {
+      "proto": "void Draw_LineProjectedIfVisible(const ScreenPoint *a, const ScreenPoint *b, u32 color)"
+    },
+    "8c05baac": {
+      "proto": "void Draw_Box3DB(const Vec3 *corners, u32 color)"
+    },
+    "8c05bdd2": {
+      "proto": "void Draw_Ring16(const Vec3 *points, u32 color)"
+    },
+    "8c05be32": {
+      "proto": "void Draw_Spokes16(const Vec3 *from, const Vec3 *to, u32 color)"
+    },
+    "8c0611c8": {
+      "proto": "f32 Math_Cos(s32 angle)"
+    },
+    "8c061ec4": {"proto": "void Xmtrx_LookAlongBankDir(u32 unused_r4, s32 bank_angle)"},
+    "8c061f60": {
+      "proto": "s32 Camera_ProjectPoint(ScreenPoint *out, const Vec3 *v)"
+    },
+    "8c063198": {
+      "proto": "Vec3 *Vec3_Transform(Vec3 *out, const Transform *xf, const Vec3 *v)"
+    },
+    "8c015866": {
+      "proto": "s32 Sprite_DrawCenteredFront(PvrPolyHeader *h, SpriteTexture *tex, f32 x, f32 y)"
+    },
+    "8c01937c": {
+      "proto": "void Game_DrawViewports(void)"
+    },
+    "8c025e22": {
+      "proto": "void Light_DrawDebug(const Light *light, s32 list)"
+    },
+    "8c028114": {
+      "proto": "void Hud_DrawMarginEditor(void)"
+    },
+    "8c03f0e8": {
+      "proto": "void Hud_DrawPlayerMarkers(Viewport *vp)"
+    },
+    "8c040278": {
+      "proto": "Entity *Viewport_FindLockTarget(Viewport *vp, f32 max_screen_dist_sq, f32 range)"
+    },
+    "8c0405ec": {
+      "proto": "void Hud_DrawEnemyMarkers(Viewport *vp)"
+    },
+    "8c040bc4": {
+      "proto": "u32 Math_Identity(u32 x)"
+    },
+    "8c041094": {
+      "proto": "void SpriteSet_Resolve(void *set)"
+    },
+    "8c058382": {
+      "proto": "void Draw_PutLineVertex(const ScreenPoint *pt, u32 color)"
+    },
+    "8c061c68": {
+      "proto": "void Xmtrx_SubTranslation(const Vec3 *v)"
+    },
+    "8c061c88": {
+      "proto": "void Xmtrx_Determinant(void)"
+    },
+    "8c061cdc": {
+      "proto": "void Xmtrx_Adjugate(void)"
+    },
+    "8c061d88": {
+      "proto": "void Xmtrx_Abs(void)"
+    },
+    "8c0665cc": {
+      "proto": "char *Input_FormatBinding(const InputBinding *b)"
+    }
+  },
+  "globals": {
+    "8c09fb88": {
+      "decl": "const char g_strNullTexture[70]"
+    },
+    "8c0a40ac": {
+      "decl": "const u32 g_teamColors[4]"
+    },
+    "8c0a5ad4": {
+      "decl": "s32 g_hudTeam"
+    },
+    "8c0a5e68": {
+      "decl": "s32 g_screenMargins[4]"
+    },
+    "8c0a77f4": {
+      "decl": "f32 g_lineWidth"
+    },
+    "8c0c6c0c": {
+      "decl": "PvrPolyHeader g_hudHeaderRight"
+    },
+    "8c0c6c1c": {
+      "decl": "PvrPolyHeader g_hudHeaderAim"
+    },
+    "8c0c6c2c": {
+      "decl": "PvrPolyHeader g_hudHeaderAimFlipped"
+    },
+    "8c0c6c4c": {
+      "decl": "PvrPolyHeader g_hudHeader"
+    },
+    "8c0c6c5c": {
+      "decl": "PvrPolyHeader g_hudHeaderTinted"
+    },
+    "8c0c6c84": {
+      "decl": "SpriteTexture *g_hudAnimTexture"
+    },
+    "8c0c6c88": {
+      "decl": "s32 g_hudAnimFrame"
+    },
+    "8c0c6c8c": {
+      "decl": "TextureImage g_hudAnimFrame0"
+    },
+    "8c0d220c": {
+      "decl": "s32 g_screenMarginsEdit[4]"
+    },
+    "8c0d6468": {
+      "decl": "SpriteTexture *g_sysTextures"
+    },
+    "8c0dfc74": {
+      "decl": "u32 g_errorStream"
+    },
+    "8c0fc104": {
+      "decl": "char g_intText[12]"
+    },
+    "8c0fc3a4": {
+      "decl": "SpriteTexture *g_currentTexture"
+    },
+    "8c0fd58c": {
+      "decl": "Transform g_viewTransform"
+    },
+    "8c0fd5f0": {
+      "decl": "f32 g_screenCenterX"
+    },
+    "8c0fd5f4": {
+      "decl": "f32 g_screenCenterY"
+    },
+    "8c0fd5fc": {
+      "decl": "f32 g_nearZ"
+    },
+    "8c0a72f8": {
+      "decl": "s32 g_currentView"
+    },
+    "8c0a5acc": {
+      "decl": "s32 g_teamGame"
+    },
+    "8c0fd6b8": {"decl": "char g_inputBindingText[0x100]"},
+    "8c0a0a78": {
+      "decl": "const char g_strSlashSep[4]"
+    },
+    "8c0a0a7c": {
+      "decl": "const char g_strJoyOpen[7]"
+    },
+    "8c0a0a84": {
+      "decl": "const char g_strCloseParen[2]"
+    },
+    "8c0a84dc": {
+      "decl": "const char *const g_mouseButtonNames[3]"
+    },
+    "8c0a84e8": {
+      "decl": "const char *const g_joyButtonNames[21]"
+    }
+  }
+}

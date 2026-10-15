@@ -1,0 +1,19 @@
+#include "tc_rt.h"
+
+u32 fn_8c09249c(u32 param_r4, u32 param_r5, f32 param_fr4)
+{
+    f32 fr6;
+    f32 fr7;
+    f32 fr5;
+
+    fr6 = rdf32(param_r5);
+    fr7 = rdf32(param_r5 + 4);
+    fr5 = rdf32(param_r5 + 8);
+    fr6 = fr6 * param_fr4;
+    fr7 = fr7 * param_fr4;
+    fr5 = fr5 * param_fr4;
+    wrf32(param_r4 + 8, fr5);
+    wrf32(param_r4 + 4, fr7);
+    wrf32(param_r4, fr6);
+    return param_r4;
+}

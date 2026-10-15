@@ -1,0 +1,11 @@
+{
+ "functions": {
+  "8c0734a0": {
+   "proto": "s32 Lib_DisplayDriverEnum(void)"
+  },
+  "8c073aee": {
+   "proto": "s32 Lib_DisplayModeEnum(void)"
+  }
+ },
+ "globals": {}
+}

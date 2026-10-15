@@ -1,0 +1,104 @@
+{
+ "functions": {
+  "8c037936": {
+   "proto": "void Shape_GetRearBottom(const ShapeObj *obj, Vec3 *out)"
+  },
+  "8c037cd8": {
+   "proto": "s32 Unit_PlaceUnloadedItem(Entity *carrier, Entity *item)"
+  },
+  "8c03ea14": {
+   "proto": "const BodyShape *Shape_DrawBoxB(const MeshNode *node, const BodyShape *shape, u32 color)"
+  },
+  "8c013740": {
+   "proto": "void Entity_LimitBodyMotion(Entity *ent)"
+  },
+  "8c03c280": {
+   "proto": "void Entity_LimitBodyMotion2(Entity *ent)"
+  },
+  "8c035558": {
+   "proto": "Vec3 *ShapeVec_Set(Vec3 *out, f32 x, f32 y, f32 z)"
+  },
+  "8c035566": {
+   "proto": "Vec3 *ShapeVec_Scale(Vec3 *out, const Vec3 *v, f32 scale)"
+  },
+  "8c035580": {
+   "proto": "Vec3 *ShapeVec_Add(Vec3 *out, const Vec3 *a, const Vec3 *b)"
+  },
+  "8c0355a0": {
+   "proto": "Vec3 *ShapeVec_AddTo(Vec3 *v, const Vec3 *add)"
+  },
+  "8c0355be": {
+   "proto": "Vec3 *ShapeVec_Sub(Vec3 *out, const Vec3 *a, const Vec3 *b)"
+  },
+  "8c0355de": {
+   "proto": "Vec3 *ShapeVec_SubFrom(Vec3 *v, const Vec3 *sub)"
+  },
+  "8c05a85c": {
+   "proto": "Vec3 *ContactVec_Scale(Vec3 *out, const Vec3 *v, f32 scale)"
+  },
+  "8c05a876": {
+   "proto": "Vec3 *ContactVec_AddTo(Vec3 *v, const Vec3 *add)"
+  },
+  "8c05a894": {
+   "proto": "Vec3 *ContactVec_Sub(Vec3 *out, const Vec3 *a, const Vec3 *b)"
+  },
+  "8c05a8b4": {
+   "proto": "Vec3 *ContactVec_Cross(Vec3 *out, const Vec3 *a, const Vec3 *b)"
+  },
+  "8c05a8ea": {
+   "proto": "void Transform_Translate(Transform *xf, const Vec3 *delta)"
+  },
+  "8c05aa0c": {
+   "proto": "void RigidDyn_AddContactInertia(Mat3 *k, const Vec3 *r, const RigidDynamics *dyn)"
+  },
+  "8c062696": {
+   "proto": "Mat3 *Mat3_ScaleRows(Mat3 *out, const Mat3 *m, const Vec3 *scale)"
+  },
+  "8c0626fa": {
+   "proto": "Mat3 *Mat3_DivRows(Mat3 *out, const Mat3 *m, const Vec3 *div)"
+  },
+  "8c06276c": {
+   "proto": "Mat3 *Mat3_Add(Mat3 *out, const Mat3 *a, const Mat3 *b)"
+  },
+  "8c0627f0": {
+   "proto": "Mat3 *Mat3_Sub(Mat3 *out, const Mat3 *a, const Mat3 *b)"
+  },
+  "8c062dc4": {
+   "proto": "f32 Mat3_Determinant(const Mat3 *m)"
+  },
+  "8c062f7c": {
+   "proto": "Mat3 *Mat3_Adjugate(Mat3 *out, const Mat3 *m)"
+  },
+  "8c063082": {
+   "proto": "void Mat3_Invert(Mat3 *out, const Mat3 *m, f32 unused_fr4, f32 pass_fr5)"
+  },
+  "8c0377b8": {
+   "proto": "void Shape_BoxAxes(const ShapeObj *obj, Mat3 *axes, f32 unused_fr4, f32 unused_fr5)"
+  },
+  "8c037a4a": {
+   "proto": "void Shape_GetBottom(const ShapeObj *obj, Vec3 *out)"
+  },
+  "8c037b22": {
+   "proto": "void Shape_ApplyBottomOffset(ShapeObj *obj, Vec3 *a, Vec3 *b)"
+  },
+  "8c037c12": {
+   "proto": "void Shape_SetBottom(ShapeObj *obj, Vec3 *bottom)"
+  },
+  "8c05b242": {
+   "proto": "void Contact_PushBody(const Contact *c, Transform *body)"
+  },
+  "8c05b270": {
+   "proto": "void Contact_ResolveBody(Contact *c, RigidBody *body, const RigidBody *other)"
+  },
+  "8c05b2fc": {
+   "proto": "void Contact_ResolveBodies(Contact *c, RigidBody *a, RigidBody *b)"
+  },
+  "8c05ac92": {
+   "proto": "void Contact_ApplyImpulse(void *data, RigidBody *body, const Vec3 *rel, const Vec3 *normal, f32 restitution, f32 friction, f32 unused_fr6, f32 unused_fr7, f32 unused_fr8, f32 unused_fr9, f32 unused_fr10, f32 unused_fr11)"
+  },
+  "8c05af04": {
+   "proto": "u32 Contact_ApplyImpulse2(void *data, RigidBody *a, const Vec3 *rel_a, RigidBody *b, f32 restitution, f32 friction, f32 unused_fr6, f32 unused_fr7, f32 unused_fr8, f32 unused_fr9, f32 unused_fr10, f32 unused_fr11, const Vec3 *rel_b, const Vec3 *normal)"
+  }
+ },
+ "globals": {}
+}

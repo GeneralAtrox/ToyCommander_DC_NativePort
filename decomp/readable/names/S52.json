@@ -1,0 +1,8 @@
+{
+ "functions": {
+  "8c0735d0": {
+   "proto": "u32 *Lib_ImageLoad(const char *nameOrData, LibImageInfo *info, s32 blackIsTransparent)"
+  }
+ },
+ "globals": {}
+}

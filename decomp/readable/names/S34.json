@@ -1,0 +1,11 @@
+{
+ "functions": {
+  "8c06ae88": {
+   "proto": "u32 Lib_SoundLoadAiff(const char *nameOrData, LibSoundSample *out)"
+  },
+  "8c06b8d0": {
+   "proto": "u32 Lib_SoundLoadWav(const char *nameOrData, LibSoundSample *out)"
+  }
+ },
+ "globals": {}
+}

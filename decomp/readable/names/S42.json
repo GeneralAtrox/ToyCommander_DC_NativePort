@@ -1,0 +1,8 @@
+{
+ "functions": {
+  "8c06f02e": {
+   "proto": "s32 Lib_LowOpen(const char *name, s32 mode)"
+  }
+ },
+ "globals": {}
+}
