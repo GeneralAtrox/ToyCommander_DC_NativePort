@@ -1,0 +1,413 @@
+#include "game.h"
+
+/* Strip functions and the per-vertex colour function are called through guest addresses held in globals. */
+typedef u32 (*StripVertexFn)(u32 winding, u32 a, u32 b, u32 c);
+typedef void (*ColourVertexFn)(u32 out, u32 vert, u32 normal, u32 extra);
+
+/* Steps of the strip walk. */
+enum {
+    STAGE_CHECK,
+    STAGE_ADVANCE,
+    STAGE_LIGHT_OLD,
+    STAGE_LIGHT_MID,
+    STAGE_SELECT,
+    STAGE_BOTH_FRONT,
+    STAGE_OLD_BEHIND,
+    STAGE_MID_BEHIND,
+    STAGE_LAST_VERTEX,
+    STAGE_NEXT_WINDOW,
+    STAGE_NEXT_BEHIND,
+    STAGE_EMIT_NEW,
+    STAGE_EMIT_CASES,
+    STAGE_EMIT_DONE,
+    STAGE_ADVANCE_NEXT,
+    STAGE_BRANCH,
+    STAGE_NEXT,
+    STAGE_STRIP_END,
+    STAGE_FINISH
+};
+
+static u32 guest_addr(const void *p)
+{
+    return (u32)(uintptr_t)p;
+}
+
+static ScreenPoint *screen_point(u32 index)
+{
+    return g_meshScreenPoints + index;
+}
+
+static Vec3 *mesh_normal(u32 index)
+{
+    return g_meshNormals + index;
+}
+
+static int point_behind(const ScreenPoint *point)
+{
+    return (s32)point->w.bits < 0;
+}
+
+/* Shifts the window of behind-the-near-plane flags and adds the newest point. */
+static u32 shift_behind_mask(u32 mask, const ScreenPoint *newest)
+{
+    u32 shifted = mask >> 1;
+
+    if (point_behind(newest)) {
+        shifted |= 4u;
+    }
+    return shifted;
+}
+
+static u32 call_vertex_fn(u32 fn, u32 winding, const ScreenPoint *a, const ScreenPoint *b, const ScreenPoint *c)
+{
+    return ((StripVertexFn)(uintptr_t)fn)(winding, guest_addr(a), guest_addr(b), guest_addr(c));
+}
+
+static void call_colour_fn(u32 fn, u32 out, u32 vert, const Vec3 *normal, u32 extra)
+{
+    ((ColourVertexFn)(uintptr_t)fn)(out, vert, guest_addr(normal), extra);
+}
+
+/* Writes the PVR end-of-strip control word into the TA queue. */
+static void write_strip_end(u32 ta_ptr)
+{
+    *(u32 *)(uintptr_t)(ta_ptr - 0x40u) = PVR_PCW_VERTEX_END;
+}
+
+/* Walks one mesh part as a triangle strip. Each record is a screen point index and a normal index. Every vertex
+ * is lit into one of three rotating buffers, and the flags of the last three points pick the triangles or
+ * clipped spans to emit. The colour cursor is left at the scratch base for the next part. */
+void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
+{
+    u8 shade_bufs[3][0x20];
+    u32 saved_regs[6];
+    u32 ta_ptr;
+    u16 *ref;
+    u32 *colour_cur;
+    u32 vert_cur;
+    s32 remaining;
+    u32 winding;
+    u32 filled;
+    u32 window_mask;
+    u32 old_mask = 0u;
+    u32 ok;
+    u32 ok_at_switch;
+    u32 stale_arg;
+    u32 next_winding = 0u;
+    u32 vertex_fn;
+    u8 *shade_a;
+    u8 *shade_b;
+    u8 *shade_c;
+    u8 *shade_tmp;
+    ScreenPoint *point_a = 0;
+    ScreenPoint *point_b = 0;
+    ScreenPoint *point_c = 0;
+    ScreenPoint *point_next = 0;
+    int stage;
+
+    (void)param_fr4;
+
+    ta_ptr = sh4_r(14);
+    saved_regs[0] = sh4_r(13);
+    saved_regs[1] = sh4_r(12);
+    saved_regs[2] = sh4_r(11);
+    saved_regs[3] = sh4_r(10);
+    saved_regs[4] = sh4_r(9);
+    saved_regs[5] = sh4_r(8);
+    sh4_set_r(14, ta_ptr);
+
+    ref = (u16 *)(uintptr_t)param_1;
+    colour_cur = (u32 *)(g_meshScratchBase + 8);
+    vert_cur = param_2 + 8u;
+    shade_a = shade_bufs[0];
+    shade_b = shade_bufs[1];
+    shade_c = shade_bufs[2];
+    winding = 1u;
+    filled = 0u;
+    ok = 0u;
+    ok_at_switch = 0u;
+    stale_arg = 0u;
+    vertex_fn = 0u;
+
+    point_b = screen_point(ref[0]);
+    ref += 2;
+    point_c = screen_point(ref[0]);
+    window_mask = (point_behind(point_b) ? 2u : 0u) | (point_behind(point_c) ? 4u : 0u);
+    remaining = (s32)(param_3 - 2u);
+    stage = STAGE_CHECK;
+
+    for (;;) {
+        switch (stage) {
+        case STAGE_CHECK:
+            if (remaining > 0) {
+                stage = STAGE_ADVANCE;
+            } else {
+                stage = STAGE_FINISH;
+            }
+            break;
+
+        case STAGE_ADVANCE:
+            colour_cur += 2;
+            winding ^= 1u;
+            vert_cur += 8u;
+            ref += 2;
+            point_a = point_b;
+            point_b = point_c;
+            point_c = screen_point(ref[0]);
+            shade_tmp = shade_a;
+            shade_a = shade_b;
+            shade_b = shade_tmp;
+            filled = (filled >> 1) | (filled & 0x80000000u);
+            window_mask = shift_behind_mask(window_mask, point_c);
+            if (window_mask == 7u) {
+                stage = STAGE_NEXT;
+                break;
+            }
+            stale_arg = guest_addr(point_c);
+            vertex_fn = (window_mask == 0u) ? g_meshVertexFns[0] : g_meshVertexFns[2];
+            if (call_vertex_fn(vertex_fn, winding, point_a, point_b, point_c) != 0u) {
+                stage = STAGE_NEXT;
+            } else {
+                stage = STAGE_LIGHT_OLD;
+            }
+            break;
+
+        case STAGE_LIGHT_OLD:
+            if ((filled & 1u) == 0u) {
+                call_colour_fn(g_meshColorFn, guest_addr(shade_a + 0x18), vert_cur - 0x10u,
+                               mesh_normal(ref[-3]), stale_arg);
+                Color_UnpackRgb(colour_cur[-4], (ColorRgbF *)shade_a);
+                Color_UnpackRgb(colour_cur[-3], (ColorRgbF *)(shade_a + 0xc));
+            }
+            stage = STAGE_LIGHT_MID;
+            break;
+
+        case STAGE_LIGHT_MID:
+            if ((filled & 2u) == 0u) {
+                call_colour_fn(g_meshColorFn, guest_addr(shade_b + 0x18), vert_cur - 8u,
+                               mesh_normal(ref[-1]), stale_arg);
+                Color_UnpackRgb(colour_cur[-2], (ColorRgbF *)shade_b);
+                Color_UnpackRgb(colour_cur[-1], (ColorRgbF *)(shade_b + 0xc));
+            }
+            stage = STAGE_SELECT;
+            break;
+
+        case STAGE_SELECT:
+            filled = 3u;
+            switch (window_mask & 3u) {
+            case 0u:
+                stage = STAGE_BOTH_FRONT;
+                break;
+            case 1u:
+                stage = STAGE_OLD_BEHIND;
+                break;
+            case 2u:
+                stage = STAGE_MID_BEHIND;
+                break;
+            default:
+                stage = STAGE_EMIT_NEW;
+                break;
+            }
+            break;
+
+        case STAGE_BOTH_FRONT:
+            fn_8c0757c8((s32)guest_addr(point_a), guest_addr(shade_a));
+            fn_8c0757c8((s32)guest_addr(point_b), guest_addr(shade_b));
+            if (window_mask != 0u) {
+                stage = STAGE_EMIT_NEW;
+            } else {
+                stage = STAGE_LAST_VERTEX;
+            }
+            break;
+
+        case STAGE_OLD_BEHIND:
+            stale_arg = guest_addr(shade_b);
+            fn_8c071b88(guest_addr(point_a), guest_addr(point_b), guest_addr(shade_b), guest_addr(shade_a));
+            fn_8c0757c8((s32)guest_addr(point_b), guest_addr(shade_b));
+            stage = STAGE_EMIT_NEW;
+            break;
+
+        case STAGE_MID_BEHIND:
+            fn_8c0757c8((s32)guest_addr(point_a), guest_addr(shade_a));
+            stale_arg = guest_addr(shade_a);
+            fn_8c071b88(guest_addr(point_b), guest_addr(point_a), guest_addr(shade_a), guest_addr(shade_b));
+            stage = STAGE_EMIT_NEW;
+            break;
+
+        case STAGE_LAST_VERTEX:
+            call_colour_fn(g_meshColorFn, guest_addr(shade_a + 0x18), vert_cur, mesh_normal(ref[1]), stale_arg);
+            Color_UnpackRgb(colour_cur[0], (ColorRgbF *)shade_a);
+            Color_UnpackRgb(colour_cur[1], (ColorRgbF *)(shade_a + 0xc));
+            fn_8c0757c8((s32)guest_addr(point_c), guest_addr(shade_a));
+            remaining -= 1;
+            if (remaining != 0) {
+                stage = STAGE_NEXT_WINDOW;
+            } else {
+                stage = STAGE_STRIP_END;
+            }
+            break;
+
+        case STAGE_NEXT_WINDOW:
+            colour_cur += 2;
+            winding ^= 1u;
+            vert_cur += 8u;
+            ref += 2;
+            point_a = point_b;
+            point_b = point_c;
+            point_c = screen_point(ref[0]);
+            shade_tmp = shade_a;
+            shade_a = shade_b;
+            shade_b = shade_tmp;
+            window_mask = shift_behind_mask(window_mask, point_c);
+            if (window_mask != 0u) {
+                stage = STAGE_NEXT_BEHIND;
+                break;
+            }
+            stale_arg = guest_addr(point_c);
+            if (call_vertex_fn(g_meshVertexFns[0], winding, point_a, point_b, point_c) == 0u) {
+                stage = STAGE_LAST_VERTEX;
+            } else {
+                write_strip_end(ta_ptr);
+                stage = STAGE_NEXT;
+            }
+            break;
+
+        case STAGE_NEXT_BEHIND:
+            stale_arg = guest_addr(point_c);
+            if (call_vertex_fn(g_meshVertexFns[2], winding, point_a, point_b, point_c) == 0u) {
+                stage = STAGE_EMIT_NEW;
+            } else {
+                write_strip_end(ta_ptr);
+                stage = STAGE_NEXT;
+            }
+            break;
+
+        case STAGE_EMIT_NEW:
+            ok = 1u;
+            old_mask = window_mask;
+            call_colour_fn(g_meshColorFn, guest_addr(shade_c + 0x18), vert_cur, mesh_normal(ref[1]), stale_arg);
+            Color_UnpackRgb(colour_cur[0], (ColorRgbF *)shade_c);
+            Color_UnpackRgb(colour_cur[1], (ColorRgbF *)(shade_c + 0xc));
+            if (remaining != 1) {
+                point_next = screen_point(ref[2]);
+                window_mask = shift_behind_mask(window_mask, point_next);
+                if (window_mask != 7u) {
+                    next_winding = winding ^ 1u;
+                    stale_arg = guest_addr(point_next);
+                    vertex_fn = (window_mask == 0u) ? g_meshVertexFns[0] : g_meshVertexFns[2];
+                    if (call_vertex_fn(vertex_fn, next_winding, point_b, point_c, point_next) == 0u) {
+                        ok = 0u;
+                    }
+                }
+            }
+            stage = STAGE_EMIT_CASES;
+            break;
+
+        case STAGE_EMIT_CASES:
+            ok_at_switch = ok;
+            switch (old_mask) {
+            case 2u:
+                fn_8c0757c8((s32)guest_addr(point_c), guest_addr(shade_c));
+                stale_arg = guest_addr(shade_c);
+                fn_8c071b88(guest_addr(point_b), guest_addr(point_c), guest_addr(shade_c), guest_addr(shade_b));
+                if (ok == 0u) {
+                    Lib_VtxRepeatPrevTex();
+                }
+                break;
+            case 3u:
+                stale_arg = guest_addr(shade_c);
+                fn_8c071b88(guest_addr(point_a), guest_addr(point_c), guest_addr(shade_c), guest_addr(shade_a));
+                fn_8c071b88(guest_addr(point_b), guest_addr(point_c), guest_addr(shade_c), guest_addr(shade_b));
+                fn_8c0757c8((s32)guest_addr(point_c), guest_addr(shade_c));
+                break;
+            case 4u:
+                stale_arg = guest_addr(shade_a);
+                fn_8c071b88(guest_addr(point_c), guest_addr(point_a), guest_addr(shade_a), guest_addr(shade_c));
+                if (ok == 0u) {
+                    Lib_VtxRepeatPrevTex();
+                }
+                stale_arg = guest_addr(shade_b);
+                fn_8c071b88(guest_addr(point_c), guest_addr(point_b), guest_addr(shade_b), guest_addr(shade_c));
+                break;
+            case 5u:
+                stale_arg = guest_addr(shade_b);
+                fn_8c071b88(guest_addr(point_c), guest_addr(point_b), guest_addr(shade_b), guest_addr(shade_c));
+                break;
+            case 6u:
+                stale_arg = guest_addr(shade_a);
+                fn_8c071b88(guest_addr(point_c), guest_addr(point_a), guest_addr(shade_a), guest_addr(shade_c));
+                ok_at_switch = 1u;
+                break;
+            default:
+                stale_arg = guest_addr(shade_c);
+                fn_8c071b88(guest_addr(point_a), guest_addr(point_c), guest_addr(shade_c), guest_addr(shade_a));
+                if (ok == 0u) {
+                    Lib_VtxRepeatPrevTex();
+                }
+                fn_8c0757c8((s32)guest_addr(point_c), guest_addr(shade_c));
+                break;
+            }
+            stage = STAGE_EMIT_DONE;
+            break;
+
+        case STAGE_EMIT_DONE:
+            remaining -= 1;
+            if (remaining != 0) {
+                stage = STAGE_ADVANCE_NEXT;
+            } else {
+                write_strip_end(ta_ptr);
+                stage = STAGE_FINISH;
+            }
+            break;
+
+        case STAGE_ADVANCE_NEXT:
+            colour_cur += 2;
+            winding ^= 1u;
+            vert_cur += 8u;
+            ref += 2;
+            point_a = point_b;
+            point_b = point_c;
+            point_c = point_next;
+            shade_tmp = shade_a;
+            shade_a = shade_b;
+            shade_b = shade_c;
+            shade_c = shade_tmp;
+            if (ok_at_switch == 0u) {
+                stage = STAGE_BRANCH;
+            } else {
+                write_strip_end(ta_ptr);
+                if (ok != 0u) {
+                    stage = STAGE_NEXT;
+                } else if (window_mask == 7u) {
+                    stage = STAGE_NEXT;
+                } else {
+                    stage = STAGE_EMIT_NEW;
+                }
+            }
+            break;
+
+        case STAGE_BRANCH:
+            if (window_mask != 0u) {
+                stage = STAGE_EMIT_NEW;
+            } else {
+                stage = STAGE_LAST_VERTEX;
+            }
+            break;
+
+        case STAGE_NEXT:
+            remaining -= 1;
+            stage = STAGE_CHECK;
+            break;
+
+        case STAGE_STRIP_END:
+            write_strip_end(ta_ptr);
+            stage = STAGE_FINISH;
+            break;
+
+        case STAGE_FINISH:
+        default:
+            g_meshScratchBase = (u8 *)(colour_cur + 2);
+            return;
+        }
+    }
+}

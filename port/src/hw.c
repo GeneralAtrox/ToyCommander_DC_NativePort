@@ -1,6 +1,7 @@
 /* Toy Commander's replacements for its game-range hardware functions (decomp/HARDWARE_FUNCTIONS.md; game.json
  * "hardware" lists them). The memory helpers do their job; start-up runs the original's init order; the sound ones
- * log their first call like every other stub. The two display functions are in display_hw.c. The program entry
+ * log their first call like every other stub; the engine's vertex repeat (8c075850) copies in guest RAM. The two
+ * display functions are in display_hw.c. The program entry
  * (8c010000) and the DBR read (8c04f0c8) are not needed: the kit's main.c starts Game_Main (game.json "entry"). */
 #include "game.h"
 #include "port_stub.h"
@@ -71,4 +72,17 @@ void Cache_WriteBack(const void *addr, u32 size)
 {
     (void)addr;
     (void)size;
+}
+
+/* Repeats a strip vertex in the 64-byte vertex stream at r14 (the store-queue address the vertex list is written
+ * through): copies the 64 bytes at r14 - 0x80, read back through the cached RAM address (^ 0x6c000000), to r14 and
+ * advances r14 by 0x40. The original's cache invalidate and store-queue flushes have no host counterpart. */
+#define VTX_READBACK_XOR 0x6c000000u
+#define VTX_BYTES 0x40u
+
+void Lib_VtxRepeatPrevTex(void)
+{
+    u32 at = sh4_r(14);
+    memmove((void *)(uintptr_t)at, (const void *)(uintptr_t)((at - 2u * VTX_BYTES) ^ VTX_READBACK_XOR), VTX_BYTES);
+    sh4_set_r(14, at + VTX_BYTES);
 }

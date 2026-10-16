@@ -1,16 +1,17 @@
 /* Toy Commander's platform layer: the two display hardware functions (decomp/HARDWARE_FUNCTIONS.md), written from the original's
  * disassembly. They keep its order and every write the game reads back, and they drop the PowerVR device work:
  *   - Display_InitHardware (8c056bb8): default size, frame-buffer height, cable and Kamui mode code, then the Kamui
- *     device and mode calls (platform stubs until phase D) and the border colour. The store-queue address registers
+ *     device and mode calls (the kit's sdk/kamui2_misc.c) and the border colour. The store-queue address registers
  *     are not written.
  *   - Pvr_SetDisplayMode (8c056e60): the first call sizes Kamui's configuration and vertex lists (g_kmConfig,
  *     g_listSizes), allocates the vertex buffer and Kamui's work area, then sets the screen size, clip, mouse area,
- *     PVR headers, fonts and cursor, and returns 1. Left out: the Kamui calls 8c06caac, 8c06cb34, 8c06cadc and the
- *     system configuration call 8c06cd34 (the port's renderer, phase D, takes their place; km_scene.c hands out
- *     the lists), the 0x005f80d8 register write, and the sums of Kamui-reported sizes into 0x8c0fc444. Later
- *     calls redo only the size, clip, fonts and cursor. */
+ *     PVR headers, fonts and cursor, and returns 1. Kamui's system configuration call (8c06cd34) is the kit's
+ *     kmSetSystemConfiguration (sdk/kamui2_scene.c). Left out: the Kamui calls 8c06caac, 8c06cb34, 8c06cadc (the
+ *     kit's Kamui module needs no such set-up), the 0x005f80d8 register write, and the sums of Kamui-reported sizes
+ *     into 0x8c0fc444. Later calls redo only the size, clip, fonts and cursor. */
 #include "game.h"
 #include "platform.h"
+#include "kamui2.h"
 
 #define DISPLAY_CFG_TV_ONLY 0x00008000u   /* refuse a cable whose broadcast is 0x10000 */
 #define DISPLAY_CFG_NEEDS_0x10000 0x00010000u
@@ -128,7 +129,7 @@ static int setup_vertex_buffer(const DisplayConfig *config)
     }
     port_log("display: vertex buffer %08x, %u banks of %u bytes\n", (u32)(uintptr_t)buffer, km->vertex_bank_count,
              bank);
-    return 1;
+    return kmSetSystemConfiguration(km) == 0;
 }
 
 static void load_font_and_cursor(const DisplayConfig *config)

@@ -68,6 +68,13 @@ struct KMSYSTEMCONFIGSTRUCT {
     KmPassInfo passes[KM_PASS_MAX]; /* 0x38 */
 }; /* 0x1f8 bytes */
 
+/* Km_GetVersionInfo's result block: it writes all three words (callers reserve the 12 bytes). */
+typedef struct KmVersionInfo {
+    u32 size;            /* 0x00: 0x10 (what "Kamui V%d" prints) */
+    u32 kamui_version;   /* 0x04: 0x03000000 */
+    u32 library_version; /* 0x08: 0x08000000 */
+} KmVersionInfo; /* 0x0c bytes */
+
 /* Called from Kamui's interrupt handlers (Km_SetCallback). */
 typedef void (*KmCallbackFunc)(void *arg);
 

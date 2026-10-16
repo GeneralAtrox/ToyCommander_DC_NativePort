@@ -31,6 +31,7 @@ the port replaces anyway.
 | Function | Size | What it does | Port replacement |
 |---|---|---|---|
 | 8c0923e0 | 150 B | `Lib_ScreenReadPixel(f32 x, f32 y)`. Gets the frame-buffer surface (Km_GetFrameBufferSurface) and picks the front or back buffer address from two globals. It computes the pixel index from the coordinates (y converted to unsigned, times the surface's stride, plus x, through the compiler's float helpers), reads the 16-bit RGB565 pixel from video RAM at `0xa5000000 \| (buffer + index * 2)`, and returns it as ARGB8888 with alpha 0xff. | Read the pixel from the port's own frame-buffer copy, or return opaque black where the platform has none. |
+| 8c075850 | 66 B | `Lib_VtxRepeatPrevTex()`. Repeats a strip vertex in the 64-byte vertex stream at r14: copies the 64 bytes at r14 - 0x80, read back through `(addr) ^ 0x6c000000` (the store-queue address turned into its cached RAM address), to r14 with 64-bit FPU moves, and advances r14 by 0x40. `ocbi` invalidates the source lines first and `pref` flushes each store queue. Tier "excluded" (`sys_ops` 2). | Copy the 64 bytes and advance r14 (TC `port/src/hw.c`); the cache and store-queue operations have no host counterpart. |
 
 8c0923e0 is tier "excluded" since batch 29 (live catalog re-run 2026-10-15 22:20): the catalog's hardware check now follows a hardware base OR-ed with an
 offset (`or` kept like `add`). It reads video RAM, which the checker's guest memory does not have, so no vector can

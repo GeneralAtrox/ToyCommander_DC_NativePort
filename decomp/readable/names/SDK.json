@@ -603,7 +603,7 @@
    "proto": "void Sdk_BiosFontGetGlyphSize(s32 encoding, s32 code, u8 *size)"
   },
   "8c087df4": {
-   "proto": "u32 Km_GetVersionInfo(void *info)"
+   "proto": "u32 Km_GetVersionInfo(KmVersionInfo *info)"
   },
   "8c06ef32": {
    "proto": "s32 Lib_HostFindClose(s32 handle)"

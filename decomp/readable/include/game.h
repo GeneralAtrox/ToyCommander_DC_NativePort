@@ -2621,7 +2621,7 @@ f32 atan2f(f32 y, f32 x);
 f32 cosf(f32 x);
 f32 log10f(f32 x);
 f32 powf(f32 x, f32 y);
-u32 Km_GetVersionInfo(void *info);
+u32 Km_GetVersionInfo(KmVersionInfo *info);
 u32 Km_StripContextCommit(void *context);
 u32 Km_SetBackgroundPlane(void *plane, s32 flags);
 u32 Km_StripContextPrepare(void *context);

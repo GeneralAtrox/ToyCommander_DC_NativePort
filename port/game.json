@@ -7,12 +7,13 @@
   "disc": "../Toy Commander/Toy Commander (Europe) (En,Fr,De,Es).cue",
   "fsca_table": "../decomp/state/fsca_table.bin",
   "must_work": "must_work.txt",
-  "sdk": ["am_heap", "gdfs", "shc_rt", "sy_heap", "sy_sys"],
-  "sources": ["src/hw.c", "src/display_hw.c", "src/km_scene.c", "src/km_status.c"],
+  "sdk": ["am_heap", "gdfs", "kamui2_misc", "kamui2_scene", "kamui2_tex", "shc_rt", "sy_heap", "sy_sys"],
+  "sources": ["src/hw.c", "src/display_hw.c"],
   "hardware": {
     "8c049e1c": "SoundRam_Write", "8c04a0f2": "Sound_InitDriver", "8c04e8ce": "Sys_Init", "8c04e9e0": "Sys_Shutdown",
     "8c04edec": "Mem_Fill", "8c04eed8": "Mem_Zero", "8c04efa8": "Mem_Copy", "8c04f090": "Mem_CopyBlocks32",
-    "8c056bb8": "Display_InitHardware", "8c056e60": "Pvr_SetDisplayMode", "8c0611f0": "Cache_WriteBack"
+    "8c056bb8": "Display_InitHardware", "8c056e60": "Pvr_SetDisplayMode", "8c0611f0": "Cache_WriteBack",
+    "8c075850": "Lib_VtxRepeatPrevTex"
   },
   "console": {"country": "0x32", "language": 1, "broadcast": "0x31"}
 }

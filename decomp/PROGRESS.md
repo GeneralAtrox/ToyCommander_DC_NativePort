@@ -52,6 +52,29 @@ readable C, stopping before the port). Newest entries first. Older entries: PROG
   asm). TASK.md/context.md should state it. Brief change, not a checker change.
 - Ghidra timeouts (900 s) in preparation: 8c01ad3a, 8c038b7e (second time).
 
+## 2026-10-17 01:00: port phase D steps D0-D2: emitters readable, SDL3/D3D11 window, Kamui 2 in the kit
+
+The user approved PHASE_D.md section 9 (SDL3 for window and input; the 30 vs 144 Hz comparison right after
+mission 1). Kit commits are DecompPipeline ab73c46 (D1) and d093c00 (D2); nothing is pushed.
+- **D0:** the 25 functions reached only through data tables (mesh emitters, helpers, 8c0757c8) were added to
+  `extra_functions` and assigned to systems. 24 matched and became readable (8c072148 on an Opus retry after a
+  1/96 Haiku miss). 8c075850 `Lib_VtxRepeatPrevTex` is excluded (`sys_ops`: cache and store-queue instructions),
+  so it is a TC hardware function (`port/src/hw.c`, HARDWARE_FUNCTIONS.md row). The mesh emitter stubs are gone.
+- **D1 (kit):** SDL3 window (borderless full screen at the desktop mode, 2560x1600 here), Direct3D 11 on the
+  high-performance adapter, flip-model swap chain with tearing allowed, the 4:3 frame pillarboxed, PNG dumps;
+  `--headless`, `--fixed-clock`, and the store-queue window at 0xe0000000 in guest memory.
+- **D2 (kit):** `sdk/kamui2_scene.c`, `kamui2_tex.c`, `kamui2_misc.c` and `pvr/` replace TC's `km_scene.c` and
+  `km_status.c` (deleted); `display_hw.c` calls the kit's `kmSetSystemConfiguration`. The renderer is still a
+  placeholder clear (D3).
+- **Km_GetVersionInfo found a readable-C hazard:** the library writes 12 bytes into the caller's block, but
+  8c0734a0's readable C passed a single u32 (the prototype said `void *`). The kit's first version also returned 1,
+  which the game reads as failure, so no display device was listed and the mode setter stayed NULL. Fix through
+  names: `KmVersionInfo` in `include/sys/sdk.h`, the prototype in `names/SDK.json`, 8c0734a0 redone (Haiku, pass).
+  The class (a callee writing more than the readable local holds) is a follow-up audit.
+- Run: `build.py --engine --run --seconds 20 -- --fixed-clock 1` reaches the main loop (3870 vblanks), no TODO
+  lines, no must-work stop; frames are black until D3. Always build with `--engine` (without it the engine extras
+  are stubs again).
+
 ## 2026-10-16 23:30: port phase D designed (graphics + input), port/PHASE_D.md; waiting on the user
 
 Read-only design for the front end, then mission 1 playable; nothing built. The call inventory is

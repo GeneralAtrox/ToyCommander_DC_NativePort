@@ -8,9 +8,10 @@
 #   Display_InitHardware, Pvr_SetDisplayMode  hardware functions; src/display_hw.c from the disassembly,
 #                                with the Kamui vertex buffer sizing kept (Pvr_BeginPass reads it).
 #   Km_GetTextureStatus, Km_GetQueueStatus, Km_WaitVSync  texture loads and shutdown polled forever.
-#                                src/km_status.c.
+#                                src/km_status.c, now the kit's sdk/kamui2_scene.c (phase D2).
 #   gdFs* (gdFsCreateDirhn first)  Fs_Init gave up, no file opened, App_Exit. the kit's sdk/gdfs.c.
-#   kmBeginScene, kmBeginPass    the splash crashed on a NULL list start table. src/km_scene.c.
+#   kmBeginScene, kmBeginPass    the splash crashed on a NULL list start table. src/km_scene.c, now the kit's
+#                                sdk/kamui2_scene.c (phase D2).
 #   Gd_GetToc                    Cdda_ScanTracks read an unfilled TOC. gdfs.c + gdi.c host_disc_toc.
 #   amHeapAlloc                  returned 0: Debug_Fatalf. the kit's sdk/am_heap.c (sound RAM).
 #   (engine C, not stubs: the port crashed where raw C had dropped an argument at a call no test vector reached)
@@ -20,10 +21,13 @@
 #   Shc_Div, Shc_ModU32, Shc_BitFieldGetU32/U16  SHC runtime stubs returning 0: the kit's sdk/shc_rt.c from the
 #                                disassembly.
 #   kmRender                     returned at once, so the main loop ran unthrottled: it now waits for the vblank.
+#   Km_GetVersionInfo            (phase D2) the kit's first version returned 1, which the game reads as failure:
+#                                no display device, a NULL mode setter. Now the library's three words and 0; the
+#                                prototype became KmVersionInfo * and Lib_DisplayDriverEnum was redone to match.
 #
 # Phase C done (2026-10-16): --seconds 60 runs 2801 main-loop frames, no crash, no must-work stop.
+# Phase D0-D2 (2026-10-17): the library's polygon emitters and the other display-path extras are engine readable
+# C; all Kamui 2 calls are the kit's sdk/kamui2_*.c; frames come from pvr/ (a placeholder clear until D3).
 #
-# Still stubbed on purpose, shown harmless so far: the Kamui device/texture calls (phase D), pd* input (no pad yet),
-# buInit and the VMU calls, Sound_InitDriver, SoundRam_Write, acDigiOpen, acCdSetVolume and the Sdk_Movie* player
-# (phase E), and the library's polygon emitters fn_8c071742, fn_8c071c18, fn_8c0721d8, fn_8c0728c8 that
-# MeshNode_DrawGroups passes to MeshIter_NextGroup (rendering, phase D).
+# Still stubbed on purpose, shown harmless so far: pd* input (no pad yet, phase D4), buInit and the VMU calls,
+# Sound_InitDriver, SoundRam_Write, acDigiOpen, acCdSetVolume and the Sdk_Movie* player (phase E).
