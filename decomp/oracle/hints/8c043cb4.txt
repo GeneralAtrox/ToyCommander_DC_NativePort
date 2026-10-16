@@ -1,0 +1,19 @@
+# hints for fn_8c043cb4, port phase C (raw lint R12)
+# r4: object; *(r4+4) its owner, the box at r4+8 (min x,y,z then max x,y,z) walks the grid *(*(0x8c0c78a0)+0xcc)
+# (dims at +0x3c/+0x40, 12-byte cells at +0xac, each a list head). A list entry whose +4 word equals the owner
+# reaches the call of 8c05fc28 with r5 = r15 + 0x28; random memory never matched, so raw C passed 0 there.
+# The owner is pinned to the global 0x8c0c78a0 (any readable word: the function reads owner+0x108).
+ptr r4
+genrange r4+0x4 0x8c0c78a0 0x8c0c78a0
+genrange r4+0x8 0 1
+genrange r4+0xc 0 1
+genrange r4+0x10 0 0
+genrange r4+0x14 1 2
+genrange r4+0x18 1 2
+genrange r4+0x1c 1 1
+ptr 0x8c0c78a0+0xcc
+genrange 0x8c0c78a0+0xcc+0x3c 2 2
+genrange 0x8c0c78a0+0xcc+0x40 2 2
+ptr 0x8c0c78a0+0xcc+0xac
+genrange 0x8c0c78a0+0xcc+0xac+0x4 0x8c0c78a0 0x8c0c78a0
+genrange 0x8c0c78a0+0xcc+0xac+0x0 0 0

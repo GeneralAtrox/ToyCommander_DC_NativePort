@@ -2,36 +2,43 @@
 
 u32 fn_8c05cf50(s32 param_1)
 {
-    /* Stack frame base: entry SP (0x8cffe000) minus the six pushes (0x18) and the 0xc frame. */
+    /* r15 at entry is 0x8cffe000; pushes take 0x24 bytes, so the frame base is 0x8cffe000 - 0x24. */
     u32 frame = 0x8cffe000u - 0x24u;
-    u32 r13;
-    TcArgs args;
+    TcArgs a = {0};
+    TcArgs b = {0};
+    TcArgs c = {0};
+    TcArgs d = {0};
+    u32 t;
+    u32 r13v;
 
     wr32(frame, (u32)param_1);
 
-    args.r[0] = frame + 4u;
-    args.r[1] = rd32((u32)param_1 + 0x34u);
-    args.r[2] = 0;
-    args.r[3] = 0;
-    tc_call(0x8c060cb8u, &args);
+    /* call 8c060cb8(frame + 4, rd32(param_1 + 0x34)) */
+    a.r[0] = frame + 4u;
+    a.r[1] = rd32((u32)param_1 + 0x34u);
+    (void)tc_call(0x8c060cb8u, &a);
 
-    if (rd32(frame + 8u) == 0) {
-        return 0;
+    t = rd32(frame + 8u);
+    if (t == 0u) {
+        return 0u;
     }
 
     do {
-        args.r[0] = 0;
-        args.r[1] = 0;
-        tc_call(0x8c0755aa, &args);
+        /* call 8c0755aa() with r14 as runtime state */
+        sh4_set_r(14, sh4_r(14));
+        (void)tc_call(0x8c0755aaU, &b);
 
-        args.r[0] = frame + 4u;
-        args.r[1] = 0x8c072fa8u;
-        tc_call(0x8c060cc4, &args);
+        /* call 8c060cc4(frame + 4, 0x8c072fa8); r13 = its result */
+        c.r[0] = frame + 4u;
+        c.r[1] = 0x8c072fa8u;
+        r13v = tc_call(0x8c060cc4u, &c);
 
-        args.r[0] = 0;
-        args.r[1] = 0;
-        r13 = tc_call(0x8c07564c, &args);
-    } while (r13 != 0);
+        /* call 8c07564c() with r14 as runtime state */
+        d.r[0] = frame + 4u;
+        d.r[1] = 0x8c072fa8u;
+        sh4_set_r(14, sh4_r(14));
+        (void)tc_call(0x8c07564cu, &d);
+    } while (r13v != 0u);
 
-    return 1;
+    return 1u;
 }

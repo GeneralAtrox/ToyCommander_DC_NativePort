@@ -266,7 +266,7 @@ static void non_beam_segment(FxParticle *particle, const FxEmitterDesc *desc, co
         const Transform *xf = (const Transform *)((const u8 *)emitter + 0x20);
 
         particle->to = xf->pos;
-        Xmtrx_LoadMat3((const Mat3 *)0);
+        Xmtrx_LoadMat3(&xf->rot);
         vacc_store(acc);
         VecAcc_TransformDir();
         vacc_load(acc);

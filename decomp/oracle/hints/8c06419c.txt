@@ -1,0 +1,17 @@
+# hints for fn_8c06419c (Effect_SpawnEmitter), port phase C
+# r4: the emitter description (flags word at +0, particles to spawn at +8); r6: the origin Transform (copied
+# into the emitter). Emitters: *(0x8c0a84b4) slots of 0x60 bytes at *(0x8c0fd670), free when word 0 is 0;
+# particles: *(0x8c0a84b8) slots of 0x5c bytes at *(0x8c0fd674), free when word 0 is 0. Without these no vector
+# reached the particle loop (4 of 46 call sites), and readable C passed NULL for the emitter matrix there.
+ptr r4
+genrange r4+0x0 0 0xffffffff
+genrange r4+0x8 1 3
+ptr r6
+genrange 0x8c0a84b4 1 3
+ptr 0x8c0fd670
+genrange 0x8c0fd670+0x0 0 0
+genrange 0x8c0a84b8 1 6
+ptr 0x8c0fd674
+genrange 0x8c0fd674+0x0 0 0
+genrange 0x8c0fd674+0x5c 0 0
+genrange 0x8c0fd674+0xb8 0 0

@@ -48,6 +48,9 @@ void port_stub_hot(int top); /* the most-called stubs */
  * run with exit code 3, since start-up cannot go on correctly past it. Returns 0 if the file cannot be read. */
 int port_stub_must_work(const char *path);
 
+/* platform/km_status.c: vertical blanks waited for (Km_WaitVSync), one per main-loop frame */
+u32 Km_GetFrameCounter(void);
+
 /* main.c */
 void port_exit(const char *why, int code); /* report, then exit */
 

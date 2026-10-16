@@ -1,0 +1,5 @@
+# hints for fn_8c05cf50 (MeshNode_DrawModVol)
+# The mocked MeshIter_Init writes nothing, so iter.polys_left (frame word 0x8cffdfe4, r15 + 8) stayed 0 in every
+# vector and the emit loop never ran (3 of 6 blocks). A count of 0..3 reaches both the early return and the loop,
+# whose exit test is MeshIter_NextGroup's r0 (read in the delay slot of the jsr to the void Lib_ModVolEnd).
+genrange 0x8cffdfe4 0 3

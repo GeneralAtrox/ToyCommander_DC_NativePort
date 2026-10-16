@@ -1,6 +1,7 @@
 /* Platform layer: Kamui's status and timing calls, before there is a renderer (phase D). Every render finishes at
  * once, the texture queue is always idle, and the vertical blank is the host clock at 60 Hz (the VGA mode,
- * syCblCheck). The frame counter counts vertical blanks, as Kamui's does. */
+ * syCblCheck). The frame counter counts vertical blanks waited for. kmRender waits for the next one, as the
+ * hardware flips at the vertical blank: without it the main loop ran unthrottled (2 blanks in a 60 s run). */
 #include "game.h"
 #include "platform.h"
 
@@ -33,9 +34,10 @@ s32 Km_WaitVSync(void)
     return KM_OK;
 }
 
-/* Hands the scene to the (absent) renderer; returns its render id. */
+/* Hands the scene to the (absent) renderer and waits for the vertical blank it flips at; returns its render id. */
 s32 kmRender(u32 flip)
 {
     (void)flip;
+    (void)Km_WaitVSync();
     return ++g_render_id;
 }

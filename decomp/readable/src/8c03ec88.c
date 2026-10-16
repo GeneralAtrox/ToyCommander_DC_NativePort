@@ -1,53 +1,66 @@
 #include "game.h"
 
-/* Updates one viewport's camera: its clip rectangle, then its camera transform and the camera update for the
- * kind of the entity it follows. */
+/* Applies the viewport's projection and, for several views on a group 9 scene, its screen clip. Then it places the
+ * camera: from the entity stored in the viewport (word 0x94), or from the followed entity's camera mount. */
 void Viewport_UpdateCamera(s32 view)
 {
-    Viewport *vp = &g_viewports[view];
-    Entity *attached;
-    Entity *cam_ent;
-    EntityExtB *cam_ext;
+    Viewport *viewport = &g_viewports[view];
+    Transform mount_xf;
+    Transform camera_xf;
+    Entity *body_entity;
+    Entity *followed;
+    EntityExtB *ext;
     s32 mount_index;
-    s32 kind;
+    s32 follow_kind;
 
-    Projection_Apply(VIEWPORT_PROJ(vp));
-
-    if (g_sceneIsGroup9 != 0 && g_viewCount > 1) {
-        Pvr_SetClipRect(vp->screen_x, vp->screen_y,
-                        vp->screen_x + vp->screen_w, vp->screen_y + vp->screen_h);
+    Projection_Apply(VIEWPORT_PROJ(viewport));
+    if (g_sceneIsGroup9 != 0u && g_viewCount > 1) {
+        sh4_set_r(14, sh4_r(14));
+        Pvr_SetClipRect(viewport->screen_x, viewport->screen_y,
+                        viewport->screen_x + viewport->screen_w,
+                        viewport->screen_y + viewport->screen_h);
     }
 
-    /* Word 0x94 of the viewport holds the entity whose body the camera is attached to. */
-    attached = (Entity *)(uintptr_t)*(u32 *)((u8 *)vp + 0x94);
-    if (attached != NULL) {
-        vp->prev_cam_xf = vp->cam_xf;
-        vp->cam_xf = attached->body->xform;
-        Camera_SetTransform(&vp->cam_xf);
+    /* The viewport's word 0x94 (declared hud_off) holds an entity pointer here. */
+    body_entity = (Entity *)(uintptr_t)viewport->hud_off;
+    if (body_entity != NULL) {
+        viewport->prev_cam_xf = viewport->cam_xf;
+        viewport->cam_xf = body_entity->body->xform;
+        Camera_SetTransform(&viewport->cam_xf);
         return;
     }
 
-    cam_ent = vp->followed;
-    if (cam_ent == NULL) {
+    followed = viewport->followed;
+    if (followed == NULL) {
         return;
     }
-
-    cam_ext = cam_ent->ext.b;
-    vp->prev_cam_xf = vp->cam_xf;
-
-    mount_index = vp->mount_override;
+    ext = followed->ext.b;
+    viewport->prev_cam_xf = viewport->cam_xf;
+    mount_index = viewport->mount_override;
     if (mount_index <= 0) {
-        mount_index = cam_ext->cam_index;
+        mount_index = ext->cam_index;
     }
-    Entity_GetCamMount(cam_ent, NULL, cam_ext->cam_mode, mount_index);
+    Entity_GetCamMount(followed, &mount_xf, ext->cam_mode, mount_index);
+    follow_kind = followed->desc->kind;
+    camera_xf = mount_xf;
 
-    /* The camera transform the callee uses as scratch is unset, so all twelve of its words are zero. */
-    kind = cam_ent->desc->kind;
-    if (kind == CAM_ENTITY_KIND_A) {
-        Camera_UpdateKind10(view, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-    } else if (kind == CAM_ENTITY_KIND_B) {
-        Camera_UpdateKind11(view, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+    if (follow_kind == CAM_ENTITY_KIND_A) {
+        Camera_UpdateKind10(view,
+                            camera_xf.rot.row[0].x, camera_xf.rot.row[0].y, camera_xf.rot.row[0].z,
+                            camera_xf.rot.row[1].x, camera_xf.rot.row[1].y, camera_xf.rot.row[1].z,
+                            camera_xf.rot.row[2].x, camera_xf.rot.row[2].y, camera_xf.rot.row[2].z,
+                            camera_xf.pos.x, camera_xf.pos.y, camera_xf.pos.z);
+    } else if (follow_kind == CAM_ENTITY_KIND_B) {
+        Camera_UpdateKind11(view,
+                            camera_xf.rot.row[0].x, camera_xf.rot.row[0].y, camera_xf.rot.row[0].z,
+                            camera_xf.rot.row[1].x, camera_xf.rot.row[1].y, camera_xf.rot.row[1].z,
+                            camera_xf.rot.row[2].x, camera_xf.rot.row[2].y, camera_xf.rot.row[2].z,
+                            camera_xf.pos.x, camera_xf.pos.y, camera_xf.pos.z);
     } else {
-        Camera_UpdateDefault(view, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+        Camera_UpdateDefault(view,
+                             camera_xf.rot.row[0].x, camera_xf.rot.row[0].y, camera_xf.rot.row[0].z,
+                             camera_xf.rot.row[1].x, camera_xf.rot.row[1].y, camera_xf.rot.row[1].z,
+                             camera_xf.rot.row[2].x, camera_xf.rot.row[2].y, camera_xf.rot.row[2].z,
+                             camera_xf.pos.x, camera_xf.pos.y, camera_xf.pos.z);
     }
 }

@@ -57,7 +57,7 @@ static void log_game_thread(void)
 void port_exit(const char *why, int code)
 {
     if (InterlockedExchange(&g_exiting, 1)) return;
-    port_log("EXIT: %s\n", why);
+    port_log("EXIT: %s after %u vertical blanks\n", why, Km_GetFrameCounter());
     port_stub_report();
     port_log_flush();
     ExitProcess((UINT)code);

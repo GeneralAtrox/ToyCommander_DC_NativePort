@@ -17,9 +17,9 @@ static u32 call_shc(u32 target, u32 r0v, u32 r1v)
     return tc_call(target, &a);
 }
 
-static f32 call_fret(u32 target)
+static f32 call_fret_r4(u32 target, u32 r4v)
 {
-    TcArgs a = {{0u, 0u, 0u, 0u}, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, {0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}};
+    TcArgs a = {{r4v, 0u, 0u, 0u}, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, {0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}};
     return tc_callf(target, &a);
 }
 
@@ -614,14 +614,14 @@ L_6463a:
     }
     r3 = r9 + 0x44u;
     r2 = rd32(r3);
-    r4 = r9;
+    r4 = r9 + 0x20u;
     r1 = rd32(r15 + 0x8u);
     r0 = rd32(r3 + 0x4u);
     wr32(r1 + 0x14u, r2);
     wr32(r1 + 0x18u, r0);
     r2 = rd32(r3 + 0x8u);
     wr32(r1 + 0x1cu, r2);
-    (void)call_fret(0x8c0613ccu);
+    (void)call_fret_r4(0x8c0613ccu, r4);
     sh4_set_fr(12, f12);
     sh4_set_fr(13, f13);
     sh4_set_fr(14, f14);

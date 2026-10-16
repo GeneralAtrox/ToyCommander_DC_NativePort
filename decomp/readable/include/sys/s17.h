@@ -134,8 +134,18 @@ typedef struct MeshNode {
     u8 *scratch;                  /* 0x40: lit vertex colours (MeshNode_LightVertices) */
     Transform *points;            /* 0x44: posed model points (MESH_NODE_POINTS, s16.h) */
     /* 0x48: the posed joints (s27.h's MESH_NODE_JOINTS); not a field because S03's MenuIconNode and MeshBody
-     * embed a MeshNode and declare their own word at 0x48. */
+     * embed a MeshNode and declare their own word at 0x48. So a node LOCAL that gets posed (MeshNode_PoseJoints,
+     * MeshNode_Update with MESH_UPDATE_A, MeshNode_Draw) is never a bare MeshNode: declare a PosedMeshNode
+     * (below, 0x4c bytes) and pass &posed.node, or MeshNode_PoseJoints writes past the local. */
 } MeshNode; /* 0x48 bytes */
+
+/* A MeshNode with its posed-joints word. A node local that goes to MeshNode_PoseJoints, to MeshNode_Update with
+ * MESH_UPDATE_A or to MeshNode_Draw must be one of these: MeshNode_PoseJoints writes MESH_NODE_JOINTS at 0x48, and
+ * the original's frames reserve 0x4c. Pass &posed.node. */
+typedef struct PosedMeshNode {
+    MeshNode node;                /* 0x00 */
+    struct JointXform *joints;    /* 0x48: MESH_NODE_JOINTS (s27.h) */
+} PosedMeshNode; /* 0x4c bytes */
 
 /* g_meshColorFns entries: rewrite a vertex's UV pair (Mesh_InstallUvFns fills [1..3]). */
 typedef void (*MeshUvFn)(f32 *out_uv, const f32 *uv);

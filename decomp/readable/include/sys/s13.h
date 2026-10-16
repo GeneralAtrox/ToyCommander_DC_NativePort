@@ -37,7 +37,7 @@ typedef struct Contact {
     Vec3 point;                   /* 0x00: world position */
     Vec3 normal;                  /* 0x0c */
     f32 depth;                    /* 0x18: penetration along normal */
-    u8 impulse_data[0x4];         /* 0x1c: passed to Contact_ApplyImpulse (size unknown) */
-} Contact;
+    u8 impulse_data[0xc];         /* 0x1c: the impulse Vec3 Contact_ApplyImpulse / Contact_ApplyImpulse2 write */
+} Contact; /* 0x28 bytes: the original's collision callers reserve 0x28 (shape tests fill only the first 0x1c) */
 
 #endif

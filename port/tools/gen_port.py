@@ -27,9 +27,9 @@ HW = {"8c049e1c": "SoundRam_Write", "8c04a0f2": "Sound_InitDriver", "8c04e8ce": 
       "8c04edec": "Mem_Fill", "8c04eed8": "Mem_Zero", "8c04efa8": "Mem_Copy", "8c04f090": "Mem_CopyBlocks32",
       "8c056bb8": "Display_InitHardware", "8c056e60": "Pvr_SetDisplayMode", "8c0611f0": "Cache_WriteBack"}
 # Registry names the host C runtime provides (the SHC C library functions the game links).
-CRT = {"atoi", "ceilf", "floorf", "memcmp", "memmove", "memset", "memcpy", "rand", "srand", "sinf", "cosf", "tanf",
+CRT = {"acosf", "atoi", "ceilf", "floorf", "memcmp", "memmove", "memset", "memcpy", "rand", "srand", "sinf", "cosf", "tanf",
        "atan2f", "log10f", "powf", "sqrtf", "sprintf", "vsprintf", "strcat", "strchr", "strlen", "strncmp", "strncpy",
-       "strcpy", "strcmp", "abs", "fabsf", "qsort"}
+       "strcpy", "strcmp", "abs", "fabsf", "qsort", "ldexpf"}
 # Platform layer (src/platform/*.c): SDK functions implemented as new source; a non-static definition at column 0
 # whose name is a registry function replaces that function's logging stub.
 PLATFORM_DIR = PORT / "src" / "platform"

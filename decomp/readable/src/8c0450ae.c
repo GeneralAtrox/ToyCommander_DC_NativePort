@@ -1,16 +1,12 @@
 #include "game.h"
 
-/* Plays the impact sound of a contact between a and b, at most once per grid frame for each of them, then
- * rumbles the pads. */
-static void Entity_PlayContactImpact(SpatialGrid *grid, Entity *a, Entity *b, const Contact *contact,
-                                     const Vec3 *vel_a, const Vec3 *vel_b)
+/* Reports one contact between a and b unless either already had an impact sound this grid frame. */
+static void Collide_Impact(SpatialGrid *grid, Contact *contact, Entity *a, Entity *b,
+                           Vec3 *vel_a, Vec3 *vel_b)
 {
     u32 frame = grid->frame;
 
-    if (a->impact_frame == frame) {
-        return;
-    }
-    if (b->impact_frame == frame) {
+    if (a->impact_frame == frame || b->impact_frame == frame) {
         return;
     }
     if (Contact_PlayImpactSound(contact, a, b, vel_a, vel_b) == 0) {
@@ -21,126 +17,27 @@ static void Entity_PlayContactImpact(SpatialGrid *grid, Entity *a, Entity *b, co
     Collision_RumbleOnImpact((const CollContact *)contact, a, b, vel_a, vel_b);
 }
 
-/* Each of the two entities records the other as its target. */
-static void Entity_SetHitTargets(Entity *a, Entity *b)
-{
-    a->ext.base->target = b;
-    b->ext.base->target = a;
-}
-
-/* Collides the body of e with the body of other, one entity found in a grid cell. Returns 1 when they touched. */
-static u32 Entity_CollideOther(Entity *e, RigidBody *body, Entity *other, s32 test_all, SpatialGrid *grid)
-{
-    RigidBody *other_body;
-    Contact contact;
-    Vec3 vel_e;
-    Vec3 vel_other = {0.0f, 0.0f, 0.0f};
-    f32 mass_e;
-    f32 mass_other;
-
-    if (other->grid_stamp == grid->stamp) {
-        return 0;
-    }
-    other->grid_stamp = grid->stamp;
-    if (other == e) {
-        return 0;
-    }
-    if ((other->state_flags & ENTITY_STATE_HALTED) != 0) {
-        return 0;
-    }
-    if ((other->state_flags & ENTITY_STATE_ACTIVE) == 0) {
-        return 0;
-    }
-    if ((e->state_flags & ENTITY_STATE_ANY_LINK) != 0) {
-        if (e->carrier == other || e->link == other) {
-            return 0;
-        }
-    } else if ((other->state_flags & ENTITY_STATE_ANY_LINK) != 0) {
-        if (other->carrier == e || other->link == e) {
-            return 0;
-        }
-    }
-
-    other_body = other->body;
-    if (other_body->model == NULL) {
-        return 0;
-    }
-    vel_e = body->dyn.velocity;
-
-    if (other->desc->kind == ENTITY_KIND_STATIC) {
-        if (RigidBody_CollideStatic(&contact, body, other_body) == 0) {
-            return 0;
-        }
-        Entity_PlayContactImpact(grid, e, other, &contact, &vel_e, &vel_other);
-        Entity_SetHitTargets(e, other);
-        if (e->desc->kind >= ENTITY_KIND_THROTTLE_MIN) {
-            Unit_ApplyImpactThrottle(e, &vel_e, &contact);
-        }
-        GridNode_Update(&e->grid);
-        return 1;
-    }
-
-    /* Two bodies that are both free are only resolved once: the one with the lower address does it. */
-    if ((uintptr_t)e < (uintptr_t)other && other_body->flags == 0 && test_all == 0) {
-        return 0;
-    }
-    vel_other = other_body->dyn.velocity;
-
-    if ((other_body->flags & (RIGID_HELD | RIGID_DISABLED)) != 0) {
-        if (RigidBody_CollideStatic(&contact, body, other_body) == 0) {
-            return 0;
-        }
-        Entity_PlayContactImpact(grid, e, other, &contact, &vel_e, &vel_other);
-        e->event_flags |= ENTITY_EVENT_MOVED;
-        body->flags &= ~RIGID_ASLEEP;
-        Entity_SetHitTargets(e, other);
-        if (e->desc->kind >= ENTITY_KIND_THROTTLE_MIN) {
-            Unit_ApplyImpactThrottle(e, &vel_e, &contact);
-        }
-        GridNode_Update(&e->grid);
-        return 1;
-    }
-
-    if (RigidBody_CollidePair(&contact, body, other_body) == 0) {
-        return 0;
-    }
-    Entity_PlayContactImpact(grid, e, other, &contact, &vel_e, &vel_other);
-    e->event_flags |= ENTITY_EVENT_MOVED;
-    other_body->flags &= ~RIGID_ASLEEP;
-    Entity_SetHitTargets(e, other);
-    if (e->desc->kind >= ENTITY_KIND_THROTTLE_MIN) {
-        mass_e = body->dyn.mass;
-        mass_other = other_body->dyn.mass;
-        if (mass_other > mass_e) {
-            Unit_ApplyImpactThrottle(e, &vel_e, &contact);
-        }
-    }
-    if (other->desc->kind >= ENTITY_KIND_THROTTLE_MIN) {
-        mass_e = body->dyn.mass;
-        mass_other = other_body->dyn.mass;
-        if (mass_e > mass_other) {
-            Unit_ApplyImpactThrottle(other, &vel_other, &contact);
-        }
-    }
-    GridNode_Update(&e->grid);
-    GridNode_Update(&other->grid);
-    return 1;
-}
-
-/* Collides entity e's body with the bodies of the entities in the grid cells its node covers. Returns 1 when
- * anything was hit. */
+/* Collides entity e's body with the other entities in the grid cells its node covers. */
 u32 Entity_CollideBodies(Entity *e, s32 test_all)
 {
     RigidBody *body = e->body;
+    EntityExtBase *ext_e = e->ext.base;
     SpatialGrid *grid;
     GridRange *range;
-    GridCell *cell;
     GridLink *link;
-    u32 found = 0;
-    u32 slice_size;
-    u32 slice_base;
-    u32 row_first;
-    u32 row_base;
+    Entity *other;
+    RigidBody *other_body;
+    EntityExtBase *ext_other;
+    Contact contact;
+    Vec3 vel_a;
+    Vec3 vel_b;
+    f32 mass_a;
+    f32 mass_b;
+    u32 plane;
+    u32 y_base;
+    u32 y_offset;
+    u32 z_offset;
+    u32 handled = 0;
     s32 x;
     s32 y;
     s32 z;
@@ -152,32 +49,127 @@ u32 Entity_CollideBodies(Entity *e, s32 test_all)
         return 0;
     }
     grid = g_world->mem.grid;
+    range = GRID_NODE_RANGE(&e->grid);
     if (e->grid.cells[0] == GRID_CELL_NONE) {
         return 0;
     }
 
-    range = GRID_NODE_RANGE(&e->grid);
-    slice_size = (u32)grid->dim_y * (u32)grid->dim_x;
-    slice_base = (u32)range->min_z * slice_size;
-    row_first = (u32)range->min_y * (u32)grid->dim_x;
+    plane = (u32)grid->dim_y * (u32)grid->dim_x;
+    y_base = (u32)grid->dim_x * (u32)range->min_y;
 
     for (z = range->min_z; z < range->max_z; z++) {
-        row_base = row_first;
+        z_offset = (u32)z * plane;
+        y_offset = y_base;
         for (y = range->min_y; y < range->max_y; y++) {
             for (x = range->min_x; x < range->max_x; x++) {
-                cell = grid->cells + ((u32)x + slice_base + row_base);
-                for (link = cell->head; link != NULL; link = link->next) {
+                link = grid->cells[(u32)x + y_offset + z_offset].head;
+                for (; link != NULL; link = link->next) {
                     if (link->type != GRID_LINK_ENTITY) {
                         continue;
                     }
-                    if (Entity_CollideOther(e, body, link->entity, test_all, grid) != 0) {
-                        found = 1;
+                    other = link->entity;
+                    if (other->grid_stamp == grid->stamp) {
+                        continue;
                     }
+                    other->grid_stamp = grid->stamp;
+                    if (other == e) {
+                        continue;
+                    }
+                    if ((other->state_flags & ENTITY_STATE_HALTED) != 0) {
+                        continue;
+                    }
+                    if ((other->state_flags & ENTITY_STATE_ACTIVE) == 0) {
+                        continue;
+                    }
+                    if ((e->state_flags & ENTITY_STATE_ANY_LINK) != 0) {
+                        if (e->carrier == other || e->link == other) {
+                            continue;
+                        }
+                    } else if ((other->state_flags & ENTITY_STATE_ANY_LINK) != 0) {
+                        if (other->carrier == e || other->link == e) {
+                            continue;
+                        }
+                    }
+
+                    ext_other = other->ext.base;
+                    other_body = other->body;
+                    if (other_body->model == NULL) {
+                        continue;
+                    }
+
+                    if (other->desc->kind == ENTITY_KIND_STATIC) {
+                        vel_a = body->dyn.velocity;
+                        vel_b.x = 0.0f;
+                        vel_b.y = 0.0f;
+                        vel_b.z = 0.0f;
+                        if (RigidBody_CollideStatic(&contact, body, other_body) == 0) {
+                            continue;
+                        }
+                        Collide_Impact(grid, &contact, e, other, &vel_a, &vel_b);
+                        ext_e->target = other;
+                        ext_other->target = e;
+                        if (e->desc->kind >= ENTITY_KIND_THROTTLE_MIN) {
+                            Unit_ApplyImpactThrottle(e, &vel_a, &contact);
+                        }
+                        GridNode_Update(&e->grid);
+                        handled = 1;
+                        continue;
+                    }
+
+                    if ((uintptr_t)e < (uintptr_t)other && other_body->flags == 0 && test_all == 0) {
+                        continue;
+                    }
+
+                    if ((other_body->flags & RIGID_HELD_OR_DISABLED) != 0) {
+                        vel_a = body->dyn.velocity;
+                        vel_b = other_body->dyn.velocity;
+                        if (RigidBody_CollideStatic(&contact, body, other_body) == 0) {
+                            continue;
+                        }
+                        Collide_Impact(grid, &contact, e, other, &vel_a, &vel_b);
+                        e->event_flags |= ENTITY_EVENT_MOVED;
+                        body->flags &= ~RIGID_ASLEEP;
+                        ext_e->target = other;
+                        ext_other->target = e;
+                        if (e->desc->kind >= ENTITY_KIND_THROTTLE_MIN) {
+                            Unit_ApplyImpactThrottle(e, &vel_a, &contact);
+                        }
+                        GridNode_Update(&e->grid);
+                        handled = 1;
+                        continue;
+                    }
+
+                    vel_a = body->dyn.velocity;
+                    vel_b = other_body->dyn.velocity;
+                    if (RigidBody_CollidePair(&contact, body, other_body) == 0) {
+                        continue;
+                    }
+                    Collide_Impact(grid, &contact, e, other, &vel_a, &vel_b);
+                    e->event_flags |= ENTITY_EVENT_MOVED;
+                    other_body->flags &= ~RIGID_ASLEEP;
+                    ext_e->target = other;
+                    ext_other->target = e;
+                    if (e->desc->kind >= ENTITY_KIND_THROTTLE_MIN) {
+                        mass_a = body->dyn.mass;
+                        mass_b = other_body->dyn.mass;
+                        if (mass_b > mass_a) {
+                            Unit_ApplyImpactThrottle(e, &vel_a, &contact);
+                        }
+                    }
+                    if (other->desc->kind >= ENTITY_KIND_THROTTLE_MIN) {
+                        mass_a = body->dyn.mass;
+                        mass_b = other_body->dyn.mass;
+                        if (mass_a > mass_b) {
+                            Unit_ApplyImpactThrottle(other, &vel_b, &contact);
+                        }
+                    }
+                    GridNode_Update(&e->grid);
+                    GridNode_Update(&other->grid);
+                    handled = 1;
                 }
             }
-            row_base += (u32)grid->dim_x;
+            y_offset += grid->dim_x;
         }
-        slice_base += slice_size;
     }
-    return found;
+    return handled;
 }

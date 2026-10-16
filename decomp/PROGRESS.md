@@ -16,6 +16,11 @@ readable C, stopping before the port). Newest entries first. Older entries: PROG
 - 8c077c30 (engine, the last blocked function): a modal loop clears bit 0x400 and waits for a callee to set it.
   Mocked callees write no memory, so no vector ends the loop. Needs callee side effects in the mocks, or a decision
   to document it by intent.
+- Raw C at call sites no vector reaches (1929 of 8814 TC sites): R12 covers frame addresses passed as 0. Other
+  dropped arguments (Effect_SpawnEmitter's matrix) are found only by hints or by the port. A coverage-driven hint
+  pass over the 300 functions would close the class.
+- gend (Spawn): sampled matched functions 8c565534, 8c565868, 8c5661fc and 8c56643c fail regress on `args.rlo[0]`
+  at calls, on clean HEAD too (likely matched before r0..r3 arguments were compared). Re-match before Spawn.
 
 - Spawn function discovery: small code holes remain between found functions (e.g. 0x8c05a2e0, 0x8c021536).
   Before Spawn counts as done, a completeness check must account for every byte of the game range (function, data,
@@ -45,6 +50,47 @@ readable C, stopping before the port). Newest entries first. Older entries: PROG
 - Entry stack pointer: 8c049bfc's Haiku run could not know r15 = 0x8cffe000 at entry (others guessed it from
   asm). TASK.md/context.md should state it. Brief change, not a checker change.
 - Ghidra timeouts (900 s) in preparation: 8c01ad3a, 8c038b7e (second time).
+
+## 2026-10-16 12:00: port phase C done (60 s of main-loop frames); raw lint R12; six re-matches on new hints
+
+- **Correction to the 10:30 entry: there is no boot-ROM read.** The original GridNode_PruneEntityCells (8c043cb4)
+  passes r5 = r15 + 0x28, a local Vec3. Its raw C passed 0 at a call no test vector reached, and the readable C
+  copied that. The zero-offset change made on that wrong premise is reverted.
+- **The class:** raw C is unverified at call sites no vector reaches (1929 of TC's 8814, in 300 functions). The
+  judge compares call arguments only when a call runs. The port found six such functions.
+  - Frame addresses passed as 0: Track_NextLocator (8c048ad8, the script cursor r15 + 0xc), 8c043cb4, 8c03ec88
+    (r15 + 8) and 8c01af38 (r15).
+  - Effect_SpawnEmitter (8c06419c) passed 0 for the emitter's matrix. Its vectors reached 4 of 46 calls.
+  - MeshNode_DrawModVol (8c05cf50): no vector ran its emit loop.
+- **Pipeline (DecompPipeline):**
+  - Raw lint R12 (core/frame_args, wired in check.run_check, TASK rule R12, tests FrameArgs). It fails a tc_call
+    whose argument word is 0 (or a variable only ever set to 0) where every asm call of that callee passes r15 + k.
+    It flags exactly the four frame-address functions above.
+  - `tools/requeue.py --seed NOTE` starts a re-match from the function's matched C (import/ADDR.c + note). Unseeded,
+    Effect_SpawnEmitter failed 4 attempts (2 did not build, 2 at 30/48); seeded, it passed on attempt 1 for $0.02.
+  - refine's restart note for a stale readable file also covers changed test vectors. Restarted from its old file,
+    Effect_SpawnEmitter's readable C passed on attempt 2 (the from-scratch redo timed out).
+  - Gate: tools/regress.py, 246 items, 4 unexpected. The 4 are gend samples that fail on `args.rlo[0]` at calls,
+    and they fail the same way on a clean HEAD checkout (pre-existing; open question below).
+- **Re-matched:** oracle hints (oracle/hints/) for the six functions reach every flagged call. The new harnesses
+  reach 8c048ad8 13/13 blocks, 8c043cb4 12/12, 8c05cf50 6/6, 8c06419c 108/114 (45 of 46 calls). Raw C for all six
+  was re-matched at 48/48 + 48/48. Readable C was redone and verified, and every flagged call now passes the local.
+- **Types and readable redos since 10:30:** PosedMeshNode (s17.h, a posed node local is 0x4c bytes), Contact is
+  0x28 bytes (s13.h, the impulse Vec3 at 0x1c). Redone: 8c0192e0, 8c03fa54, 8c0383a0, 8c0450ae, and 8c04f8ee
+  (`char message[0x400]`).
+- **Port:**
+  - acosf and ldexpf were logging stubs returning 0; they now use the host CRT (port_libm.c, gen_port.py CRT).
+  - Shc_Div, Shc_ModU32, Shc_BitFieldGetU32 and Shc_BitFieldGetU16 were written from their disassembly
+    (platform/shc_rt.c): div() semantics, errno 1102 on a zero divisor, and bit fields counted from the MSB.
+  - kmRender returned at once, so the main loop ran unthrottled (2 vertical blanks in 60 s). It now waits for the
+    vblank it flips at.
+  - The exit line logs the vertical blanks.
+  - **Result:** `--seconds 60` runs 2801 main-loop frames (Scene_Update scripts, entities, effects), loads scenes
+    and textures from the disc, ends on the watchdog with no crash and no must-work stop, and builds with zero
+    warnings.
+  - The remaining 38 stubs are rendering (Kamui, and the library's polygon emitters that MeshNode_DrawGroups hands
+    to MeshIter_NextGroup) for phase D, and input, sound, movie and VMU for phase E.
+- tests/test_tooling.py: 267 OK.
 
 ## 2026-10-16 10:30: port phase C reaches the main loop; undersized stack buffer fixed; stopped on a boot-ROM read
 

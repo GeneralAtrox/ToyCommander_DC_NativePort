@@ -1,0 +1,10 @@
+# hints for fn_8c03ec88, port phase C (raw lint R12)
+# r4 indexes the 0x26c-byte records at 0x8c0d5904 (pinned to record 0, so its words can be set). Record word
+# +0x94 = 0 and a pointer at +0x84 reach the call of 8c03af80 with r5 = r15 + 8 (a frame block the three
+# follow-up calls get by value); *(*(rec+0x84)+0x100) = 10 / 11 / other picks 8c0117f4 / 8c011f6c / 8c012378.
+# No vector reached those calls before, and raw C passed 0 for the frame block.
+range r4 0 0
+genrange 0x8c0d5998 0 0
+ptr 0x8c0d5988
+ptr 0x8c0d5988+0x10c
+genrange 0x8c0d5988+0x100+0x0 9 11

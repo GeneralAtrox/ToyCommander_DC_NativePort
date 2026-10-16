@@ -13,6 +13,17 @@
 #   kmBeginScene, kmBeginPass    the splash crashed on a NULL list start table. platform/km_scene.c.
 #   Gd_GetToc                    Cdda_ScanTracks read an unfilled TOC. gdfs.c + gdi.c host_disc_toc.
 #   amHeapAlloc                  returned 0: Debug_Fatalf. platform/am_heap.c (sound RAM at 0xa0800000).
+#   (engine C, not stubs: the port crashed where raw C had dropped an argument at a call no test vector reached)
+#   Track_NextLocator, GridNode_PruneEntityCells, 8c03ec88, 8c01af38, MeshNode_DrawModVol  re-matched on hints
+#                                that reach those calls; Effect_SpawnEmitter (NULL matrix, 2026-10-16) likewise.
+#   acosf, ldexpf                logging stubs returning 0: host CRT in port_libm.c (gen_port.py CRT).
+#   Shc_Div, Shc_ModU32, Shc_BitFieldGetU32/U16  SHC runtime stubs returning 0: platform/shc_rt.c from the
+#                                disassembly.
+#   kmRender                     returned at once, so the main loop ran unthrottled: it now waits for the vblank.
+#
+# Phase C done (2026-10-16): --seconds 60 runs 2801 main-loop frames, no crash, no must-work stop.
 #
 # Still stubbed on purpose, shown harmless so far: the Kamui device/texture calls (phase D), pd* input (no pad yet),
-# buInit and the VMU calls, Sound_InitDriver and SoundRam_Write (phase E).
+# buInit and the VMU calls, Sound_InitDriver, SoundRam_Write, acDigiOpen, acCdSetVolume and the Sdk_Movie* player
+# (phase E), and the library's polygon emitters fn_8c071742, fn_8c071c18, fn_8c0721d8, fn_8c0728c8 that
+# MeshNode_DrawGroups passes to MeshIter_NextGroup (rendering, phase D).
