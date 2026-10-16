@@ -1,4 +1,4 @@
-# Toy Commander (Dreamcast): decompilation, port skeleton and GHQ tools
+# Toy Commander (Dreamcast): decompilation, native port and GHQ tools
 
 Toy Commander (No Cliché, 1999) taken apart as verified C, produced by
 [DecompPipeline](https://github.com/GeneralAtrox/DecompPipeline): small LLM agents write each function, and a machine
@@ -11,9 +11,17 @@ executable or assets reads them from your disc image at run time.
 
 | Folder | What | Start with |
 |--------|------|------------|
-| [`decomp/`](../decomp) | the pipeline workspace: 2538 matched functions as raw C, 2245 of them as readable C, the headers, the names registry, the design briefs and the dated progress log | [decomp/README.md](../decomp/README.md) |
-| [`port/`](../port) | phase B, a 32-bit x86 Windows skeleton: maps the guest RAM at the Dreamcast addresses, loads the boot file from your disc, compiles the readable C at `/W4 /WX`, and stubs every SDK and engine function | [port/README.md](../port/README.md), [port/PORT_PLAN.md](../port/PORT_PLAN.md) |
+| [`decomp/`](../decomp) | the pipeline workspace: 2541 matched functions as raw C (the game's 2229 and 312 of its engine library), every one also as verified readable C; the headers, the names registry, the design briefs and the dated progress log | [decomp/README.md](../decomp/README.md) |
+| [`decomp/regress/`](../decomp/regress) | this game's regression fixtures for the pipeline: 88 pass/fail C pairs that DecompPipeline's `tools/regress.py` judges on every checker change (game-derived, so they live here, not in the pipeline) | DecompPipeline's README, "tests/ and tools/regress.py" |
+| [`port/`](../port) | phase C, a 32-bit x86 Windows build that boots the game to its main loop: maps the guest RAM at the Dreamcast addresses, loads the boot file from your disc, compiles all the readable C at `/W4 /WX`, and replaces the SDK calls start-up needs with a platform layer (`port/src/platform/`: the GD-ROM file system over your disc image, heaps, display mode, Kamui scene and status calls with vertical-blank pacing, the SHC runtime helpers). `--seconds 60` runs about 2,700 to 2,800 main-loop frames with no crash. Rendering (phase D), input, sound and movies (phase E) are still stubs, listed in `port/must_work.txt` | [port/PORT_PLAN.md](../port/PORT_PLAN.md), [port/must_work.txt](../port/must_work.txt), [port/README.md](../port/README.md) |
 | [`src/`](../src), [`scripts/`](../scripts), [`tools/`](../tools) | a standalone C++20 reader for the game's GHQ scene archives, and an OBJ/MTL/PNG model exporter | [README.md](../README.md), [MODEL_EXPORT.md](../MODEL_EXPORT.md) |
+
+**How far it is verified** (final audit, 2026-10-16, `decomp/state/final_audit-20261016-201430.txt`): every
+function's test harness is current, all 2541 matched functions re-pass, all 2541 readable files pass and compile
+at `/W4 /WX`. Call-site coverage is 89.75% (7896 of 8798 calls reached by a valid test vector): the checker only
+compares a call's arguments when a vector reaches it, and each of the 902 calls still unreached is listed with the
+reason. The verdict is INCOMPLETE on one documented item only: engine function `8c077c30`, a modal loop the oracle cannot test yet,
+so it has no matched C ([decomp/ENGINE_BLOCKERS.md](../decomp/ENGINE_BLOCKERS.md)).
 
 ## Reusing this for your own Dreamcast game
 
@@ -22,7 +30,8 @@ and small-model workers. Point yours at the steps below.
 
 1. Get [DecompPipeline](https://github.com/GeneralAtrox/DecompPipeline) and follow its `docs/NEW_GAME.md`.
 2. Use `decomp/` here as the worked example: `project.json`, the reference controls, `oracle/TcInputs.java`,
-   the headers and names, and the briefs in `decomp/readable/` show what a finished workspace looks like.
+   the headers and names, the briefs in `decomp/readable/` and the fixtures in `decomp/regress/` show what a
+   finished workspace looks like.
 3. `port/` shows how to run the result natively: its platform layer and generator (`port/tools/gen_port.py`)
    are written against the pipeline's registry, not against Toy Commander.
 
