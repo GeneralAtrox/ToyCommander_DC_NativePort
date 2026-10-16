@@ -52,6 +52,35 @@ readable C, stopping before the port). Newest entries first. Older entries: PROG
   asm). TASK.md/context.md should state it. Brief change, not a checker change.
 - Ghidra timeouts (900 s) in preparation: 8c01ad3a, 8c038b7e (second time).
 
+## 2026-10-16 22:45: the port split into a game-free kit in DecompPipeline (port/) and TC's config
+
+The port's generic parts now live in DecompPipeline as the Dreamcast port kit, `DecompPipeline/port` (README there).
+`port/` here keeps only Toy Commander's pieces. Nothing is pushed: DecompPipeline's `public` branch is not rebuilt.
+- **Kit:** `runtime/` (main, guest RAM, GD-ROM image, dispatcher, stubs, SH-4 helpers, libm, host, heap: no game
+  names), `sdk/` (opt-in SDK replacements compiled against the game's game.h: `sy_heap`, `sy_sys`, `gdfs`,
+  `am_heap`, `shc_rt`), `tools/` (gen_port, build, sdk_ref, symbolize, game_config) and the CMakeLists.txt. The
+  readable C compiles against the target's own `runtime_rd/rd_rt.h`; the copy here is gone.
+- **Per game, `port/game.json`:** the workspace, the entry (`Game_Main`, 8c02796a, checked against the registry), the
+  image base, the boot file (null: IP.BIN's), the disc, the fsca table, must_work.txt, the kit modules, the game's
+  own sources, its hardware functions and the console (country, language, broadcast; were constants in sy_sys.c).
+- **TC-only, kept here:** `src/hw.c`, `src/display_hw.c` (game-range code, TC addresses) and the Kamui 2 files
+  `src/km_scene.c`, `src/km_status.c` (bound to TC's own vertex lists and Kamui globals; Spawn uses Kamui 1).
+  `tools/build.py` is now a launcher that finds the kit (DECOMP_PIPELINE, else a checkout next to the repository or
+  one level up) and runs its build with `--game` this folder.
+- **Changes in moving:** the vertical blank and its counter moved into the kit (`port_wait_vblank`,
+  `port_vblank_count`); `Km_WaitVSync` and `Km_GetFrameCounter` call them. Kit comments lost TC addresses and TC
+  function names; gdFs's error codes got kit-local names. The vcvars path comes from `VCVARS32` or
+  config.local.json's `vcvars` (no machine path in the kit).
+- **Proof:** `bounded.py 1500 python tools/build.py --engine --run --seconds 60`: 0 warnings at /W4 /WX, the same 38
+  stubs in the same order as before, watchdog exit, no fault; 2653 vertical blanks on the first (cold) run, 2763 on
+  a re-run (2734 before the split). gen_port: 145 stubs as before; "platform layer" 60, not 62, since the 2
+  display hardware functions now count only as hardware. DecompPipeline: `tests/test_tooling.py` 290 OK; new
+  `tests/test_port_kit.py` (game.json, the generated files, no guest address, game name or runtime game.h in
+  `port/`, the runtime at /W4 /WX, skipped without Visual Studio); test_batch26b now scans `port/` for machine
+  paths and game material.
+- Follow-ups: DecompPipeline's README.md is 402 lines (over 400 before this change); `unittest discover` fails
+  `test_locks_systems.Locks.test_update_json` on clean HEAD too (the Locks tests run twice, sharing state).
+
 ## 2026-10-16 21:45: TC re-stamped on the reach-pass oracle; final audit INCOMPLETE (only 8c077c30)
 
 - **Re-stamp (user-approved):** `tools/reprepare_stale.py --stamps --max 300 --slots 8`, 8 chunks under

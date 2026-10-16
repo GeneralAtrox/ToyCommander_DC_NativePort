@@ -1,4 +1,4 @@
-/* Platform layer: Kamui's scene and pass calls. The game writes its vertex lists straight into the vertex buffer
+/* Toy Commander's platform layer: Kamui 2's scene and pass calls, bound to TC's own display code. The game writes its vertex lists straight into the vertex buffer
  * Pvr_SetDisplayMode allocated (g_kmConfig.vertex_buffer, banks of g_kmConfig.vertex_buffer_size / bank count):
  * each list's write address is its start XOR PVR_ADDR_XOR (Pvr_BeginPass). On the console that address is a store
  * queue one; here the starts are chosen so the XOR gives the list's cached RAM address and the game's writes land

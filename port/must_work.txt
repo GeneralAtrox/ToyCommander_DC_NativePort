@@ -4,20 +4,20 @@
 # Reached so far, in start-up order, and how each was resolved (none is a stub any more):
 #   Lib_DisplayDriverEnum, Lib_DisplayModeEnum  Display_Init found no mode and Game_Main called App_Exit(0)
 #                                (2026-10-15). Now engine readable C.
-#   syMalloc (Sys_Init heap)     returned 0, Display_Init failed. platform/sy_heap.c over heap.c.
-#   Display_InitHardware, Pvr_SetDisplayMode  hardware functions; platform/display_hw.c from the disassembly,
+#   syMalloc (Sys_Init heap)     returned 0, Display_Init failed. the kit's sdk/sy_heap.c over its heap.
+#   Display_InitHardware, Pvr_SetDisplayMode  hardware functions; src/display_hw.c from the disassembly,
 #                                with the Kamui vertex buffer sizing kept (Pvr_BeginPass reads it).
 #   Km_GetTextureStatus, Km_GetQueueStatus, Km_WaitVSync  texture loads and shutdown polled forever.
-#                                platform/km_status.c.
-#   gdFs* (gdFsCreateDirhn first)  Fs_Init gave up, no file opened, App_Exit. platform/gdfs.c over the image.
-#   kmBeginScene, kmBeginPass    the splash crashed on a NULL list start table. platform/km_scene.c.
+#                                src/km_status.c.
+#   gdFs* (gdFsCreateDirhn first)  Fs_Init gave up, no file opened, App_Exit. the kit's sdk/gdfs.c.
+#   kmBeginScene, kmBeginPass    the splash crashed on a NULL list start table. src/km_scene.c.
 #   Gd_GetToc                    Cdda_ScanTracks read an unfilled TOC. gdfs.c + gdi.c host_disc_toc.
-#   amHeapAlloc                  returned 0: Debug_Fatalf. platform/am_heap.c (sound RAM at 0xa0800000).
+#   amHeapAlloc                  returned 0: Debug_Fatalf. the kit's sdk/am_heap.c (sound RAM).
 #   (engine C, not stubs: the port crashed where raw C had dropped an argument at a call no test vector reached)
 #   Track_NextLocator, GridNode_PruneEntityCells, 8c03ec88, 8c01af38, MeshNode_DrawModVol  re-matched on hints
 #                                that reach those calls; Effect_SpawnEmitter (NULL matrix, 2026-10-16) likewise.
-#   acosf, ldexpf                logging stubs returning 0: host CRT in port_libm.c (gen_port.py CRT).
-#   Shc_Div, Shc_ModU32, Shc_BitFieldGetU32/U16  SHC runtime stubs returning 0: platform/shc_rt.c from the
+#   acosf, ldexpf                logging stubs returning 0: host CRT in the kit's port_libm.c (gen_port.py CRT).
+#   Shc_Div, Shc_ModU32, Shc_BitFieldGetU32/U16  SHC runtime stubs returning 0: the kit's sdk/shc_rt.c from the
 #                                disassembly.
 #   kmRender                     returned at once, so the main loop ran unthrottled: it now waits for the vblank.
 #

@@ -1,4 +1,4 @@
-/* Platform layer: the two display hardware functions (decomp/HARDWARE_FUNCTIONS.md), written from the original's
+/* Toy Commander's platform layer: the two display hardware functions (decomp/HARDWARE_FUNCTIONS.md), written from the original's
  * disassembly. They keep its order and every write the game reads back, and they drop the PowerVR device work:
  *   - Display_InitHardware (8c056bb8): default size, frame-buffer height, cable and Kamui mode code, then the Kamui
  *     device and mode calls (platform stubs until phase D) and the border colour. The store-queue address registers

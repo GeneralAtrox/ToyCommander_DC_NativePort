@@ -13,7 +13,7 @@ executable or assets reads them from your disc image at run time.
 |--------|------|------------|
 | [`decomp/`](../decomp) | the pipeline workspace: 2541 matched functions as raw C (the game's 2229 and 312 of its engine library), every one also as verified readable C; the headers, the names registry, the design briefs and the dated progress log | [decomp/README.md](../decomp/README.md) |
 | [`decomp/regress/`](../decomp/regress) | this game's regression fixtures for the pipeline: 88 pass/fail C pairs that DecompPipeline's `tools/regress.py` judges on every checker change (game-derived, so they live here, not in the pipeline) | DecompPipeline's README, "tests/ and tools/regress.py" |
-| [`port/`](../port) | phase C, a 32-bit x86 Windows build that boots the game to its main loop: maps the guest RAM at the Dreamcast addresses, loads the boot file from your disc, compiles all the readable C at `/W4 /WX`, and replaces the SDK calls start-up needs with a platform layer (`port/src/platform/`: the GD-ROM file system over your disc image, heaps, display mode, Kamui scene and status calls with vertical-blank pacing, the SHC runtime helpers). `--seconds 60` runs about 2,700 to 2,800 main-loop frames with no crash. Rendering (phase D), input, sound and movies (phase E) are still stubs, listed in `port/must_work.txt` | [port/PORT_PLAN.md](../port/PORT_PLAN.md), [port/must_work.txt](../port/must_work.txt), [port/README.md](../port/README.md) |
+| [`port/`](../port) | phase C, a 32-bit x86 Windows build that boots the game to its main loop: maps the guest RAM at the Dreamcast addresses, loads the boot file from your disc, compiles all the readable C at `/W4 /WX`, and replaces the SDK calls start-up needs with a platform layer: the generic part (the GD-ROM file system over your disc image, heaps, system services, the SHC runtime helpers) is DecompPipeline's Dreamcast port kit (`DecompPipeline/port`), and `port/` keeps Toy Commander's `game.json` and its own pieces (hardware functions, display mode, Kamui 2 scene and status calls with vertical-blank pacing). `--seconds 60` runs about 2,700 to 2,800 main-loop frames with no crash. Rendering (phase D), input, sound and movies (phase E) are still stubs, listed in `port/must_work.txt` | [port/PORT_PLAN.md](../port/PORT_PLAN.md), [port/must_work.txt](../port/must_work.txt), [port/README.md](../port/README.md) |
 | [`src/`](../src), [`scripts/`](../scripts), [`tools/`](../tools) | a standalone C++20 reader for the game's GHQ scene archives, and an OBJ/MTL/PNG model exporter | [README.md](../README.md), [MODEL_EXPORT.md](../MODEL_EXPORT.md) |
 
 **How far it is verified** (final audit, 2026-10-16, `decomp/state/final_audit-20261016-201430.txt`): every
@@ -32,8 +32,8 @@ and small-model workers. Point yours at the steps below.
 2. Use `decomp/` here as the worked example: `project.json`, the reference controls, `oracle/TcInputs.java`,
    the headers and names, the briefs in `decomp/readable/` and the fixtures in `decomp/regress/` show what a
    finished workspace looks like.
-3. `port/` shows how to run the result natively: its platform layer and generator (`port/tools/gen_port.py`)
-   are written against the pipeline's registry, not against Toy Commander.
+3. `port/` shows how to run the result natively with DecompPipeline's port kit (`DecompPipeline/port`): a
+   `game.json` and the game's own platform files are all a game adds.
 
 The `.gitignore` here is an allow-list. Copy it to keep disc data, Sega SDK material and machine-local files
 out of your own repository.
@@ -42,9 +42,9 @@ out of your own repository.
 
 | Variable | Used by | Default |
 |----------|---------|---------|
-| `DECOMP_PIPELINE` | `launch.bat`, `port/tools/gen_port.py` | a `DecompPipeline` checkout next to this repository (or one level up) |
-| `VCVARS32` | `port/tools/build.py` (the 32-bit MSVC environment) | Visual Studio 2022 Community's `vcvars32.bat` |
-| `NINJA` | `port/tools/build.py` | `ninja` on PATH (`pip install ninja`) |
+| `DECOMP_PIPELINE` | `launch.bat`, `port/tools/build.py` | a `DecompPipeline` checkout next to this repository (or one level up) |
+| `VCVARS32` | the kit's `build.py` (the 32-bit MSVC environment) | `vcvars32.bat` beside DecompPipeline's `config.local.json` `vcvars` |
+| `NINJA` | the kit's `build.py` | `ninja` on PATH (`pip install ninja`) |
 | `TOY_RENDERER` | `tools/render_model.py` | none (an external software rasterizer) |
 
 ## Not included

@@ -1,51 +1,41 @@
-# Toy Commander native port (phase B skeleton)
+# Toy Commander native port
 
-The plan is in PORT_PLAN.md. This folder holds a 32-bit x86 Windows program. It compiles the game's verified,
-readable C (`../decomp/readable/src`, 2229 files, read in place) with a small platform layer, and then runs the
-game's own start-up.
+The plan is in PORT_PLAN.md and the current goal in GOAL.md. The port is built by the Dreamcast port kit in
+DecompPipeline (`DecompPipeline/port`, its README explains the kit and every `game.json` key). The kit compiles the
+game's verified, readable C (`../decomp/readable/src`, read in place) with its generic runtime and SDK
+replacements, and runs the game's own start-up from your disc image. This folder holds only what is Toy
+Commander's:
+
+| Path | Role |
+|------|------|
+| `game.json` | The kit's per-game config: the workspace, `Game_Main` (8c02796a) as the entry, the image base, the disc, the kit SDK modules used, TC's own sources, its hardware functions and the console (European, English, PAL) |
+| `src/hw.c` | TC's game-range hardware functions (decomp/HARDWARE_FUNCTIONS.md): the memory helpers, `Sys_Init` in the original's order, the sound ones as stubs |
+| `src/display_hw.c` | `Display_InitHardware` and `Pvr_SetDisplayMode`, written from the original's disassembly |
+| `src/km_scene.c`, `src/km_status.c` | Kamui 2's scene, pass, status and vertical-blank calls, bound to TC's own display code (its vertex lists and Kamui globals) |
+| `must_work.txt` | The stubs start-up cannot get past, and how each one reached so far was resolved |
+| `tools/build.py` | Finds the kit (`DECOMP_PIPELINE`, else a DecompPipeline checkout next to this repository or one level up) and runs its build for this folder |
 
 ## Build and run
 
 ```bash
-python tools/build.py --run --seconds 20
+python tools/build.py --engine --run --seconds 60
 ```
 
-`build.py` does the following, with every step time-bounded:
-- runs `tools/gen_port.py`, which writes `build/gen`;
+Bound it (`python <DecompPipeline>/tools/bounded.py 1500 python tools/build.py ...`). The kit's `build.py`:
+- runs its `gen_port.py`, which writes `build/gen` (game.h, stubs, the dispatch table and the files from game.json);
 - configures CMake + Ninja under the 32-bit MSVC environment into `build/x86`;
 - builds at `/W4 /WX`;
-- with `--run`, runs `port.exe` against the European disc image (`../Toy Commander/*.cue`; `--disc` takes any
-  `.cue` or `.gdi`).
+- with `--run`, runs `port.exe` against the European disc image (game.json `disc`; `--disc` takes any `.cue` or
+  `.gdi`).
 
-The run stops at the first call of a stub listed in `must_work.txt`, with exit code 3. Those are the functions
-start-up cannot get past while they are stubs, currently the display mode enumeration. `--must-work ''` turns the
-stop off. Remove a line from the list once the platform layer implements that function.
+The run stops at the first call of a stub listed in `must_work.txt`, with exit code 3; `--must-work ''` turns the
+stop off. Without `--engine` only game-range readable files are compiled (`game_end` in project.json) and the
+engine's (`extra_functions`) stay stubs.
 
-Only game-range readable files are compiled (`game_end` in project.json). The engine's readable files
-(`extra_functions`) stay stubs until `tools/gen_port.py --engine` includes them. The list is written to
-`build/gen/readable_files.cmake`.
+The log goes to `build/run/port.log`; `build/run/port_sym.log` is the same log with host addresses named from the
+linker map. Phase C (2026-10-16): `--seconds 60` runs about 2,700 to 2,800 main-loop frames with no crash.
 
-The log goes to `build/run/port.log`. `build/run/port_sym.log` is the same log with host addresses named from the
-linker map.
+Ghidra exports of SDK, engine or hardware functions, for reading while writing a replacement, go to `build/ref`:
+`python <DecompPipeline>/port/tools/sdk_ref.py --game . NAME...` (at most 5 names per Ghidra run).
 
-## How it works
-
-- **Guest RAM.** `src/guest_mem.c` maps one 16 MB section at 0x8c000000 and again at its 0x0c000000 mirror.
-  - A guest pointer is a host pointer.
-  - Named globals are lvalues on their guest addresses (generated `game.h`).
-  - The data comes from the boot file.
-- **Boot file.** `src/gdi.c` reads `IP.BIN`'s boot file name and the ISO 9660 volume from the disc image. It loads
-  1GUTH.BIN at 0x8c010000.
-- **Calls into guest code.** `src/dispatch.c` handles calls through function pointers stored in guest memory (guest
-  addresses). These fault because guest RAM is not executable. A vectored handler then resumes the call in the host
-  function from the generated table: all 4173 catalog functions.
-- **Stubs.** `tools/gen_port.py` writes a logging stub for every SDK and engine function:
-  - a typed stub when the registry has a prototype;
-  - `u32 fn_ADDR(void)` otherwise.
-- **Hardware functions.** `src/hw.c` replaces the 11 named ones (HARDWARE_FUNCTIONS.md): the memory helpers work,
-  the rest are stubs.
-- **SH-4 helpers.** `src/sh4_rt.c` holds them. It computes the `fsca` table itself; `--check-fsca` compares it
-  with the decomp's copy. It sets the game's FPSCR mode (DN=1, round toward zero) on MXCSR and the x87.
-- **Float math.** `src/port_libm.c` provides the float math functions that the 32-bit CRT only has inline.
-
-The SDK in `the local Sega SDK copy` is a read-only reference; nothing from it is copied here.
+The SDK in `the local Sega SDK copy` is a read-only reference; nothing from it is copied here or into the kit.

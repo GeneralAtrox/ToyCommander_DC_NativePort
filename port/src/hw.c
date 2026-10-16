@@ -1,7 +1,7 @@
-/* The port's replacements for the game-range hardware functions (decomp/HARDWARE_FUNCTIONS.md). The memory helpers
- * do their job; start-up runs the original's init order; the sound ones log their first call like every other stub.
- * The two display functions are in platform/display_hw.c. The program entry (8c010000) and the DBR read (8c04f0c8)
- * are not needed: main.c starts Game_Main. */
+/* Toy Commander's replacements for its game-range hardware functions (decomp/HARDWARE_FUNCTIONS.md; game.json
+ * "hardware" lists them). The memory helpers do their job; start-up runs the original's init order; the sound ones
+ * log their first call like every other stub. The two display functions are in display_hw.c. The program entry
+ * (8c010000) and the DBR read (8c04f0c8) are not needed: the kit's main.c starts Game_Main (game.json "entry"). */
 #include "game.h"
 #include "port_stub.h"
 
