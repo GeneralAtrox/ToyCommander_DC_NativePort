@@ -52,6 +52,25 @@ readable C, stopping before the port). Newest entries first. Older entries: PROG
   asm). TASK.md/context.md should state it. Brief change, not a checker change.
 - Ghidra timeouts (900 s) in preparation: 8c01ad3a, 8c038b7e (second time).
 
+## 2026-10-16 23:30: port phase D designed (graphics + input), port/PHASE_D.md; waiting on the user
+
+Read-only design for the front end, then mission 1 playable; nothing built. The call inventory is
+port/PHASE_D_INVENTORY.md. Findings that shape it:
+- The engine writes PowerVR TA parameters itself into Kamui's vertex buffer, so the renderer parses the TA stream at
+  kmRender (generic for every DC game); Kamui 2 is only scene framing, textures (4 MB, 1555/565/4444), fog, clip
+  and background. TC's pass is autosort, so translucency needs per-pixel sorting.
+- 17 engine functions have no readable C: the 10 mesh emitters in g_meshEmitSets (8c0a7758), 5 helpers, 8c0757c8 and
+  Lib_VtxRepeatPrevTex. Reached only through a data table, they were never in extra_functions. They are 72% of
+  stub calls and no mesh draws without them. Fix as a class in the pipeline (step D0).
+- The game is dt-driven (TMU milliseconds, 8 ms physics substeps), so a "native rate" option can run it at 144 Hz
+  without interpolation; the default stays the faithful 30/60 Hz with VRR presenting.
+- Hor+ via a wider reported mode (768x480) is promising but ~24 functions hard-code 640/480 or 320/240; pillarbox
+  first, then an automated wide-mode screen survey.
+- The pad record the game reads has a name pointer at +0x24 and a type pointer at +0x30, not the public sg_pad.h
+  layout; the Maple module follows the linked library.
+Proposed: graphics, Kamui 2 and Maple go into the kit now; a store-queue RAM mirror at 0xe0000000 replaces the TC
+XOR trick. Decisions for the user: PHASE_D.md section 9.
+
 ## 2026-10-16 22:45: the port split into a game-free kit in DecompPipeline (port/) and TC's config
 
 The port's generic parts now live in DecompPipeline as the Dreamcast port kit, `DecompPipeline/port` (README there).
