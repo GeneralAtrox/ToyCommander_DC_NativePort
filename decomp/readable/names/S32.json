@@ -28,7 +28,7 @@
   "8c04d28c": {"proto": "s32 Fs_PopDir(void)"},
   "8c04d2c4": {"proto": "s32 Fs_FindFirst(const char *spec, FindData *out)"},
   "8c04d30e": {"proto": "s32 Fs_FindNext(s32 handle, FindData *out)"},
-  "8c04d37c": {"proto": "s32 Fs_LoadDirCount(void)"},
+  "8c04d37c": {"proto": "s32 Fs_LoadDirCount(const char *path)"},
   "8c04d59a": {"proto": "void Fs_Init(void)"},
   "8c04d6ca": {"proto": "void Fs_Shutdown(void)"},
   "8c04d8bc": {"proto": "char *Fs_GetCurrentDir(char *buf, s32 size)"},

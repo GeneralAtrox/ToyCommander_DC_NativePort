@@ -1,7 +1,18 @@
 # Stubs that must really work before the game's start-up can go on (port.exe --must-work; build.py --run uses it).
 # The run stops at the first call of any of them, exit code 3. Remove a line once the platform layer implements it.
 #
-# Display_Init (8c053a90) -> Display_SelectMode enumerates the display drivers and modes. With these returning 0 no
-# mode is found, Display_Init fails and Game_Main calls App_Exit(0) (run of 2026-10-15 01:40).
-Lib_DisplayDriverEnum
-Lib_DisplayModeEnum
+# Reached so far, in start-up order, and how each was resolved (none is a stub any more):
+#   Lib_DisplayDriverEnum, Lib_DisplayModeEnum  Display_Init found no mode and Game_Main called App_Exit(0)
+#                                (2026-10-15). Now engine readable C.
+#   syMalloc (Sys_Init heap)     returned 0, Display_Init failed. platform/sy_heap.c over heap.c.
+#   Display_InitHardware, Pvr_SetDisplayMode  hardware functions; platform/display_hw.c from the disassembly,
+#                                with the Kamui vertex buffer sizing kept (Pvr_BeginPass reads it).
+#   Km_GetTextureStatus, Km_GetQueueStatus, Km_WaitVSync  texture loads and shutdown polled forever.
+#                                platform/km_status.c.
+#   gdFs* (gdFsCreateDirhn first)  Fs_Init gave up, no file opened, App_Exit. platform/gdfs.c over the image.
+#   kmBeginScene, kmBeginPass    the splash crashed on a NULL list start table. platform/km_scene.c.
+#   Gd_GetToc                    Cdda_ScanTracks read an unfilled TOC. gdfs.c + gdi.c host_disc_toc.
+#   amHeapAlloc                  returned 0: Debug_Fatalf. platform/am_heap.c (sound RAM at 0xa0800000).
+#
+# Still stubbed on purpose, shown harmless so far: the Kamui device/texture calls (phase D), pd* input (no pad yet),
+# buInit and the VMU calls, Sound_InitDriver and SoundRam_Write (phase E).

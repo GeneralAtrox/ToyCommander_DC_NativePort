@@ -56,8 +56,8 @@ static void fatal(EXCEPTION_POINTERS *ep)
              c->Ecx, c->Edx, c->Esi, c->Edi, c->Ebp, c->Esp);
     log_host("eip", c->Eip);
     const u32 *sp = (const u32 *)(uintptr_t)c->Esp;
-    for (int i = 0; i < 24; i++)
-        if (sp[i] >= g_mod_lo && sp[i] < g_mod_hi) log_host("stack return?", sp[i]);
+    for (int i = 0, n = 0; i < 512 && n < 12; i++)
+        if (sp[i] >= g_mod_lo && sp[i] < g_mod_hi) log_host("stack return?", sp[i]), n++;
     port_log("dispatched guest calls: %u\n", g_dispatched);
     port_stub_report();
     port_log_flush();
@@ -94,6 +94,7 @@ static LONG CALLBACK handler(EXCEPTION_POINTERS *ep)
     case EXCEPTION_STACK_OVERFLOW:
     case EXCEPTION_IN_PAGE_ERROR:
     case EXCEPTION_ARRAY_BOUNDS_EXCEEDED:
+    case EXCEPTION_BREAKPOINT: /* a checked build's /RTC1 failure */
     case EXCEPTION_FLT_DIVIDE_BY_ZERO:
     case EXCEPTION_FLT_INVALID_OPERATION:
         fatal(ep);

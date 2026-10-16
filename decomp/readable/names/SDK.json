@@ -233,7 +233,8 @@
    "proto": "s32 Lib_HostSeek(s32 fd, s32 offset, s32 whence)"
   },
   "8c06ee0e": {
-   "proto": "void Lib_HostClose(s32 fd)"
+   "proto": "s32 Lib_HostClose(s32 fd)",
+   "raw_ret": "s32"
   },
   "8c06ee38": {
    "proto": "s32 Lib_HostGetCwd(char *buf, s32 size)"

@@ -1,13 +1,14 @@
 #include "game.h"
 
-/* Loads the current directory and returns its entry count, or 0 if the load fails. */
-s32 Fs_LoadDirCount(void)
+/* Loads the directory 'path' into g_fsDirRec and returns its entry count,
+   or 0 if the load failed. */
+s32 Fs_LoadDirCount(const char *path)
 {
     s32 result;
 
-    result = gdFsLoadDir(0, (GDFS_DIRREC)g_fsDirRec);
-    if (result != 0) {
-        return 0;
+    result = gdFsLoadDir(path, (GDFS_DIRREC)g_fsDirRec);
+    if (result == 0) {
+        return g_fsDirRec->count;
     }
-    return g_fsDirRec->count;
+    return 0;
 }

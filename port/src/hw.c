@@ -1,6 +1,7 @@
 /* The port's replacements for the game-range hardware functions (decomp/HARDWARE_FUNCTIONS.md). The memory helpers
- * do their job; the device and system ones log their first call like every other stub (the platform layer replaces
- * them later). The program entry (8c010000) and the DBR read (8c04f0c8) are not needed: main.c starts Game_Main. */
+ * do their job; start-up runs the original's init order; the sound ones log their first call like every other stub.
+ * The two display functions are in platform/display_hw.c. The program entry (8c010000) and the DBR read (8c04f0c8)
+ * are not needed: main.c starts Game_Main. */
 #include "game.h"
 #include "port_stub.h"
 
@@ -20,10 +21,35 @@ s32 Sound_InitDriver(void)
     return 0;
 }
 
+/* The original start-up's order (8c04e8ce, read from the boot file): system config, the game's config, the
+ * return-to-menu handler, hardware, heap, display, peripherals, RTC, file system, then the running flag, the
+ * application name, the clock and the random seed. Interrupt masking has no host counterpart. */
+#define SYS_CFG_WORK 0x8c0f80bcu
+#define SYS_RETURN_TO_MENU 0x8c0bade0u /* guest code: reached through the dispatcher if ever called */
+#define SYS_BSS_END_WORD 0x8c0c56c4u   /* the linker's end-of-BSS address, a word in the boot file */
+#define SYS_RAM_END 0x8d000000u
+#define SYS_PAD_RECV 0x8c0e007cu
+#define SYS_PAD_SEND 0x8c0ec09cu
+#define SYS_APP_NAME 0x8c0dfc78u
+
 void Sys_Init(const char *name)
 {
-    (void)name;
-    port_stub(0x8c04e8ceu, "Sys_Init");
+    u32 heap = (*(u32 *)(uintptr_t)SYS_BSS_END_WORD | 0x80000000u) & ~31u;
+    Sy_CfgInit((void *)(uintptr_t)SYS_CFG_WORK);
+    Sys_ReadConfig();
+    g_returnToMenuFn = (SdkProc)(uintptr_t)SYS_RETURN_TO_MENU;
+    syHwInit();
+    syMallocInit((void *)(uintptr_t)(heap + 32u), SYS_RAM_END - heap - 32u);
+    Display_InitHardware();
+    syHwInit2();
+    pdInitPeripheral(0, (void *)(uintptr_t)SYS_PAD_RECV, (void *)(uintptr_t)SYS_PAD_SEND);
+    syRtcInit();
+    Fs_Init();
+    g_appFramesOn = 1;
+    for (char *dst = (char *)(uintptr_t)SYS_APP_NAME; (*dst++ = *name++) != 0;) {
+    }
+    Clock_Init();
+    Random_SeedFromRtc();
 }
 
 void Sys_Shutdown(s32 force)
@@ -40,17 +66,6 @@ void *Mem_Zero(void *dst, u32 size) { return memset(dst, 0, size); }
 void *Mem_Copy(void *dst, const void *src, u32 size) { return memmove(dst, src, size); }
 
 void *Mem_CopyBlocks32(void *dst, const void *src, u32 block_count) { return memmove(dst, src, block_count * 32u); }
-
-void Display_InitHardware(void) { port_stub(0x8c056bb8u, "Display_InitHardware"); }
-
-s32 Pvr_SetDisplayMode(s32 unused_width, s32 unused_height, s32 unused_bpp)
-{
-    (void)unused_width;
-    (void)unused_height;
-    (void)unused_bpp;
-    port_stub(0x8c056e60u, "Pvr_SetDisplayMode");
-    return 0;
-}
 
 void Cache_WriteBack(const void *addr, u32 size)
 {

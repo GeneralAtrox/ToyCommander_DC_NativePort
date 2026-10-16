@@ -1,0 +1,4 @@
+# hints for fn_8c0615e0 (Transform_Mul)
+# The second call goes through r0 left by the first call; the real callee Xmtrx_LoadTransform (0x8c061498) never
+# writes r0, so it still holds that address and the mock's r0 after call 0 must be 0x8c061498 (as Mat3_Mul's hint)
+genret 0 0x8c061498

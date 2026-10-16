@@ -1,7 +1,7 @@
 """Generate, configure and build the port (32-bit x86, MSVC, Ninja); optionally run it. Every step is time-bounded
 and a step that times out is killed with its whole process tree.
 
-    python tools/build.py [--no-gen] [--jobs N] [--run [--seconds N]]
+    python tools/build.py [--engine | --no-gen] [--jobs N] [--run [--seconds N]]
 
 Writes build/gen (tools/gen_port.py), build/x86 (CMake + Ninja) and, with --run, build/run/port.log.
 """
@@ -54,22 +54,26 @@ def msvc_env():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-gen", action="store_true")
+    ap.add_argument("--engine", action="store_true", help="compile the engine's readable files too (gen_port.py --engine)")
     ap.add_argument("--jobs", type=int, default=8)
     ap.add_argument("--run", action="store_true")
+    ap.add_argument("--checked", action="store_true", help="unoptimised /RTC1 build in build/x86chk")
     ap.add_argument("--seconds", type=int, default=20)
     ap.add_argument("--disc", default=str(DISC))
     ap.add_argument("--must-work", default=str(PORT / "must_work.txt"), help="stop at the first listed stub ('' off)")
     a = ap.parse_args()
     if not a.no_gen:
-        rc, out = run([sys.executable, str(PORT / "tools" / "gen_port.py")], 600)
+        rc, out = run([sys.executable, str(PORT / "tools" / "gen_port.py")] + (["--engine"] if a.engine else []), 600)
         print(out, end="")
         if rc:
             raise SystemExit(f"gen_port.py failed ({rc})")
     env = msvc_env()
-    bdir = PORT / "build" / "x86"
+    bdir = PORT / "build" / ("x86chk" if a.checked else "x86")
     if not (bdir / "build.ninja").exists():
         rc, out = run(["cmake", "-G", "Ninja", f"-DCMAKE_MAKE_PROGRAM={NINJA}", "-DCMAKE_BUILD_TYPE=Release",
-                       "-DCMAKE_C_FLAGS_RELEASE=/DNDEBUG", "-S", str(PORT), "-B", str(bdir)], 600, env=env)
+                       "-DCMAKE_C_FLAGS_RELEASE=/DNDEBUG",
+                       f"-DPORT_CHECKED={'ON' if a.checked else 'OFF'}", "-S", str(PORT), "-B", str(bdir)],
+                      600, env=env)
         print(out[-3000:], end="")
         if rc:
             raise SystemExit(f"cmake configure failed ({rc})")

@@ -46,6 +46,76 @@ readable C, stopping before the port). Newest entries first. Older entries: PROG
   asm). TASK.md/context.md should state it. Brief change, not a checker change.
 - Ghidra timeouts (900 s) in preparation: 8c01ad3a, 8c038b7e (second time).
 
+## 2026-10-16 10:30: port phase C reaches the main loop; undersized stack buffer fixed; stopped on a boot-ROM read
+
+- **Port:** start-up now runs to `g_mainLoopFn(Game_RunFrame)`: App_MainLoop runs, the first frame starts the
+  first scene (Scene_Start, Level_Begin), entities spawn. New platform code since the 07:10 entry: gdFs over the
+  disc image (platform/gdfs.c, gdi.c run-time reads and TOC), Gd_GetToc, the Kamui vertex buffer and scene lists
+  (display_hw.c, km_scene.c), the generic heap (heap.c) under syMalloc and amHeapAlloc (sound RAM at 0xa0800000),
+  Shc_BlockCopy, the P2 mirror at 0xac000000. must_work.txt records each blocker reached and how it was resolved.
+- **Found by the port: 8c06fc14 Lib_PoseMixerInit** passed an 8-byte `AnimFrame` local to Anim_ReadFrame, which
+  fills the header plus node_count + 1 JointPoses (0x2f0 bytes; the original's frame has exactly that). Natively it
+  smashed the return address (call to 0 after Mem_Zero). The judge cannot see a host stack overflow.
+  - Pipeline: context.md's stack section gives each own-frame address's span up to the next named stack address or
+    the prologue's saved registers (core/readable_stack.prologue_pushes, frame_spans; tests/test_port_c.py).
+    s32.h's AnimFrame comment says a caller's buffer is a LibAnimPoseBuf. Redo attempt 1 PASS with LibAnimPoseBuf.
+  - Audit (read-only, state/frame_audit.txt): 46 readable functions whose x86 frame is smaller than the original's
+    address-taken frame region. Most are expected false positives; an Opus triage is running
+    (state/frame_audit_triage.txt).
+  - Port: `tools/build.py --checked` builds unoptimised with /RTC1 in build/x86chk, so an overrun local stops the run
+    by name. It reaches the same point with no check failure.
+- **Stopped (decision for the user):** GridNode_PruneEntityCells (8c043cb4) calls
+  `Shape_OverlapsBody(&grid->cell_box, NULL, body)` and the callee reads the offset vector at address 0: on the
+  Dreamcast that is the boot ROM, so the original tests the cell box at whatever the ROM's first 12 bytes are as
+  floats. The verifier models unmapped reads as 0 (the oracle records a fault and returns 0); the harness of
+  8c043cb4 stubs the callee, so nobody saw it. The port faults (Windows cannot map page 0).
+- tests/test_tooling.py: 265 OK.
+
+## 2026-10-16 07:10: port found void-callee r0 used as a value; lint RR7; HostFile_Close, Transform_Mul fixed; 8c05cf50 open
+
+- **Found by the port:** Transform_Mul (8c0615e0) crashed natively calling address 0. The original loads r0 =
+  Xmtrx_LoadTransform and does `jsr @r0` twice; the callee never writes r0, so both calls go to it. The readable
+  file cast the void callee to return u32 and called that "result": the judge's mock returned the recorded word, a
+  native build returns garbage.
+- **Pipeline:** lint RR7 (core/readable_lint.void_result_lint, wired in core/readable_check): a void-declared function
+  cast to a value-returning type with its result used fails. TASK R4 says to call such a function by name.
+  Tests: tests/test_batch30.py VoidResult. A scan of all 2541 readable files finds 3: 8c0615e0, 8c04f854, 8c05cf50.
+- **8c04f854 HostFile_Close: fixed.** Lib_HostClose (SDK, no readable file) is `syscall(2, fd, 0, 0)` and returns
+  its r0 like its Lib_Host* siblings: names `s32 Lib_HostClose(s32 fd)`, `raw_ret: s32` (no harness to rewrite;
+  sig_override.py clean). `refine.py header` OK. Haiku redo 1 attempt PASS: `return Lib_HostClose(file);`;
+  verify PASS.
+- **8c0615e0 Transform_Mul: fixed.** The first Haiku redo (3 attempts) failed 48/48: the harness's mocked
+  Xmtrx_LoadTransform returned a random r0 (0x8cc01100), so the judge wanted the second call there. Per-function
+  fix as for Mat3_Mul (8c06161c): `oracle/hints/8c0615e0.txt` `genret 0 0x8c061498`; re-prepared 48+48 (2/2
+  blocks), matched C 96/96. Haiku redo attempt 1 PASS: `Xmtrx_LoadTransform(b); ... sh4_frchg();
+  Xmtrx_LoadTransform(a);`, no `load_mat3_addr`. Verify PASS.
+- **8c05cf50 MeshNode_DrawModVol: open, raw C is wrong.** The asm reads `mov r0,r13` in the delay slot of the jsr
+  to Lib_ModVolEnd (void), so the loop tests MeshIter_NextGroup's s32 result. Both the matched raw C and the readable
+  file test Lib_ModVolEnd's "result". The harness never ran the loop (3/6 blocks): the mocked MeshIter_Init writes
+  nothing, so iter.polys_left (frame word 0x8cffdfe4) was always 0. With the hint `genrange 0x8cffdfe4 0 3` it
+  covers 6/6 blocks, and the matched raw C then fails 53/96 (wrong number of loop passes). It needs a raw re-match
+  first (requeue plus a server run), then the hint, re-prepare and the readable redo. The hint and harness were
+  reverted, so the matched C passes its old harness again. Verify still reports the readable file STALE (RR7).
+- **07:35 Fs_LoadDirCount (8c04d37c): fixed (found by the port).** It never sets r4: it passes its caller's r4 (the
+  path) on to gdFsLoadDir. gdFsLoadDir is an opaque GD-FS thunk (`jmp` through a table), so Ghidra and the harness
+  see no parameter: the raw signature is `void`, nothing is compared at that call, and raw.c passes 0 in r4.
+  - Names: `s32 Fs_LoadDirCount(const char *path)`. The pipeline has no raw-parameter override, so the harness is
+    unchanged. `refine.py header` OK; matched C of 8c04d37c and 8c04d39c 96/96 each.
+  - The first redo passed with `(void)path; gdFsLoadDir(NULL, ...)`: the judge cannot see r4 there. Pipeline:
+    core/arg_passthrough.py. When a parameter raw.c does not use is passed on unwritten to a callee that takes it,
+    context.md now adds a NOTE telling the agent to pass it on (test: tests/test_batch30.py PassThrough).
+  - Second redo: attempt 1 PASS, `gdFsLoadDir(path, (GDFS_DIRREC)g_fsDirRec)`. DirCache_AddDir redo: attempt 1
+    PASS, `count = Fs_LoadDirCount(path);`. Verify 4/4 (with 8c0615e0 and 8c04f854). tests/test_tooling.py: 262 OK.
+- **Audit (read-only): state/arg_passthrough_audit.txt.**
+  - Argument registers read, or passed on unwritten to a callee taking them, but not declared: 11 functions, all
+    readable, none in file system, display or init. Mostly fr9/fr11 passed to Mat3_FromForward / CamAngles_Delta
+    (the designers' `pass_fr9` placeholders) and SHC helpers whose "read" is a save.
+  - Second section, the wider gap: 52 callees whose argument registers the judge never compares (callee records
+    without them), called by 142 readable files. This includes the start-up path: gdFsOpen, gdFsChangeDir,
+    gdFsSetDir, gdFsEntryErrFuncAll, gdFsLoadDir, Gd_GetToc, syMalloc, syFree and Config_*. Spot checks (Fs_Init,
+    Fs_Open) match the asm. The general fix (an opaque indirect-jump thunk reads its prototype's registers) is a
+    tooling batch.
+
 ## 2026-10-16 05:30: TC re-stamped (2538 harnesses); final audit run 1 FAIL on 8c0633cc, fixed; run 2 INCOMPLETE (accepted)
 
 - **Re-stamp:** `tools/reprepare_stale.py --stamps --max 100` in bounded chunks, 23:29..03:50 (the 3 h loop cap hit once;

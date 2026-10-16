@@ -8,6 +8,7 @@
 #define GUEST_RAM_BASE 0x8c000000u
 #define GUEST_RAM_SIZE 0x01000000u /* 16 MB main RAM */
 #define GUEST_MIRROR_BASE 0x0c000000u /* the same RAM in its P0 form (MMU off) */
+#define GUEST_UNCACHED_BASE 0xac000000u /* and in its P2 (uncached) form */
 #define GUEST_IMAGE_BASE 0x8c010000u /* where the boot file loads */
 #define GUEST_GAME_MAIN 0x8c02796au
 
@@ -30,6 +31,7 @@ void disc_close(PortDisc *d);
 int disc_boot_name(PortDisc *d, char *out, int cap); /* IP.BIN's boot file name */
 /* Reads a file of the ISO 9660 volume (path relative to the root, '/' separated) into a malloc'd buffer. */
 u8 *disc_read_file(PortDisc *d, const char *path, u32 *size_out);
+void disc_set_run(PortDisc *d); /* the disc gdFs reads at run time (platform/platform.h host_disc_*) */
 
 /* sh4_rt.c */
 int sh4_rt_init(const char *check_table); /* computes the fsca table; check_table: an optional file to compare */

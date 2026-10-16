@@ -99,7 +99,8 @@ typedef void (*AnimRecordFn)(AnimFile *anim, u32 block, const u32 *record, void 
 typedef u32 (*AnimEventResolveFn)(s32 code, const char *name);
 
 /* Anim_ReadFrame output: node_count + 1 JointPose follow the header. ANIM_REC_POSE copies full poses;
- * ANIM_REC_BITS packs a per-node mask (ANIM_BITS_*); ANIM_REC_FLAGS sets ANIM_FRAME_HAS_FLAGS. */
+ * ANIM_REC_BITS packs a per-node mask (ANIM_BITS_*); ANIM_REC_FLAGS sets ANIM_FRAME_HAS_FLAGS.
+ * This is the header only: a caller's buffer is a LibAnimPoseBuf (s43.h, 0x2f0 bytes), never a bare AnimFrame. */
 typedef struct AnimFrame {
     u32 info_a;          /* the block's info_a */
     u32 flags;           /* ANIM_FRAME_*; Anim_DispatchEvents adds 0x20/0x40/0x80 for records 202/200/203 */

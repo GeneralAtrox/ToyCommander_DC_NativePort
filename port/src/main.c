@@ -16,6 +16,24 @@ static HANDLE g_game_thread;
 static DWORD g_seconds = 20;
 static volatile LONG g_exiting;
 
+/* Text on the stack (a message being formatted or shown): runs of 16 or more printable characters. */
+static void log_stack_strings(const u32 *sp, u32 bytes)
+{
+    const char *p = (const char *)sp, *end = p + bytes;
+    MEMORY_BASIC_INFORMATION mi;
+    if (VirtualQuery(sp, &mi, sizeof mi) && (const char *)mi.BaseAddress + mi.RegionSize < end)
+        end = (const char *)mi.BaseAddress + mi.RegionSize;
+    for (int shown = 0; p < end && shown < 8;) {
+        const char *s = p;
+        while (s < end && *s >= ' ' && *s < 0x7f) s++;
+        if (s - p >= 16) {
+            port_log("  text at stack+%03x: %.*s\n", (u32)(p - (const char *)sp), (int)(s - p > 200 ? 200 : s - p), p);
+            shown++;
+        }
+        p = s + 1;
+    }
+}
+
 static void log_game_thread(void)
 {
     CONTEXT c;
@@ -33,6 +51,7 @@ static void log_game_thread(void)
             port_log("  stack+%03x: port.exe+%08x\n", i * 4, (u32)(sp[i] - lo));
             n++;
         }
+    log_stack_strings(sp, 0x2000);
 }
 
 void port_exit(const char *why, int code)
@@ -69,12 +88,13 @@ static int load_boot(const char *image, const char *dump)
         return 0;
     }
     u8 *data = disc_read_file(d, boot, &size);
-    disc_close(d);
     if (!data || !guest_load(GUEST_IMAGE_BASE, data, size)) {
         port_log("disc: cannot load %s\n", boot);
         free(data);
+        disc_close(d);
         return 0;
     }
+    disc_set_run(d); /* kept open for the game's gdFs reads */
     port_log("disc: %s, %u bytes loaded at %08x\n", boot, size, GUEST_IMAGE_BASE);
     if (dump) {
         FILE *f = NULL;

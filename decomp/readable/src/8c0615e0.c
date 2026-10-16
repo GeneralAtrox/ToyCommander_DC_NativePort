@@ -5,10 +5,8 @@ Transform *Transform_Mul(Transform *out, const Transform *a, const Transform *b)
 {
     f32 saved_fr[4];
     s32 i;
-    u32 load_mat3_addr;
 
-    /* The original jumps to the address Xmtrx_LoadTransform leaves in r0. */
-    load_mat3_addr = ((u32 (*)(const Transform *))Xmtrx_LoadTransform)(b);
+    Xmtrx_LoadTransform(b);
 
     /* The matrix code uses fr12..fr15 as scratch: keep the caller's values. */
     for (i = 0; i < 4; i++) {
@@ -16,7 +14,7 @@ Transform *Transform_Mul(Transform *out, const Transform *a, const Transform *b)
     }
 
     sh4_frchg();
-    ((void (*)(const Mat3 *))(uintptr_t)load_mat3_addr)(&a->rot);
+    Xmtrx_LoadTransform(a);
 
     sh4_ftrv_fv(0);
     sh4_ftrv_fv(4);

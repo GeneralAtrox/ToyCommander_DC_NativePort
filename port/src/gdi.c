@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "port.h"
+#include "platform/platform.h"
 
 #define HD_LBA 45000u
 #define RAW 2352u
@@ -19,12 +20,27 @@ typedef struct {
     u32 lba;   /* the track's first data sector */
     long long offset; /* byte offset of that sector in its file */
     char path[512];
+    FILE *f; /* opened on first read, kept open */
 } Track;
+
+typedef struct {
+    u32 num, lba, data; /* every high-density track, audio too, for the TOC */
+} TocTrack;
 
 struct PortDisc {
     Track t[MAX_TRACKS];
     int n;
+    TocTrack toc[MAX_TRACKS];
+    int ntoc;
 };
+
+static void add_toc(PortDisc *d, u32 num, u32 lba, u32 data)
+{
+    if (d->ntoc >= MAX_TRACKS) return;
+    d->toc[d->ntoc].num = num;
+    d->toc[d->ntoc].lba = lba;
+    d->toc[d->ntoc++].data = data;
+}
 
 static void dir_of(const char *path, char *out, size_t cap)
 {
@@ -76,6 +92,7 @@ static void parse_gdi(PortDisc *d, FILE *f, const char *dir)
         memcpy(name, p, len);
         name[len] = 0;
         off = _atoi64(*end == '"' ? end + 1 : end);
+        if (lba >= HD_LBA) add_toc(d, num, lba, type == 4);
         if (type == 4 && lba >= HD_LBA && size == RAW) add_track(d, dir, name, lba, off);
     }
 }
@@ -103,6 +120,7 @@ static void parse_cue(PortDisc *d, FILE *f, const char *dir)
             u32 idx = (mm * 60 + ss) * 75 + ff;
             _snprintf_s(path, sizeof path, _TRUNCATE, "%s%s", dir, file);
             prev_size = file_size(path);
+            add_toc(d, track, file_lba + idx, (u32)data);
             if (data) add_track(d, dir, file, file_lba + idx, (long long)idx * RAW);
         }
     }
@@ -130,21 +148,28 @@ PortDisc *disc_open(const char *path)
     return d;
 }
 
-void disc_close(PortDisc *d) { free(d); }
+void disc_close(PortDisc *d)
+{
+    if (!d) return;
+    for (int i = 0; i < d->n; i++)
+        if (d->t[i].f) fclose(d->t[i].f);
+    free(d);
+}
 
 static int read_sectors(PortDisc *d, u32 lba, u32 count, u8 *out)
 {
     for (u32 k = 0; k < count; k++, lba++) {
-        const Track *t = NULL;
+        Track *t = NULL;
         for (int i = d->n - 1; i >= 0 && !t; i--)
             if (lba >= d->t[i].lba) t = &d->t[i];
         if (!t) return 0;
-        FILE *f = NULL;
         u8 raw[RAW];
-        if (fopen_s(&f, t->path, "rb") != 0 || !f) return 0;
-        _fseeki64(f, t->offset + (long long)(lba - t->lba) * RAW, SEEK_SET);
-        size_t got = fread(raw, 1, RAW, f);
-        fclose(f);
+        if (!t->f && (fopen_s(&t->f, t->path, "rb") != 0 || !t->f)) {
+            t->f = NULL;
+            return 0;
+        }
+        _fseeki64(t->f, t->offset + (long long)(lba - t->lba) * RAW, SEEK_SET);
+        size_t got = fread(raw, 1, RAW, t->f);
         if (got != RAW || raw[0] != 0 || raw[1] != 0xff || raw[11] != 0 || raw[15] != 1) return 0;
         memcpy(out + (size_t)k * DATA, raw + HEAD, DATA);
     }
@@ -163,55 +188,147 @@ int disc_boot_name(PortDisc *d, char *out, int cap)
 
 static u32 le32(const u8 *p) { return p[0] | (p[1] << 8) | (p[2] << 16) | ((u32)p[3] << 24); }
 
-/* Finds name (one path component, case-insensitive, ";1" ignored) in the directory at lba/size. */
-static int find_entry(PortDisc *d, u32 lba, u32 size, const char *name, size_t len, u32 *elba, u32 *esize)
+static int root_dir(PortDisc *d, u32 *lba, u32 *size)
+{
+    u8 pvd[DATA];
+    if (!read_sectors(d, HD_LBA + 16, 1, pvd) || memcmp(pvd + 1, "CD001", 5)) return 0;
+    *lba = le32(pvd + 156 + 2);
+    *size = le32(pvd + 156 + 10);
+    return 1;
+}
+
+/* Reads the directory at lba/size and calls visit for each record (its name without ";1"; "." and ".." for the
+ * self and parent records) until visit returns nonzero. Returns -1 if it cannot be read, else visit's last result. */
+typedef int (*DirVisit)(void *ctx, const HostDirEnt *e);
+static int walk_dir(PortDisc *d, u32 lba, u32 size, DirVisit visit, void *ctx)
 {
     u32 sectors = (size + DATA - 1) / DATA;
     u8 *buf = (u8 *)malloc((size_t)sectors * DATA);
-    int found = 0;
+    int stop = 0;
     if (!buf || !read_sectors(d, lba, sectors, buf)) {
         free(buf);
-        return 0;
+        return -1;
     }
-    for (u32 i = 0; i < size && !found;) {
+    for (u32 i = 0; i < size && !stop;) {
         u32 n = buf[i];
         if (!n) {
             i = (i / DATA + 1) * DATA;
             continue;
         }
         const u8 *r = buf + i;
-        u32 nl = r[32];
-        const char *rn = (const char *)r + 33;
-        u32 base = 0;
-        while (base < nl && rn[base] != ';') base++;
-        if (base == len && !_strnicmp(rn, name, len)) {
-            *elba = le32(r + 2);
-            *esize = le32(r + 10);
-            found = 1;
+        u32 nl = r[32], len = 0;
+        HostDirEnt e;
+        e.lba = le32(r + 2);
+        e.size = le32(r + 10);
+        e.is_dir = (r[25] & 2) != 0;
+        if (nl == 1 && r[33] <= 1) {
+            strcpy_s(e.name, sizeof e.name, r[33] ? ".." : ".");
+        } else {
+            while (len < nl && len < sizeof e.name - 1 && r[33 + len] != ';') len++;
+            memcpy(e.name, r + 33, len);
+            e.name[len] = 0;
         }
+        stop = visit(ctx, &e);
         i += n;
     }
     free(buf);
-    return found;
+    return stop;
+}
+
+typedef struct {
+    const char *name;
+    size_t len;
+    HostDirEnt *out;
+} FindCtx;
+
+static int find_visit(void *ctx, const HostDirEnt *e)
+{
+    FindCtx *f = (FindCtx *)ctx;
+    if (strlen(e->name) != f->len || _strnicmp(e->name, f->name, f->len)) return 0;
+    *f->out = *e;
+    return 1;
+}
+
+/* Finds name (one path component, case-insensitive) in the directory at lba/size. */
+static int find_entry(PortDisc *d, u32 lba, u32 size, const char *name, size_t len, HostDirEnt *out)
+{
+    FindCtx f = {name, len, out};
+    return walk_dir(d, lba, size, find_visit, &f) == 1;
 }
 
 u8 *disc_read_file(PortDisc *d, const char *path, u32 *size_out)
 {
-    u8 pvd[DATA];
-    if (!read_sectors(d, HD_LBA + 16, 1, pvd) || memcmp(pvd + 1, "CD001", 5)) return NULL;
-    u32 lba = le32(pvd + 156 + 2), size = le32(pvd + 156 + 10);
+    HostDirEnt e;
+    if (!root_dir(d, &e.lba, &e.size)) return NULL;
     for (const char *p = path; *p;) {
         size_t len = strcspn(p, "/");
-        if (!find_entry(d, lba, size, p, len, &lba, &size)) return NULL;
+        if (!find_entry(d, e.lba, e.size, p, len, &e)) return NULL;
         p += len;
         if (*p == '/') p++;
     }
-    u32 sectors = (size + DATA - 1) / DATA;
+    u32 sectors = (e.size + DATA - 1) / DATA;
     u8 *buf = (u8 *)malloc((size_t)sectors * DATA + 1);
-    if (!buf || !read_sectors(d, lba, sectors, buf)) {
+    if (!buf || !read_sectors(d, e.lba, sectors, buf)) {
         free(buf);
         return NULL;
     }
-    *size_out = size;
+    *size_out = e.size;
     return buf;
+}
+
+/* The disc gdFs reads at run time (platform.h). */
+static PortDisc *g_run_disc;
+
+void disc_set_run(PortDisc *d) { g_run_disc = d; }
+
+int host_disc_root(u32 *lba, u32 *size) { return g_run_disc && root_dir(g_run_disc, lba, size); }
+
+int host_disc_read(u32 lba, u32 count, void *out)
+{
+    return g_run_disc && read_sectors(g_run_disc, lba, count, (u8 *)out);
+}
+
+int host_disc_find(u32 lba, u32 size, const char *name, HostDirEnt *out)
+{
+    return g_run_disc && find_entry(g_run_disc, lba, size, name, strlen(name), out);
+}
+
+typedef struct {
+    HostDirEnt *out;
+    int max, n;
+} ListCtx;
+
+static int list_visit(void *ctx, const HostDirEnt *e)
+{
+    ListCtx *l = (ListCtx *)ctx;
+    if (!strcmp(e->name, ".") || !strcmp(e->name, "..")) return 0;
+    if (l->n >= l->max) return 2;
+    l->out[l->n++] = *e;
+    return 0;
+}
+
+int host_disc_list(u32 lba, u32 size, HostDirEnt *out, int max)
+{
+    ListCtx l = {out, max, 0};
+    if (!g_run_disc) return -1;
+    int r = walk_dir(g_run_disc, lba, size, list_visit, &l);
+    return r < 0 ? -1 : r == 2 ? -2 : l.n;
+}
+
+/* The high-density area's TOC in the GD-ROM form: toc[track - 1] = control/ADR byte (0x41 data, 0x01 audio) << 24
+ * | frame address (LBA + 150), unused entries all ones; then the first track, the last track and the lead-out. */
+int host_disc_toc(u32 *toc)
+{
+    const PortDisc *d = g_run_disc;
+    if (!d || !d->ntoc) return 0;
+    for (int i = 0; i < 99; i++) toc[i] = 0xffffffffu;
+    for (int i = 0; i < d->ntoc; i++) {
+        const TocTrack *t = &d->toc[i];
+        if (t->num >= 1 && t->num <= 99) toc[t->num - 1] = (t->data ? 0x41u : 0x01u) << 24 | (t->lba + 150u);
+    }
+    const TocTrack *first = &d->toc[0], *last = &d->toc[d->ntoc - 1];
+    toc[99] = (first->data ? 0x41u : 0x01u) << 24 | first->num << 16;
+    toc[100] = (last->data ? 0x41u : 0x01u) << 24 | last->num << 16;
+    toc[101] = 0x41u << 24; /* the lead-out address is not known from the image list */
+    return 1;
 }
