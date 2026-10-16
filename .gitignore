@@ -27,6 +27,8 @@
 !/decomp/readable/
 !/decomp/reference/
 !/decomp/oracle/
+# The pipeline's regression fixtures for this game (game-derived C, so kept here, not in DecompPipeline).
+!/decomp/regress/
 !/decomp/state/
 /decomp/state/*
 !/decomp/state/catalog.json

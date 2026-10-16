@@ -51,6 +51,16 @@ readable C, stopping before the port). Newest entries first. Older entries: PROG
   asm). TASK.md/context.md should state it. Brief change, not a checker change.
 - Ghidra timeouts (900 s) in preparation: 8c01ad3a, 8c038b7e (second time).
 
+## 2026-10-16: regression fixtures moved out of DecompPipeline into the workspaces
+
+The pipeline's 200 regression fixtures are game-derived C, so they now live with each game, not in the tool:
+`regress/fixtures.json` plus the C files, here in `decomp/regress/` (88 fixtures, tracked) and in each Spawn
+workspace (untracked, like the rest of Spawn). core/toolcfg.patterns adds them through tests/patterns.local.json;
+tests/patterns.json keeps the project keys with an empty fixture list, and a test stops game C coming back. Checked
+field by field and byte by byte against the old set (0 differences), then regress `--sample 0 --reuse` over every
+project: 284 items, 0 unexpected. DecompPipeline also has a single-commit `public` branch with no game code, ready
+for publishing (not pushed; visibility unchanged).
+
 ## 2026-10-16 12:00: port phase C done (60 s of main-loop frames); raw lint R12; six re-matches on new hints
 
 - **Correction to the 10:30 entry: there is no boot-ROM read.** The original GridNode_PruneEntityCells (8c043cb4)
