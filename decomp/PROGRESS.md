@@ -1,7 +1,8 @@
 # Progress log
 
-Goal (set 2026-10-11): Toy Commander, then Spawn, decompiled to verified, readable C. Stop before the port
-phase (platform layer, build, running the game). Newest entries first. Older entries: PROGRESS_ARCHIVE.md (one file per day under progress/). Counts are from `state/ledger.json`.
+Goal (set 2026-10-16, port/GOAL.md): publish Toy Commander's verified, readable C (re-stamp, final audit, commit and
+push), then the native port's phase C: boot to the main loop. It replaces the 2026-10-11 goal (TC, then Spawn, to
+readable C, stopping before the port). Newest entries first. Older entries: PROGRESS_ARCHIVE.md (one file per day under progress/). Counts are from `state/ledger.json`.
 
 ## Open questions
 
@@ -9,8 +10,12 @@ phase (platform layer, build, running the game). Newest entries first. Older ent
   Needs a hardware reference (or Flycast's interpreter, which models it) before the checker changes.
 - `frchg` bank swaps that leave entry fr0..fr15 in XMTRX (8c0613b8, 8c061ae0, 8c061b14) need bank-aware
   dataflow to be classed unsupported; today they just fail.
-- R8 (no machine-code reads) fires when a random input pointer leads both the original and the C to read a code
-  address as data (8c01c0e8, 8c01e97c). Fix in the input generator (keep pointers out of code), not in R8.
+- Unaligned pointers in vectors: 8c0633cc's batch 28 harness gets one vector with r4 = 0x8ca99097 and a NaN, so an
+  unaligned f32 store defeats the NaN-tolerant compare (1/96). It stays on its old, passing harness until the
+  oracle faults unaligned accesses.
+- 8c077c30 (engine, the last blocked function): a modal loop clears bit 0x400 and waits for a callee to set it.
+  Mocked callees write no memory, so no vector ends the loop. Needs callee side effects in the mocks, or a decision
+  to document it by intent.
 
 - Spawn function discovery: small code holes remain between found functions (e.g. 0x8c05a2e0, 0x8c021536).
   Before Spawn counts as done, a completeness check must account for every byte of the game range (function, data,
@@ -22,13 +27,7 @@ phase (platform layer, build, running the game). Newest entries first. Older ent
 
 - Deployed in batch 2b (06:10): stack arguments at calls, hardware-exclusion false positives, tail branches into
   another function.
-- **fr12..fr14 as a vector accumulator (22 TC functions skipped).** S25's hand-written vector library
-  (8c061208.., 8c0635b8.., 8c06363c..) takes and returns a vector in fr12, fr13 and fr14. Its callers set those
-  registers before the call. Staged fix: model fr12..fr15 as runtime state, like the XF bank:
-  - random at entry (a new vector line);
-  - compared at exit, and at calls of functions that read them at entry;
-  - read and written from C with `sh4_fr` / `sh4_set_fr`.
-  Ordinary functions preserve fr12..fr15 (callee-saved), so for them the exit compare cannot fail.
+- fr12..fr14 as a vector accumulator: done in batch 2c (2026-10-11); 66 TC harnesses use it, all readable.
 - **Control registers and mocked I/O (step 3; Spawn main has 72 excluded game functions).**
   - 21 Spawn functions only use the SHC interrupt-mask intrinsics (`stc SR,rN` ... `ldc rN,SR` around a critical
     section). 12 more read SSR. Plan: model SR/SSR/GBR as runtime state (fixed entry value, compared at exit).
@@ -46,6 +45,87 @@ phase (platform layer, build, running the game). Newest entries first. Older ent
 - Entry stack pointer: 8c049bfc's Haiku run could not know r15 = 0x8cffe000 at entry (others guessed it from
   asm). TASK.md/context.md should state it. Brief change, not a checker change.
 - Ghidra timeouts (900 s) in preparation: 8c01ad3a, 8c038b7e (second time).
+
+## 2026-10-16 05:30: TC re-stamped (2538 harnesses); final audit run 1 FAIL on 8c0633cc, fixed; run 2 INCOMPLETE (accepted)
+
+- **Re-stamp:** `tools/reprepare_stale.py --stamps --max 100` in bounded chunks, 23:29..03:50 (the 3 h loop cap hit once;
+  the tool resumed). 2538 re-prepared, 0 prepare errors, 0 matched raw C failing its new harness; the cascade found no
+  callee records left to refresh. Chunks took 4-18 min (later, larger functions are slower).
+- **Final audit run 1** (`final_audit.py --recount`, 03:50..05:05, `state/final_audit-20261016-035052.txt`): VERDICT
+  FAIL, 7 checks pass, 2 fail. Both failures were 8c0633cc:
+  - oracle: raw recount 2540/2541;
+  - verify: 2228/2229, the one HARNESS_STALE.
+
+  It is the case tooling-b28 had kept on its old harness: batch 28's re-prepare gave one vector a random odd r4
+  (0x8ca99097) plus a NaN, and an unaligned f32 store slipped past the NaN-tolerant compare (1/96). The full
+  re-stamp re-prepared it like every other harness.
+- **Fix (per-function, the established mechanisms):**
+  - `oracle/hints/8c0633cc.txt`: `ptr r4`, `ptr r5` (RigidDynamics_Integrate's two object pointers get aligned
+    chunks);
+  - that alone dropped block coverage 7/7 to 6/7: the rare branch at 8c0634de..8c063520 (2/96 before) went
+    unreached. `state/vectors.json` `"8c0633cc": 192` brings it back: dev 192 + hidden 48, 7/7 blocks in the dev set.
+  - Matched raw C 240/240; readable verify 1/1.
+- The general fix (the oracle faulting unaligned accesses, so no harness depends on hints for it) stays a follow-up.
+- **Final audit run 2** (05:07..06:09, 61.7 min, `state/final_audit-20261016-050720.txt`): VERDICT INCOMPLETE,
+  9 checks pass, 0 fail. The only open item is the extras check listing 8c077c30 (the documented modal-loop
+  blocker), which the goal accepts. Next: ready check, commit and push both repos, then port phase C.
+
+## 2026-10-15 23:30: batch 30 deployed (engine-design's tooling leftovers); TC re-stamp started
+
+Batch 30 is deployed to the live DecompPipeline (backup/batch30-20261015-232707). Report:
+DecompPipeline/STAGE_REPORT_batch30.md.
+- Built by engine-design in DecompPipeline_stage30, which was cut before batches 28 and 29. The coordinator merged
+  it into DecompPipeline_stage31, a fresh copy of live: the six core files were untouched by 28/29;
+  tests/test_tooling.py merged by hand. Tests 259/259 on stage and on live.
+- What changed: sig_rewrite accepts a trailing comment; stack_uninit counts a frame address in a callee's own
+  argument registers as an escape (TC uninit-read list 14 to 12: 8c04ce18, 8c04dc3c drop out); names entries can
+  carry `"was"` (old names) and sync-names renames them; sync drops `(void)` before a callee that became void.
+- Gate (`--projects all --sample 15 --jobs 2`, 40 min): 395 items, the 8 known Spawn failures plus the two
+  tc-call-target-8c08d48c fixture items. Those were drift from the later `raw_ret` s32 on Lib_MovieStop; both
+  fixtures now return s32, and alone they give 2 items, 0 unexpected (on stage and on live).
+- Next: `tools/reprepare_stale.py --stamps` over TC (2538 harnesses not current after batch 28's Java change, in
+  bounded chunks of 100), then `tools/final_audit.py --recount`.
+
+## 2026-10-15 23:00: three parallel sessions: batches 28 and 29 deployed; engine 312 of 314 matched and readable
+
+The user asked for the open engine work to be split across 3 Opus sessions sharing this checkout, with lock folders
+under `C:/Projects/DecompPipeline_locks/`. Their full notes: progress/notes_tooling-b28.md,
+progress/notes_engine-blockers.md, progress/notes_engine-design.md.
+
+**Totals (ledger):** 2543 functions, 2541 matched and readable. Game 2229/2229. Engine 314: 312 matched and readable;
+8c0923e0 is now intent-only hardware (tier excluded), 8c077c30 is blocked (Open questions).
+
+**Batch 28 (tooling-b28), deployed 20:10, backup batch28-20261015-201053.** Gate 393 items, only the 8 known Spawn
+failures; live tests 240/240.
+- Random call targets: a mocked call to a target outside guest RAM that is no constant of the body makes the vector
+  invalid; the word becomes a fresh chunk pointer (TcCalls.java). The scan found TC 86 functions, Spawn 199. In the
+  32-bit readable runner such values can be live host DLL code, so readable files could fail after a reboot.
+- The readable runtime reports the function under test's own address as its guest address (`rd_set_self`).
+- 76 TC harnesses re-prepared, 76/76 readable re-verify. 8c06dc28 and 8c08d48c readable (earlier attempts adopted;
+  no Haiku). R8's 8c01c0e8 and 8c01e97c pass on the new harnesses.
+- fr12..fr14 (planned as item 2) turned out to be done since batch 2c.
+
+**Batch 29 (engine-blockers), deployed 21:59, backup batch29-20261015-215930.** Gate 395 items, 8 known; live 249.
+- `mova` words annotated in the Haiku sandbox asm (8c07f4b8's class; 1834 TC mova lines).
+- The rescue pass checks stores at the store and repairs the base's source (8c079c1e, Spawn 10).
+- TcCatalog treats `or` like `add`: 8c0923e0 gets hw_refs and becomes excluded.
+- target.json `locked_scripts` gains TcProvenance, TcSaves, TcText (the last two were missing on live).
+- Per-function: 8c07de6c (g_floatMax pinned by a genrange hint), 8c07e4be (192 dev vectors for a reused frame slot),
+  8c07f4b8, 8c079c1e, 8c08d638 matched and readable.
+
+**Engine design (engine-design).** Batch 27 follow-ups, request lists and 16 Haiku readable redos (16/16):
+- raw_ret overrides incl. 8c01c6d0 (s32), Lib_MovieStop / Lib_MovieClose (s32, returning the stored state);
+- uninit-stack pins decided (3 hint pins); LibPadDevice, LibMoviePlayer, FileDialog fields; 21 movie middleware
+  prototypes; `refine.py header` OK (2760 functions, 923 globals); `refine.py requests` empty.
+- **Rule break to review:** some readable files were edited by hand (Lib_MovieStop/Close return values,
+  8c097534 and 8c09774c rewritten on struct fields, round-trip casts collapsed in 5 callers, 8c058dca). They pass,
+  but the rule is to fix the design or pipeline and re-run. Batch 30 covers part of the cause.
+- Tooling left in C:/Projects/DecompPipeline_stage30 as batch 30 (see the 23:30 entry).
+
+**Follow-ups:** unaligned-pointer vectors (Open questions); prepare of 8c04af62 takes more than 585 s; R3 lint on
+readable 8c097534 and 8c09774c; sig_rewrite could append `return K;` when r0 is a constant at `rts`; names
+`"storage"` cannot say fr0..fr3 (Shc_F32ToU32); collapse `(T *)(uintptr_t)((s32)(uintptr_t)X)` casts in sync; optional
+redos declined for usage (8c06ae88 g_hugeVal, S43/S44 field switches, S54 ColorRgbF, S58 HULL_*).
 
 ## 2026-10-15 15:20: 8c0811fe matched and named; engine 310 matched, 305 readable; 5 readable failures left
 
@@ -176,183 +256,3 @@ only the 8 known Spawn samples failing. Live tests pass 226/226. Report: DecompP
   - 8c0905f0: the PIC file header struct;
   - 8c06d604: the u32 at player+0xb8.
 
-## 2026-10-15 06:05: goal item 6 stopped under the goal's stop conditions; overnight run ends
-
-Item 6 is "if time is left". Both of its parts stop here, each under a stop condition the goal lists.
-- **Readable pilot: ran, then stopped on a repeating failure class** (05:15 entry). 16 of 20 engine functions
-  became readable. 3 of the 4 failures share one class: unnamed engine rodata strings. The stop rule applies: "stop
-  a track ... on a repeating failure class in a pilot, and record why".
-- **Designers naming the engine's structs and types: not started, because usage limits are close.** A fresh
-  reading at 06:04 used the pipeline's one-line Haiku probe (core/usage.py):
-  - weekly window: 89%, status `allowed_warning` (the account is past its warning threshold), limiting window
-    `seven_day`;
-  - weekly window resets in about 26 h; the 5-hour window is at 15%.
-
-  The designer pass is Opus work over 313 functions plus their strings and structs. The rule "stop everything when
-  usage limits get close" applies. Spending the last ~11% of the week on it is the user's call.
-
-Where item 6 picks up:
-- Designers name the engine strings: 0x8c0a2710 and 0x8c0a26dc first, then the rodata the 313 functions use.
-- They also name the structs that the MISSING FIELDS reports list.
-- Then `refine.py run --redo` on 8c0734a0, 8c073536 and 8c06d604, and readable rounds over the other 293.
-- 8c08d48c waits on the input-generator pointer fix (Open questions, R8).
-
-State at the end: nothing of this session is running; no Java processes remain; the TC server is stopped with the
-loop off; the other session has been told that Ghidra, gates and Haiku are free.
-
-## 2026-10-15 05:55: goal items 2 and 5 re-verified; the port run now stops at the first must-work stub
-
-**Gate (item 2), run again on live after the engine match round.** Command: `tools/bounded.py 3500 python
-tools/regress.py --projects all --sample 15`. Result: 389 items, 8 unexpected, the same 8 known Spawn failures:
-- gend 8c565534, 8c565868, 8c5661fc, 8c56643c;
-- sstma07 8c9c8f80, 8c9c9100;
-- sstma08 8c9c89a0;
-- sstma09 8c9c92c0.
-
-Total 27.9 min. No Ghidra or refine work ran alongside it.
-
-**Port (item 5), rebuilt from scratch with `python tools/build.py --run --seconds 20`:**
-- gen_port: 2229 readable files, 2546 registry functions, 826 globals, 285 typed stubs, 1627 bare stubs, 11
-  hardware functions, 21 CRT, 4173 dispatch rows.
-- build: exit 0; 0 warning, error or unresolved lines in `build/build.log`; 2271 compile commands with `/W4 /WX`.
-
-Two changes:
-- **Only game-range readable files are compiled.** Engine readable files now exist (the readable pilot), so
-  `gen_port.py` writes the list to `build/gen/readable_files.cmake`, limited to `game_end`. The skeleton compiles
-  exactly the 2229 game files. Every SDK and engine function stays a logging stub. `--engine` adds the engine's
-  files.
-- **`must_work.txt` with `port.exe --must-work`.** The first call of a listed stub ends the run with exit code 3.
-  The list holds Lib_DisplayDriverEnum and Lib_DisplayModeEnum. Display_Init cannot select a mode while they are
-  stubs (01:40 entry).
-
-Run:
-- 1GUTH.BIN: 748444 bytes loaded at 8c010000.
-- fsca: 0 of 65536 entries differ.
-- Stubs reached: Sys_Init, Lib_ManifestGetState, then Lib_DisplayDriverEnum.
-- `EXIT: first must-work stub reached: 8c0734a0 Lib_DisplayDriverEnum`, exit code 3.
-
-The run stops cleanly at the first stub that must really work. The exit-path hang in the 01:40 entry no longer
-happens, because start-up no longer continues past that stub.
-
-## 2026-10-15 05:20 (updated 06:00): goal item 1 addendum: the "115 unclassified" reproduced and classified
-
-The 115 comes from `port/PORT_PLAN.md`, computed on 2026-10-14 23:54:
-- the 153 `Lib_*` roots in SDK.json, closed over `state/graph.tsv` call edges;
-- the walk stays in the catalog at or above 0x8c068000 and stops at named non-`Lib_*` SDK functions;
-- it reached 383 functions: 268 inside 8c06ae88..8c081b0e and 115 outside.
-
-**Reproduced exactly.** The same script, recovered verbatim from that session's transcript (scratchpad
-`exact115.py`), was run on `backup/scope-20261015-033620/state/graph.tsv`. That is the graph as it was before the
-03:36 `systems --graph --extend`. Result: **383 = 268 (55,852 bytes) + 115**.
-
-The earlier mismatches came from the graph. The SDK-FID entry (01:50) got 343, and the first re-count got 109-199.
-Both used a rebuilt graph or different stop rules.
-
-**The 115, classified by SDK-FID's `classify.tsv`.** One row each, with FID names, is in `state/sdk_fid_115.tsv`:
-- **74 sdk:** FID or library-object evidence, never decompiled.
-- **40 engine:** all 40 are in project.json `extra_functions`, so all were in the match round.
-- **1 unknown:** 8c097186. It is not reached from the game's calls and has no SDK evidence.
-
-**The 268 in the engine range:**
-- 236 are in `extra_functions`.
-- 30 are sdk by FID or library-object evidence. Examples: Lib_VideoStart and Lib_VideoGetRect at 8c06dd5e and
-  8c06ddfe, which are video player code.
-- 2 are unknown: 1 unreached, 1 hardware.
-
-The Kamui-adjacent `Lib_*` result is in the 01:50 entry: 15 functions, engine code.
-
-## 2026-10-15 05:15: engine readable pilot: 16 of 20; stopped on a repeating class (goal item 6)
-
-`refine.py run` on the 20 match-pilot engine functions: 20 Haiku workers, no designer pass first, $0.95 (notional).
-- **16 readable** (all 6 hard ones included). 7 agents reported MISSING FIELDS: record offsets with no named struct.
-- **4 failed:**
-  - **Repeating class, 3 functions:** the engine's read-only strings have no registry name. An agent can't pass the
-    original's guest pointer, because RR3 forbids raw addresses and the rules forbid globals and literals.
-    - 8c0734a0 and 8c073536: sprintf format at 0x8c0a2710.
-    - 8c06d604: Debug_Alert message "Init" at 0x8c0a26dc. A host copy of the string fails the argument
-      compare.
-  - **1 vector problem:** 8c08d48c. In vector 17 the callback at obj+0x24 is random (0x76386e41, not a guest
-    address). The raw C's tc_call survives it; a native indirect call crashes. This is the input generator's
-    pointer problem, already in Open questions (R8).
-
-Per the stop rule, the readable track stops here. The class needs design work, not Haiku retries:
-- Designers name the engine's strings (rodata literal pool) and its structs and types in the registry. The MISSING
-  FIELDS reports list the struct offsets.
-- Then the 4 get `refine.py run --redo`, and the rest of the engine follows.
-
-Not started: the designer pass is Opus work over 313 functions. Weekly usage is at 89% ("allowed_warning", resets
-in about 27 h), and the goal says to stop when limits get close.
-
-## 2026-10-15 05:10: engine match round: 309 of 313 matched (goal item 4)
-
-Runs on the live pipeline (scope list deployed 03:40), with the TC server. Watcher off, so no Opus ran besides this
-session. No gate ran during the round; the other session was asked to hold gates.
-
-- **Pilot, 04:07-04:16:** 20 extras from 15 systems, 7 easy, 7 medium, 6 hard (up to 636 insns), one worker each
-  with the loop off. 20/20 PASS on attempt 1, $0.69 (notional). No failure class.
-  The 6 hard ones are weak passes (some call sites never reached). That is a coverage note on a pass, the same as
-  for game functions; it is not a failure.
-- **Full round, 04:17-05:05:** 48 Haiku workers, loop on.
-  - 309 of 313 matched, all by Haiku (claude-haiku-5-5): 307 on attempt 1, 1 on attempt 2, 1 on attempt 3.
-  - 53 weak passes.
-  - Total cost $10.18 (notional). Weekly usage went from 88% to 89%.
-- **4 blocked,** each with its blocker in `ENGINE_BLOCKERS.md`:
-  - 3 oracle blocks, found in the 04:05 prepare:
-    - 8c077c30: reads code; loops past 4096 calls.
-    - 8c079c1e: writes outside RAM.
-    - 8c0923e0: reads code and hardware registers; may belong on the excluded (intent-only) list.
-  - 1 failed: 8c07f4b8. Dev 48/48 but hidden 47/48 on all 3 attempts. Haiku cannot see the failing case.
-    Needs a dev vector that covers that path, then a requeue.
-
-Overview now: 2229 game + 309 engine functions matched. The loop is off again.
-
-## 2026-10-15 04:05: engine list test vectors prepared (goal item 3)
-
-TC project.json `extra_functions` holds the 313 engine functions (entry of 03:40). The oracle prepare for all of
-them (packet, 48 dev + 48 hidden vectors, original run) ran 4 at a time in Ghidra slots, servers stopped. Results
-are in `state/prep_extras.tsv`.
-- **310 ok:** 48/48 dev and 48/48 hidden valid vectors.
-- **3 blocked, below the 16 valid vectors needed:**
-  - 8c079c1e: dev 13, hidden 11; writes outside RAM (x744).
-  - 8c077c30: dev 0, hidden 0; faults reading code, and more than 4096 calls (a loop the mocked callees never
-    end).
-  - 8c0923e0: dev 0, hidden 0; faults reading code and a hardware register.
-
-  These need input hints or a checker change before they can be matched. They go on the open list with these
-  blockers.
-
-The match server prepares again when it takes a function, so this pass was the readiness check.
-
-## 2026-10-15 04:30: batch 25 deployed (Haiku sandbox about 10x smaller)
-
-- **Deployed:** 03:01, backup `DecompPipeline/backup/batch25-20261015-030113`; 14 files.
-  - Gate: 389 items, only the 8 known Spawn samples fail.
-  - Live tests: 174 OK (206 since the scope deploy).
-  - test_tooling.py was hand-merged so that live imported only modules present in live; SDK-FID deployed
-    separately.
-- **The sandbox (core/lean_* modules, core/readable_sandbox.py, split out of refine.py):**
-  - **Struct projections:** a struct with more than 8 members shows only the members raw.c reaches or the readable
-    file names; the rest are `_pad_` arrays, so size and offsets stay exact.
-  - **Proof:** each projection is checked against the full definition by static asserts, in `verify --lean` and
-    the preflight. All 11,297 TC projections pass.
-  - **Far structs** (more than 2 pointer hops away) are forward declarations only.
-  - **Comment-following** runs 2 rounds instead of 4.
-  - **One copy of the types:** in context.md; types.h is a stub.
-- **Sizes (TC, median / p90):** context.md 10.6 / 56 KB, down from 113 / 141 KB.
-- **Haiku A/B** (40 hard functions, one attempt each, old sandbox against new):
-
-  | | old | new |
-  |---|---|---|
-  | first-attempt pass | 40/40 | 39/40 |
-  | cache reads, mean / median | 122k / 72k | 52k / 38k |
-  | cache writes, mean | 39k | 19k |
-  | output, mean | 4.7k | 3.6k |
-
-  - The one failure, 8c050c48, is a Haiku ordering choice: out overlaps from in a hidden vector, and the
-    original writes field by field. It is not missing context.
-  - Quality held: 0 raw names; generic locals in 1 file, against 2.
-- **Post-deploy:** `verify --lean` on the 2229 TC readable files gives 2229/2229.
-- **Optional follow-up:** constants named only in the comments of members a projection drops are hidden: 139 names
-  in 90 TC files (WEAPON_LEVEL_MIN/MAX the most common). Bringing those small groups back costs about 1 KB.
-- **Coordination:** the scope list adds 313 engine functions to TC. The 2026-10-14 final audit (2229/2229) covers
-  the old scope; a new audit is due once those functions are matched and readable.

@@ -25,3 +25,13 @@ Eight of the 13 are memory or cache helpers (two memsets, two memcpy variants, a
 entry, a status query, a debug-register read), and map directly to standard C or to nothing. The other five are
 system start-up and shutdown, a device upload, and two display-setup functions; they belong to the platform layer
 the port replaces anyway.
+
+## Engine functions (project.json `extra_functions`)
+
+| Function | Size | What it does | Port replacement |
+|---|---|---|---|
+| 8c0923e0 | 150 B | `Lib_ScreenReadPixel(f32 x, f32 y)`. Gets the frame-buffer surface (Km_GetFrameBufferSurface) and picks the front or back buffer address from two globals. It computes the pixel index from the coordinates (y converted to unsigned, times the surface's stride, plus x, through the compiler's float helpers), reads the 16-bit RGB565 pixel from video RAM at `0xa5000000 \| (buffer + index * 2)`, and returns it as ARGB8888 with alpha 0xff. | Read the pixel from the port's own frame-buffer copy, or return opaque black where the platform has none. |
+
+8c0923e0 is tier "excluded" since batch 29 (live catalog re-run 2026-10-15 22:20): the catalog's hardware check now follows a hardware base OR-ed with an
+offset (`or` kept like `add`). It reads video RAM, which the checker's guest memory does not have, so no vector can
+run it (753 of 768 tries read outside RAM and 15 read hardware registers).

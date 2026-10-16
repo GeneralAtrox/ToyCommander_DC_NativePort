@@ -1,10 +1,19 @@
-# Engine functions not matched (match round 2026-10-15)
+# Engine blockers (313 engine functions, project.json `extra_functions`)
 
-313 engine functions (project.json `extra_functions`): 309 matched by Haiku, 4 blocked.
+Updated 2026-10-15 by the engine-blockers session. Tooling batch 29 was deployed at 21:59; see
+C:/Projects/DecompPipeline/STAGE_REPORT_batch29.md. Details are in progress/notes_engine-blockers.md.
 
-| Address | Tier / insns | Status | Blocker |
+This list covers the 7 engine functions that were not matched or not readable for reasons other than pointers-as-data.
+- **Now readable:** 5 (8c07de6c, 8c07e4be, 8c07f4b8, 8c079c1e, 8c08d638).
+- **Intent only (hardware):** 1 (8c0923e0).
+- **Blocked:** 1, with the blocker below (8c077c30).
+
+| Address | Was | Root cause | Status |
 |---|---|---|---|
-| 8c077c30 | hard / 146 | skipped | Oracle: fewer than 16 valid vectors per set. Reads code bytes (fault: read X x52) and loops past 4096 calls. Needs hand-written inputs (TcInputs) or a bounded-loop hint. |
-| 8c079c1e | hard / 268 | skipped | Oracle: fewer than 16 valid vectors per set. Every random input writes outside RAM (x744). Needs pointer inputs into a real object (TcInputs). |
-| 8c0923e0 | medium / 75 | skipped | Oracle: fewer than 16 valid vectors per set. Reads code (x753) and hardware registers. Probably hardware-adjacent; check whether it belongs on the excluded (intent-only) list. |
-| 8c07f4b8 | medium / 132 | failed | 3 Haiku attempts: dev 48/48, hidden 47/48. One hidden vector differs and the dev set gives no signal, so Haiku cannot see the failing case. Needs a dev vector that covers the same path (re-prepare with a new seed or TcInputs), then requeue. |
+| 8c07de6c | not readable | g_floatMax (0x8c0a0ee4, read-only FLT_MAX) was random in the vectors, which made impossible states (infinity vs NaN in one store). | **Readable.** Oracle hint `genrange 0x8c0a0ee4 0x7f7fffff 0x7f7fffff`; re-prepared 48+48; matched 96/96; attempt-03 adopted. |
+| 8c07e4be | not readable | Frame-slot reuse. The original's `closest` buffer is axis's stack slot. The mocked Lib_ClosestPointOnSegment writes nothing, so the original copies axis into out->point. Only hidden vector 54 showed it. | **Readable.** state/vectors.json `192` dev vectors (hidden set unchanged); matched 240/240; Haiku readable attempt 5 passes 240/240. |
+| 8c07f4b8 | failed (hidden 47/48) | A `mova` literal (f32 0.0001 at 0x8c07f658) was not annotated in asm.txt, so all three attempts guessed 1e-5. Class: 1834 `mova` lines in 287 TC functions. | **Readable.** Batch 29 item 1 (mova words in the sandbox asm). Requeued: matched on attempt 1 (48/48 + 48/48, uses 0.0001f); readable on attempt 1. |
+| 8c079c1e | skipped (oracle) | Stores through a base a mocked callee returned as 0. The rescue pass spent all 12 repairs on popped stack words. Class: TC 1, Spawn 10. | **Readable.** Batch 29 item 2 (store-fault provenance in the rescue pass). Prepared 48+48, 33/33 blocks; matched on attempt 1; readable on attempt 1. |
+| 8c0923e0 | skipped (oracle) | `Lib_ScreenReadPixel`: reads VRAM at `0xa5000000 \| offset`. The catalog dropped the base on `or`, so it was never tier "excluded". | **Intent only.** Batch 29 item 3 (catalog `or` like `add`). Live catalog re-run at 22:20: tier excluded. Intent note in HARDWARE_FUNCTIONS.md. |
+| 8c077c30 | skipped (oracle) | A modal loop. It clears bit 0x400 of `obj->flags` (mask 0xfffffbff) and loops until a callee sets it again; its wait loops on 0x8c0fc48c do the same. Mocked callees write no memory, so every vector passes 4096 calls. | **Blocked.** Needs a callee side-effect model in both the oracle and the runner, or a judge for truncated runs. Spawn has the same shape (main 3, ovl 7, gend 1). |
+| 8c08d638 | not readable | `Lib_MovieCommand`. Vector 61 called a random far target read from the inputs (pointers-as-data). Vector 73 tail-calls Lib_MovieStop (8c08d48c), whose r0 at return is 0x7dc (STOPPED). | **Readable.** Re-prepared at 22:33 with the batch 28 oracle (TcCalls repairs input call targets): 48+48, 69 repairs; matched C 96/96. Lib_MovieStop now has an s32 prototype in game.h. Haiku readable redo passed on attempt 1, 96/96. |
