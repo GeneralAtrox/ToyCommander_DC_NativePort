@@ -1,6 +1,6 @@
 #include "tc_rt.h"
 
-void fn_8c01c77e(u32 param_1)
+s32 fn_8c01c77e(u32 param_1)
 {
     TcArgs args = { 0 };
     u32 uVar1;
@@ -20,6 +20,6 @@ void fn_8c01c77e(u32 param_1)
     args.r[0] = rd32(0x8cffdff8u);
     args.r[1] = uVar2;
     /* 8c01c796: jmp @r3 to 8c021c56 (tail call); its delay slot restores PR */
-    tc_call(0x8c021c56, &args);
-    return;
+    return (s32)tc_call(0x8c021c56, &args);
+    
 }

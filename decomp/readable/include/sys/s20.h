@@ -47,6 +47,7 @@ typedef struct FogSetup {
  * A text font: the SDK's LibFont (sdk_lib.h: glyph_count, glyphs, encoding, color, scale, spacing). */
 #define FONT_ENCODING_NONE (-1)   /* no font loaded: nothing to release */
 #define FONT_ENCODING_MULTIBYTE 4
+#define FONT_ENCODING_PLAIN 6        /* s48.h LIB_FONT_ENCODING_PLAIN: Lib_FontRenderGlyph (not Bold) */
 
 typedef LibFont TextFont; /* 0x28 bytes */
 

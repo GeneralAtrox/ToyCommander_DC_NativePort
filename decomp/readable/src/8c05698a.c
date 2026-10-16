@@ -10,6 +10,5 @@ void *Screen_CaptureRgbAlloc(f32 unused_x0, f32 unused_y0, f32 unused_x1, f32 un
     (void)unused_x1;
     (void)unused_y1;
     buffer = Mem_AllocAligned(SCREEN_CAPTURE_BYTES);
-    Screen_CaptureRgb(buffer);
-    return buffer;
+    return Screen_CaptureRgb(buffer);
 }

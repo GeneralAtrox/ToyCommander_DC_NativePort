@@ -20,7 +20,7 @@ static u32 find_next(u32 handle, FindData *out)
 static void find_close(u32 handle)
 {
     if (g_fsUseGdrom == 0) {
-        fn_8c06ef32(handle);
+        Lib_HostFindClose(handle);
     } else {
         /* Fs_DirFindClose is declared without parameters, but the handle goes in r4. */
         ((void (*)(u32))Fs_DirFindClose)(handle);
@@ -98,7 +98,7 @@ void Lib_FileBrowserScanDirs(LibFileBrowser *browser)
         if ((s32)entry_count > 1) {
             *(u32 *)cur_list_word = *(u32 *)(rec + 0x234);
             entry_ptr = *(u32 *)(rec + 0x240) + frame.first_index * *(u32 *)(rec + 0x244);
-            fn_8c094960(entry_ptr, 4u, (u32)(uintptr_t)Lib_FileBrowserCompareNames, entry_count);
+            qsort((void *)(uintptr_t)entry_ptr, entry_count, 4u, (ShcCompareFn)Lib_FileBrowserCompareNames);
         }
     }
 

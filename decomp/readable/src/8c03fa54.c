@@ -15,13 +15,13 @@ void Hud_DrawDirectionArrow(Viewport *vp)
     Transform cam_local = {0};
     Transform light_xf = {0};
     Light *light = &g_hudArrowLight.light;
-    Vec3 *shared_scratch = (Vec3 *)g_sharedWorldHead;
+    Vec3 *shared_scratch = (Vec3 *)g_ambientLight;
     u32 saved_head[3];
 
-    /* g_sharedWorldHead is borrowed as a Vec3 of 0.443137 for the duration of the draw, then restored. */
-    saved_head[0] = g_sharedWorldHead[0];
-    saved_head[1] = g_sharedWorldHead[1];
-    saved_head[2] = g_sharedWorldHead[2];
+    /* g_ambientLight is borrowed as a Vec3 of 0.443137 for the duration of the draw, then restored. */
+    saved_head[0] = g_ambientLight[0];
+    saved_head[1] = g_ambientLight[1];
+    saved_head[2] = g_ambientLight[2];
     shared_scratch->x = 0.443137f;
     shared_scratch->y = 0.443137f;
     shared_scratch->z = 0.443137f;
@@ -96,7 +96,7 @@ void Hud_DrawDirectionArrow(Viewport *vp)
     Projection_Apply(VIEWPORT_PROJ(vp));
     Camera_SetTransform(&vp->cam_xf);
 
-    g_sharedWorldHead[0] = saved_head[0];
-    g_sharedWorldHead[1] = saved_head[1];
-    g_sharedWorldHead[2] = saved_head[2];
+    g_ambientLight[0] = saved_head[0];
+    g_ambientLight[1] = saved_head[1];
+    g_ambientLight[2] = saved_head[2];
 }

@@ -28,6 +28,6 @@ void Lib_WindowCancelPress(void)
     g_libPressedItemId = LIB_WINDOW_HIT_OUTSIDE;
     g_libResizeWindow = NULL;
     g_libDragWindow = NULL;
-    g_fileDlgPreviewIndex = -1;
+    g_libCaptureItemId = -1;
     g_libCaptureWindow = NULL;
 }

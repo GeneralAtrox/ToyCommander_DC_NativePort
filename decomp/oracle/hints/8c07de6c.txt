@@ -1,0 +1,3 @@
+# batch 29: g_floatMax (0x8c0a0ee4) is a read-only constant (FLT_MAX, no code writes it); random bytes there make
+# states the game never has (an infinity or NaN bound). Pinned to its image value in every vector.
+genrange 0x8c0a0ee4 0x7f7fffff 0x7f7fffff

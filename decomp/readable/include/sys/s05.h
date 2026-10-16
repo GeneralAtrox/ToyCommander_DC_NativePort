@@ -87,7 +87,7 @@ typedef struct DisplayModeEntry {
 
 /* One display mode filled by Lib_DisplayModeEnum (g_displayModes). */
 typedef struct DisplayModeInfo {
-    u8 unknown_00[0x34];
+    char name[0x34];         /* 0x00: "%s: %dx%dx16 %c" (g_strDisplayModeFmt; the char is 'I' or ' ') */
     f32 width;               /* 0x34 */
     f32 height;              /* 0x38 */
     s32 bpp;                 /* 0x3c */
@@ -234,20 +234,11 @@ typedef struct TexImageRef {
 #define SNAPSHOT_DEPTH 9.99999941e-08f    /* g_spriteDepthNoAlpha while the snapshot is drawn */
 
 /* ---- Movie frames ----
- * The object the SDK's Lib_MovieInit hands to its event callback (Movie_InstallHooks), which installs
- * the frame hooks in it. */
-typedef struct MovieHooks MovieHooks;
-typedef s32 (*MovieHookFn)(MovieHooks *hooks);
-
-struct MovieHooks {
-    u8 unknown_00[0x10];
-    LibVideo *video;         /* 0x10 */
-    u8 unknown_14[0x10];
-    MovieHookFn free_frames; /* 0x24: Movie_FreeFrames */
-    MovieHookFn hook_28;     /* 0x28: S09's 8c04c22c (returns 0) */
-    MovieHookFn draw_frame;  /* 0x2c: Movie_DrawFrame */
-    MovieHookFn alloc_frames; /* 0x30: Movie_AllocFrames */
-};
+ * The SDK's movie player record (LibMoviePlayer, sdk_lib.h) that Lib_MovieInit hands to its event callback
+ * (Movie_InstallHooks). The hooks it installs: close = Movie_FreeFrames, frame_begin = Movie_NopHook,
+ * draw_frame = Movie_DrawFrame, start = Movie_AllocFrames. */
+typedef LibMoviePlayer MovieHooks;
+typedef LibMovieHookFn MovieHookFn;
 
 #define MOVIE_FRAME_MAX 4
 #define MOVIE_ERR_NO_FRAMES (-1982) /* Movie_AllocFrames */

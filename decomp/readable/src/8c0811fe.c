@@ -1,73 +1,48 @@
 #include "game.h"
 
-/* The word just after g_padPortIds: the primary pad slot, or 0 when none is claimed. */
-static u32 *PrimaryPadWord(void)
-{
-    return (u32 *)((u8 *)g_padPortIds + 0x10);
-}
-
-/* Reads one Maple pad into its slot: the analog sticks and triggers from the port's device record, the held
- * buttons plus the stick directions as bits, and the claim on the primary pad (g_exitRequest bit 0). */
+/* Reads one pad's device record into its slot: the sticks and triggers as floats, the stick direction bits
+ * added to held, and the soft-reset combo that sets g_exitRequest bit 0 while it is held. */
 void Lib_PadReadSlot(PadSlot *pad)
 {
-    const u32 *portId;
-    u32 deviceAddr;
-    const u8 *device;
-    f32 stickX;
-    f32 stickY;
-    f32 limitLow;
-    f32 limitHigh;
-    u32 bits;
-    u32 buttonMask;
-    u32 *primaryWord;
+    LibPadDevice *device;
+    u32 held;
 
-    portId = (const u32 *)(uintptr_t)pad->port;
-    deviceAddr = fn_8c0b3784((s32)*portId);
-    if (deviceAddr == 0) {
+    device = pdGetPeripheral(*(const u32 *)(uintptr_t)pad->port);
+    if (device == NULL) {
         return;
     }
-    device = (const u8 *)(uintptr_t)deviceAddr;
 
-    pad->stick_x = Math_LerpProgress(-1.0f, 1.0f, 255.0f, (f32)*(const s16 *)(device + 0x1c) + 128.0f);
-    pad->stick_y = Math_LerpProgress(1.0f, -1.0f, 255.0f, (f32)*(const s16 *)(device + 0x1e) + 128.0f);
-    pad->trigger = Math_LerpProgress(0.0f, 1.0f, 255.0f, (f32)*(const u16 *)(device + 0x1a));
-    pad->trigger_b = Math_LerpProgress(0.0f, 1.0f, 255.0f, (f32)*(const u16 *)(device + 0x18));
+    /* Sticks run -128..127; they are shifted to 0..255 before scaling to -1..1 (the y axis is flipped). */
+    pad->stick_x = Math_LerpProgress(-1.0f, 1.0f, 255.0f, (f32)device->stick_x + 128.0f);
+    pad->stick_y = Math_LerpProgress(1.0f, -1.0f, 255.0f, (f32)device->stick_y + 128.0f);
+    pad->trigger = Math_LerpProgress(0.0f, 1.0f, 255.0f, (f32)device->trigger);
+    pad->trigger_b = Math_LerpProgress(0.0f, 1.0f, 255.0f, (f32)device->trigger_b);
 
-    /* A stick past two thirds of its range sets a direction bit. */
-    limitLow = -0.6666667f;
-    limitHigh = 0.6666666f;
-    stickX = pad->stick_x;
-    stickY = pad->stick_y;
-    bits = 0;
-    if (limitLow > stickX) {
-        bits |= 0x40000000u;
+    held = device->held;
+    if (pad->stick_x < -0.6666667f) {
+        held |= PAD_STICK_LEFT;
     }
-    bits |= *(const u32 *)(device + 0x08);
-    if (stickX > limitHigh) {
-        bits |= 0x80000000u;
+    if (pad->stick_x > 0.6666666f) {
+        held |= PAD_STICK_RIGHT;
     }
-    if (limitLow > stickY) {
-        bits |= 0x20000000u;
+    if (pad->stick_y < -0.6666667f) {
+        held |= PAD_STICK_DOWN;
     }
-    if (stickY > limitHigh) {
-        bits |= 0x10000000u;
+    if (pad->stick_y > 0.6666666f) {
+        held |= PAD_STICK_UP;
     }
-    pad->held = bits;
+    pad->held = held;
 
     if ((g_exitRequest & 1u) != 0) {
         return;
     }
-
-    /* B, A, Start, Y and X held together claims the primary pad; releasing them frees it again. */
-    buttonMask = PAD_B | PAD_A | PAD_START | PAD_Y | PAD_X;
-    primaryWord = PrimaryPadWord();
-    if ((pad->held & buttonMask) == buttonMask) {
-        if (*primaryWord == 0) {
+    if ((pad->held & PAD_RESET_COMBO) == PAD_RESET_COMBO) {
+        if (g_padResetSlot == NULL) {
             g_exitRequest |= 1u;
-            *primaryWord = (u32)(uintptr_t)pad;
+            g_padResetSlot = pad;
         }
-    } else if (*primaryWord == (u32)(uintptr_t)pad) {
-        *primaryWord = 0;
-        g_exitRequest &= 0xfffffffeu;
+    } else if (g_padResetSlot == pad) {
+        g_padResetSlot = NULL;
+        g_exitRequest &= ~1u;
     }
 }

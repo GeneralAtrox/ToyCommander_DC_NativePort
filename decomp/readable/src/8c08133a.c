@@ -8,7 +8,7 @@ const char *Lib_PadGetName(s32 index)
     u32 device;
 
     portAddr = g_pads[index].port;
-    device = fn_8c0b3784((s32)*(const u32 *)(uintptr_t)portAddr);
+    device = (u32)(uintptr_t)pdGetPeripheral((s32)*(const u32 *)(uintptr_t)portAddr);
     if (device == 0) {
         return g_strPadNoName;
     }

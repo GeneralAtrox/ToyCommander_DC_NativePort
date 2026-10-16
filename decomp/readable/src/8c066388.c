@@ -44,7 +44,7 @@ void Sprite_DrawQuad(const SpriteInst *sprite, UvRect *uv, ColorRgbF *color, f32
     record = (f32 *)quad;
     for (i = 0; i < 4; i++) {
         if (is_within(record[0], g_clipMinX, g_clipMaxX) && is_within(record[1], g_clipMinY, g_clipMaxY)) {
-            g_spriteParamB = param_b;
+            g_vtxAlpha = param_b;
             Lib_VtxEmitTexQuad((const f32 *)quad, (const f32 *)color, (const f32 *)uv, depth);
             return;
         }

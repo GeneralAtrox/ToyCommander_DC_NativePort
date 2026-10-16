@@ -59,6 +59,6 @@ void Lib_ClipStripColorEmitNear(const LibClipPos *a, const LibClipColor *colorA,
 
     end_vertex = (LibPvrVertexColorF *)(uintptr_t)sh4_r(14);
     end_vertex->pcw = PVR_PCW_VERTEX;
-    end_vertex->a = g_spriteParamB;
+    end_vertex->a = g_vtxAlpha;
     sh4_set_r(14, (u32)(uintptr_t)(end_vertex + 1));
 }

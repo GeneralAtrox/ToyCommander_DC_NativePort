@@ -94,7 +94,7 @@
    "proto": "SpriteTexture *Texture_Load(const char *name, s32 mode)"
   },
   "8c01c016": {
-   "proto": "f32 ScriptOp_LerpRatioFloat(ScriptCtx *ctx)"
+   "proto": "f32 ScriptOp_LerpRatioFloat(ScriptCtx *ctx)", "raw_ret": "f32"
   },
   "8c01c5c4": {
    "proto": "s32 ScriptOp_LerpRatio(ScriptCtx *ctx)"
@@ -174,7 +174,7 @@
    "decl": "f32 g_clipMaxY"
   },
   "8c0fc3b0": {
-   "decl": "f32 g_spriteParamB"
+   "decl": "f32 g_vtxAlpha", "was": ["g_spriteParamB"]
   },
   "8c0fc5dc": {
    "decl": "FontSheet g_defaultFont"

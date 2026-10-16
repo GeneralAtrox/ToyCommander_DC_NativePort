@@ -124,7 +124,7 @@ void Game_DrawViewports(void)
     g_world = &g_levelWorld;
     header = WORLD_HEADER_WORDS(&g_levelWorld);
     for (word = 0u; word < 3u; word++) {
-        g_sharedWorldHead[word] = header[word];
+        g_ambientLight[word] = header[word];
     }
     g_spriteDepthNoAlpha = 0.9999999f;
     g_spriteDepthAlpha = 0.9999999f;

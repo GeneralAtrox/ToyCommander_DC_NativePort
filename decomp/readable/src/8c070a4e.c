@@ -1,7 +1,7 @@
 #include "game.h"
 
 /* Runs the facing test on a triangle. Returns 1 when the test reports 2 (no result stored);
- * otherwise stores the test result in g_meshGroupState and returns 0. */
+ * otherwise stores the test result in g_meshTriFacing and returns 0. */
 s32 Lib_MeshTriTest0Store(s32 flip, const f32 *v0, const f32 *v1, const f32 *v2)
 {
     s32 result;
@@ -11,6 +11,6 @@ s32 Lib_MeshTriTest0Store(s32 flip, const f32 *v0, const f32 *v1, const f32 *v2)
         return 1;
     }
 
-    g_meshGroupState = result;
+    g_meshTriFacing = result;
     return 0;
 }

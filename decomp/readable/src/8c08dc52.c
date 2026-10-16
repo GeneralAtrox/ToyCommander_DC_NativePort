@@ -154,14 +154,12 @@ s32 Lib_MovieAudioDecode(LibMovieAudioSource *source, LibMovieAudioRing *ring, s
         }
         remaining -= chunk;
         if (source->bits == LIB_MOVIE_AUDIO_CODEC_BITS) {
-            produced = (u32)fn_8c09784c((u32)(uintptr_t)source, (s32)(uintptr_t)left,
-                                        (s32)(uintptr_t)right, (s32)chunk);
+            produced = (u32)Sdk_MovieSndDecodePacked((void *)source, (void *)(uintptr_t)((s32)(uintptr_t)left), (void *)(uintptr_t)((s32)(uintptr_t)right), (s32)chunk);
         } else {
             if (ring->channels != 2) {
                 right = NULL;
             }
-            produced = fn_8c097988((u32)(uintptr_t)source, (u32)(uintptr_t)left,
-                                   (u32)(uintptr_t)right, chunk);
+            produced = Sdk_MovieSndDecodePcm((void *)source, (void *)left, (void *)right, chunk);
         }
         left = ring->left;
         right = ring->right;

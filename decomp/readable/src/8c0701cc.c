@@ -17,7 +17,7 @@ static void CopyFloats(f32 *dst, const f32 *src, u32 count)
 }
 
 /* Writes one strip vertex's position and colour (rgb plus alpha) into the stream block, records the
- * sign of the position's last word in the flag word, and installs fn_8c070146 as the colour writer. */
+ * sign of the position's last word in the flag word, and installs Lib_ClipStripColorVertex2 as the colour writer. */
 void Lib_ClipStripVertexColor(const f32 *pos4, const f32 *rgb, f32 alpha)
 {
     u8 *block = (u8 *)g_hostStdStreamOpen;
@@ -43,5 +43,5 @@ void Lib_ClipStripVertexColor(const f32 *pos4, const f32 *rgb, f32 alpha)
         *flags = 4;
     }
 
-    g_clipVertexColorFn = (ClipVertexColorFn)fn_8c070146;
+    g_clipVertexColorFn = (ClipVertexColorFn)Lib_ClipStripColorVertex2;
 }

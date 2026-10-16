@@ -1,0 +1,2 @@
+# batch 27: an uninitialized stack word the function reads, pinned to 0 in every vector
+genrange 0x8cffdfe8 0 0

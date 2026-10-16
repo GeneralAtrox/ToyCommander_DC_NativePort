@@ -14,7 +14,7 @@ void Lib_VtxEmitColorF(const f32 *pos, const f32 *rgb)
     f32 posC;
     f32 *slot;
 
-    spriteParam = g_spriteParamB;
+    spriteParam = g_vtxAlpha;
     sh4_set_fr(4, spriteParam);
 
     frame = sh4_r(14) + 0x20u;

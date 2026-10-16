@@ -43,7 +43,7 @@
    "proto": "void Lib_ResCacheRelease(u32 key)"
   },
   "8c07389c": {
-   "proto": "void *Lib_ResCacheAcquire(const void *desc)"
+   "proto": "void *Lib_ResCacheAcquire(const void *desc)", "raw_ret": "u32"
   },
   "8c0738ac": {
    "proto": "void Lib_ResCacheAddRef(s32 entry)"

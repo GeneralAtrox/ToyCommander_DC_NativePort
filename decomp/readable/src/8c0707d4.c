@@ -47,5 +47,5 @@ void Lib_ClipStripVertexTex(const f32 *pos4, const f32 *uv, const f32 *baseRgb, 
     }
     *clipFlags = flags;
 
-    g_clipVertexTexFn = (ClipVertexTexFn)fn_8c070736;
+    g_clipVertexTexFn = (ClipVertexTexFn)Lib_ClipStripTexVertex2;
 }

@@ -20,7 +20,7 @@ typedef struct FontGlyph {
     f32 offset_y;            /* 0x18: subtracted from the pen y */
     f32 width;               /* 0x1c: pixels, floor((u1 - u0) * texture width * scale + 0.5) (Glyph_ComputeSize) */
     f32 height;              /* 0x20: pixels, the same from v and the texture height */
-    u32 unknown_24;
+    s32 code;                /* 0x24: character code of a cached SDK glyph (Lib_FontGlyphGet searches by it) */
 } FontGlyph; /* 0x28 bytes: TextFont.glyphs stride */
 
 /* Font_LoadBuiltin copies FONT_GLYPH_SOURCE_SIZE bytes of each source record (texture, uv, offsets). It gets the

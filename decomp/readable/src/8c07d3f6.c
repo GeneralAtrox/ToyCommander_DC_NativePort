@@ -22,7 +22,7 @@ u32 Lib_WindowRestore(LibWindow *window)
     }
 
     if (window == g_libCaptureWindow) {
-        g_fileDlgPreviewIndex = -1;
+        g_libCaptureItemId = -1;
         g_libCaptureWindow = NULL;
     }
     window->style &= ~(u32)LIB_WINDOW_STYLE_CLOSED;
@@ -78,7 +78,7 @@ u32 Lib_WindowRestore(LibWindow *window)
 
     window->style = (savedStyle | style) & ~(u32)LIB_WINDOW_STYLE_CLIENT;
     window->style |= LIB_WINDOW_STYLE_CLOSE_BOX;
-    g_fileDlgPreviewIndex = -1;
+    g_libCaptureItemId = -1;
     g_libCaptureWindow = NULL;
     window->pressed_index = -1;
     g_libWindowsDirty = 1u;

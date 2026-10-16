@@ -69,7 +69,7 @@
     "8c04ae64": {"proto": "void Sound_Nop3(void)"},
     "8c04ae68": {"proto": "void Sound_Nop4(void)"},
     "8c04ae80": {"proto": "s32 SoundHandle_CountOpen(void)"},
-    "8c04aec4": {"proto": "const char *SoundDef_GetName(const SoundDef *def)"},
+    "8c04aec4": {"proto": "const char *SoundDef_GetName(const SoundDef *def)", "raw_ret": "u32"},
     "8c04aed2": {"proto": "void SoundPart_RandomizePitch(SoundPart *part)"},
     "8c04aefa": {"proto": "s32 SoundDef_ResolveSamples(SoundDef *def, SoundSampleResolveFn resolve, const void *ctx, SoundResolveFailFn on_fail)"},
     "8c04af62": {"proto": "s32 SoundDef_ScaleVolumes(SoundDef *def)"},

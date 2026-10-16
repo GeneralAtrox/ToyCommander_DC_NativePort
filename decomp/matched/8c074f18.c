@@ -1,6 +1,6 @@
 #include "tc_rt.h"
 
-f32 fn_8c074f18(s32 param_r4, s32 param_r5, s32 param_r6, f32 param_fr4)
+void fn_8c074f18(s32 param_r4, s32 param_r5, s32 param_r6, f32 param_fr4)
 {
     /* r15 after sts.l PR,@-r15 and add #-0x10,r15 */
     const u32 sp = 0x8cffdfecu;
@@ -35,5 +35,5 @@ f32 fn_8c074f18(s32 param_r4, s32 param_r5, s32 param_r6, f32 param_fr4)
     r2 = rd32(sp + 0);
     fr2 = fr0 * fr3 + fr2;
     wrf32(r2 + 0x20u, fr2);
-    return fr0;
+    return;
 }

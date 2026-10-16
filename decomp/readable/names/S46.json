@@ -28,7 +28,7 @@
    "proto": "void Lib_VtxLerpTexAttr(LibPvrVertexTexF *out, const LibClipTexAttr *a, const LibClipTexAttr *b, f32 t)"
   },
   "8c074f18": {
-   "proto": "f32 Lib_VtxLerpTexAttrAlpha(LibPvrVertexTexF *out, const LibClipTexAttr *a, const LibClipTexAttr *b, f32 t)"
+   "proto": "void Lib_VtxLerpTexAttrAlpha(LibPvrVertexTexF *out, const LibClipTexAttr *a, const LibClipTexAttr *b, f32 t)", "raw_ret": "void"
   },
   "8c075810": {
    "proto": "void Lib_VtxEmitTexF(const LibClipPos *pos, const LibClipTexAttr *attr, f32 offsetAlpha)"

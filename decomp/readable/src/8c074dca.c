@@ -17,5 +17,5 @@ void Lib_SpriteDrawAt(LibSprite *sprite, f32 x, f32 y, f32 z)
     frame.z = z;
 
     sh4_set_r(14, sh4_r(14));
-    fn_8c074c0c((u32)(uintptr_t)sprite, (s32)(uintptr_t)&frame);
+    Lib_SpriteDraw((LibSprite *)sprite, (const TaVertexPos *)(uintptr_t)((s32)(uintptr_t)&frame));
 }

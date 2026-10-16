@@ -116,7 +116,7 @@ u32 Lib_WindowMinimize(LibWindow *window)
         window->size_limits[i] = savedLimits[i];
     }
 
-    g_fileDlgPreviewIndex = -1;
+    g_libCaptureItemId = -1;
     g_libCaptureWindow = NULL;
     window->pressed_index = -1;
     g_libWindowsDirty = 1;

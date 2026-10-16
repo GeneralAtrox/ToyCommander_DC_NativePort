@@ -1,6 +1,6 @@
 #include "tc_rt.h"
 
-void fn_8c02360a(s32 param_1)
+s32 fn_8c02360a(s32 param_1)
 {
     const u32 flag_addr = 0x8c0a5a6cu;
     const u32 cur_addr = 0x8c0a5abcu;
@@ -14,6 +14,6 @@ void fn_8c02360a(s32 param_1)
         wr32(zero_addr, 0u);
     }
     wr32(cur_addr, (u32)param_1);
-    (void)tc_call(0x8c0234dau, &args);
-    return;
+    return (s32)tc_call(0x8c0234dau, &args);
+    
 }

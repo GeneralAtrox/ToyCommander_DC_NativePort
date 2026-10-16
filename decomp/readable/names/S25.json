@@ -93,7 +93,7 @@
   "8c05c37a": {"proto": "void MeshNode_DrawShapeList(MeshNode *node, u32 color)"},
   "8c05c3a2": {"proto": "void MeshNode_DrawShape(MeshNode *node, u32 color)"},
   "8c017248": {"proto": "s32 Projectile_TestCell(s32 x, s32 y, s32 z, GridQuery *query)"},
-  "8c01c70a": {"proto": "s32 ScriptOp_CanSeeEntity(ScriptCtx *ctx)"}
+  "8c01c70a": {"proto": "s32 ScriptOp_CanSeeEntity(ScriptCtx *ctx)", "raw_ret": "s32"}
  },
  "globals": {
   "8c0a72c0": {"decl": "s32 g_activeOccluderCount"},

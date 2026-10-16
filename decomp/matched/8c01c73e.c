@@ -1,6 +1,6 @@
 #include "tc_rt.h"
 
-void fn_8c01c73e(u32 param_r4, u32 param_r5)
+u32 fn_8c01c73e(u32 param_r4, u32 param_r5)
 {
     TcArgs args1 = {0};
     TcArgs args2 = {0};
@@ -13,5 +13,5 @@ void fn_8c01c73e(u32 param_r4, u32 param_r5)
     /* jmp @r2 (0x8c020950): r4 = r0 from the call above, r5 unchanged from entry */
     args2.r[0] = r0;
     args2.r[1] = param_r5;
-    (void)tc_call(0x8c020950, &args2);
+    return tc_call(0x8c020950, &args2);
 }

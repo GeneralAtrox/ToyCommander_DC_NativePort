@@ -37,7 +37,7 @@
    "proto": "s32 ScriptOp_Neg(ScriptCtx *ctx)"
   },
   "8c01c610": {
-   "proto": "s32 ScriptOp_SelfTargets(ScriptCtx *ctx)"
+   "proto": "s32 ScriptOp_SelfTargets(ScriptCtx *ctx)", "raw_ret": "s32"
   },
   "8c01d6e0": {
    "proto": "s32 ScriptOp_SetRotX(ScriptCtx *ctx)"
@@ -182,13 +182,13 @@
    "proto": "f32 ScriptOp_DivFloat(ScriptCtx *ctx)"
   },
   "8c01c076": {
-   "proto": "f32 ScriptOp_GetLightColorR(ScriptCtx *ctx)"
+   "proto": "f32 ScriptOp_GetLightColorR(ScriptCtx *ctx)", "raw_ret": "f32"
   },
   "8c01c084": {
-   "proto": "f32 ScriptOp_GetLightColorG(ScriptCtx *ctx)"
+   "proto": "f32 ScriptOp_GetLightColorG(ScriptCtx *ctx)", "raw_ret": "f32"
   },
   "8c01c092": {
-   "proto": "f32 ScriptOp_GetLightColorB(ScriptCtx *ctx)"
+   "proto": "f32 ScriptOp_GetLightColorB(ScriptCtx *ctx)", "raw_ret": "f32"
   },
   "8c01c118": {
    "proto": "s32 ScriptOp_ConstS8(ScriptCtx *ctx)"
@@ -248,28 +248,28 @@
    "proto": "s32 ScriptOp_Le(ScriptCtx *ctx)"
   },
   "8c01c620": {
-   "proto": "s32 ScriptOp_SelfWasAttackedBy(ScriptCtx *ctx)"
+   "proto": "s32 ScriptOp_SelfWasAttackedBy(ScriptCtx *ctx)", "raw_ret": "s32"
   },
   "8c01c630": {
-   "proto": "s32 ScriptOp_SelfWasShotBy(ScriptCtx *ctx)"
+   "proto": "s32 ScriptOp_SelfWasShotBy(ScriptCtx *ctx)", "raw_ret": "s32"
   },
   "8c01c6ee": {
-   "proto": "s32 ScriptOp_GetFlag200(ScriptCtx *ctx)"
+   "proto": "s32 ScriptOp_GetFlag200(ScriptCtx *ctx)", "raw_ret": "s32"
   },
   "8c01c6fc": {
-   "proto": "s32 ScriptOp_GetMotionPc(ScriptCtx *ctx)"
+   "proto": "s32 ScriptOp_GetMotionPc(ScriptCtx *ctx)", "raw_ret": "s32"
   },
   "8c01c730": {
-   "proto": "s32 ScriptOp_GetValue118(ScriptCtx *ctx)"
+   "proto": "s32 ScriptOp_GetValue118(ScriptCtx *ctx)", "raw_ret": "s32"
   },
   "8c01c956": {
-   "proto": "s32 ScriptOp_GetViewIndex(ScriptCtx *ctx)"
+   "proto": "s32 ScriptOp_GetViewIndex(ScriptCtx *ctx)", "raw_ret": "s32"
   },
   "8c01c964": {
-   "proto": "s32 ScriptOp_GetTeam(ScriptCtx *ctx)"
+   "proto": "s32 ScriptOp_GetTeam(ScriptCtx *ctx)", "raw_ret": "s32"
   },
   "8c01c972": {
-   "proto": "s32 ScriptOp_IsKind6Unset(ScriptCtx *ctx)"
+   "proto": "s32 ScriptOp_IsKind6Unset(ScriptCtx *ctx)", "raw_ret": "s32"
   },
   "8c01ca5c": {
    "proto": "s32 ScriptCase_Eq(ScriptCtx *ctx, s32 value)"

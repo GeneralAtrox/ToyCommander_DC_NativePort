@@ -5,12 +5,12 @@
 void FileDlg_ReleasePreview(LibWindow *window)
 {
     StripHead *preview;
-    s32 item_value;
+    FileDialog *dlg;
 
-    /* The item's value is a pointer to a record whose word 0x5a8 is cleared when it is set. */
-    item_value = Lib_WindowItemGetValue(window, FILEDLG_PANE_ID);
-    if (item_value != 0) {
-        *(u32 *)((u8 *)(uintptr_t)(u32)item_value + 0x5a8) = 0;
+    /* The file pane's item value is the dialog. */
+    dlg = (FileDialog *)(uintptr_t)(u32)Lib_WindowItemGetValue(window, FILEDLG_PANE_ID);
+    if (dlg != NULL) {
+        dlg->preview_on = 0;
     }
 
     preview = g_fileDlgPreview;

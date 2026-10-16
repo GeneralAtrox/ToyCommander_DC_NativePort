@@ -129,12 +129,12 @@ u32 Lib_SoundLoadAiff(const char *nameOrData, LibSoundSample *out)
         state.chunkSize = exponent;
         hi = (f32)(s32)(state.mantissaHigh + 0x80000000u);
         hi = hi + two31;
-        v1 = fn_8c094800(hi, exponent);
+        v1 = ldexpf(hi, exponent);
         state.rate = v1;
 
         lo = (f32)(s32)(state.mantissaLow + 0x80000000u);
         lo = lo + two31;
-        v2 = fn_8c094800(lo, exponent - 32u);
+        v2 = ldexpf(lo, exponent - 32u);
         state.rate = v1 + v2;
     }
 

@@ -9,7 +9,7 @@ s32 Lib_MovieInitDecoder(LibMoviePlayer *player)
     LibMoviePlayer **frame_slot = &stack_player;
     s32 result;
 
-    result = (s32)fn_8c097b64(1u);
+    result = (s32)Sdk_MovieDecoderStart(1u);
     if (result >= 0) {
         (*frame_slot)->decode_handle = 0;
         return 0;

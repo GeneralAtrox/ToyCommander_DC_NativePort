@@ -16,7 +16,7 @@ s32 Menu_InitWorld(void)
     world = g_world;
     words = (u32 *)world;
     for (i = 0; i < 3; i++) {
-        g_sharedWorldHead[i] = words[i];
+        g_ambientLight[i] = words[i];
     }
 
     Cheat_ClearInput();

@@ -1,6 +1,6 @@
 #include "tc_rt.h"
 
-void fn_8c0286fe(u32 param_r4, u32 param_r5)
+s32 fn_8c0286fe(u32 param_r4, u32 param_r5)
 {
     TcArgs args;
 
@@ -18,5 +18,5 @@ void fn_8c0286fe(u32 param_r4, u32 param_r5)
     args.fr[7] = 0.0f;
 
     /* mov.l 0x8c0287dc,r3 ; jmp @r3 (tail call to 0x8c067988, r4/r5 unchanged) */
-    (void)tc_call(0x8c067988u, &args);
+    return (s32)tc_call(0x8c067988u, &args);
 }

@@ -15,9 +15,8 @@ static s16 scale_angle(s16 angle, f32 t)
     return (s16)sh4_ftrc(t * (f32)angle);
 }
 
-/* Blends the pose 'from' towards 'to' by t into out. With no 'from', scales 'to' by t instead.
- * Returns t. */
-f32 JointPose_Lerp(JointPose *out, const JointPose *from, const JointPose *to, f32 t)
+/* Blends the pose 'from' towards 'to' by t into out. With no 'from', scales 'to' by t instead. */
+void JointPose_Lerp(JointPose *out, const JointPose *from, const JointPose *to, f32 t)
 {
     if (from != NULL) {
         out->pos.x = from->pos.x + (to->pos.x - from->pos.x) * t;
@@ -27,7 +26,7 @@ f32 JointPose_Lerp(JointPose *out, const JointPose *from, const JointPose *to, f
         out->rot_y = lerp_angle(from->rot_y, to->rot_y, t);
         out->rot_z = lerp_angle(from->rot_z, to->rot_z, t);
         out->scale = from->scale + (to->scale - from->scale) * t;
-        return t;
+        return;
     }
 
     out->pos.x = to->pos.x * t;
@@ -38,5 +37,4 @@ f32 JointPose_Lerp(JointPose *out, const JointPose *from, const JointPose *to, f
     out->rot_z = scale_angle(to->rot_z, t);
     /* 0.0f + keeps a zero result positive, as the original does. */
     out->scale = 0.0f + t * to->scale;
-    return t;
 }

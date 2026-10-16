@@ -64,7 +64,7 @@ s32 Lib_WindowPollEvent(LibWindow *window)
             item->style &= ~(u32)LIB_ITEM_STYLE_PRESSED;
         }
         if (g_libCaptureWindow == g_libActiveWindow) {
-            g_fileDlgPreviewIndex = -1;
+            g_libCaptureItemId = -1;
             g_libCaptureWindow = 0;
         }
         g_libActiveWindow->style |= LIB_WINDOW_STYLE_CLOSED;
@@ -120,7 +120,7 @@ s32 Lib_WindowPollEvent(LibWindow *window)
     }
     else {
         /* Pointer near a window edge: pick the resize cursor for it. */
-        if (resizeWindow == 0 && g_libMouseHeld == 0 && g_fileDlgPreviewIndex == -1) {
+        if (resizeWindow == 0 && g_libMouseHeld == 0 && g_libCaptureItemId == -1) {
             if (active != 0 && (active->style & LIB_WINDOW_STYLE_SKIN) != 0u) {
                 const f32 threshold = 5.0f;
                 f32 dx = active->rect[2] - g_mouseX;

@@ -37,7 +37,7 @@ void Scene_Update(f32 step, u32 passthrough)
 
     world = g_world;
     for (i = 0; i < 3; i++) {
-        g_sharedWorldHead[i] = world->header_words[i];
+        g_ambientLight[i] = world->header_words[i];
     }
 
     Slots_RunScripts();

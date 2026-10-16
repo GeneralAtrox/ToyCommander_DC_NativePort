@@ -1,6 +1,6 @@
 #include "tc_rt.h"
 
-void fn_8c053a90(u32 param_1)
+s32 fn_8c053a90(u32 param_1)
 {
     TcArgs a = {{0, 0, 0, 0}, {0}, {0}};
     u32 r2;
@@ -64,6 +64,6 @@ void fn_8c053a90(u32 param_1)
     a.r[0] = (u32)t2;
     a.r[1] = (u32)t1;
     a.r[2] = r6;
-    (void)tc_call(0x8c0539bc, &a);
-    return;
+    return (s32)tc_call(0x8c0539bc, &a);
+    
 }

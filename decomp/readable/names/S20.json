@@ -31,7 +31,7 @@
   "8c055038": {"proto": "u32 Color_PackRgb(const ColorRgbF *color)"},
   "8c022d5a": {"proto": "s32 Overlay_StubZero(void)"},
   "8c01c75e": {"proto": "s32 ScriptOp_OverlayZero(ScriptCtx *ctx)"},
-  "8c01c7f4": {"proto": "s32 ScriptOp_SelectedButton(ScriptCtx *ctx)"},
+  "8c01c7f4": {"proto": "s32 ScriptOp_SelectedButton(ScriptCtx *ctx)", "raw_ret": "s32"},
   "8c01dc18": {"proto": "s32 ScriptOp_ClearTexts(ScriptCtx *ctx)"},
   "8c01dc26": {"proto": "s32 ScriptOp_ClearImages(ScriptCtx *ctx)"},
   "8c01dc42": {"proto": "s32 ScriptOp_AddScreenImage(ScriptCtx *ctx)"},

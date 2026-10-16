@@ -10,7 +10,7 @@ static void fill_stack_args(TcArgs *args, u32 sp)
     }
 }
 
-void fn_8c01c068(u32 param_r4)
+f32 fn_8c01c068(u32 param_r4)
 {
     TcArgs args;
     u32 sp;
@@ -40,5 +40,5 @@ void fn_8c01c068(u32 param_r4)
     sp = 0x8cffe000u;
     args.r[0] = r0;
     fill_stack_args(&args, sp);
-    (void)tc_callf(0x8c01f4ee, &args);
+    return tc_callf(0x8c01f4ee, &args);
 }

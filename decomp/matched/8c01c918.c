@@ -1,6 +1,6 @@
 #include "tc_rt.h"
 
-void fn_8c01c918(u32 param_r4)
+s32 fn_8c01c918(u32 param_r4)
 {
     TcArgs args = {{0}};
     TcArgs tail_args = {{0}};
@@ -14,5 +14,5 @@ void fn_8c01c918(u32 param_r4)
 
     /* jmp @r2 to 0x8c024254 with r4 = r0; lds.l @r15+,PR is the delay slot */
     tail_args.r[0] = r0;
-    (void)tc_call(0x8c024254, &tail_args);
+    return (s32)tc_call(0x8c024254, &tail_args);
 }

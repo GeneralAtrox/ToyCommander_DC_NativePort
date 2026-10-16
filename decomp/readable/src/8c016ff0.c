@@ -2,7 +2,7 @@
 
 /* A projectile hit something: its weapon's damage at this level explodes at the hit point if it has a radius,
  * the impact effect plays, and the projectile is freed. */
-void Projectile_Hit(Projectile *p, Entity *hit, const Vec3 *pos)
+Projectile *Projectile_Hit(Projectile *p, Entity *hit, const Vec3 *pos)
 {
     const WeaponDamage *damage;
 
@@ -12,5 +12,5 @@ void Projectile_Hit(Projectile *p, Entity *hit, const Vec3 *pos)
         Explosion_ApplyDesc((Entity *)p, hit, pos, (const ExplosionDesc *)damage, 0.0f, sh4_fr(5));
     }
     Projectile_PlayImpactFx(p, hit, pos);
-    Projectile_Free(p);
+    return Projectile_Free(p);
 }

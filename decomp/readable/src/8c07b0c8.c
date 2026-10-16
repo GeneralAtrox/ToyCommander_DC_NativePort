@@ -14,12 +14,11 @@ static void Window_ClipToScreen(void)
 }
 
 /* Draws a window: its depth range, the bevelled box behind it, then each visible item in three passes (frame,
- * contents, custom drawer), then the grip box. Returns the bottom of the window's rectangle plus one. */
-f32 Lib_WindowDraw(LibWindow *window)
+ * contents, custom drawer), then the grip box. */
+void Lib_WindowDraw(LibWindow *window)
 {
     u32 box_style;
     LibWinItem *items;
-    LibWinItem *item;
     s32 count;
     s32 i;
 
@@ -42,36 +41,29 @@ f32 Lib_WindowDraw(LibWindow *window)
     count = window->item_count;
     items = window->items;
     for (i = 0; i < count; i++) {
-        item = &items[i];
-        if (item->state & LIB_ITEM_STATE_VISIBLE) {
+        if (items[i].state & LIB_ITEM_STATE_VISIBLE) {
             if (window == g_libWindowTop) {
                 Lib_WindowDrawFocus(window);
             }
             Window_ClipToScreen();
-            Lib_WindowDrawItemFrame(item, 0u);
+            Lib_WindowDrawItemFrame(&items[i], 0u);
         }
     }
 
-    items = window->items;
     for (i = 0; i < count; i++) {
-        item = &items[i];
-        if (item->state & LIB_ITEM_STATE_VISIBLE) {
+        if (items[i].state & LIB_ITEM_STATE_VISIBLE) {
             Window_ClipToScreen();
-            Lib_WindowDrawItemContent(item, 0u);
+            Lib_WindowDrawItemContent(&items[i], 0u);
         }
     }
 
-    items = window->items;
     for (i = 0; i < count; i++) {
-        item = &items[i];
-        if (item->state & LIB_ITEM_STATE_VISIBLE) {
-            Lib_WindowDrawItemCustom(window, item);
+        if (items[i].state & LIB_ITEM_STATE_VISIBLE) {
+            Lib_WindowDrawItemCustom(window, &items[i]);
         }
     }
 
     if (window->style & LIB_WINDOW_STYLE_SKIN) {
         Lib_WindowDrawGripBox(window);
     }
-
-    return window->rect[3] + 1.0f;
 }

@@ -40,7 +40,7 @@
    "proto": "void Lib_WindowDrawItemCustom(LibWindow *window, LibWinItem *item)"
   },
   "8c07b0c8": {
-   "proto": "f32 Lib_WindowDraw(LibWindow *window)"
+   "proto": "void Lib_WindowDraw(LibWindow *window)", "raw_ret": "void"
   },
   "8c07b49e": {
    "proto": "void Lib_WindowDrawAll(void)"

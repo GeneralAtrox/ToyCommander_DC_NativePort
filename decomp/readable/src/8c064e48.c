@@ -394,7 +394,7 @@ void Effects_Draw(u32 time, f32 unused_fr4)
                             if (Camera_ProjectPoint(&scr, &view_pos) != 0) {
                                 f32 *scr_f = (f32 *)&scr;
 
-                                g_spriteParamB = alpha;
+                                g_vtxAlpha = alpha;
                                 sh4_set_r(14, vtx_cursor);
                                 Lib_VtxEmitColorF((const f32 *)&scr, (const f32 *)&scale_vec);
                                 scr_f[1] = scr_f[1] + 1.0f;

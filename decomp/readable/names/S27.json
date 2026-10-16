@@ -1,8 +1,8 @@
 {
  "functions": {
-  "8c01c04c": {"proto": "f32 ScriptOp_GetCenterX(ScriptCtx *ctx)"},
-  "8c01c05a": {"proto": "f32 ScriptOp_GetCenterY(ScriptCtx *ctx)"},
-  "8c01c068": {"proto": "f32 ScriptOp_GetCenterZ(ScriptCtx *ctx)"},
+  "8c01c04c": {"proto": "f32 ScriptOp_GetCenterX(ScriptCtx *ctx)", "raw_ret": "f32"},
+  "8c01c05a": {"proto": "f32 ScriptOp_GetCenterY(ScriptCtx *ctx)", "raw_ret": "f32"},
+  "8c01c068": {"proto": "f32 ScriptOp_GetCenterZ(ScriptCtx *ctx)", "raw_ret": "f32"},
   "8c01d394": {"proto": "s32 ScriptOp_StartTrack(ScriptCtx *ctx)"},
   "8c01d3ae": {"proto": "s32 ScriptOp_StartTrackFlag2(ScriptCtx *ctx)"},
   "8c01d3c8": {"proto": "s32 ScriptOp_StartTrackFlag8(ScriptCtx *ctx)"},

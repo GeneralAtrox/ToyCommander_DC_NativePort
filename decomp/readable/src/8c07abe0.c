@@ -22,7 +22,7 @@ void Lib_WindowDestroy(LibWindow *window)
         g_libActiveWindow = NULL;
         g_libPressedItemId = LIB_WINDOW_HIT_OUTSIDE;
         g_libPressedItem = NULL;
-        g_fileDlgPreviewIndex = -1;
+        g_libCaptureItemId = -1;
         g_libCaptureWindow = NULL;
     }
 

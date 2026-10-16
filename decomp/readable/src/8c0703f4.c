@@ -17,7 +17,7 @@ s32 Lib_ClipStripTexFlush(u32 behindMask, s32 last, f32 alpha)
         Lib_VtxEmitTexF(newestPos, newestAttr, alpha);
         Lib_ClipStripTexEmitNear(prevPos, prevAttr, newestPos, newestAttr);
         if (last == 0) {
-            (void)fn_8c075850();
+            Lib_VtxRepeatPrevTex();
         }
         return last;
 
@@ -30,7 +30,7 @@ s32 Lib_ClipStripTexFlush(u32 behindMask, s32 last, f32 alpha)
     case LIB_CLIP_BEHIND_NEWEST:
         Lib_ClipStripTexEmitNear(newestPos, newestAttr, oldestPos, oldestAttr);
         if (last == 0) {
-            (void)fn_8c075850();
+            Lib_VtxRepeatPrevTex();
         }
         Lib_ClipStripTexEmitNear(newestPos, newestAttr, prevPos, prevAttr);
         return last;
@@ -46,7 +46,7 @@ s32 Lib_ClipStripTexFlush(u32 behindMask, s32 last, f32 alpha)
     default:
         Lib_ClipStripTexEmitNear(oldestPos, oldestAttr, newestPos, newestAttr);
         if (last == 0) {
-            (void)fn_8c075850();
+            Lib_VtxRepeatPrevTex();
         }
         Lib_VtxEmitTexF(newestPos, newestAttr, alpha);
         return last;

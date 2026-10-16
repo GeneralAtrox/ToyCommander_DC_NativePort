@@ -19,7 +19,7 @@ void Lib_VtxEmitTexQuad(const f32 *xy4, const f32 *rgb, const f32 *uvRect, f32 z
 {
     u32 bufAddr = sh4_r(14);
     u8 *buf = (u8 *)(uintptr_t)bufAddr;
-    f32 spriteParam = g_spriteParamB;
+    f32 spriteParam = g_vtxAlpha;
     f32 rgb0 = rgb[0];
     f32 rgb1 = rgb[1];
     f32 rgb2 = rgb[2];

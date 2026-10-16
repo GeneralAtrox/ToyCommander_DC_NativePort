@@ -14,18 +14,14 @@ static void ClearOperandCache(void)
 /* Movie with the no-audio mode bit: fetches the next audio chunk and hands it to the reader. */
 static void MovieAudioUpdateChunk(LibMoviePlayer *player)
 {
-    player->audio_chunk = fn_8c08edbc((s32)(uintptr_t)player->audio_stream,
-                                      (u32)(uintptr_t)&player->audio_chunk_data,
-                                      (u32)(uintptr_t)&player->audio_chunk_size,
-                                      1,
-                                      1);
+    player->audio_chunk = Sdk_MovieStreamGetChunk(player->audio_stream, &player->audio_chunk_data, &player->audio_chunk_size, 1, 1);
     if (player->audio_chunk < 0) {
         return;
     }
     if ((player->mode_flags & 0x10u) != 0u) {
         return;
     }
-    fn_8c08ef34((s32)(uintptr_t)player->reader, player->audio_chunk);
+    Sdk_MovieReaderReleaseChunk(player->reader, player->audio_chunk);
 }
 
 /* Per-frame audio update of a movie: decodes audio into the sample ring, then writes one block of

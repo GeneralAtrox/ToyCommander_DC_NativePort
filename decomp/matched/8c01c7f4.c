@@ -1,10 +1,10 @@
 #include "tc_rt.h"
 
-void fn_8c01c7f4(void)
+s32 fn_8c01c7f4(void)
 {
     /* 8c01c7f4: mov.l 0x8c01c89c,r3 (= 0x8c022d44); jmp @r3; nop
      * A tail call with no argument registers compared. The callee's return value is the
      * function's return value, but this function returns void. */
     TcArgs args = {0};
-    (void)tc_call(0x8c022d44u, &args);
+    return (s32)tc_call(0x8c022d44u, &args);
 }

@@ -17,14 +17,10 @@ s32 Lib_MovieAudioFill(LibMoviePlayer *player, s32 samples)
         remaining -= (u32)decoded;
 
         if (player->audio_chunk >= 0) {
-            fn_8c08ef34((s32)(uintptr_t)player->reader, player->audio_chunk);
+            Sdk_MovieReaderReleaseChunk(player->reader, player->audio_chunk);
         }
 
-        chunk_status = fn_8c08edbc((s32)(uintptr_t)player->audio_stream,
-                                   (u32)(uintptr_t)&player->audio_chunk_data,
-                                   (u32)(uintptr_t)&player->audio_chunk_size,
-                                   1,
-                                   1);
+        chunk_status = Sdk_MovieStreamGetChunk(player->audio_stream, &player->audio_chunk_data, &player->audio_chunk_size, 1, 1);
         player->audio_chunk = chunk_status;
 
         if (chunk_status >= 0) {
@@ -37,6 +33,6 @@ s32 Lib_MovieAudioFill(LibMoviePlayer *player, s32 samples)
             return (s32)((u32)samples - remaining);
         }
 
-        fn_8c08e0ea((u32)(uintptr_t)player->audio_source, chunk_addr, chunk_size);
+        Sdk_MovieSndSourceFeed((void *)player->audio_source, (void *)(uintptr_t)chunk_addr, chunk_size);
     }
 }

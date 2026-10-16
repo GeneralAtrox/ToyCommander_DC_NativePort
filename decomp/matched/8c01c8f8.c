@@ -1,6 +1,6 @@
 #include "tc_rt.h"
 
-void fn_8c01c8f8(u32 param_1)
+s32 fn_8c01c8f8(u32 param_1)
 {
     TcArgs args = { { 0, 0, 0, 0 }, { 0 }, { 0 }, { 0 } };
     u32 r0_a;
@@ -17,5 +17,5 @@ void fn_8c01c8f8(u32 param_1)
 
     args.r[0] = rd32(0x8cffdff8u);
     args.r[1] = r0_b;
-    tc_call(0x8c02362cu, &args);
+    return (s32)tc_call(0x8c02362cu, &args);
 }

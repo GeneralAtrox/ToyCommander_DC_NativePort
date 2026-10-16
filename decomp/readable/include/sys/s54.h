@@ -15,7 +15,8 @@
 #define LIB_LIGHT_DIFFUSE 0
 #define LIB_LIGHT_SPECULAR 1
 
-/* The ambient light colour: S21's g_sharedWorldHead holds three f32 (0x8c0fc3c8, declared u32[3]). */
-#define LIB_AMBIENT_LIGHT (*(const ColorRgbF *)(const void *)g_sharedWorldHead)
+/* The ambient light colour: S21's g_ambientLight holds three f32 (0x8c0fc3c8, declared u32[3]: the world
+ * loaders copy it word by word from the world header). */
+#define LIB_AMBIENT_LIGHT (*(const ColorRgbF *)(const void *)g_ambientLight)
 
 #endif

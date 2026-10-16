@@ -6,7 +6,7 @@ static u32 ld16s(u32 addr)
     return (u32)(s32)(s16)rd16(addr);
 }
 
-f32 fn_8c050c48(u32 param_r4, u32 param_r5, u32 param_r6, f32 param_fr4)
+void fn_8c050c48(u32 param_r4, u32 param_r5, u32 param_r6, f32 param_fr4)
 {
     /* r15 at entry is 0x8cffe000; the prologue pushes r13, r12 and then lowers r15 by 0x18. */
     u32 sp = 0x8cffe000u - 0x8u - 0x18u;
@@ -230,5 +230,5 @@ f32 fn_8c050c48(u32 param_r4, u32 param_r5, u32 param_r6, f32 param_fr4)
         wrf32(r4 + 0x14, fr3);
     }
     /* LAB_8c050dca */
-    return fr0;
+    return;
 }

@@ -1,6 +1,6 @@
 {
  "functions": {
-  "8c050c48": {"proto": "f32 JointPose_Lerp(JointPose *out, const JointPose *from, const JointPose *to, f32 t)"},
+  "8c050c48": {"proto": "void JointPose_Lerp(JointPose *out, const JointPose *from, const JointPose *to, f32 t)", "raw_ret": "void"},
   "8c050dd2": {"proto": "void JointPose_Blend(JointPose *out, const JointPose *a, const JointPose *b, f32 weight_a)"},
   "8c050ef8": {"proto": "void JointPose_AddScaled(JointPose *out, const JointPose *base, const JointPose *delta, f32 scale)"},
   "8c051084": {"proto": "void JointPoses_Lerp(u32 joint_count, JointPose *out, const JointPose *from, const JointPose *to, f32 t)"},

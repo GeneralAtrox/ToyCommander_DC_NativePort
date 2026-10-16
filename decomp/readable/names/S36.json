@@ -19,13 +19,15 @@
    "proto": "s32 Lib_MovieOpen(LibMoviePlayer *player)"
   },
   "8c08d48c": {
-   "proto": "void Lib_MovieStop(LibMoviePlayer *player)"
+   "proto": "s32 Lib_MovieStop(LibMoviePlayer *player)",
+   "raw_ret": "s32"
   },
   "8c08d4ac": {
    "proto": "s32 Lib_MovieStart(LibMoviePlayer *player)"
   },
   "8c08d540": {
-   "proto": "void Lib_MovieClose(LibMoviePlayer *player)"
+   "proto": "s32 Lib_MovieClose(LibMoviePlayer *player)",
+   "raw_ret": "s32"
   },
   "8c08d588": {
    "proto": "s32 Lib_MovieAtEnd(LibMoviePlayer *player)"

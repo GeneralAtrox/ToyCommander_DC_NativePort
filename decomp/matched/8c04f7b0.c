@@ -10,7 +10,7 @@ static void load_stack_args(TcArgs *args, u32 sp)
     }
 }
 
-void fn_8c04f7b0(u32 param_r4, u32 param_r5)
+s32 fn_8c04f7b0(u32 param_r4, u32 param_r5)
 {
     TcArgs args = {0};
     /* r15 = 0x8cffe000 - 4 (sts.l PR,@-r15) - 512 (add r0,r15 with r0 = -0x200) */
@@ -48,5 +48,5 @@ void fn_8c04f7b0(u32 param_r4, u32 param_r5)
     args.r[0] = sp + 256u;
     args.r[1] = sp;
     load_stack_args(&args, sp);
-    tc_call(0x8c067ee0u, &args);
+    return (s32)tc_call(0x8c067ee0u, &args);
 }

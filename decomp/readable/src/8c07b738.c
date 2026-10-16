@@ -38,7 +38,7 @@ static f32 BarProgress(f32 from, f32 to, f32 start, f32 mouse, f32 end)
 /* Makes the window the mouse owner for an item. */
 static void CaptureMouse(LibWindow *window, s32 hit_id)
 {
-    g_fileDlgPreviewIndex = hit_id;
+    g_libCaptureItemId = hit_id;
     g_libCaptureWindow = window;
 }
 
@@ -506,13 +506,13 @@ s32 Lib_WindowTrackMouse(LibWindow *window)
         window->events = 0;
         return -1;
     }
-    if (g_fileDlgPreviewIndex == -1) {
+    if (g_libCaptureItemId == -1) {
         hit_id = Lib_WindowHitTestItem(window);
     } else {
         if (g_libCaptureWindow != window) {
             return LIB_WINDOW_HIT_OUTSIDE;
         }
-        hit_id = g_fileDlgPreviewIndex;
+        hit_id = g_libCaptureItemId;
     }
     if (hit_id == LIB_WINDOW_HIT_OUTSIDE) {
         g_libActiveWindow = NULL;
@@ -523,7 +523,7 @@ s32 Lib_WindowTrackMouse(LibWindow *window)
     buttons = g_mouseButtons;
     if ((buttons & 0x3u) == 0) {
         g_libMouseHeld = 0;
-        g_fileDlgPreviewIndex = -1;
+        g_libCaptureItemId = -1;
         g_libCaptureWindow = NULL;
         window->events = 0;
         item = ReleasePressed(window, &event_id);

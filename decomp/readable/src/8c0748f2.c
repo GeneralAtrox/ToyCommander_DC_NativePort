@@ -20,7 +20,7 @@ void Lib_FontGlyphRelease(LibFont *font, s32 code)
     }
     for (i = 0; i < count; i++) {
         glyph = &glyphs[i];
-        if ((s32)glyph->unknown_24 != code) {
+        if (glyph->code != code) {
             continue;
         }
         texture = glyph->texture;

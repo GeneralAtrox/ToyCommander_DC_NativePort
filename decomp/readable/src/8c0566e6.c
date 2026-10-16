@@ -1,9 +1,9 @@
 #include "game.h"
 
-/* Looks up the texture pool's cache entry for the given key. */
-void TexturePool_GetKey(s32 entry)
+/* Returns the texture pool cache's pointer for the given entry. */
+void *TexturePool_GetKey(s32 entry)
 {
     LibCache *cache = (LibCache *)g_texturePool;
 
-    (void)Lib_CacheGetKey(cache, entry);
+    return Lib_CacheGetKey(cache, entry);
 }

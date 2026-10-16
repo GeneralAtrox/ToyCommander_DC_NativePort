@@ -32,6 +32,9 @@
   "8c0ad734": {
    "decl": "const u32 g_padPortIds[4]"
   },
+  "8c0ad744": {
+   "decl": "PadSlot *g_padResetSlot"
+  },
   "8c1129f0": {
    "decl": "u32 g_padPrimaryLocked"
   }

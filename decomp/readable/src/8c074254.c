@@ -41,17 +41,17 @@ static void plot_cell(u16 *dot, u16 mask, u16 stride)
 /* game.h declares these void, but the original uses the value they leave in r0. */
 static u32 call_fn_8c0c1078(void)
 {
-    return ((u32 (*)(void))fn_8c0c1078)();
+    return ((u32 (*)(void))Sdk_BiosFontGetAddress)();
 }
 
 static u32 call_fn_8c0c10bc(s32 param_r4, u32 param_r5)
 {
-    return ((u32 (*)(s32, u32))fn_8c0c10bc)(param_r4, param_r5);
+    return ((u32 (*)(s32, u32))Sdk_BiosFontGlyphOffset)(param_r4, param_r5);
 }
 
 static u32 call_fn_8c0c108c(void)
 {
-    return ((u32 (*)(void))fn_8c0c108c)();
+    return ((u32 (*)(void))Sdk_BiosFontLock)();
 }
 
 /* Builds a texture from a 1-bit-per-cell map (cols x rows, packed MSB first, row-major) in PVR mode, uploads it
@@ -95,7 +95,7 @@ u32 Lib_FontRenderGlyphBold(FontGlyph *glyph, s32 encoding, s32 code)
     u16 mask;
     s32 uploaded;
 
-    fn_8c0c1374((s32)param_r5, (s32)param_r6, (u32)(uintptr_t)dims);
+    Sdk_BiosFontGetGlyphSize((s32)param_r5, (s32)param_r6, dims);
     Mem_Zero(&info, (u32)sizeof(info));
     pow2Height = (s32)pow2ge((u32)dims[1] + 1u);
     pow2Width = (s32)pow2ge((u32)dims[0] + 1u);
@@ -124,7 +124,7 @@ u32 Lib_FontRenderGlyphBold(FontGlyph *glyph, s32 encoding, s32 code)
         rv = call_fn_8c0c108c();
     } while (rv != 0u);
     Mem_Copy(cellBytes, (const void *)(uintptr_t)(ret10bc + ret1078), packedBytes);
-    fn_8c0c10a0();
+    Sdk_BiosFontUnlock();
 
     /* Row padding: texture width minus the map columns (read after the copy). */
     tex = *(SpriteTexture **)image;

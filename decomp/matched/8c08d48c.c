@@ -1,6 +1,6 @@
 #include "tc_rt.h"
 
-void fn_8c08d48c(s32 param_1)
+s32 fn_8c08d48c(s32 param_1)
 {
     u32 r14 = (u32)param_1;
     u32 target;
@@ -23,5 +23,6 @@ void fn_8c08d48c(s32 param_1)
     /* r1 = r14 + 0x1c4 ; r0 = 0x7dc ; mov.l r0,@r1 */
     wr32(r14 + 0x1c4u, 0x7dcu);
 
-    /* lds.l @r15+,PR ; rts ; mov.l @r15+,r14 : epilogue, no further effects */
+    /* lds.l @r15+,PR ; rts ; mov.l @r15+,r14 : r0 still holds 0x7dc */
+    return 0x7dc;
 }

@@ -12,7 +12,7 @@ s32 Lib_LowOpen(const char *name, s32 mode)
     frameName = (u32)(uintptr_t)name;
     frameMode = (u32)mode;
 
-    found = fn_8c06efc4((u32)(uintptr_t)name, (u32)(uintptr_t)g_strStdin);
+    found = Lib_StrCaseCmp(name, g_strStdin);
     if (found == 0) {
         if ((mode & 1) != 0) {
             g_hostStdStreamOpen[0] = (u8)mode;
@@ -21,7 +21,7 @@ s32 Lib_LowOpen(const char *name, s32 mode)
         return -1;
     }
 
-    found = fn_8c06efc4((u32)(uintptr_t)name, (u32)(uintptr_t)g_strStdout);
+    found = Lib_StrCaseCmp(name, g_strStdout);
     if (found == 0) {
         if ((mode & 2) != 0) {
             g_hostStdStreamOpen[1] = (u8)mode;
@@ -30,7 +30,7 @@ s32 Lib_LowOpen(const char *name, s32 mode)
         return -1;
     }
 
-    found = fn_8c06efc4((u32)(uintptr_t)name, (u32)(uintptr_t)g_strStderr);
+    found = Lib_StrCaseCmp(name, g_strStderr);
     if (found == 0) {
         if ((mode & 2) != 0) {
             g_hostStdStreamOpen[2] = (u8)mode;
@@ -39,6 +39,6 @@ s32 Lib_LowOpen(const char *name, s32 mode)
         return -1;
     }
 
-    /* Tail call: the open result is whatever fn_8c06ede8 leaves in r0. */
-    return ((s32 (*)(u32, u32))fn_8c06ede8)((u32)(uintptr_t)name, (u32)mode);
+    /* Tail call: the open result is whatever Lib_HostOpen leaves in r0. */
+    return ((s32 (*)(u32, u32))Lib_HostOpen)((u32)(uintptr_t)name, (u32)mode);
 }

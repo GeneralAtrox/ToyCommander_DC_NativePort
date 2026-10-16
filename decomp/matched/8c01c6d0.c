@@ -1,6 +1,6 @@
 #include "tc_rt.h"
 
-void fn_8c01c6d0(u32 param_2)
+s32 fn_8c01c6d0(u32 param_2)
 {
     TcArgs a = { { param_2, 0, 0, 0 }, { 0 }, { 0 }, { 0 } };
     TcArgs b = { { 0, 0, 0, 0 }, { 0 }, { 0 }, { 0 } };
@@ -19,5 +19,5 @@ void fn_8c01c6d0(u32 param_2)
     c.r[0] = rd32(0x8c0a72bcu);            /* mov.l @r3,r4 (global 0x8c0a72bc) */
     c.r[1] = rd32(0x8cffdff8u);            /* mov.l @(0x4,r15),r5 */
     c.fr[0] = fr0;                         /* fmov fr0,fr4 */
-    tc_call(0x8c020276u, &c);              /* jmp @r2 (tail call, void result) */
+    return (s32)tc_call(0x8c020276u, &c);              /* jmp @r2 (tail call, void result) */
 }

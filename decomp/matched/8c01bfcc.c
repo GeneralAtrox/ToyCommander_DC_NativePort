@@ -1,6 +1,6 @@
 #include "tc_rt.h"
 
-void fn_8c01bfcc(u32 param_1)
+f32 fn_8c01bfcc(u32 param_1)
 {
     TcArgs args = { { 0 } };
     u32 sp = 0x8cffdff4u; /* r15 after sts.l PR,@-r15 and add #-8,r15 */
@@ -21,5 +21,5 @@ void fn_8c01bfcc(u32 param_1)
     /* mov.l @(0x4,r15),r4 ; mov r0,r5 ; jmp 0x8c01ec8a (tail call) */
     args.r[0] = rd32(sp + 4u);
     args.r[1] = r0;
-    (void)tc_call(0x8c01ec8a, &args);
+    return tc_callf(0x8c01ec8a, &args);
 }

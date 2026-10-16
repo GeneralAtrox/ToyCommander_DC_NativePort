@@ -430,6 +430,9 @@
   "8c0b367e": {
    "proto": "void pdExecPeripheralServer(void)"
   },
+  "8c0b3784": {
+   "proto": "LibPadDevice *pdGetPeripheral(u32 port)"
+  },
   "8c0b37a8": {
    "proto": "void pdExitPeripheral(void)"
   },
@@ -510,6 +513,175 @@
   },
   "8c0baed8": {
    "proto": "s32 pdVibMxStop(u32 port)"
+  },
+  "8c094800": {
+   "proto": "f32 ldexpf(f32 x, s32 exp)"
+  },
+  "8c09932e": {
+   "proto": "void *Sdk_MovieReaderCreate(u32 buffer_bytes, s32 flags)"
+  },
+  "8c099098": {
+   "proto": "void *Sdk_MovieFileOpen(const char *path, void *reader)"
+  },
+  "8c09913c": {
+   "proto": "void *Sdk_MovieStreamOpen(void *file, s32 arg1, s32 arg2, s32 kind)"
+  },
+  "8c097b64": {
+   "proto": "s32 Sdk_MovieDecoderStart(s32 mode)"
+  },
+  "8c097bb0": {
+   "proto": "void Sdk_MovieDecoderShutdown(void)"
+  },
+  "8c08e4ba": {
+   "proto": "void Sdk_MovieDecodeRelease(void *handle)"
+  },
+  "8c0b2db8": {
+   "proto": "s32 Gd_StreamGetStat(void *stream)"
+  },
+  "8c0b315c": {
+   "proto": "void Gd_ServerTick(void)"
+  },
+  "8c08e068": {
+   "proto": "u32 Sdk_MovieSndStart(u32 arg0, u32 arg1)"
+  },
+  "8c08e0be": {
+   "proto": "void Sdk_MovieSndStop(void)"
+  },
+  "8c08e22c": {
+   "proto": "void *Sdk_MovieSndRingCreate(u32 arg0, u32 arg1, u32 size, u32 blocks, s32 channels, u32 arg5)"
+  },
+  "8c08e2ac": {
+   "proto": "void Sdk_MovieSndRingFree(void *ring)"
+  },
+  "8c08e13a": {
+   "proto": "void *Sdk_MovieSndSourceCreate(u32 arg0, s32 arg1, u32 arg2)"
+  },
+  "8c08e1c4": {
+   "proto": "void Sdk_MovieSndSourceFree(void *source)"
+  },
+  "8c08e0ea": {
+   "proto": "void Sdk_MovieSndSourceFeed(void *source, void *data, u32 size)"
+  },
+  "8c09784c": {
+   "proto": "s32 Sdk_MovieSndDecodePacked(void *source, void *left, void *right, s32 count)"
+  },
+  "8c097988": {
+   "proto": "u32 Sdk_MovieSndDecodePcm(void *source, void *left, void *right, u32 count)"
+  },
+  "8c08cdec": {
+   "proto": "u32 Km_StripContextPrepare(void *context)"
+  },
+  "8c0898d8": {
+   "proto": "u32 Km_StripContextCommit(void *context)"
+  },
+  "8c089a04": {
+   "proto": "u32 Km_SetBackgroundPlane(void *plane, s32 flags)"
+  },
+  "8c06efc4": {
+   "proto": "s32 Lib_StrCaseCmp(const char *a, const char *b)"
+  },
+  "8c06ede8": {
+   "proto": "s32 Lib_HostOpen(const char *name, s32 mode)"
+  },
+  "8c075850": {
+   "proto": "void Lib_VtxRepeatPrevTex(void)"
+  },
+  "8c0c1078": {
+   "proto": "u8 *Sdk_BiosFontGetAddress(void)"
+  },
+  "8c0c108c": {
+   "proto": "s32 Sdk_BiosFontLock(void)"
+  },
+  "8c0c10a0": {
+   "proto": "void Sdk_BiosFontUnlock(void)"
+  },
+  "8c0c10bc": {
+   "proto": "s32 Sdk_BiosFontGlyphOffset(s32 encoding, s32 code)"
+  },
+  "8c0c1374": {
+   "proto": "void Sdk_BiosFontGetGlyphSize(s32 encoding, s32 code, u8 *size)"
+  },
+  "8c087df4": {
+   "proto": "u32 Km_GetVersionInfo(void *info)"
+  },
+  "8c06ef32": {
+   "proto": "s32 Lib_HostFindClose(s32 handle)"
+  },
+  "8c094960": {
+   "proto": "void qsort(void *base, u32 count, u32 size, ShcCompareFn compare)"
+  },
+  "8c08e672": {
+   "proto": "void Sdk_MovieGetStreamInfo(void *video_stream, void *audio_stream, s32 *fps, s32 *pos)"
+  },
+  "8c08e59c": {
+   "proto": "s32 Sdk_MovieSndDecoderOpen(void *audio_stream, s32 *channels, s32 *rate, s32 *frame_bytes, s32 *format)"
+  },
+  "8c08e1d0": {
+   "proto": "void Sdk_MovieSndRingSetup(void *ring, void *left, void *right, s32 samples, s32 mode, s32 channels, s32 rate)"
+  },
+  "8c06dd40": {
+   "proto": "void Lib_VideoDestroy(LibVideo *video)"
+  },
+  "8c06ddc0": {
+   "proto": "s32 Lib_VideoDecode(LibVideo *video, void *data)"
+  },
+  "8c06de7c": {
+   "proto": "LibVideo *Lib_VideoCreate(void *data)"
+  },
+  "8c06e032": {
+   "proto": "s32 Lib_VideoOutputFrame(LibVideo *video, void *output)"
+  },
+  "8c073882": {
+   "proto": "void Lib_CacheFreeBlock(void *block)"
+  },
+  "8c09ac00": {
+   "proto": "u32 Shc_F32ToU32(void)"
+  },
+  "8c09ac20": {
+   "proto": "f32 Shc_U32ToF32(u32 value)",
+   "storage": ["r0"]
+  },
+  "8c08edbc": {
+   "proto": "s32 Sdk_MovieStreamGetChunk(void *stream, void **data_out, u32 *size_out, s32 request, s32 wait)"
+  },
+  "8c08ef34": {
+   "proto": "void Sdk_MovieReaderReleaseChunk(void *reader, s32 chunk)"
+  },
+  "8c097dee": {
+   "proto": "void Sdk_MovieReaderPrefetch(void *reader, void *file, u32 position, u32 bytes)"
+  },
+  "8c098a14": {
+   "proto": "s32 Sdk_MovieReaderService(void *reader, s32 read_mode, s32 timeout)"
+  },
+  "8c098b7c": {
+   "proto": "s32 Sdk_MovieStreamSeek(void *stream, s32 frame)"
+  },
+  "8c098c40": {
+   "proto": "u32 Sdk_MovieStreamFrameFlags(void *stream, s32 track, s32 frame)"
+  },
+  "8c099302": {
+   "proto": "void *Sdk_MovieStreamGetInfo(void *stream)"
+  },
+  "8c099316": {
+   "proto": "void *Sdk_MovieStreamGetHandle(void *stream)"
+  },
+  "8c09932a": {
+   "proto": "u32 Sdk_MovieReaderGetState(void *reader)"
+  },
+  "8c098ea0": {
+   "proto": "u32 Sdk_MovieSystemInit(s32 arg0, s32 arg1, s32 arg2)"
+  },
+  "8c098f66": {
+   "proto": "void Sdk_MovieSystemShutdown(void)"
+  },
+  "8c099044": {
+   "proto": "void Sdk_MovieFileClose(void *file)"
+  },
+  "8c099298": {
+   "proto": "void Sdk_MovieStreamClose(void *stream)"
+  },
+  "8c0993d8": {
+   "proto": "void Sdk_MovieReaderDestroy(void *reader)"
   }
  },
  "globals": {
@@ -530,6 +702,9 @@
   },
   "8c1128cc": {
    "decl": "u32 g_libWindowsDirty"
+  },
+  "8c0a3888": {
+   "decl": "const u32 g_hugeVal[2]"
   }
  }
 }

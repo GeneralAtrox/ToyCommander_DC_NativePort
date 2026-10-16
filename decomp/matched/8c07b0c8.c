@@ -15,7 +15,7 @@ static TcArgs make_args(u32 r4, u32 r5, u32 r6, u32 r7,
     return a;
 }
 
-f32 fn_8c07b0c8(s32 param_r4)
+void fn_8c07b0c8(s32 param_r4)
 {
     u32 r13 = (u32)param_r4;
     u32 sp = 0x8cffe000u;
@@ -186,5 +186,5 @@ f32 fn_8c07b0c8(s32 param_r4)
     fr3 = 1.0f;
     fr0 = rdf32(r13 + 0x48u);
     fr0 = fr0 + fr3;
-    return fr0;
+    return;
 }

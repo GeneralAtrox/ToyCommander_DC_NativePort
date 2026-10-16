@@ -49,7 +49,7 @@
   "8c05be7c": {"proto": "void Vec3_ScaleAddArray16(Vec3 *out, const Vec3 *offset, const Vec3 *in, f32 scale)"},
   "8c05d4ae": {"proto": "void MeshNode_UpdateInStaticScratch(MeshNode *node, u32 arg)"},
   "8c05d4da": {"proto": "s32 MeshNode_GetTotalScratchSize(const MeshNode *node)"},
-  "8c01c640": {"proto": "s32 ScriptOp_TakeEventA(ScriptCtx *ctx)"},
+  "8c01c640": {"proto": "s32 ScriptOp_TakeEventA(ScriptCtx *ctx)", "raw_ret": "s32"},
   "8c01c652": {"proto": "s32 ScriptOp_TakeEventB(ScriptCtx *ctx)"},
   "8c01d874": {"proto": "s32 ScriptOp_PostEventKind2(ScriptCtx *ctx)"},
   "8c01d898": {"proto": "s32 ScriptOp_PostEventKind4(ScriptCtx *ctx)"},

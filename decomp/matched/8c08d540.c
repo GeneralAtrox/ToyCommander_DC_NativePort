@@ -1,6 +1,6 @@
 #include "tc_rt.h"
 
-void fn_8c08d540(s32 param_1)
+s32 fn_8c08d540(s32 param_1)
 {
     u32 r14;
     u32 r2;
@@ -32,4 +32,5 @@ void fn_8c08d540(s32 param_1)
     }
 
     wr32(r14 + 0x1c4, 0x7dd);
+    return 0x7dd; /* r0 at rts */
 }

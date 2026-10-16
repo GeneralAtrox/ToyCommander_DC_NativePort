@@ -1,6 +1,6 @@
 #include "game.h"
 
-/* Makes g_sharedWorld the current world, saves its first three words in g_sharedWorldHead, then applies
+/* Makes g_sharedWorld the current world, saves its first three words in g_ambientLight, then applies
  * the camera projection and runs the entity hooks. */
 void World_UseShared(void)
 {
@@ -10,7 +10,7 @@ void World_UseShared(void)
     g_world = &g_sharedWorld;
     shared_words = (u32 *)&g_sharedWorld;
     for (i = 0; i < 3; i++) {
-        g_sharedWorldHead[i] = shared_words[i];
+        g_ambientLight[i] = shared_words[i];
     }
 
     Camera_ApplyProjection();

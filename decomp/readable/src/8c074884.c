@@ -15,7 +15,7 @@ void *Lib_FontGlyphGet(LibFont *font, s32 code)
 
     /* The next free slot is the one after the last glyph. */
     for (i = 0; i < count; i++) {
-        if (glyph->unknown_24 == (u32)code) {
+        if (glyph->code == code) {
             return glyph;
         }
         glyph++;

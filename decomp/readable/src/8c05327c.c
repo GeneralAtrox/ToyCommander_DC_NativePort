@@ -20,7 +20,7 @@ SpriteTexture *Mesh_BeginGroup(const MeshGroup *group)
     f32 weight = 0.0f;
     f32 one_minus_weight = 0.0f;
 
-    g_meshGroupState = 0;
+    g_meshTriFacing = 0;
     g_meshGroupFlags = group->flags;
     texture = group->texture;
     material_override = g_materialOverride;
@@ -81,7 +81,7 @@ SpriteTexture *Mesh_BeginGroup(const MeshGroup *group)
         g_curMaterial = group->material;
     }
 
-    g_spriteParamB = 1.0f;
+    g_vtxAlpha = 1.0f;
     g_materialAlphaArgb = PVR_OFFSET_ARGB_NONE;
     g_pvrListType = PVR_LIST_OPAQUE;
 
@@ -91,7 +91,7 @@ SpriteTexture *Mesh_BeginGroup(const MeshGroup *group)
         f32 alpha = current->alpha;
 
         if (MATERIAL_ALPHA_OPAQUE_MIN > alpha) {
-            g_spriteParamB = alpha;
+            g_vtxAlpha = alpha;
             if (alpha > MATERIAL_ALPHA_ZERO_MAX) {
                 s32 alpha_byte = sh4_ftrc(alpha * 256.0f);
                 g_materialAlphaArgb = (u32)alpha_byte << COLOR_ALPHA_SHIFT;

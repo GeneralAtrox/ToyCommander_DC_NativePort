@@ -1,6 +1,6 @@
 #include "tc_rt.h"
 
-void fn_8c01c04c(u32 param_r4)
+f32 fn_8c01c04c(u32 param_r4)
 {
     TcArgs args;
     u32 r0;
@@ -20,6 +20,6 @@ void fn_8c01c04c(u32 param_r4)
     args.r[1] = 0;
     args.r[2] = 0;
     args.r[3] = 0;
-    (void)tc_call(0x8c01f3cc, &args);
+    return tc_callf(0x8c01f3cc, &args);
     /* lds.l @r15+,PR is in the jmp delay slot; the saved PR is not otherwise observable. */
 }

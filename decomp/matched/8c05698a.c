@@ -1,6 +1,6 @@
 #include "tc_rt.h"
 
-void fn_8c05698a(f32 param_fr4, f32 param_fr5, f32 param_fr6, f32 param_fr7)
+u32 fn_8c05698a(f32 param_fr4, f32 param_fr5, f32 param_fr6, f32 param_fr7)
 {
     TcArgs args;
     u32 r0;
@@ -21,5 +21,5 @@ void fn_8c05698a(f32 param_fr4, f32 param_fr5, f32 param_fr6, f32 param_fr7)
     r0 = tc_call(0x8c04f0cc, &args);
 
     args.r[0] = r0;
-    (void)tc_call(0x8c05683e, &args);
+    return tc_call(0x8c05683e, &args);
 }

@@ -17,11 +17,7 @@ s32 Lib_MovieAtEnd(LibMoviePlayer *player)
     player->position = player->start_frame;
 
     if ((player->mode_flags & 0x10u) != 0) {
-        player->video_chunk = fn_8c08edbc((u32)(uintptr_t)player->video_stream,
-                                          (u32)(uintptr_t)&player->video_chunk_data,
-                                          (u32)(uintptr_t)&player->video_chunk_size,
-                                          0,
-                                          player->position);
+        player->video_chunk = Sdk_MovieStreamGetChunk(player->video_stream, &player->video_chunk_data, &player->video_chunk_size, 0, player->position);
         player->state = LIB_MOVIE_STATE_IDLE;
     } else {
         player->state = LIB_MOVIE_STATE_2008;

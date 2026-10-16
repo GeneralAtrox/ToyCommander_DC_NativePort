@@ -13,13 +13,13 @@ s32 Lib_MovieAudioShutdown(LibMoviePlayer *player)
             Mem_Free(player->audio_buf_alloc[1]);
             player->audio_buf_alloc[1] = NULL;
         }
-        fn_8c08e2ac((s32)(uintptr_t)player->audio_ring);
+        Sdk_MovieSndRingFree((void *)(uintptr_t)((s32)(uintptr_t)player->audio_ring));
         player->audio_ring = NULL;
     }
 
     g_movieAudioUsers -= 1;
     if (g_movieAudioUsers == 0) {
-        fn_8c08e0be();
+        Sdk_MovieSndStop();
     }
     return 0;
 }

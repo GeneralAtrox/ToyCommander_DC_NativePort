@@ -9,7 +9,7 @@ s32 Lib_MovieStart(LibMoviePlayer *player)
     u32 aligned;
     s32 result;
 
-    fn_8c098ea0(1, 2, 1);
+    Sdk_MovieSystemInit(1, 2, 1);
 
     player->audio_init(player);
 

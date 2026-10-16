@@ -14,7 +14,7 @@ s32 Lib_MovieResumeAudio(LibMoviePlayer *player)
         player->position = 0;
     }
 
-    stream = (void *)(uintptr_t)fn_8c099302((s32)(uintptr_t)player->video_stream);
+    stream = Sdk_MovieStreamGetInfo(player->video_stream);
     last_frame = *(s32 *)((u8 *)stream + 0x10) - 1;
     if (player->position >= last_frame) {
         return -1994;
@@ -23,7 +23,7 @@ s32 Lib_MovieResumeAudio(LibMoviePlayer *player)
     prefetch = player->prefetch;
     file = (u32)(uintptr_t)player->file;
     position = player->position;
-    fn_8c097dee((u32)(uintptr_t)player->reader, file, (u32)position, (u32)prefetch);
+    Sdk_MovieReaderPrefetch(player->reader, player->file, (u32)position, (u32)prefetch);
 
     /* The audio hook also receives the file, position and prefetch in r5..r7. */
     ((s32 (*)(LibMoviePlayer *, u32, u32, u32))player->audio_open)(player, file, (u32)position,

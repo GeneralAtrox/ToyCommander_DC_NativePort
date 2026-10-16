@@ -59,7 +59,7 @@ void Sprite_DrawQuadRotated(const SpriteInst *sprite, UvRect *uv, s32 angle, Col
     if (!quad_hits_clip(coords)) {
         return;
     }
-    g_spriteParamB = depth;
+    g_vtxAlpha = depth;
     /* The raw call puts sprite->size in the first float argument register (fr4), so that is the z value. */
     Lib_VtxEmitTexQuad(coords, &color->r, &uv->u0, sprite->size);
 }

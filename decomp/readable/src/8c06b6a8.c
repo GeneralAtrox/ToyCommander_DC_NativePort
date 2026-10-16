@@ -23,8 +23,10 @@ static u32 read_le32_at(u32 addr)
  * [0] kind (0 = 16-bit, 1 = 8-bit, 2 = 4-bit ADPCM, 0xFFFFFFFF = unsupported),
  * [1] sample rate, [2] bits per sample, [3] data chunk size, [4] sample count (at most 0x10000),
  * [5] guest address of the data. Returns 1 when the file is usable, else 0. */
-u32 fn_8c06b6a8(u32 param_1, u32 param_2)
+u32 Lib_SoundParseWav(const u8 *file, LibSoundSample *out)
 {
+    u32 param_1 = (u32)(uintptr_t)file;
+    u32 param_2 = (u32)(uintptr_t)out;
     u32 *info = (u32 *)(uintptr_t)param_2;
     u32 scratch;
     u32 *scratch_slot = &scratch;

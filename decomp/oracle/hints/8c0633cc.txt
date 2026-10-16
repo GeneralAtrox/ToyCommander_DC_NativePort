@@ -1,0 +1,6 @@
+# hints for fn_8c0633cc (RigidDynamics_Integrate(RigidDynamics *dyn, Transform *xf))
+# Both arguments are object pointers. After batch 28, one vector got a random odd r4 (0x8ca99097) plus a NaN, so an
+# unaligned f32 store slipped past the NaN-tolerant compare (1/96, final audit 2026-10-16). The general fix (the
+# oracle faulting unaligned accesses) is a follow-up; until then both pointers get real, aligned chunks.
+ptr r4
+ptr r5

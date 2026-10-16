@@ -1,116 +1,94 @@
 #include "game.h"
 
-/* One step of movie playback: picks the frame to start from, feeds the decoder up to the target frame, then
- * runs the player's finish hook. Returns 0 or a negative error code. */
-s32 fn_8c097534(u32 param_1)
+/* The audio_open hook as this call passes it: three more words in r5..r7 (all 0 here). */
+typedef s32 (*MovieAudioOpenFn)(LibMoviePlayer *player, u32 file, u32 position, u32 prefetch);
+
+/* Seeks the movie to its start: position = start_frame (at least 0), then back from start_frame to the nearest
+ * frame whose flags have bit 3 (a key frame), prefetch from there, create the video from the first chunk when the
+ * player has none, and decode chunk by chunk (without output) up to position. Ends with the audio_open hook.
+ * Returns 0 or a negative error: -1994 past the end, -1985 a failed read, -1991 the video's end, -1986 another
+ * decode error, or the hook's own. */
+s32 Lib_MovieSeekStart(LibMoviePlayer *player)
 {
-    u8 *player = (u8 *)(uintptr_t)param_1;
     s32 frame;
-    u8 *frame_table;
-    u32 frame_flags;
-    u32 chunk_bytes;
-    u32 span;
-    u32 state;
-    u32 refresh;
-    u32 handle;
+    u8 *info;
+    u32 prefetch;
     s32 slot;
-    s32 decode_result;
-    u32 status;
+    s32 status;
     s32 rect_x;   /* Lib_VideoGetRect writes x and y here (both get the same slot) */
     LibVideo *video;
-    u32 finish;
 
-    frame = *(s32 *)(player + 444);
-    *(s32 *)(player + 436) = frame;
+    frame = player->start_frame;
+    player->position = frame;
     if (frame < 0) {
-        *(s32 *)(player + 436) = 0;
+        player->position = 0;
     }
 
-    frame_table = (u8 *)(uintptr_t)fn_8c099302((s32)*(u32 *)(player + 8));
-    if (*(s32 *)(player + 436) >= (s32)(*(u32 *)(frame_table + 16) - 1u)) {
+    info = (u8 *)Sdk_MovieStreamGetInfo(player->video_stream);
+    if (player->position >= (s32)(*(u32 *)(info + 0x10) - 1u)) {
         return -1994;
     }
 
-    frame_flags = fn_8c098c40((s32)*(u32 *)(player + 8), 0, frame);
-    while ((frame_flags & 8u) == 0u) {
+    while ((Sdk_MovieStreamFrameFlags(player->video_stream, 0, frame) & 8u) == 0u) {
         frame = frame - 1;
         if (frame < 0) {
             return -1994;
         }
-        frame_flags = fn_8c098c40((s32)*(u32 *)(player + 8), 0, frame);
     }
 
-    chunk_bytes = *(u32 *)(player + 480);
-    if ((s32)chunk_bytes < 0) {
-        span = 3u * MOVIE_PLAYER_BUFFER_BYTES(player);
-        chunk_bytes = (u32)((s32)span / 4);
+    prefetch = (u32)player->prefetch;
+    if (player->prefetch < 0) {
+        prefetch = (u32)((s32)(3u * player->buffer_bytes) / 4);
     }
-    fn_8c097dee(*(u32 *)(player + 0), *(u32 *)(player + 4), (u32)frame, chunk_bytes);
+    Sdk_MovieReaderPrefetch(player->reader, player->file, (u32)frame, prefetch);
 
-    video = (LibVideo *)(uintptr_t)*(u32 *)(player + 16);
-    if (*(u32 *)(player + 16) == 0u) {
-        state = fn_8c09932a((s32)*(u32 *)(player + 0));
-        refresh = 1u;
-        if (state != 6u) {
-            state = fn_8c09932a((s32)*(u32 *)(player + 0));
-            refresh = (state == 7u) ? 1u : 0u;
-        }
-        if (refresh != 0u) {
-            handle = fn_8c099316((s32)*(u32 *)(player + 8));
-            fn_8c097114(handle, 1);
+    video = player->video;
+    if (video == NULL) {
+        if (Sdk_MovieReaderGetState(player->reader) == 6u || Sdk_MovieReaderGetState(player->reader) == 7u) {
+            (void)Lib_MovieDrainStream(Sdk_MovieStreamGetHandle(player->video_stream), 1);
         }
 
-        slot = fn_8c08edbc((s32)*(u32 *)(player + 8), (u32)(uintptr_t)(player + 132),
-                           (u32)(uintptr_t)(player + 124), 1, 1);
-        *(s32 *)(player + 116) = slot;
+        player->video_chunk = Sdk_MovieStreamGetChunk(player->video_stream, &player->video_chunk_data,
+                                                      &player->video_chunk_size, 1, 1);
+        video = Lib_VideoCreate(player->video_chunk_data);
+        player->video = video;
 
-        video = (LibVideo *)(uintptr_t)(u32)fn_8c06de7c(*(u32 *)(player + 132));
-        *(u32 *)(player + 16) = (u32)(uintptr_t)video;
+        (void)Sdk_MovieStreamGetChunk(player->video_stream, NULL, NULL, 2, 0);
 
-        fn_8c08edbc((s32)*(u32 *)(player + 8), 0u, 0u, 2, 0);
-
-        Lib_VideoGetRect(video, &rect_x, &rect_x, (s32 *)(player + 164), (s32 *)(player + 168));
+        (void)Lib_VideoGetRect(video, &rect_x, &rect_x, &player->video_width, &player->video_height);
     }
 
-    if (frame < (s32)*(u32 *)(player + 436)) {
-        do {
-            slot = fn_8c08edbc((s32)*(u32 *)(player + 8), (u32)(uintptr_t)(player + 132),
-                               (u32)(uintptr_t)(player + 124), 1, 1);
-            *(s32 *)(player + 116) = slot;
+    while (frame < player->position) {
+        slot = Sdk_MovieStreamGetChunk(player->video_stream, &player->video_chunk_data, &player->video_chunk_size,
+                                       1, 1);
+        player->video_chunk = slot;
 
-            if (slot < 0) {
-                if (slot == -1) {
-                    return -1994;
-                }
-                status = fn_8c098a14((s32)*(u32 *)(player + 0), (s32)*(u32 *)(player + 472), -2);
-                if ((s32)status < 0) {
-                    return -1985;
-                }
-            } else {
-                frame = frame + 1;
-                decode_result = fn_8c06ddc0((s32)(uintptr_t)video, (s32)*(u32 *)(player + 132));
-                if (decode_result >= 0) {
-                    status = fn_8c06e032((s32)(uintptr_t)video, 0);
-                } else {
-                    status = 0u;
-                }
-                fn_8c08ef34((s32)*(u32 *)(player + 0), slot);
-                *(s32 *)(player + 116) = -1;
-                if ((s32)status < 0) {
-                    if ((s32)status == -6) {
-                        return -1991;
-                    }
-                    return -1986;
-                }
+        if (slot < 0) {
+            if (slot == -1) {
+                return -1994;
             }
-        } while (frame < (s32)*(u32 *)(player + 436));
+            if (Sdk_MovieReaderService(player->reader, player->read_mode, -2) < 0) {
+                return -1985;
+            }
+            continue;
+        }
+
+        frame = frame + 1;
+        status = 0;
+        if (Lib_VideoDecode(video, player->video_chunk_data) >= 0) {
+            status = Lib_VideoOutputFrame(video, NULL);
+        }
+        Sdk_MovieReaderReleaseChunk(player->reader, slot);
+        player->video_chunk = -1;
+        if (status < 0) {
+            return (status == -6) ? -1991 : -1986;
+        }
     }
 
-    finish = *(u32 *)(player + 60);
-    status = ((u32 (*)(u32, u32, u32, u32))(uintptr_t)finish)(param_1, 0u, 0u, 0u);
-    if ((s32)status >= 0) {
-        *(s32 *)(player + 116) = -1;
+    status = ((MovieAudioOpenFn)player->audio_open)(player, 0u, 0u, 0u);
+    if (status >= 0) {
+        player->video_chunk = -1;
         return 0;
     }
-    return (s32)status;
+    return status;
 }

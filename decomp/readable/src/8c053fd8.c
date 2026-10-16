@@ -80,7 +80,7 @@ void Lights_ShadeVertex(ColorRgbF *out, const Vec3 *pos, const Vec3 *normal)
         if ((light->flags & LIGHT_DIRECTIONAL) != 0) {
             VecAcc_Load(&light->view_dir);
             nl = VecAcc_Dot(normal);
-            if (g_meshGroupState == 0) {
+            if (g_meshTriFacing == 0) {
                 nl = -nl;
             }
             if (!(nl > 0.0009999999f)) {
@@ -96,7 +96,7 @@ void Lights_ShadeVertex(ColorRgbF *out, const Vec3 *pos, const Vec3 *normal)
             }
             atten = sh4_fsrra(dist_sq);
             nl = VecAcc_Dot(normal);
-            if (g_meshGroupState == 0) {
+            if (g_meshTriFacing == 0) {
                 nl = -nl;
             }
             if (!(nl > 0.0009999999f)) {

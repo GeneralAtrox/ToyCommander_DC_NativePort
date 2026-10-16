@@ -9,7 +9,7 @@ s32 Lib_MovieAudioClose(LibMoviePlayer *player)
     }
 
     if (player->audio_source != NULL) {
-        fn_8c08e1c4((s32)(u32)(uintptr_t)player->audio_source);
+        Sdk_MovieSndSourceFree((void *)(uintptr_t)((s32)(u32)(uintptr_t)player->audio_source));
         player->audio_source = NULL;
     }
 

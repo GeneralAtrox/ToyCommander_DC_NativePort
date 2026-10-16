@@ -9,7 +9,7 @@ s32 Lib_DisplayDriverEnum(void)
 
     version = 0u;
     g_displayDeviceCount = 0;
-    if (fn_8c087df4((u32)(uintptr_t)&version) != 0u) {
+    if (Km_GetVersionInfo(&version) != 0u) {
         return g_displayDeviceCount;
     }
 

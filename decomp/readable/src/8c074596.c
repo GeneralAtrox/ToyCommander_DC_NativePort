@@ -14,24 +14,24 @@ static u32 pow2_ge(u32 v)
 /* The BIOS font calls below return a word in r0, which game.h does not declare: call them through a cast. */
 static u32 FontBaseAddress(void)
 {
-    return ((u32(*)(void))fn_8c0c1078)();
+    return ((u32(*)(void))Sdk_BiosFontGetAddress)();
 }
 
 static u32 FontGlyphOffset(s32 encoding, u32 code)
 {
-    return ((u32(*)(s32, u32))fn_8c0c10bc)(encoding, code);
+    return ((u32(*)(s32, u32))Sdk_BiosFontGlyphOffset)(encoding, code);
 }
 
 static u32 FontStepPending(void)
 {
-    return ((u32(*)(void))fn_8c0c108c)();
+    return ((u32(*)(void))Sdk_BiosFontLock)();
 }
 
 /* Makes the glyph's texture, expands its 1-bit BIOS-font bitmap into g_libGlyphPixels (ARGB1555), uploads it and
  * sets the glyph's UV rectangle. Returns 1 on success; on failure the texture is released and glyph->texture is 0. */
 u32 Lib_FontRenderGlyph(FontGlyph *glyph, s32 encoding, s32 code)
 {
-    u8 size[2] = {0, 0};     /* glyph width and height in pixels (filled by fn_8c0c1374) */
+    u8 size[2] = {0, 0};     /* glyph width and height in pixels (filled by Sdk_BiosFontGetGlyphSize) */
     LibImageInfo info;
     u8 bitmap[0x80] = {0};   /* the glyph's bits, copied from the BIOS font */
     SpriteTexture *created = NULL;
@@ -49,7 +49,7 @@ u32 Lib_FontRenderGlyph(FontGlyph *glyph, s32 encoding, s32 code)
     s32 pixelCount;
     u32 uploaded;
 
-    fn_8c0c1374(encoding, code, (u32)(uintptr_t)size);
+    Sdk_BiosFontGetGlyphSize(encoding, code, size);
 
     Mem_Zero(&info, IMAGE_INFO_SIZE);
     info.punchThrough = 1;
@@ -84,7 +84,7 @@ u32 Lib_FontRenderGlyph(FontGlyph *glyph, s32 encoding, s32 code)
     while (FontStepPending() != 0u) {
     }
     Mem_Copy(bitmap, (const void *)(uintptr_t)(fontBase + fontOffset), bitmapBytes);
-    fn_8c0c10a0();
+    Sdk_BiosFontUnlock();
 
     /* Pixel rows are the texture's width, so skip the rest of each row (in bytes). */
     rowSkip = ((u32)sh4_ftrc(created->width) - (u32)size[0]) << 1;
@@ -120,7 +120,7 @@ u32 Lib_FontRenderGlyph(FontGlyph *glyph, s32 encoding, s32 code)
     }
 
     if (uploaded != 0u) {
-        glyph->unknown_24 = (u32)code;
+        glyph->code = code;
         glyph->uv.u0 = 0.0f;
         glyph->uv.v0 = 0.0f;
         glyph->uv.u1 = (f32)size[0] / created->width;

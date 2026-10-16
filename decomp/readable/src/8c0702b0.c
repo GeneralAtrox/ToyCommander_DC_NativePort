@@ -55,6 +55,6 @@ void Lib_ClipStripTexEmitNear(const LibClipPos *a, const LibClipTexAttr *attrA, 
     Lib_VtxLerpTexAttrAlpha(out, attrA, attrB, cut);
 
     out->pcw = PVR_PCW_VERTEX;
-    out->base_a = g_spriteParamB;
+    out->base_a = g_vtxAlpha;
     sh4_set_r(14, (u32)(uintptr_t)(out + 1));
 }

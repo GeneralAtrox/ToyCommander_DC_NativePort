@@ -18,6 +18,9 @@ typedef struct ShcDivResult {
 #define SHC_ERRNO_NAN 1101 /* errno: result is NaN */
 #define SHC_ERRNO_DIV0 1102 /* errno: division by zero */
 
+/* qsort's element comparison: < 0, 0 or > 0. */
+typedef s32 (*ShcCompareFn)(const void *a, const void *b);
+
 /* ---- Audio64 (ac* = AICA commands, am* = manager) ---- */
 
 #define AM_DRIVER_AUDIO64 1 /* amSelectDriver: audio64.drv */

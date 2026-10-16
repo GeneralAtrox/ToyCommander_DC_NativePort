@@ -21,14 +21,14 @@ u8 *Level_Begin(void)
     g_worldSoundsMuted = 5;
     g_parTimeBeaten = 0;
 
-    /* The first three words of the world are kept in g_sharedWorldHead. */
+    /* The first three words of the world are kept in g_ambientLight. */
     world = g_world;
     world_words = (u32 *)world;
     first_word = world_words[0];
     second_word = world_words[1];
-    g_sharedWorldHead[0] = first_word;
-    g_sharedWorldHead[1] = second_word;
-    g_sharedWorldHead[2] = world_words[2];
+    g_ambientLight[0] = first_word;
+    g_ambientLight[1] = second_word;
+    g_ambientLight[2] = world_words[2];
 
     Viewports_Reset();
 

@@ -1,6 +1,6 @@
 #include "tc_rt.h"
 
-void fn_8c01c758(void)
+s32 fn_8c01c758(void)
 {
     /* mov.l 0x8c01c874,r3 (= 0x8c022b0e); jmp @r3; nop: tail call, no argument registers */
     TcArgs args;
@@ -28,5 +28,5 @@ void fn_8c01c758(void)
     args.rlo[1] = 0;
     args.rlo[2] = 0;
     args.rlo[3] = 0;
-    (void)tc_call(0x8c022b0e, &args);
+    return (s32)tc_call(0x8c022b0e, &args);
 }

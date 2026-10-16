@@ -13,9 +13,9 @@ void SharedWorld_Update(void)
     g_slotPool = WORLD_SLOT_POOL(world);
 
     head_words = (const u32 *)world;
-    g_sharedWorldHead[0] = head_words[0];
-    g_sharedWorldHead[1] = head_words[1];
-    g_sharedWorldHead[2] = head_words[2];
+    g_ambientLight[0] = head_words[0];
+    g_ambientLight[1] = head_words[1];
+    g_ambientLight[2] = head_words[2];
 
     Slots_RunScripts();
     World_RunHookKindFns();

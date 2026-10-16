@@ -17,7 +17,7 @@ typedef struct LibSoundSample {
 
 /* Movie player context (Lib_MovieInit clears 0x250 bytes and fills the defaults; Lib_MoviePlay runs it).
  * Movie_Play (S09) keeps one on the stack and sets path, buffer_bytes and value_214 itself. S05's MovieHooks
- * is a view of the same record. The movie library's own objects (reader, file, streams) stay opaque. */
+ * is the same record (a typedef). The movie library's own objects (reader, file, streams) stay opaque. */
 typedef struct LibMoviePlayer LibMoviePlayer;
 typedef struct LibMovieAudioRing LibMovieAudioRing;     /* s37.h */
 typedef struct LibMovieAudioSource LibMovieAudioSource; /* s37.h */
@@ -61,7 +61,8 @@ struct LibMoviePlayer {
     s32 audio_feed_bytes;    /* 0x094: 0x1000 */
     u8 unknown_098[0x8];
     s32 fps;                 /* 0x0a0 */
-    u8 unknown_0a4[0x8];
+    s32 video_width;         /* 0x0a4: Lib_VideoGetRect (Lib_MovieSeekStart) */
+    s32 video_height;        /* 0x0a8 */
     s32 frames_drawn;        /* 0x0ac */
     u32 unknown_0b0;
     u32 unknown_0b4;         /* cleared */
@@ -100,6 +101,8 @@ struct LibMoviePlayer {
     u32 samples_written;     /* 0x248 */
     u32 last_read_pos;       /* 0x24c: last AICA read position */
 }; /* 0x250 bytes */
+/* sync_flags..clock_flags (0x0b8..0x0bb) as the u32 bit-field word Shc_BitfieldStore updates. */
+#define LIB_MOVIE_FLAGS_WORD(p) ((u32 *)((u8 *)(p) + 0xb8))
 
 #define LIB_MOVIE_STATE_IDLE 2002    /* playing */
 #define LIB_MOVIE_STATE_PAUSED 2003

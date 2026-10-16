@@ -2,7 +2,7 @@
 
 /* Records the display settings, keeps the selected device and mode inside the enumerated ones, then sets the
  * selected mode. flags bit 0x10 sets g_displayFlag10. */
-void Display_SelectMode(u32 unused_r4, u32 flags)
+s32 Display_SelectMode(u32 unused_r4, u32 flags)
 {
     s32 deviceCount;
     s32 modeCount;
@@ -40,5 +40,5 @@ void Display_SelectMode(u32 unused_r4, u32 flags)
     mode = &g_displayModes[g_displayModeIndex];
     height = sh4_ftrc(mode->height);
     width = sh4_ftrc(mode->width);
-    Display_SetMode(width, height, mode->bpp);
+    return Display_SetMode(width, height, mode->bpp);
 }

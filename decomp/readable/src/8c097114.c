@@ -8,8 +8,8 @@ u32 Lib_MovieDrainStream(void *stream, s32 wait)
 
     if (wait != 0) {
         for (;;) {
-            fn_8c0b315c();
-            status = (u32)fn_8c0b2db8((s32)(uintptr_t)stream);
+            Gd_ServerTick();
+            status = (u32)Gd_StreamGetStat((void *)(uintptr_t)((s32)(uintptr_t)stream));
             if (status == 1u || status == 0u) {
                 break;
             }
@@ -17,8 +17,8 @@ u32 Lib_MovieDrainStream(void *stream, s32 wait)
         return 1u;
     }
 
-    status = (u32)fn_8c0b2db8((s32)(uintptr_t)stream);
-    fn_8c0b315c();
+    status = (u32)Gd_StreamGetStat((void *)(uintptr_t)((s32)(uintptr_t)stream));
+    Gd_ServerTick();
     if (status == 1u || status == 0u) {
         return 1u;
     }

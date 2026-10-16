@@ -31,7 +31,7 @@ static void preview_begin(LibWindow *window)
         if (g_fileDlgPreview != NULL) {
             g_texImageInMemory = 1u;
             sh4_set_r(8, 1u);
-            if (StripHead_LoadTexture((const char *)g_fileDlgPreviewPvr, g_fileDlgPreview) == 0) {
+            if (StripHead_LoadTexture((const char *)g_libWindowSkin0Pvr, g_fileDlgPreview) == 0) {
                 Mem_FreeAligned(g_fileDlgPreview);
                 g_fileDlgPreview = &g_fileDlgSavedHead;
             } else {
@@ -153,7 +153,7 @@ s32 FileDlg_WindowProc(LibWindow *window, s32 item_id)
 
     dragging = g_fileDlgSplitDrag;
     if (dlg->preview_on != 0u ||
-        (item_id < 0 && g_fileDlgPreviewIndex == -1 && (dlg->flags & FILEDLG_SINGLE_PANE) == 0u &&
+        (item_id < 0 && g_libCaptureItemId == -1 && (dlg->flags & FILEDLG_SINGLE_PANE) == 0u &&
          mouse_in_split_rect(dlg))) {
         if (dragging == 0u) {
             preview_begin(window);
@@ -161,7 +161,7 @@ s32 FileDlg_WindowProc(LibWindow *window, s32 item_id)
         }
         if ((g_mouseButtons & (MOUSE_LEFT | MOUSE_RIGHT)) != 0u) {
             dlg->preview_on = 1u;
-            g_fileDlgPreviewIndex = -2;
+            g_libCaptureItemId = -2;
             if (g_fileDlgPrevButtons != 0u) {
                 preview_split(dlg, window);
             }
@@ -172,7 +172,7 @@ s32 FileDlg_WindowProc(LibWindow *window, s32 item_id)
         item_id = -1;
     } else if (dragging != 0u) {
         preview_end(window);
-        g_fileDlgPreviewIndex = -1;
+        g_libCaptureItemId = -1;
         g_fileDlgSplitDrag = 0u;
     }
 

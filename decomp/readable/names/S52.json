@@ -4,7 +4,7 @@
    "proto": "u32 *Lib_ImageLoad(const char *nameOrData, LibImageInfo *info, s32 blackIsTransparent)"
   },
   "8c0905f0": {
-   "proto": "u32 *Lib_ImageDecodePic(u8 *data, LibImageInfo *info)"
+   "proto": "u32 *Lib_ImageDecodePic(LibPicHeader *pic, LibImageInfo *info)"
   },
   "8c090b1c": {
    "proto": "u32 *Lib_ImageDecodeBmp(const u8 *data, LibImageInfo *info)"
