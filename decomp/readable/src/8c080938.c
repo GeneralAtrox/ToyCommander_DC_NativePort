@@ -9,18 +9,19 @@ void Lib_TaperedCapsulesContact(LibContact *out, const f32 *a0, const f32 *a1, c
     Vec3 axisB;
     Mat3 frameA;
     Mat3 frameB;
-    Vec3 negNormal;
-    Vec3 sinPart;
-    Vec3 radial;
+    Vec3 sideDir;
+    Vec3 sideNormal;
     Vec3 taper;
-    Vec3 sideDirPlus;
-    Vec3 sideDirMinus;
-    Vec3 cross;
-    Vec3 sideNormalPlus;
-    Vec3 sideNormalMinus;
-    Vec3 scaledRadius0;
-    Vec3 rimPlus;
-    Vec3 rimMinus;
+    Vec3 radial;
+    Vec3 scaledRadius;
+    /* One scratch vector serves several steps in turn: the negated normal, the sine part, the cross product and
+     * the rim point never live at the same time. */
+    union {
+        Vec3 negNormal;
+        Vec3 sinPart;
+        Vec3 cross;
+        Vec3 rim;
+    } scratch;
     f32 sinT;
     f32 cosT;
     f32 *negPtr;
@@ -42,14 +43,14 @@ void Lib_TaperedCapsulesContact(LibContact *out, const f32 *a0, const f32 *a1, c
     if (Lib_TaperedCapsuleSeparation(out, a0, &frameA.row[2].x, b0, b1, radiusB0, radiusB1, -1.0f) != 0u) {
         return;
     }
-    negPtr = Lib_Vec3NegateB(&negNormal.x, &frameA.row[2].x);
+    negPtr = Lib_Vec3NegateB(&scratch.negNormal.x, &frameA.row[2].x);
     if (Lib_TaperedCapsuleSeparation(out, a1, negPtr, b0, b1, radiusB0, radiusB1, -1.0f) != 0u) {
         return;
     }
     if (Lib_TaperedCapsuleSeparation(out, b0, &frameB.row[2].x, a0, a1, radiusA0, radiusA1, 1.0f) != 0u) {
         return;
     }
-    negPtr = Lib_Vec3NegateB(&negNormal.x, &frameB.row[2].x);
+    negPtr = Lib_Vec3NegateB(&scratch.negNormal.x, &frameB.row[2].x);
     if (Lib_TaperedCapsuleSeparation(out, b1, negPtr, a0, a1, radiusA0, radiusA1, 1.0f) != 0u) {
         return;
     }
@@ -58,52 +59,52 @@ void Lib_TaperedCapsulesContact(LibContact *out, const f32 *a0, const f32 *a1, c
         sh4_fsca(angle, &sinT, &cosT);
 
         /* Capsule A: the radial direction at this angle, its taper, and the side planes through a0. */
-        sinPtr = Lib_Vec3ScaleB(&sinPart.x, &frameA.row[1].x, sinT);
+        sinPtr = Lib_Vec3ScaleB(&scratch.sinPart.x, &frameA.row[1].x, sinT);
         cosPtr = Lib_Vec3ScaleB(&radial.x, &frameA.row[0].x, cosT);
         Lib_Vec3AddB(&radial.x, cosPtr, sinPtr);
 
         Lib_Vec3ScaleB(&taper.x, &radial.x, radiusA1 - radiusA0);
-        Lib_Vec3AddB(&sideDirPlus.x, &axisA.x, &taper.x);
-        crossPtr = Lib_Vec3CrossB(&cross.x, &axisA.x, &radial.x);
-        normalPtr = Lib_Vec3CrossB(&sideNormalPlus.x, &sideDirPlus.x, crossPtr);
-        Vec3_Normalize(&sideNormalPlus, (const Vec3 *)normalPtr);
-        Lib_Vec3ScaleB(&scaledRadius0.x, &radial.x, radiusA0);
-        rimPtr = Lib_Vec3AddB(&rimPlus.x, a0, &scaledRadius0.x);
-        if (Lib_TaperedCapsuleSeparation(out, rimPtr, &sideNormalPlus.x, b0, b1, radiusB0, radiusB1, -1.0f) != 0u) {
+        Lib_Vec3AddB(&sideDir.x, &axisA.x, &taper.x);
+        crossPtr = Lib_Vec3CrossB(&scratch.cross.x, &axisA.x, &radial.x);
+        normalPtr = Lib_Vec3CrossB(&sideNormal.x, &sideDir.x, crossPtr);
+        Vec3_Normalize(&sideNormal, (const Vec3 *)normalPtr);
+        Lib_Vec3ScaleB(&scaledRadius.x, &radial.x, radiusA0);
+        rimPtr = Lib_Vec3AddB(&scratch.rim.x, a0, &scaledRadius.x);
+        if (Lib_TaperedCapsuleSeparation(out, rimPtr, &sideNormal.x, b0, b1, radiusB0, radiusB1, -1.0f) != 0u) {
             return;
         }
 
-        Lib_Vec3SubB(&sideDirMinus.x, &axisA.x, &taper.x);
-        crossPtr = Lib_Vec3CrossB(&cross.x, &axisA.x, &radial.x);
-        normalPtr = Lib_Vec3CrossB(&sideNormalMinus.x, crossPtr, &sideDirMinus.x);
-        Vec3_Normalize(&sideNormalMinus, (const Vec3 *)normalPtr);
-        rimPtr = Lib_Vec3SubB(&rimMinus.x, a0, &scaledRadius0.x);
-        if (Lib_TaperedCapsuleSeparation(out, rimPtr, &sideNormalMinus.x, b0, b1, radiusB0, radiusB1, -1.0f) != 0u) {
+        Lib_Vec3SubB(&sideDir.x, &axisA.x, &taper.x);
+        crossPtr = Lib_Vec3CrossB(&scratch.cross.x, &axisA.x, &radial.x);
+        normalPtr = Lib_Vec3CrossB(&sideNormal.x, crossPtr, &sideDir.x);
+        Vec3_Normalize(&sideNormal, (const Vec3 *)normalPtr);
+        rimPtr = Lib_Vec3SubB(&scratch.rim.x, a0, &scaledRadius.x);
+        if (Lib_TaperedCapsuleSeparation(out, rimPtr, &sideNormal.x, b0, b1, radiusB0, radiusB1, -1.0f) != 0u) {
             return;
         }
 
         /* Capsule B: the same construction on frame B, tested against capsule A. */
-        sinPtr = Lib_Vec3ScaleB(&sinPart.x, &frameB.row[1].x, sinT);
+        sinPtr = Lib_Vec3ScaleB(&scratch.sinPart.x, &frameB.row[1].x, sinT);
         cosPtr = Lib_Vec3ScaleB(&radial.x, &frameB.row[0].x, cosT);
         Lib_Vec3AddB(&radial.x, cosPtr, sinPtr);
 
         Lib_Vec3ScaleB(&taper.x, &radial.x, radiusB1 - radiusB0);
-        Lib_Vec3AddB(&sideDirPlus.x, &axisB.x, &taper.x);
-        crossPtr = Lib_Vec3CrossB(&cross.x, &axisB.x, &radial.x);
-        normalPtr = Lib_Vec3CrossB(&sideNormalPlus.x, &sideDirPlus.x, crossPtr);
-        Vec3_Normalize(&sideNormalPlus, (const Vec3 *)normalPtr);
-        Lib_Vec3ScaleB(&scaledRadius0.x, &radial.x, radiusB0);
-        rimPtr = Lib_Vec3AddB(&rimPlus.x, b0, &scaledRadius0.x);
-        if (Lib_TaperedCapsuleSeparation(out, rimPtr, &sideNormalPlus.x, a0, a1, radiusA0, radiusA1, 1.0f) != 0u) {
+        Lib_Vec3AddB(&sideDir.x, &axisB.x, &taper.x);
+        crossPtr = Lib_Vec3CrossB(&scratch.cross.x, &axisB.x, &radial.x);
+        normalPtr = Lib_Vec3CrossB(&sideNormal.x, &sideDir.x, crossPtr);
+        Vec3_Normalize(&sideNormal, (const Vec3 *)normalPtr);
+        Lib_Vec3ScaleB(&scaledRadius.x, &radial.x, radiusB0);
+        rimPtr = Lib_Vec3AddB(&scratch.rim.x, b0, &scaledRadius.x);
+        if (Lib_TaperedCapsuleSeparation(out, rimPtr, &sideNormal.x, a0, a1, radiusA0, radiusA1, 1.0f) != 0u) {
             return;
         }
 
-        Lib_Vec3SubB(&sideDirMinus.x, &axisB.x, &taper.x);
-        crossPtr = Lib_Vec3CrossB(&cross.x, &axisB.x, &radial.x);
-        normalPtr = Lib_Vec3CrossB(&sideNormalMinus.x, crossPtr, &sideDirMinus.x);
-        Vec3_Normalize(&sideNormalMinus, (const Vec3 *)normalPtr);
-        rimPtr = Lib_Vec3SubB(&rimMinus.x, b0, &scaledRadius0.x);
-        if (Lib_TaperedCapsuleSeparation(out, rimPtr, &sideNormalMinus.x, a0, a1, radiusA0, radiusA1, 1.0f) != 0u) {
+        Lib_Vec3SubB(&sideDir.x, &axisB.x, &taper.x);
+        crossPtr = Lib_Vec3CrossB(&scratch.cross.x, &axisB.x, &radial.x);
+        normalPtr = Lib_Vec3CrossB(&sideNormal.x, crossPtr, &sideDir.x);
+        Vec3_Normalize(&sideNormal, (const Vec3 *)normalPtr);
+        rimPtr = Lib_Vec3SubB(&scratch.rim.x, b0, &scaledRadius.x);
+        if (Lib_TaperedCapsuleSeparation(out, rimPtr, &sideNormal.x, a0, a1, radiusA0, radiusA1, 1.0f) != 0u) {
             return;
         }
     }

@@ -31,5 +31,6 @@ void fn_8c0497d4(s32 param_1)
     args.r[1] = 1;
     args.r[2] = 0x28;
     args.r[3] = 150;
+    args.s[0] = 6;
     (void)tc_call(0x8c066cb8, &args);
 }

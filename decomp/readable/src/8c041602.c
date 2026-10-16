@@ -10,12 +10,14 @@ u32 Ghq_InitSysTextures(void)
     SpriteTexture *textures;
     s32 count;
     s32 i;
+    char message[0x100];
 
+    /* Kept as the default base: raw.c leaves r13 as the caller set it when no pack is used. */
+    base = (u8 *)(uintptr_t)sh4_r(13);
     if (g_sysTexturesLoaded != 0u) {
         return 1u;
     }
 
-    base = NULL;
     if (g_sysTexPackData != NULL) {
         if (g_sysTexPackHeader.mode == HQR_MODE_STORED) {
             base = g_sysTexPackData;
@@ -23,7 +25,7 @@ u32 Ghq_InitSysTextures(void)
                    || g_sysTexPackHeader.mode == HQR_MODE_LZ_LONG) {
             region = ((u32)(uintptr_t)g_resBufEnd - g_sysTexPackHeader.size - 1u) & 0xffffffe0u;
             if (region < (u32)(uintptr_t)g_sysTexPackEnd) {
-                Debug_Fatalf(g_strRessGhqSource, 0x2b8, NULL);
+                Debug_Fatalf(g_strRessGhqSource, 0x2b8, g_strResBufSysTexRes);
             }
             Hqr_Expand((u8 *)(uintptr_t)region, g_sysTexPackData, (s32)g_sysTexPackHeader.size,
                        (s32)g_sysTexPackHeader.mode + 1);
@@ -39,8 +41,8 @@ u32 Ghq_InitSysTextures(void)
 
     for (i = 0; i < count; i++) {
         if (Texture_LoadFromMemory(&textures[i], base + offsets[i], 0u) == 0u) {
-            sprintf(NULL, NULL);
-            Debug_Alert(g_errorStream, NULL, 0u, 0);
+            sprintf(message, g_strErrLoadSysTexture, g_fileErrorText);
+            Debug_Alert(g_errorStream, message, 0u, 0);
         }
     }
 

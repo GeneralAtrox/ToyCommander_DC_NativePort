@@ -315,7 +315,7 @@ u8 *Entity_InitKinds(Entity *e, u8 *mem, f32 pass_fr5, f32 pass_fr6, f32 pass_fr
             e->state_flags |= ENTITY_STATE_FLAG_10000000;
             Entity_InitBodyPose(e);
             *(u32 *)((u8 *)unit + 0x2c0) = 0;
-            Body_InitK10Dynamics((UnitBodyK10 *)body, unit, fr4, fr5);
+            Body_InitK10Dynamics((UnitBodyK10 *)body, unit, fr5, fr6);
             world = g_world;
             *world->list_k10.tail = e;
             *(u32 *)((u8 *)unit + 0x2e0) = 0;
@@ -347,7 +347,7 @@ u8 *Entity_InitKinds(Entity *e, u8 *mem, f32 pass_fr5, f32 pass_fr6, f32 pass_fr
         case ENTITY_KIND_UNIT_K12: {
             RigidBody *body = e->body;
             UnitExt *unit = e->ext.unit;
-            Body_InitK12Dynamics((UnitBodyK12 *)body, unit, fr4, fr5);
+            Body_InitK12Dynamics((UnitBodyK12 *)body, unit, fr5, fr6);
             AimNode_Start(UNIT_ROLL_NODE(unit), 0, 0u, 0u);
             AimNode_Start(UNIT_TILT_NODE(unit), 0, 0u, 0u);
             if (unit->track_throttle == 0.0f) {

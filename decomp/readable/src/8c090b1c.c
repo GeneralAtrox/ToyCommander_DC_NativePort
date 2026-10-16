@@ -50,7 +50,7 @@ u32 *Lib_ImageDecodeBmp(const u8 *data, LibImageInfo *info)
     pixels = Mem_AllocAligned(size);
     if (pixels == 0) {
         g_fileError = LIB_IMAGE_ERR_NO_MEMORY;
-        (void)sprintf(g_fileErrorText, g_strImageNoMemory);
+        (void)sprintf(g_fileErrorText, g_strImageNoMemory, g_strImageDecodeNoName);
         return 0;
     }
 

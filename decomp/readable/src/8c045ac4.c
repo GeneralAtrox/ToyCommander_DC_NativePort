@@ -1,9 +1,8 @@
 #include "game.h"
 
 /* A grid entity in the projectile's cells. Each entity is tested once per grid query (its grid stamp). */
-static s32 Projectile_CollideEntity(Projectile *p, SpatialGrid *grid, Entity *other)
+static s32 Projectile_CollideEntity(Projectile *p, SpatialGrid *grid, Entity *other, Contact *contact)
 {
-    Contact contact;
     RigidBody *body;
 
     if (other->grid_stamp == grid->stamp) {
@@ -30,19 +29,17 @@ static s32 Projectile_CollideEntity(Projectile *p, SpatialGrid *grid, Entity *ot
         return 0;
     }
     other->ext.base->last_projectile = p;
-    if (RigidBody_FindContact(&contact, PROJECTILE_BODY(p), body) == 0u) {
+    if (RigidBody_FindContact(contact, PROJECTILE_BODY(p), body) == 0u) {
         return 0;
     }
-    Projectile_Hit(p, other, &contact.point);
+    Projectile_Hit(p, other, &contact->point);
     return 1;
 }
 
 /* Another projectile in the projectile's cells. A mine goes off when p is within its weapon range; any other
  * projectile with a mesh is hit when the two touch. */
-static s32 Projectile_CollideProjectile(Projectile *p, Projectile *other)
+static s32 Projectile_CollideProjectile(Projectile *p, Projectile *other, Contact *contact)
 {
-    Contact contact;
-    Vec3 pos;
     f32 dist;
     f32 range;
 
@@ -58,9 +55,9 @@ static s32 Projectile_CollideProjectile(Projectile *p, Projectile *other)
         if (dist > range) {
             return 0;
         }
-        pos = other->xform.pos;
-        Projectile_PlayImpactFx(p, NULL, &pos);
-        Projectile_PlayImpactFx(other, NULL, &pos);
+        contact->point = other->xform.pos;
+        Projectile_PlayImpactFx(p, NULL, &contact->point);
+        Projectile_PlayImpactFx(other, NULL, &contact->point);
         Projectile_Free(p);
         Projectile_Free(other);
         return 1;
@@ -68,11 +65,11 @@ static s32 Projectile_CollideProjectile(Projectile *p, Projectile *other)
     if (other->mesh == NULL) {
         return 0;
     }
-    if (RigidBody_FindContact(&contact, PROJECTILE_BODY(p), PROJECTILE_BODY(other)) == 0u) {
+    if (RigidBody_FindContact(contact, PROJECTILE_BODY(p), PROJECTILE_BODY(other)) == 0u) {
         return 0;
     }
-    Projectile_PlayImpactFx(p, NULL, &contact.point);
-    Projectile_PlayImpactFx(other, NULL, &contact.point);
+    Projectile_PlayImpactFx(p, NULL, &contact->point);
+    Projectile_PlayImpactFx(other, NULL, &contact->point);
     Projectile_Free(p);
     Projectile_Free(other);
     return 1;
@@ -82,6 +79,7 @@ static s32 Projectile_CollideProjectile(Projectile *p, Projectile *other)
  * after the first hit (the impact is already reported), 0 when it hit nothing. */
 s32 Projectile_Collide(Projectile *p)
 {
+    Contact contact;
     SpatialGrid *grid;
     GridRange *range;
     GridCell *cell;
@@ -111,11 +109,11 @@ s32 Projectile_Collide(Projectile *p)
                 cell = &grid->cells[index];
                 for (link = cell->head; link != NULL; link = link->next) {
                     if (link->type == GRID_LINK_ENTITY) {
-                        if (Projectile_CollideEntity(p, grid, link->entity)) {
+                        if (Projectile_CollideEntity(p, grid, link->entity, &contact)) {
                             return 1;
                         }
                     } else if (link->type == GRID_LINK_PROJECTILE) {
-                        if (Projectile_CollideProjectile(p, (Projectile *)link->entity)) {
+                        if (Projectile_CollideProjectile(p, (Projectile *)link->entity, &contact)) {
                             return 1;
                         }
                     }

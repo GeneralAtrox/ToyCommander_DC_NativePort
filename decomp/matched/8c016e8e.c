@@ -11,6 +11,7 @@ void fn_8c016e8e(s32 param_2, s32 param_3, u32 param_4)
     u32 r12;
     u32 r10;
     u32 r4;
+    u32 r0v;
     s32 fpul;
     f32 fr2;
     f32 fr3;
@@ -89,7 +90,10 @@ void fn_8c016e8e(s32 param_2, s32 param_3, u32 param_4)
             wr32(sp, r9);
             if (rd32(0x8c0a7304u) == 0) {
                 /* LAB_8c016f70 */
-                tc_call(0x8c068220u, &args);
+                r0v = tc_call(0x8c068220u, &args);
+                /* mov r0,r1 ; mov #0x64,r0 (delay slot of jsr 8c067dc0) */
+                args.rlo[0] = 0x64u;
+                args.rlo[1] = r0v;
                 fpul = (s32)tc_call(0x8c067dc0u, &args);
                 fr2 = rdf32(0x8c016fecu);
                 fr3 = (f32)fpul;

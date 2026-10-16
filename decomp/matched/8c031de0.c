@@ -20,6 +20,29 @@ static u32 call_u(u32 target, u32 a4, u32 a5, u32 a6, u32 a7, f32 f4, u32 sp)
     return tc_call(target, &a);
 }
 
+/* Same as call_u, and also sets r0/r1 at the call (compared by callees that take them, e.g. 0x8c067e88). */
+static u32 call_rr(u32 target, u32 a4, u32 a5, u32 a6, u32 a7, f32 f4, u32 sp, u32 r0v, u32 r1v)
+{
+    TcArgs a;
+    u32 i;
+    a.r[0] = a4;
+    a.r[1] = a5;
+    a.r[2] = a6;
+    a.r[3] = a7;
+    a.fr[0] = f4;
+    for (i = 1; i < 8; i++) {
+        a.fr[i] = 0.0f;
+    }
+    for (i = 0; i < 8; i++) {
+        a.s[i] = rd32(sp + 4 * i);
+    }
+    a.rlo[0] = r0v;
+    a.rlo[1] = r1v;
+    a.rlo[2] = 0;
+    a.rlo[3] = 0;
+    return tc_call(target, &a);
+}
+
 void fn_8c031de0(void)
 {
     u32 r0 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = 0, r5 = 0, r6 = 0, r7 = 0;
@@ -268,7 +291,7 @@ L_8c032004:
     goto L_8c032048;
 
 L_8c03202e:
-    r0 = call_u(0x8c067c64, r4, r5, r6, r7, fr4, r15);
+    r0 = call_rr(0x8c067c64, r4, r5, r6, r7, fr4, r15, 7, r5);
     r1 = r0 << 3;
     r1 = r1 - r0;
     r4 = r0;
@@ -1298,7 +1321,7 @@ L_8c0314ee:
     goto L_8c031794;
 
 L_8c03156c:
-    call_u(0x8c067e88, r4, r5, r6, r7, fr4, r15);
+    call_rr(0x8c067e88, r4, r5, r6, r7, fr4, r15, 0x8c0a72a4, 0x8c0a61a8);
     call_u(0x8c03354c, r4, r5, r6, r7, fr4, r15);
     r1 = 0;
     wr32(r9, r1);
@@ -1588,9 +1611,9 @@ L_8c031860:
     r5 = 0x8c09faa8;
     r0 = call_u(0x8c067ed8, r8, r5, r6, r7, fr4, r15);
     if (r0 == 0) goto L_8c031890;
-    r0 = rd32(r12) << 4;
+    r0 = (rd32(r12) << 4) + r11;
     r1 = r15 + 0x14;
-    call_u(0x8c067e88, r8, r5, r6, r7, fr4, r15);
+    call_rr(0x8c067e88, r8, r5, r6, r7, fr4, r15, r0, r1);
     r2 = rd32(r12);
     r2 = r2 + 1;
     wr32(r12, r2);
@@ -1621,22 +1644,22 @@ L_8c0318be:
     r0 = r15 + 4;
     r3 = r3 + r11;
     r1 = r3;
-    call_u(0x8c067e88, r4, r5, r6, r7, fr4, r15);
+    call_rr(0x8c067e88, r4, r5, r6, r7, fr4, r15, r0, r1);
     r3 = rd32(r12);
     r3 = r3 - r4;
     r3 = r3 - 1;
     r3 = r3 << 4;
     r3 = r3 + r11;
-    r0 = r4 << 4;
+    r0 = (r4 << 4) + r11;
     r1 = r3;
-    call_u(0x8c067e88, r4, r5, r6, r7, fr4, r15);
+    call_rr(0x8c067e88, r4, r5, r6, r7, fr4, r15, r0, r1);
     r0 = rd32(r12);
     r1 = r15 + 4;
     r0 = r0 - r4;
     r0 = r0 - 1;
     r0 = r0 << 4;
     r0 = r0 + r11;
-    call_u(0x8c067e88, r4, r5, r6, r7, fr4, r15);
+    call_rr(0x8c067e88, r4, r5, r6, r7, fr4, r15, r0, r1);
     r2 = rd32(r12);
     r3 = 0;
     r4 = r4 + 1;
@@ -1652,9 +1675,9 @@ L_8c031912:
     r0 = call_u(0x8c0679e8, rd32(r13), r5, r6, r7, fr4, r15);
     r5 = r0;
     if (r5 < 0x400) goto L_8c03193c;
-    r0 = rd32(r12) << 4;
+    r0 = (rd32(r12) << 4) + r11;
     r1 = rd32(r8 + 0x704);
-    call_u(0x8c067e88, r4, r5, r6, r7, fr4, r15);
+    call_rr(0x8c067e88, r4, r5, r6, r7, fr4, r15, r0, r1);
     goto L_8c0319d2;
 
 L_8c03193c:
@@ -1670,8 +1693,8 @@ L_8c031944:
     r5 = r0;
     if (r5 < 0x1400) goto L_8c031994;
     r1 = rd32(r8 + 0x704);
-    r0 = rd32(r12) << 4;
-    call_u(0x8c067e88, r4, r5, r6, r7, fr4, r15);
+    r0 = (rd32(r12) << 4) + r11;
+    call_rr(0x8c067e88, r4, r5, r6, r7, fr4, r15, r0, r1);
     goto L_8c0319d2;
 
 L_8c031994:
@@ -1692,8 +1715,8 @@ L_8c0319ac:
     r5 = r0;
     if (r5 < 0x1400) goto L_8c0319cc;
     r1 = rd32(r8 + 0x704);
-    r0 = rd32(r12) << 4;
-    call_u(0x8c067e88, r4, r5, r6, r7, fr4, r15);
+    r0 = (rd32(r12) << 4) + r11;
+    call_rr(0x8c067e88, r4, r5, r6, r7, fr4, r15, r0, r1);
     goto L_8c0319d2;
 
 L_8c0319cc:
@@ -1886,8 +1909,8 @@ L_8c031b18:
 L_8c031b58:
     wr32(r12, 1);
     r3 = (rd32(r13) << 4) + r10 + 9;
-    call_u(0x8c067e88, r4, r5, r6, r7, fr4, r15);
-    call_u(0x8c067e88, r4, r5, r6, r7, fr4, r15);
+    call_rr(0x8c067e88, r4, r5, r6, r7, fr4, r15, 0x8c0a72a4, r3);
+    call_rr(0x8c067e88, r4, r5, r6, r7, fr4, r15, 0x8c0a61a8, 0x8c0a72a4);
     r1 = 0x8c0a7298;
     r3 = 0x8c0a72a8;
     r2 = rd32(r1);

@@ -141,7 +141,7 @@ void Menu_DrawOverlay(void)
                 x1 = anim_x + button->base_scale * button->width;
                 y1 = anim_y + button->base_scale * button->height;
                 Menu_DrawSprite(&button->sprite, button->sprite.texture, OVERLAY_WHITE, 0,
-                                anim_x, anim_y, x1, y1, anim_depth + 0.001f);
+                                anim_x, anim_y, x1, y1, anim_depth + 0.0009999999f);
             }
             index++;
         }

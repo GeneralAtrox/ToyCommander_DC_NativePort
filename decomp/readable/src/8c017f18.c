@@ -29,10 +29,10 @@ s32 Tracer_TestCell(s32 x, s32 y, s32 z, GridQuery *query)
     Vec3 best_pos = {0.0f, 0.0f, 0.0f};
     Vec3 cast_pos = {0.0f, 0.0f, 0.0f};
     Vec3 origin_local;
+    s32 *hit_cell;
     const WeaponZoneLevel *zone_fx;
     f32 best_dist = query->hit_dist;
     f32 dist;
-    s32 hit_cell[3] = {0, 0, 0};
 
     /* Entities and projectiles in the cell. */
     for (link = cell->head; link != NULL; link = link->next) {
@@ -113,6 +113,8 @@ s32 Tracer_TestCell(s32 x, s32 y, s32 z, GridQuery *query)
     if (query->hit == 0 && *(u32 *)((u8 *)query + 0x34) == 0) {
         return 1;
     }
+    /* The cell is written over origin_local's storage, as the original does; the ray origin is no longer needed. */
+    hit_cell = (s32 *)&origin_local;
     Grid_CellOfPoint(hit_cell, &query->hit_pos);
     if (hit_cell[0] != x || hit_cell[1] != y || hit_cell[2] != z) {
         return 1;

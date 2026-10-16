@@ -8,6 +8,7 @@ void Projectile_PlayImpactFx(Projectile *p, Entity *hit, const Vec3 *pos)
     s32 effect_id;
     s32 sound_id;
     s32 hit_sound_id;
+    s32 roll;
     s32 shc_result;
     f32 intensity;
 
@@ -32,8 +33,8 @@ void Projectile_PlayImpactFx(Projectile *p, Entity *hit, const Vec3 *pos)
         && (hit->state_flags & ENTITY_STATE_PLAYER) != 0) {
         hit_sound_id = WeaponDef_GetHitSound(p->def, p->level);
         if (hit_sound_id != 0 && g_worldSoundsMuted == 0) {
-            (void)rand();
-            shc_result = (s32)Shc_ModS32((s32)(uintptr_t)p->def, p->level);
+            roll = rand();
+            shc_result = (s32)Shc_ModS32(100, roll);
             intensity = (f32)shc_result * 0.01f;
             Sound_Play(World_GetSoundDef(hit_sound_id), pos, NULL, NULL, intensity, 1);
         }

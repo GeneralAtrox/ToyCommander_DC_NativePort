@@ -84,6 +84,8 @@ static Projectile *Projectile_Sweep(Projectile *p)
     delta.z = p->xform.pos.z - p->prev_pos.z;
     len_sq = Vec3_LengthSq(&delta);
     inv_len = sh4_fsrra(len_sq);
+    /* the original advances the stamp a second time before the walk */
+    grid->stamp++;
 
     q.ignore = (Entity *)p;
     q.origin = p->prev_pos;

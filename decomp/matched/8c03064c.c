@@ -31,19 +31,19 @@ void fn_8c03064c(void)
 {
     /* Float literal-pool values read with fmov.s from mova addresses. asm.txt does not annotate them.
        Placeholders until verified. */
-    const f32 k1 = 1.0f;     /* 0x8c030724 */
-    const f32 k2 = 255.0f;   /* 0x8c030728 */
-    const f32 k3 = 1e-5f;    /* 0x8c03073c */
-    const f32 k4 = 150.0f;   /* 0x8c030740 */
-    const f32 k5 = 150.0f;   /* 0x8c030804 */
-    const f32 k6 = 200.0f;   /* 0x8c03081c */
-    const f32 k7 = 100.0f;   /* 0x8c030820 */
-    const f32 k8 = 400.0f;   /* 0x8c030824 */
-    const f32 k9 = 300.0f;   /* 0x8c03084c */
-    const f32 k10 = 1.0f;    /* 0x8c030a40 */
-    const f32 k11 = 1.0f;    /* 0x8c030a44 */
-    const f32 k12 = 1.0f;    /* 0x8c030b58 */
-    const f32 k13 = -0.01f;  /* 0x8c030c6c */
+    const f32 k1 = rdf32(0x8c030724u);   /* 0.001 */
+    const f32 k2 = rdf32(0x8c030728u);   /* 255 */
+    const f32 k3 = rdf32(0x8c03073cu);   /* 1e-5 */
+    const f32 k4 = rdf32(0x8c030740u);   /* 150 */
+    const f32 k5 = rdf32(0x8c030804u);   /* 150 */
+    const f32 k6 = rdf32(0x8c03081cu);   /* 200 */
+    const f32 k7 = rdf32(0x8c030820u);   /* 100 */
+    const f32 k8 = rdf32(0x8c030824u);   /* 400 */
+    const f32 k9 = rdf32(0x8c03084cu);   /* 300 */
+    const f32 k10 = rdf32(0x8c030a40u);  /* 0.5 */
+    const f32 k11 = rdf32(0x8c030a44u);  /* 0.001 */
+    const f32 k12 = rdf32(0x8c030b58u);  /* 38 */
+    const f32 k13 = rdf32(0x8c030c6cu);  /* -0.01 */
 
     u32 sp = 0x8cffe000u;
     u32 fp = 0u;

@@ -27,17 +27,6 @@ static void Menu_VmuPrefix(char *name)
     name[9] = '\0';
 }
 
-/* The fixed settings file name checked on the card. */
-static void Menu_VmuSettingsName(char *name)
-{
-    Menu_VmuPrefix(name);
-    name[8] = '.';
-    name[9] = 'S';
-    name[10] = 'Y';
-    name[11] = 'S';
-    name[12] = '\0';
-}
-
 /* Name entry key press: moves the cursor, or types a character and advances the cursor. */
 static void Menu_NameEntryType(s32 key)
 {
@@ -186,7 +175,7 @@ void Menu_HandleInput(void)
                         group = g_viewerListEntries[g_viewerListIndex].group;
                         number = g_viewerListEntries[g_viewerListIndex].number;
                     } else {
-                        quotient = Shc_DivS32((s32)flags, g_viewerListIndex);
+                        quotient = Shc_DivS32(7, g_viewerListIndex);
                         group = quotient + 1;
                         number = g_viewerListIndex - 7 * quotient + 1;
                     }
@@ -319,7 +308,7 @@ void Menu_HandleInput(void)
         start_mask = PAD_UP | PAD_B;
     }
 
-    if (g_menuStartCancels != 0 && (g_menuFlags & MENU_FLAG_TIMEOUT_RUNNING) != 0) {
+    if (g_menuStartCancels != 0 && (input->pressed & PAD_B) != 0) {
         g_menuStartCancels = 0;
         g_menuChoice = MENU_CHOICE_ABORT;
         Menu_PlayCachedSound(2);
@@ -658,6 +647,7 @@ static void Menu_VmuFilesInput(InputMap *input)
         }
         g_menuChoice = 1;
         Shc_StrCpyUnaligned(g_vmuPlayerName, file_name + 9, (u32)g_vmuFileIndex);
+        Shc_StrCpyUnaligned(g_nameEntryName, g_vmuPlayerName, (u32)g_vmuFileIndex);
         g_vmuPlayerDrive = g_vmuSelectedDrive;
         g_nameEntryKeyRow = 4;
         g_nameEntryKeyCol = 5;
@@ -706,8 +696,6 @@ static void Menu_VmuFilesInput(InputMap *input)
 static void Menu_VmuSelectInput(InputMap *input)
 {
     char file_name[VMU_FILE_NAME_LEN];
-    char prefix[VMU_FILE_NAME_LEN];
-    char settings_name[VMU_FILE_NAME_LEN];
     char temp_name[VMU_FILE_NAME_LEN];
     u32 pressed = input->pressed;
     s32 drive;
@@ -729,12 +717,11 @@ static void Menu_VmuSelectInput(InputMap *input)
         Menu_PlaySoundDef(g_cachedSounds[1]);
         g_menuChoice = 1;
         g_vmuFileCount = 0;
-        Menu_VmuSettingsName(settings_name);
-        exists = Vmu_FileExists(drive, settings_name);
-        Menu_VmuPrefix(prefix);
+        exists = Vmu_FileExists(drive, g_strSettingsFileListName);
         found = Vmu_FindFirstFile(drive, file_name);
         while (found == 0) {
-            if (strncmp(file_name, prefix, 9) == 0 && Str_CompareEntry(file_name, settings_name) != 0) {
+            if (strncmp(file_name, g_strSaveFilePrefix, 9) == 0 &&
+                Str_CompareEntry(file_name, g_strSettingsFileListName) != 0) {
                 Shc_StrCpyUnaligned(g_vmuFileNames[g_vmuFileCount], file_name, (u32)found);
                 g_vmuFileCount = g_vmuFileCount + 1;
             }

@@ -1,12 +1,13 @@
 #include "game.h"
 
-/* Gives a pickup of kind `type` to unit and plays its sound. Returns 1 if the unit took it. */
+/* Gives a pickup of kind `type` to unit and plays its sound at the unit's body position.
+ * Returns 1 if the unit took it. */
 s32 Pickup_Apply(s32 type, s32 amount, Entity *unit)
 {
     RigidBody *body;
     s32 unarmed;
     s32 taken;
-    u32 sound;
+    s32 sound;
 
     if ((unit->state_flags & ENTITY_STATE_HALTED) != 0) {
         return 0;
@@ -58,6 +59,7 @@ s32 Pickup_Apply(s32 type, s32 amount, Entity *unit)
     if (taken == 0) {
         return 0;
     }
-    Entity_PlaySoundAt((Entity *)&body->xform.pos, (u32)(uintptr_t)unit, (const Vec3 *)(uintptr_t)sound);
+
+    Entity_PlaySoundAt(unit, sound, &body->xform.pos);
     return 1;
 }

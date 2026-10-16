@@ -16,7 +16,6 @@ void Unit_UpdateThrustBeams(Entity *unit)
     RigidBody *body;
     FxEmitter **beam_slots;
     const UnitBeam *beams;
-    Vec3 up;
     Vec3 from;
     Vec3 to;
     f32 vertical_speed;
@@ -39,11 +38,12 @@ void Unit_UpdateThrustBeams(Entity *unit)
 
     if (unit->desc->kind == UNIT_KIND_K12) {
         if (ext->throttle.value < 0.0001f) {
-            /* The body's y axis: the second column of its rotation. */
-            up.x = body->xform.rot.row[0].y;
-            up.y = body->xform.rot.row[1].y;
-            up.z = body->xform.rot.row[2].y;
-            vertical_speed = Vec3_Dot(&body->dyn.velocity, &up);
+            /* The body's y axis: the second column of its rotation. It is held in from, which the
+             * beam points overwrite below. */
+            from.x = body->xform.rot.row[0].y;
+            from.y = body->xform.rot.row[1].y;
+            from.z = body->xform.rot.row[2].y;
+            vertical_speed = Vec3_Dot(&body->dyn.velocity, &from);
             if (abs_f32(vertical_speed) < 0.0001f) {
                 beam_off = 1;
             }

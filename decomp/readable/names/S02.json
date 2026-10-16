@@ -99,6 +99,8 @@
     "8c09f7ac": {"decl": "const char g_strBadCompilerVersion[76]"},
     "8c09f7f8": {"decl": "const char g_strBadInterpreterVersion[73]"},
     "8c09fc7c": {"decl": "const char g_strResBufGhqIndex[111]"},
+    "8c09fcec": {"decl": "const char g_strResBufSysTexRes[59]"},
+    "8c09fd28": {"decl": "const char g_strErrLoadSysTexture[40]"},
     "8c09fd50": {"decl": "const char g_strResBufTextures[114]"},
     "8c09fde8": {"decl": "const char g_strResBufSysTextures[120]"},
     "8c09fe60": {"decl": "const char g_strResBufSounds[112]"},

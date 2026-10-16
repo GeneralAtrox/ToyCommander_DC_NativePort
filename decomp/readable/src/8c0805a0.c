@@ -75,8 +75,7 @@ u32 Lib_SegmentHitsTaperedCapsule(const f32 *p0, const f32 *p1, const f32 *capA,
         }
 
         /* The same for the plane through capB. */
-        Lib_Vec3SubB(&p0_to_b.x, capB, p0);
-        t_b = Vec3_Dot(&p0_to_b, &axis_dir) * inv_dir_dot;
+        t_b = Vec3_Dot((const Vec3 *)Lib_Vec3SubB(&p0_to_b.x, capB, p0), &axis_dir) * inv_dir_dot;
         if (!(t_b < 0.0f) && !(t_b > 1.0f)) {
             Lib_Vec3AddScaledB(&hit.x, p0, &seg.x, t_b);
             if (radiusB * radiusB > Vec3_DistanceSq(&hit, (const Vec3 *)capB)) {

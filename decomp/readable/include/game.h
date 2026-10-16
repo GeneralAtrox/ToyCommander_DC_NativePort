@@ -2870,6 +2870,8 @@ extern const char g_strErrResBufTooSmall[46];
 extern const char g_strErrReadGhqIndex[33];
 extern const char g_strErrLoadGhqHeader[43];
 extern const char g_strResBufGhqIndex[111];
+extern const char g_strResBufSysTexRes[59];
+extern const char g_strErrLoadSysTexture[40];
 extern const char g_strResBufTextures[114];
 extern const char g_strErrLoadTexture[33];
 extern const char g_strResBufSysTextures[120];

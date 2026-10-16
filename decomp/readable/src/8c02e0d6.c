@@ -46,10 +46,7 @@ void Menu_DrawLevelInfo(void)
                             0.79999995f, 125.0f, 365.0f, 0.98999995f);
 
         Time_SplitMs((u32)par_time, &minutes, &seconds, &centis);
-
-        /* The raw call leaves the out-pointers in r5..r7, and the format word and the three values on the stack. */
-        sprintf(text, (const char *)&minutes, (u32)(uintptr_t)&seconds, (u32)(uintptr_t)&centis,
-                0u, minutes, seconds, centis);
+        sprintf(text, g_strRecordTimeFmt, minutes, seconds, centis);
 
         Menu_DrawShadowText(text, 0, 1, 0xffff6600u, TEXTBOX_COLOR_SHADOW, 1,
                             0.79999995f, 125.0f, 395.0f, 0.98999995f);

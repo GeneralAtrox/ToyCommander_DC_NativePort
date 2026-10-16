@@ -3,30 +3,28 @@
 /* Returns 1 when the point lies inside a body of an active, not halted entity linked into the point's grid cell. */
 s32 Grid_PointInAnyBody(const Vec3 *p)
 {
+    struct {
+        GridCell *cells;
+        s32 cell[3];
+    } frame;
     GameWorld *world = g_world;
     SpatialGrid *grid = world->mem.grid;
-    GridCell *cells = grid->cells;
-    s32 cell[3] = { GRID_CELL_NONE, GRID_CELL_NONE, GRID_CELL_NONE };
     u32 dim_x;
     u32 dim_y;
-    u32 dim_z;
     u32 index;
     GridLink *link;
 
-    Grid_CellOfPoint(cell, p);
-    if (Grid_CellInBounds(cell) == 0) {
+    frame.cells = grid->cells;
+    Grid_CellOfPoint(frame.cell, p);
+    if (Grid_CellInBounds(frame.cell) == 0) {
         return 0;
     }
 
     dim_x = (u32)grid->dim_x;
     dim_y = (u32)grid->dim_y;
-    dim_z = (u32)grid->dim_z;
-    if ((u32)cell[0] >= dim_x || (u32)cell[1] >= dim_y || (u32)cell[2] >= dim_z) {
-        return 0;
-    }
-    index = (u32)cell[2] * dim_y * dim_x + (u32)cell[1] * dim_x + (u32)cell[0];
+    index = (u32)frame.cell[2] * dim_y * dim_x + (u32)frame.cell[1] * dim_x + (u32)frame.cell[0];
 
-    for (link = cells[index].head; link != NULL; link = link->next) {
+    for (link = frame.cells[index].head; link != NULL; link = link->next) {
         Entity *entity;
         u32 flags;
 

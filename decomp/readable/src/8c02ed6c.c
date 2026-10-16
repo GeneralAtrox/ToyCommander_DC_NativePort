@@ -15,9 +15,7 @@ static void Menu_DrawRecordTime(s32 group, s32 record_index)
     Menu_DrawShadowText(g_textStrings[group * 8 + 28], 0, 1, TEXTBOX_COLOR_HIGHLIGHT,
                         TEXTBOX_COLOR_SHADOW, 1, 0.79999995f, 125.0f, 365.0f, 0.98999995f);
     Time_SplitMs((u32)record->par_time, &minutes, &seconds, &centis);
-    /* The original passes the minutes slot's address in the second register and the format and the
-     * three values in the stack words; the declared two-argument sprintf takes only the first two. */
-    sprintf(time_text, (const char *)&minutes);
+    sprintf(time_text, g_strRecordTimeFmt, minutes, seconds, centis);
     Menu_DrawShadowText(time_text, 0, 1, TEXTBOX_COLOR_HIGHLIGHT, TEXTBOX_COLOR_SHADOW, 1,
                         0.79999995f, 125.0f, 395.0f, 0.98999995f);
 }

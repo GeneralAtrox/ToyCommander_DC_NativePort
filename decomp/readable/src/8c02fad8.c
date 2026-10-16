@@ -4,8 +4,8 @@
  * game), the score text, and the figures of the winner and of the active viewport's player. */
 void Menu_DrawMatchResult(void)
 {
-    f32 anchorX[4];
-    f32 anchorY[4];
+    f32 anchorX[PLAYER_COUNT];
+    f32 anchorY[PLAYER_COUNT];
     char rowText[32];
     char scoreText[32];
     const char *intFormat = g_strIntFmt;
@@ -14,22 +14,17 @@ void Menu_DrawMatchResult(void)
     s32 i;
     s32 j;
 
-    /* The first entries of each table are stored after g_strNoLimit. */
-    anchorX[0] = *(const f32 *)((const u8 *)g_strNoLimit + 0x48);
-    anchorX[1] = 350.0f;
-    anchorX[2] = 60.0f;
-    anchorX[3] = 350.0f;
-    anchorY[0] = *(const f32 *)((const u8 *)g_strNoLimit + 0x58);
-    anchorY[1] = 40.0f;
-    anchorY[2] = 270.0f;
-    anchorY[3] = 270.0f;
+    for (i = 0; i < PLAYER_COUNT; i++) {
+        anchorX[i] = g_resultSlotX[i];
+        anchorY[i] = g_resultSlotY[i];
+    }
 
     Menu_DrawGradient(0xffb9bcdcu, 0xff1031c9u, 0xff04192eu, 150.0f);
     Draw_BeginFlat();
     Draw_FlatRect(0xff000000u, 0.0f, 238.0f, 639.0f, 241.0f, 0.98899996f);
     Draw_FlatRect(0xff000000u, 318.0f, 0.0f, 321.0f, 479.0f, 0.98899996f);
 
-    for (j = 0; j < 4; j++) {
+    for (j = 0; j < PLAYER_COUNT; j++) {
         if (g_gameValues[j] > bestScore) {
             bestScore = g_gameValues[j];
         }

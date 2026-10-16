@@ -20,5 +20,5 @@ void Unit_RumbleTap(Entity *unit)
         return;
     }
     player = ext->player;
-    Rumble_Start(player->port, 1, 0x28, 150, 0);
+    Rumble_Start(player->port, 1, 0x28, 150, 6);
 }

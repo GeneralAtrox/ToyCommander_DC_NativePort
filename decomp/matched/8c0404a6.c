@@ -6,7 +6,7 @@ void fn_8c0404a6(void)
     TcArgs a2 = {0};
     TcArgs a3 = {0};
     TcArgs a4 = {0};
-    u32 sp = 0x8cfffff0u;
+    u32 sp = 0x8cffdfe8u;
     u32 p = 0;
     u32 cnt = 0;
     u32 i;
@@ -54,6 +54,9 @@ void fn_8c0404a6(void)
     m64 = rd32(p + 0x64u);
     st0 = m64;
     m6c = rd32(p + 0x6cu);
+    /* frame slots: @(4,r15) = m68, @(0,r15) = m64 */
+    wr32(sp + 4u, st4);
+    wr32(sp + 0u, st0);
     a1.r[0] = st0;
     a1.r[1] = st4;
     a1.r[2] = m64 + m6c;
@@ -68,6 +71,7 @@ void fn_8c0404a6(void)
     fa = (f32)(s32)t;
     fa = fa * k1;
     st_a = fa;
+    wrf32(sp + 8u, st_a);
 
     /* stack slot @(0xc,r15) = (float)(2*m68 + m70) * k1 */
     x = rd32(p + 0x68u);
@@ -76,6 +80,7 @@ void fn_8c0404a6(void)
     fb = (f32)(s32)t;
     fb = fb * k1;
     st_b = fb;
+    wrf32(sp + 0xcu, st_b);
 
     /* call 0x8c0292b0(sp + 8, 0xffb9bcdc, 0xff1031c9, 0xff04192e, f4, f5) */
     f5 = rdf32(0x8c0405ccu);
@@ -92,11 +97,11 @@ void fn_8c0404a6(void)
     a3.r[0] = 0x4000000au;
     ret3 = tc_call(0x8c040e98u, &a3);
 
-    /* call 0x8c01575a(0x8c0c6c4c, ret3, st_a, st_b, rdf32(0x8c0405e4)) */
+    /* call 0x8c01575a(0x8c0c6c4c, ret3, @(8,r15), @(0xc,r15), rdf32(0x8c0405e4)) */
     a4.r[0] = 0x8c0c6c4cu;
     a4.r[1] = ret3;
-    a4.fr[0] = st_a;
-    a4.fr[1] = st_b;
+    a4.fr[0] = rdf32(sp + 8u);
+    a4.fr[1] = rdf32(sp + 0xcu);
     a4.fr[2] = rdf32(0x8c0405e4u);
     (void)tc_call(0x8c01575au, &a4);
 }
