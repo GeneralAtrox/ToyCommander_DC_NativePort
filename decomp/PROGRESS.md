@@ -52,6 +52,22 @@ readable C, stopping before the port). Newest entries first. Older entries: PROG
   asm). TASK.md/context.md should state it. Brief change, not a checker change.
 - Ghidra timeouts (900 s) in preparation: 8c01ad3a, 8c038b7e (second time).
 
+## 2026-10-16 21:45: TC re-stamped on the reach-pass oracle; final audit INCOMPLETE (only 8c077c30)
+
+- **Re-stamp (user-approved):** `tools/reprepare_stale.py --stamps --max 300 --slots 8`, 8 chunks under
+  bounded.py 3600, 17:56..20:13 (8244 s, 2 h 17 min), 8 Ghidra slots throughout. Free RAM never fell below 4 GB
+  (31.5 GB machine). Re-stamped:
+  - 2333 harnesses (the other 208 were current from the reach re-prepare); 0 prepare errors;
+  - 0 matched raw C failing its new harness, so nothing was requeued;
+  - the cascade re-prepared one caller with stale callee records (8c0117f4, for 8c01276c).
+- **Final audit** (`final_audit.py --recount`, 20:14..21:41, 86.9 min, `state/final_audit-20261016-201430.txt`):
+  VERDICT INCOMPLETE, 10 checks pass, 0 fail.
+  - oracle 2541/2541 stamped, raw recount 2541/2541; verify 2229/2229;
+  - calls 7896/8798 (89.75%), 902 unreached, all explained, 0 untried;
+  - library 2541/2541 at /W4 /WX;
+  - the only open item is extras: 8c077c30, the documented modal-loop blocker.
+- DecompPipeline: `reprepare_stale.py --slots N` (Ghidra slots for one run, like `call_coverage.py reach`).
+
 ## 2026-10-16 18:30: call-site coverage: the reach pass, 7 real re-matches, 3 bogus ones undone
 
 Matched raw C was never compared at call sites no vector reached; the port crashed six times on such calls.
@@ -109,8 +125,7 @@ The final verify passed 208/208, and `refine.py header` reports game.h building 
 reproduce at HEAD: gend ×4, sstma07 ×2 and sstma08 on `args.rlo[0]`, plus sstma09 on R3. tc-reach-8c041202's
 broken control FAILs (2/98) and its pass C passes (0/98). DecompPipeline tests pass 282/282.
 
-**Open:** every TC harness's oracle stamp is now stale (the oracle scripts changed). A full re-stamp is about
-4.5 h of Ghidra and no tokens: `tools/reprepare_stale.py --stamps`.
+**Open (done 21:45, entry above):** every TC harness's oracle stamp went stale (the oracle scripts changed).
 
 ## 2026-10-16: regression fixtures moved out of DecompPipeline into the workspaces
 
