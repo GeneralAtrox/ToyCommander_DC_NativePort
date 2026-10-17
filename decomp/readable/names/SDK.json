@@ -62,10 +62,11 @@
    "proto": "s32 acDigiPlay(u32 port, u32 startOffset, s16 loopFlag)"
   },
   "8c0686a8": {
-   "proto": "s32 acDigiPlayWithParameters(u32 port, u32 volume, u32 pan, u32 effectA, u32 effectB, u32 pitch, u32 pitchMode, u32 unknown, s16 loopFlag, u32 startOffset)"
+   "proto": "s32 acDigiPlayWithParameters(u32 port, u32 volume, u32 pan, u32 dspMixerChannel, u32 dspSendLevel, u32 frequencyOrCents, u32 frequencyOrCentsFlag, u32 eventOffsetInFrames, s16 loopStartInFrames, u32 loopEndInFrames)"
   },
   "8c068982": {
-   "proto": "s32 acSetMultiPlayMask(u32 port, u32 *upperMask, u32 *lowerMask)"
+   "proto": "s32 acDigiMultiSetMask(u32 port, u32 *upperMask, u32 *lowerMask)",
+   "was": ["acSetMultiPlayMask"]
   },
   "8c0689fc": {
    "proto": "s32 acDigiMultiPlay(s32 loopFlag, u32 upperMask, u32 lowerMask)"

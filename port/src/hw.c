@@ -1,25 +1,61 @@
 /* Toy Commander's replacements for its game-range hardware functions (decomp/HARDWARE_FUNCTIONS.md; game.json
  * "hardware" lists them). The memory helpers do their job; start-up runs the original's init order; the sound ones
- * log their first call like every other stub; the engine's vertex repeat (8c075850) copies in guest RAM. The two
- * display functions are in display_hw.c. The program entry
+ * run the original's steps on the kit's Audio64 layer (sdk/am_sys.c, sdk/ac_digi.c), its copy into the sound RAM a
+ * plain one; the engine's vertex repeat (8c075850) copies in guest RAM. The two display functions are in
+ * display_hw.c. The program entry
  * (8c010000) and the DBR read (8c04f0c8) are not needed: the kit's main.c starts Game_Main (game.json "entry"). */
 #include "game.h"
 #include "port_stub.h"
 
 void port_exit(const char *why, int code); /* main.c: report, then exit */
 
+/* The copy into the sound RAM (8c049e1c): whole 32-bit words, size >> 2 of them; the G2 FIFO wait is the console's. */
 void SoundRam_Write(void *dst, const void *src, s32 size)
 {
-    (void)dst;
-    (void)src;
-    (void)size;
-    port_stub(0x8c049e1cu, "SoundRam_Write");
+    if (size >> 2 > 0) memmove(dst, src, (u32)(size >> 2) * 4u);
 }
+
+/* The sound start-up (8c04a0f2): the callbacks, the Audio64 driver loaded through the file callback, the driver's
+ * port table address read from the sound RAM (a word the driver sets; read until it holds still), every port
+ * stopped, then the game's sound server, the CD input and the channel tables. TRUE (1), or FALSE (0) if a step
+ * fails. The two interrupt-chain functions are guest code the kit's AC layer never calls. */
+#define SND_DRIVER_TABLE_WORD 0xa08000e8u /* ac.h AC_PORT_CURRENT_READ_ADDRESS's word in the driver */
+#define SND_DRIVER_TABLE 0x8c0d9064u      /* where the game keeps the table's SH-4 address (written only) */
+#define SND_RAM_BASE 0xa0800000u
+#define SND_INT_EVENT_ID 0x0b20u
+#define SND_CHAIN_ADD 0x8c0b399cu
+#define SND_CHAIN_DELETE 0x8c0b3ca4u
+#define SND_DRIVER_AUDIO64 1
 
 s32 Sound_InitDriver(void)
 {
-    port_stub(0x8c04a0f2u, "Sound_InitDriver");
-    return 0;
+    volatile u32 *table_word = (volatile u32 *)(uintptr_t)SND_DRIVER_TABLE_WORD;
+    u32 *table = (u32 *)(uintptr_t)SND_DRIVER_TABLE, size = 0, v;
+    if (g_soundReady) return 1;
+    Am_SetMemoryCallbacks((SdkProc)Sound_AllocCallback, (SdkProc)Sound_FreeCallback);
+    Am_SetFileCallback((SdkProc)File_IoCallback);
+    Ac_SetIntEventId(SND_INT_EVENT_ID);
+    Ac_SetChainAddFunc((SdkProc)(uintptr_t)SND_CHAIN_ADD);
+    Ac_SetChainDeleteFunc((SdkProc)(uintptr_t)SND_CHAIN_DELETE);
+    Ac_SetIntCallback(Sound_NopCallback);
+    if (!amSelectDriver(SND_DRIVER_AUDIO64)) return 0;
+    if (!amFileGetSize(Am_GetDriverFileName(), &size)) return 0;
+    void *buf = syMalloc(size);
+    if (!buf) return 0;
+    if (!amInit(buf, size)) return 0;
+    syFree(buf);
+    do {
+        v = *table_word;
+        *table = v;
+    } while (*table_word != v);
+    *table = v + SND_RAM_BASE;
+    while (!acDigiMultiStop(0xffffffffu, 0xffffffffu)) {
+    }
+    Sound_ServerCallback();
+    acCdInit();
+    SoundChan_InitTables();
+    g_soundReady = 1;
+    return 1;
 }
 
 /* The original start-up's order (8c04e8ce, read from the boot file): system config, the game's config, the

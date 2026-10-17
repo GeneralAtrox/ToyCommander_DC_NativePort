@@ -2,7 +2,7 @@
 
 ## Current state
 
-**D4 done: the front end and the first mission run with input. VMU saves work (D6 step 1).**
+**D4 done: the front end and the first mission run with input. VMU saves work, and sound and music play (D6).**
 
 In a bounded run, scripted presses take the game from the title through the memory card select, the save-file
 creation and name entry ("AAA"), the main menu and level select into the Training mission (the kitchen, in game with
@@ -29,6 +29,40 @@ To play it, use `-- --window 1280x960` and no `--input`.
 - **Open: a release fast-fail 0xC0000409 at about frame 290** in one longer `--input` run, before any save. It did not
   come back after a rebuild or under cdb, and the cause is unknown (maybe an uninitialised stack read). If it
   returns, run `--checked` and cdb with `sxd av`.
+
+**Sound and music** (D6 step 2, DecompPipeline 1b4a116):
+
+- **The game's path.** Sound effects use Audio64 (mid-1999's 1.x AC ports). Samples are uploaded into the 2 MB sound
+  RAM at 0xa0800000. Music is CD audio (gdFsDaPlay of tracks 4..14 from front-end and mission scripts). Movies stay
+  skipped.
+- **The kit.**
+  - `runtime/aica.c` models the chip's 64 voices: PCM16, PCM8 and Yamaha ADPCM, the octave/FNS rate, linear
+    interpolation, 3 dB send-level steps and the CD input. Voices sum at full scale and the mix clamps, as Flycast's
+    mixer does.
+  - `runtime/cdda.c` plays the image's audio tracks. `runtime/gdi.c` now parses them from .gdi and .cue.
+  - `gfx/gfx_audio.c` mixes 735 frames at each vertical blank (so `--fixed-clock` runs repeat exactly) and sends
+    them to SDL3 and to `--audio-dump FILE.wav`.
+  - `sdk/ac_digi.c` provides the AC ports and the CD level and pan. `sdk/am_sys.c` provides amInit, which loads
+    audio64.drv through the game's file callback into the driver area.
+  - `sdk/gdfs.c` sends the DA calls to cdda. A play that ends leaves the drive in pause, which is how Cdda_Update sees
+    a track end.
+- **TC.** `port/src/hw.c` runs Sound_InitDriver (8c04a0f2) as the original does, from its disassembly, and
+  SoundRam_Write is a word copy. Two registry fixes: the 8c0686a8 proto (R10's PlayWithParameters without
+  directLevel, ending in loop start/end) and acSetMultiPlayMask, renamed acDigiMultiSetMask.
+- **Options.** `--audio on|off` (the device is off by default in `--headless` and `--fixed-clock` runs) and
+  `--audio-dump FILE.wav`.
+- **Verified.** The attract run plays track 14 (intro), then track 13 (attract) with the demo's effects. The playable
+  path plays track 14, the menu effects, then track 6 with the mission's effects, and still reaches the kitchen. No
+  sound stubs remain, only the 8 Sdk_Movie* ones.
+- **Inferred, not checked against the driver:**
+  - In PlayWithParameters, a loop end of 0 loops the whole sample, and any other end plays the sample once up to that
+    point.
+  - No envelopes or TL: the driver's own AEG settings are not modelled.
+  - The main menu (after START) plays no music. Its scripts request none, so this matches the game as far as the
+    code shows. Check it in the D8 review.
+- **Fixed on the way.** The WAV dump uses Win32 file calls. With CRT streams, the watchdog's suspend of the game thread
+  left a stream lock held and the exit hung. Also, gen_port now sees SDK definitions whose parameter lists run over
+  several lines.
 
 **Input** (DecompPipeline f718b66):
 
@@ -124,7 +158,7 @@ bounded and kills the process tree with taskkill /T. The maple-watch build has n
 
 ## Known gaps
 
-- No sound, music or FMV (Sound_InitDriver, ac*, Sdk_Movie* are stubs).
+- No FMV (Sdk_Movie* are stubs). Sound has no DSP effects or envelopes (see above).
 - No VMU LCD (the card has no screen).
 - The near-clip spikes.
 - Modifier volumes (D6).
@@ -134,7 +168,7 @@ bounded and kills the process tree with taskkill /T. The maple-watch build has n
 
 1. Play the Training mission with real input and fix what breaks. The PLAYTEST READY message has gone to the
    monitor session.
-2. Sound (AICA / ac* layer).
+2. Sound: done (above). A possible follow-up is to check the Audio64 0xad loop rule against the driver's ARM code.
 3. Modifier-volume shadows (D6).
 4. The near-clip spike task.
 5. The relayed direction to mirror Lodoss's port layout: a C++20 host side, vcpkg x86, desktop and launcher layers.

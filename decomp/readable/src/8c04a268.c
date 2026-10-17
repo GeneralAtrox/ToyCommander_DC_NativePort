@@ -148,8 +148,8 @@ static s32 sync_multi(u32 port, const SoundChannel *want)
     if (g_soundChannels[partner].link != 0) {
         return 1;
     }
-    acSetMultiPlayMask(port, &upperMask, &lowerMask);
-    acSetMultiPlayMask((u32)partner, &upperMask, &lowerMask);
+    acDigiMultiSetMask(port, &upperMask, &lowerMask);
+    acDigiMultiSetMask((u32)partner, &upperMask, &lowerMask);
     if (acDigiMultiStop(upperMask, lowerMask) == 0) {
         return 0;
     }

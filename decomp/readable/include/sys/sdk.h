@@ -23,6 +23,9 @@ typedef s32 (*ShcCompareFn)(const void *a, const void *b);
 
 /* ---- Audio64 (ac* = AICA commands, am* = manager) ---- */
 
+/* This 1999 library's acDigiPlayWithParameters is R10's without directLevel: the last two arguments are the loop
+ * start and end in frames (read from its command 0xad), and its loop flags are AC_LOOP_ON 0xff / AC_LOOP_OFF 0.
+ * Volume (0..15) and pan (0..31, AM pan >> 2) go to the driver as they are. */
 #define AM_DRIVER_AUDIO64 1 /* amSelectDriver: audio64.drv */
 #define AM_DRIVER_MIDIDA 2  /* amSelectDriver: MidiDa.drv */
 

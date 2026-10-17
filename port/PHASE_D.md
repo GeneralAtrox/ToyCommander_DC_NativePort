@@ -245,6 +245,10 @@ layout (1.4). It reports a standard controller in port A, and a rumble pack once
 - **Saves.** Done early, in D6 (the monitor's order): the kit's `sdk/bu_vmu.c` gives the Shinobi `bu*` API a memory
   card in A1 on a host card image (`vmu_save_A1.bin` in `--save-dir`, the console's flash layout), and the vibration
   pack moves to A2. `--vmu none` keeps the no-VMU path for its scripts (risk in section 10).
+- **Sound and music.** Also pulled into D6, which changes the objective's "silent" (the monitor's order).
+  - Audio64's AC/AM calls run on a kit AICA voice model, and CD audio plays from the image's audio tracks.
+  - Everything is mixed at each vertical blank to SDL3, with `--audio on|off` and `--audio-dump FILE.wav`.
+  - RESUME.md has the details and what is inferred.
 
 **Backend.** XInput plus Win32 keyboard messages, as briefed: no dependency.
 - PORT_PLAN decided SDL3 for window, input and audio, and SDL3 would also cover non-Xbox pads and hot-plugging.

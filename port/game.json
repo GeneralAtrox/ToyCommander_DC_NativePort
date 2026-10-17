@@ -7,7 +7,7 @@
   "disc": "../Toy Commander/Toy Commander (Europe) (En,Fr,De,Es).cue",
   "fsca_table": "../decomp/state/fsca_table.bin",
   "must_work": "must_work.txt",
-  "sdk": ["am_heap", "bu_vmu", "gdfs", "kamui2_misc", "kamui2_scene", "kamui2_tex", "maple_pad", "shc_rt", "sy_heap", "sy_sys", "vmu_flash"],
+  "sdk": ["ac_digi", "am_heap", "am_sys", "bu_vmu", "gdfs", "kamui2_misc", "kamui2_scene", "kamui2_tex", "maple_pad", "shc_rt", "sy_heap", "sy_sys", "vmu_flash"],
   "sources": ["src/hw.c", "src/display_hw.c"],
   "hardware": {
     "8c049e1c": "SoundRam_Write", "8c04a0f2": "Sound_InitDriver", "8c04e8ce": "Sys_Init", "8c04e9e0": "Sys_Shutdown",
