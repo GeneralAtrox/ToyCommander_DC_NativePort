@@ -2314,6 +2314,7 @@ s32 kmBeginPass(KMVERTEXBUFFDESC *vertexBuffer);
 s32 kmBeginScene(KMSYSTEMCONFIGSTRUCT *config);
 s32 kmEndPass(KMVERTEXBUFFDESC *vertexBuffer);
 s32 kmEndScene(KMSYSTEMCONFIGSTRUCT *config);
+s32 kmSetCheapShadowMode(s32 intensity);
 s32 Km_SetClipRect(u32 x0, u32 y0, u32 x1, u32 y1);
 s32 Km_SetFlag8Value(u32 value);
 s32 Km_GetTextureStatus(s32 id);

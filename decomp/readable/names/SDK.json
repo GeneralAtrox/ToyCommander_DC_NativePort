@@ -197,6 +197,9 @@
   "8c06ca60": {
    "proto": "s32 kmEndScene(KMSYSTEMCONFIGSTRUCT *config)"
   },
+  "8c06cadc": {
+   "proto": "s32 kmSetCheapShadowMode(s32 intensity)"
+  },
   "8c06cb80": {
    "proto": "s32 Km_SetClipRect(u32 x0, u32 y0, u32 x1, u32 y1)"
   },

@@ -6,9 +6,10 @@
  *   - Pvr_SetDisplayMode (8c056e60): the first call sizes Kamui's configuration and vertex lists (g_kmConfig,
  *     g_listSizes), allocates the vertex buffer and Kamui's work area, then sets the screen size, clip, mouse area,
  *     PVR headers, fonts and cursor, and returns 1. Kamui's system configuration call (8c06cd34) is the kit's
- *     kmSetSystemConfiguration (sdk/kamui2_scene.c). Left out: the Kamui calls 8c06caac, 8c06cb34, 8c06cadc (the
- *     kit's Kamui module needs no such set-up), the 0x005f80d8 register write, and the sums of Kamui-reported sizes
- *     into 0x8c0fc444. Later calls redo only the size, clip, fonts and cursor. */
+ *     kmSetSystemConfiguration (sdk/kamui2_scene.c), and kmSetCheapShadowMode (8c06cadc) sets the modifier volumes'
+ *     shadow intensity, half. Left out: the Kamui calls 8c06caac and 8c06cb34 (the kit's Kamui module needs no such
+ *     set-up), the 0x005f80d8 register write, and the sums of Kamui-reported sizes into 0x8c0fc444. Later calls redo
+ *     only the size, clip, fonts and cursor. */
 #include "game.h"
 #include "platform.h"
 #include "kamui2.h"
@@ -25,6 +26,7 @@
 #define KM_CONFIG_FLAG_WAIT 0x20u
 #define KM_FRAME_BUFFERS_MAX 3u
 #define KM_UNSET 0xffffffffu
+#define KM_SHADOW_INTENSITY 0x80 /* modifier volumes scale shadow polygons by 128/256 */
 #define KM_UNCACHED(p) (((u32)(uintptr_t)(p) & 0x3fffffffu) | 0xa0000000u)
 /* g_kmConfig words in its undeclared bytes 0x10..0x23 */
 #define KM_CFG_WORD(off) (*(u32 *)((u8 *)&g_kmConfig + (off)))
@@ -170,6 +172,7 @@ s32 Pvr_SetDisplayMode(s32 unused_width, s32 unused_height, s32 unused_bpp)
     g_mouseLastX = (f32)config->width * 0.5f;
     g_mouseLastY = (f32)config->height * 0.5f;
     Mouse_SetRect(0.0f, 0.0f, g_screenWidth - 1.0f, g_screenHeight - 1.0f);
+    kmSetCheapShadowMode(KM_SHADOW_INTENSITY);
     StripHead_BlockGlobalParams(0);
     g_inPass = 0;
     PvrHeaders_InitAll();

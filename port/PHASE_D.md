@@ -191,6 +191,8 @@ are all in the Windows SDK.
 **Modifier volumes.** PowerVR inclusion/exclusion volumes through the stencil buffer. The "cheap shadow" mode
 switches the affected pixels to the polygon's second parameter set (or the shadow intensity). Toy Commander's
 default config sizes the mod lists at 0, so these are built when the stream first reports one (section 7).
+Built (`pvr/pvr_modvol.c`): opaque inclusion volumes in cheap shadow mode. Toy Commander sets the intensity to 0x80
+and draws entity shadows this way. Exclusion, translucent and two-parameter volumes are logged as to-dos.
 
 **Fog.** The 128-entry table indexed by the PowerVR's 1/w exponent and mantissa, the fog colour, and the density
 register. The game's own table goes to a 1D texture, so it matches without a formula.

@@ -64,6 +64,25 @@ To play it, use `-- --window 1280x960` and no `--input`.
   left a stream lock held and the exit hung. Also, gen_port now sees SDK definitions whose parameter lists run over
   several lines.
 
+**Modifier-volume shadows** (DecompPipeline 99a7f19):
+
+- **The game's side.** Entity shadows are modifier volumes: World_DrawShadows → Entity_DrawShadow →
+  MeshNode_DrawModVol (Lib_ModVolBegin/EmitPoly/End) into the opaque modifier list. Each volume's last triangles carry
+  ISP volume instruction 1 (inclusion). Receiving polygons set PCW bit 7 (shadow).
+- **Cheap shadow.** The original Pvr_SetDisplayMode calls kmSetCheapShadowMode(0x80) (8c06cadc, now in the registry)
+  after Mouse_SetRect. `port/src/display_hw.c` used to leave it out and now makes it. The kit's
+  `sdk/kamui2_misc.c` passes it to `pvr_set_cheap_shadow` (FPU_SHAD_SCALE): shadow pixels inside a volume are scaled by
+  128/256.
+- **The kit renderer.**
+  - The opaque and punch-through draws write stencil bit 0x80 for shadow polygons.
+  - `pvr/pvr_modvol.c` flips a parity bit per volume face in front of the surface. At each inclusion end, the parity
+    joins an "inside" bit. A full-screen pass then darkens the pixels that have both bits.
+  - This is the same scheme as Flycast's renderers (reference only).
+  - Not done, each logged once as a `pvr_todo`: exclusion volumes, translucent modifier volumes, and the
+    two-parameter mode.
+- **Verified.** The playable path reaches the kitchen as before, frame 7050 at vblank 10166. The toy plane's shadow
+  shows at half intensity on the table, with no stray darkening. Kit tests: 307 passed.
+
 **Input** (DecompPipeline f718b66):
 
 - **The pad.** The kit's `sdk/maple_pad.c` puts a standard controller on port A0, in the console's 0x34-byte record
@@ -161,7 +180,7 @@ bounded and kills the process tree with taskkill /T. The maple-watch build has n
 - No FMV (Sdk_Movie* are stubs). Sound has no DSP effects or envelopes (see above).
 - No VMU LCD (the card has no screen).
 - The near-clip spikes.
-- Modifier volumes (D6).
+- Modifier volumes: exclusion, translucent and two-parameter volumes (cheap-shadow inclusion volumes work).
 - `pvr_read_frame`: frame-buffer read-back.
 
 ## Next actions
@@ -169,7 +188,7 @@ bounded and kills the process tree with taskkill /T. The maple-watch build has n
 1. Play the Training mission with real input and fix what breaks. The PLAYTEST READY message has gone to the
    monitor session.
 2. Sound: done (above). A possible follow-up is to check the Audio64 0xad loop rule against the driver's ARM code.
-3. Modifier-volume shadows (D6).
+3. Modifier-volume shadows: done (above).
 4. The near-clip spike task.
 5. The relayed direction to mirror Lodoss's port layout: a C++20 host side, vcpkg x86, desktop and launcher layers.
    Add a "mirrored from Lodoss" section to PHASE_D.md first.
