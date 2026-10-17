@@ -374,6 +374,25 @@ restore, `--interp-verify`, and the jump thunks. Increment 2 is in progress: the
 pacing, `--fps N`, cheaper in-between frames and the menu items are done. Increment 3 blends bodies, projectiles,
 objects, their joints and the camera (TC `src/frame_blend.c`). PHASE_D_FRAMERATE.md has the details.
 
+D8 preparation (2026-10-17): the kit has two look prototypes, both off by default (tick frames 900/1500/2100 stay
+byte-identical):
+- `--ssaa 2|4` draws at 2 or 4 times the frame per axis and box-filters it down (the draw target's mips). The
+  autosort fragment pool grows with it; at the fixed size it dropped most of the title logo's layers.
+- `--aniso N` makes bilinear and trilinear textures anisotropic; point-sampled ones stay point.
+
+Captures: `--headless --size 2560x1600 --fixed-clock 1 --present tick`, frames 1500 (title) and 2100 (attract,
+kitchen), with 1:1 crop sheets of faithful, ssaa2, ssaa4 and aniso16 in `build/look` (not tracked). What they show:
+- At 2133x1600 the faithful frame's stair-steps are already small. ssaa2 smooths polygon edges and thin wires (mean
+  difference 1.8 on frame 2100); ssaa4 adds little more (1.85) for 4 times the cost (an 8532x6400 target and a
+  2.7 GB fragment pool). If anti-aliasing is wanted, ssaa2 is enough.
+- aniso16 sharpens oblique floor textures a little (1.1) and leaves 2D screens untouched.
+- MSAA was not prototyped: autosort and the modifier-volume stencil would need per-sample variants, and SSAA shows
+  the same result for the review.
+- Shadow maps, per-pixel lighting and volumetric fog were not prototyped. They replace the game's own vertex lighting
+  and fog, so the recommendation stays "anti-aliasing only" (ssaa2, perhaps with aniso).
+- The wide-mode experiment has not started: the kit's 640x480 screen transform (`pvr.hlsl`, the scissor) has to take
+  `cfg.width` first.
+
 ## 9. Decisions for the user
 
 1. **Placement:** the generic graphics, Kamui 2 and Maple layers go into the kit now, and TC keeps only its hardware
