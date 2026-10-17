@@ -83,8 +83,13 @@ bounded and kills the process tree with taskkill /T. The maple-watch build has n
     8c02da80, 8c02ed6c, 8c03039c, 8c03054c) were redone by refine with 0x100 storage. All 52 Light users verify,
     and a checked run to the mission has no RTC failure and no level-select ROM read.
 - **rom_read.c** also models scalar SSE arithmetic (addss/mulss/...) on boot-ROM reads, as 0 (DecompPipeline 032853a).
-- **Open:** two boot-ROM reads at 0x0 and 0x4 during the title and attract frames (3-69), not yet traced to a guest
-  pointer.
+- **The title-screen boot-ROM reads at 0x0/0x4 are the game's own** (traced with the kit's new rom_read caller log,
+  DecompPipeline 95832ba).
+  - **The path:** `MeshIter_NextGroup` passes a NULL UV source for a group without `MESH_GROUP_UV` (the original
+    sets `r5 = 0`, 8c060d5c). The textured emitter `fn_8c071130` hands it to `g_meshColorFn`, and slot 0 of
+    `g_meshColorFns` is `fn_8c075224` ((u+1)/2), which reads it.
+  - **On the console** those UVs come from BIOS bytes. In the port they read 0, so UV (0.5, 0.5): the centre texel.
+    Nothing to fix.
 - **Checked builds** (`build.py --checked`) now log the /RTC message, which names the corrupted local.
 
 ## The float-argument checker gap (from D3, still open on the verifier side)
