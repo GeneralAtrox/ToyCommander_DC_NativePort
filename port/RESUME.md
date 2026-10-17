@@ -255,6 +255,14 @@ bounded and kills the process tree with taskkill /T. The maple-watch build has n
     which is slow; allow `--seconds 540`.
 - **The port's side:** `--dump-watch ADDR,..` logs guest words with each frame dump, and `--dump-ram 1` writes the
   RAM.
+- **Input** (DecompPipeline fbe884c): the control socket can't press buttons. Screens past the attract run need a
+  pad recording, made by playing once:
+  - `--record FILE.fcmr --seconds 900` starts Flycast; close its window to finish.
+  - `--replay FILE.fcmr` replays it during a capture.
+  - Pair frames with the port's by a game word (`--watch`): the port's scripted input is not the recording's.
+  - A 40 s smoke recording writes and replays. Capturing frames during a replay is not confirmed: under the
+    2026-10-17 CPU load the replay run stayed at render 3 for 200 s, against 287 renders without one.
+  - Next: a quiet machine, then a recording from the user (title → Training → fly → pause).
 
 **Findings:**
 
