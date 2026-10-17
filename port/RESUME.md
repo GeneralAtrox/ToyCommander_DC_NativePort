@@ -41,7 +41,7 @@ below came from an earlier run's conditions: the committed kit before and after 
 - **Not done.**
   - The rest of increment 2. Done: the waitable swap chain (a present never blocks; frames the display would not
     take are dropped), real-time pacing with `--fps N`, the exit report, and cheaper in-between frames (10 ms down
-    to 5.1, PHASE_D_FRAMERATE.md). Left: the menu items, and the 2560x1600 measurement.
+    to 5.1, PHASE_D_FRAMERATE.md), and the menu items. Left: the full-screen measurement at 2560x1600 with the user.
   - Blending (increment 3).
   - Extra frames for group-9 scenes.
   - Faster restore (write tracking instead of two 16 MB copies).

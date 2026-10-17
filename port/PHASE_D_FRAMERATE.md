@@ -94,8 +94,14 @@ game-free.
     frames in 30 s against 1485 before. Fixed-clock runs are 4 times faster too (169540 vblanks in 100 s for tick).
   - Write tracking (page protection) was estimated and set aside: 46 to 135 written pages at about 10 us each,
     plus about 1.2 ms to protect and unprotect 7 views, saves less than the threaded copy did.
-- **Still to do.** The menu's frame-rate cap and present-mode items; the draw half (the game's emission and the TA
-  parse) at 2560x1600; `--present interp` as the play default once it reaches 144 fps there.
+- **The menu** (DecompPipeline 4321709): Display has "In-between frames" (`--present interp|tick`) and "Frame-rate
+  cap" (none, 60, 120, 144, 240: `--fps N`), saved to the settings file like the other items.
+- **2560x1600, headless** (the frame rendered, not presented): about 2.3 ms per in-between frame, the same as at
+  640x480, so the GPU side scales; about 188 shown frames a second in all. A window costs more (about 5 ms each):
+  Present takes 0.7 ms, and with VSync on, the panel took few frames from a window behind others. Full screen on
+  the real display is still to measure, with the user (it takes the screen over).
+- **Tried and dropped:** letting in-between frames run past the vertical blanks before the flip's (no gain in a
+  window: the present path, not the deadline, is the limit).
 
 **Next.** Increment 3 is blending from game.json `interpolate` (α is already passed to the draw callback).
 
