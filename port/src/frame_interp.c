@@ -7,11 +7,9 @@
  * alpha (frame_blend.c). */
 #include "game.h"
 #include "platform.h"
+#include "frame_blend.h"
 
 void FrameInterp_DrawViewports(void);
-void FrameBlend_Snapshot(void);
-void FrameBlend_Apply(f32 alpha);
-void FrameBlend_End(void);
 
 static int g_world_drawn;
 

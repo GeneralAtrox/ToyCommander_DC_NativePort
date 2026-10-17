@@ -1,32 +1,37 @@
 /* Toy Commander's in-between frames, blended (phase D7 increment 3, PHASE_D_FRAMERATE.md). Each tick that draws the
- * world, FrameBlend_Snapshot keeps what the draw reads of each body (every entity with a RigidBody: its transform
- * and its posed joints, which carry the rotation the mesh is drawn with), and FrameBlend_UpdateCamera keeps each
- * viewport's camera; the last two ticks are kept. An in-between frame at alpha writes S(n-1) blended to S(n) into
+ * world, FrameBlend_Snapshot keeps what the draw reads of every mesh node that moves: the bodies of entities with a
+ * RigidBody, the projectiles and the world objects. That is the node transform and its posed joints (word 0x48),
+ * which carry the rotation the mesh is drawn with (MeshNode_ProjectFull). FrameBlend_UpdateCamera keeps each
+ * viewport's camera. The last two ticks are kept. An in-between frame at alpha writes S(n-1) blended to S(n) into
  * guest RAM before it draws (the kit puts guest RAM back afterwards): positions lerped, rotations as a quaternion
- * nlerp. A body snaps to S(n) when it is new or changed or moved further than a jump, a camera when what places it
- * changed (the entity it follows, its mode or mount) or it jumped; a joint snaps when it turned more than 90 degrees
- * in the tick (a spinning part would blend the wrong way round).
- * Projectiles, world objects, tracers and effects still step at the tick rate. */
+ * nlerp (frame_blend_math.c).
+ * - A node snaps to S(n) when it is new, or when a body or object moved further than a jump (a projectile is matched
+ *   by its spawn sequence number, so it blends at any speed).
+ * - A joint snaps when it turned more than 90 degrees in the tick (a spinning part would blend the wrong way round).
+ * - A camera snaps when what places it changed (the entity it follows, its mode or mount) or it jumped.
+ * Tracers and effects still step at the tick rate. */
 #include "game.h"
+#include "frame_blend.h"
 
-void FrameBlend_UpdateCamera(s32 view);
-
-#define MAX_BODIES 512
+#define MAX_NODES 1024
 #define MAX_JOINTS 8192
-#define MAX_BODY_JOINTS 64
+#define MAX_NODE_JOINTS 64
 #define RAM_START 0x8c000000u
 #define RAM_BYTES 0x01000000u
 #define JUMP_SQ (128.0f * 128.0f) /* further in one tick is a cut, not motion (bodies move up to about 35) */
-#define TURN_COS 0.70710677f    /* the half angle of 90 degrees */
+#define ANY_DISTANCE (-1.0f)
 
-typedef struct BodyShot {
-    Entity *entity;      /* NULL: no body in this slot */
-    RigidBody *body;
+typedef struct NodeShot {
+    const void *owner;   /* the entity, projectile or world object */
+    u32 tag;             /* a projectile's spawn sequence number */
+    MeshNode *node;
+    f32 jump_sq;
     Transform xf;
     JointXform *joints;  /* where the draw reads them */
     s32 joint_count;
     s32 first;           /* in Shot.joints */
-} BodyShot;
+    s32 prev;            /* the same node in the tick before, or -1 */
+} NodeShot;
 
 /* What places a viewport's camera (Viewport_UpdateCamera): a change is a cut. */
 typedef struct CamKey {
@@ -38,9 +43,10 @@ typedef struct CamKey {
 } CamKey;
 
 typedef struct Shot {
-    Entity **entities;
+    Entity **entities;   /* the level's entity table: another one is another scene */
     s32 count;
-    BodyShot bodies[MAX_BODIES];
+    s32 joints_used;
+    NodeShot nodes[MAX_NODES];
     JointXform joints[MAX_JOINTS];
     Transform cams[VIEWPORT_COUNT];
     CamKey cam_keys[VIEWPORT_COUNT];
@@ -57,220 +63,127 @@ static int in_ram(const void *p)
     return (u32)(uintptr_t)p - RAM_START < RAM_BYTES;
 }
 
-static f32 lerp(f32 a, f32 b, f32 t)
+static void add_node(Shot *shot, const void *owner, u32 tag, MeshNode *node, f32 jump_sq)
 {
-    return a + (b - a) * t;
-}
-
-static f32 dot3(const Vec3 *a, const Vec3 *b)
-{
-    return a->x * b->x + a->y * b->y + a->z * b->z;
-}
-
-static f32 dist_sq(const Vec3 *a, const Vec3 *b)
-{
-    Vec3 d;
-    d.x = b->x - a->x;
-    d.y = b->y - a->y;
-    d.z = b->z - a->z;
-    return dot3(&d, &d);
-}
-
-/* m (rows, unit scale) to a quaternion. */
-static Quat to_quat(const Mat3 *m)
-{
-    const Vec3 *r = m->row;
-    f32 trace = r[0].x + r[1].y + r[2].z;
-    f32 s;
-    Quat q;
-    if (trace > 0.0f) {
-        s = sh4_fsqrt_rm(trace + 1.0f) * 2.0f;
-        q.w = 0.25f * s;
-        q.x = (r[2].y - r[1].z) / s;
-        q.y = (r[0].z - r[2].x) / s;
-        q.z = (r[1].x - r[0].y) / s;
-    } else if (r[0].x > r[1].y && r[0].x > r[2].z) {
-        s = sh4_fsqrt_rm(1.0f + r[0].x - r[1].y - r[2].z) * 2.0f;
-        q.w = (r[2].y - r[1].z) / s;
-        q.x = 0.25f * s;
-        q.y = (r[0].y + r[1].x) / s;
-        q.z = (r[0].z + r[2].x) / s;
-    } else if (r[1].y > r[2].z) {
-        s = sh4_fsqrt_rm(1.0f + r[1].y - r[0].x - r[2].z) * 2.0f;
-        q.w = (r[0].z - r[2].x) / s;
-        q.x = (r[0].y + r[1].x) / s;
-        q.y = 0.25f * s;
-        q.z = (r[1].z + r[2].y) / s;
-    } else {
-        s = sh4_fsqrt_rm(1.0f + r[2].z - r[0].x - r[1].y) * 2.0f;
-        q.w = (r[1].x - r[0].y) / s;
-        q.x = (r[0].z + r[2].x) / s;
-        q.y = (r[1].z + r[2].y) / s;
-        q.z = 0.25f * s;
-    }
-    return q;
-}
-
-static void from_quat(Mat3 *m, const Quat *q, f32 scale)
-{
-    f32 x = q->x, y = q->y, z = q->z, w = q->w;
-    m->row[0].x = (1.0f - 2.0f * (y * y + z * z)) * scale;
-    m->row[0].y = 2.0f * (x * y - z * w) * scale;
-    m->row[0].z = 2.0f * (x * z + y * w) * scale;
-    m->row[1].x = 2.0f * (x * y + z * w) * scale;
-    m->row[1].y = (1.0f - 2.0f * (x * x + z * z)) * scale;
-    m->row[1].z = 2.0f * (y * z - x * w) * scale;
-    m->row[2].x = 2.0f * (x * z - y * w) * scale;
-    m->row[2].y = 2.0f * (y * z + x * w) * scale;
-    m->row[2].z = (1.0f - 2.0f * (x * x + y * y)) * scale;
-}
-
-/* The uniform scale of m (the length of its z row, as the game measures it), or 0 when m is mirrored or flat. */
-static f32 scale_of(const Mat3 *m)
-{
-    Vec3 c;
-    const Vec3 *r = m->row;
-    c.x = r[0].y * r[1].z - r[0].z * r[1].y;
-    c.y = r[0].z * r[1].x - r[0].x * r[1].z;
-    c.z = r[0].x * r[1].y - r[0].y * r[1].x;
-    if (!(dot3(&c, &r[2]) > 1e-6f)) {
-        return 0.0f;
-    }
-    return sh4_fsqrt_rm(dot3(&r[2], &r[2]));
-}
-
-static void scaled(Mat3 *out, const Mat3 *m, f32 k)
-{
-    for (int i = 0; i < 3; i++) {
-        out->row[i].x = m->row[i].x * k;
-        out->row[i].y = m->row[i].y * k;
-        out->row[i].z = m->row[i].z * k;
-    }
-}
-
-/* *out = a blended to b by t; returns 0 (and leaves *out) when b turned too far from a to blend. */
-static int blend_rot(Mat3 *out, const Mat3 *a, const Mat3 *b, f32 t)
-{
-    f32 sa = scale_of(a), sb = scale_of(b);
-    Mat3 na, nb;
-    Quat qa, qb, q;
-    f32 d, len;
-    if (sa <= 0.0f || sb <= 0.0f) {
-        return 0;
-    }
-    scaled(&na, a, 1.0f / sa);
-    scaled(&nb, b, 1.0f / sb);
-    qa = to_quat(&na);
-    qb = to_quat(&nb);
-    d = qa.x * qb.x + qa.y * qb.y + qa.z * qb.z + qa.w * qb.w;
-    if (d < 0.0f) {
-        qa.x = -qa.x, qa.y = -qa.y, qa.z = -qa.z, qa.w = -qa.w, d = -d;
-    }
-    if (d < TURN_COS) {
-        return 0;
-    }
-    q.x = lerp(qa.x, qb.x, t);
-    q.y = lerp(qa.y, qb.y, t);
-    q.z = lerp(qa.z, qb.z, t);
-    q.w = lerp(qa.w, qb.w, t);
-    len = sh4_fsqrt_rm(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
-    q.x /= len, q.y /= len, q.z /= len, q.w /= len;
-    from_quat(out, &q, lerp(sa, sb, t));
-    return 1;
-}
-
-static void blend_pos(Vec3 *out, const Vec3 *a, const Vec3 *b, f32 t)
-{
-    out->x = lerp(a->x, b->x, t);
-    out->y = lerp(a->y, b->y, t);
-    out->z = lerp(a->z, b->z, t);
-}
-
-/* A transform that moved less than a jump: *out = a blended to b by t (the position alone if it turned too far). */
-static int blend_xf(Transform *out, const Transform *a, const Transform *b, f32 t)
-{
-    if (dist_sq(&a->pos, &b->pos) > JUMP_SQ) {
-        return 0;
-    }
-    blend_rot(&out->rot, &a->rot, &b->rot, t);
-    blend_pos(&out->pos, &a->pos, &b->pos, t);
-    return 1;
-}
-
-static void shoot_body(Shot *shot, s32 i, s32 *joints_used)
-{
-    BodyShot *s = &shot->bodies[i];
-    Entity *e = shot->entities[i];
-    RigidBody *body;
+    NodeShot *s;
     s32 n = 0;
-    s->entity = NULL;
-    if (!in_ram(e) || !in_ram(e->desc) || e->desc->kind < ENTITY_KIND_FIRST_BODY || !in_ram(e->body)) {
+    if (shot->count >= MAX_NODES || !in_ram(node)) {
         return;
     }
-    body = e->body;
-    s->entity = e;
-    s->body = body;
-    s->xf = body->xform;
-    s->joints = (JointXform *)body->model_points;
-    if (in_ram(s->joints) && in_ram(body->model)) {
-        n = body->model->count_18 < 1 ? 1 : body->model->count_18; /* as MeshNode_PoseJoints counts them */
+    s = &shot->nodes[shot->count++];
+    s->owner = owner;
+    s->tag = tag;
+    s->node = node;
+    s->jump_sq = jump_sq;
+    s->xf = node->xform;
+    s->joints = MESH_NODE_JOINTS(node);
+    if (in_ram(s->joints) && in_ram(node->mesh)) {
+        n = node->mesh->count_18 < 1 ? 1 : node->mesh->count_18; /* as MeshNode_PoseJoints counts them */
     }
-    if (n > MAX_BODY_JOINTS || *joints_used + n > MAX_JOINTS) {
+    if (n > MAX_NODE_JOINTS || shot->joints_used + n > MAX_JOINTS) {
         n = 0;
     }
     s->joint_count = n;
-    s->first = *joints_used;
+    s->first = shot->joints_used;
     for (s32 j = 0; j < n; j++) {
         shot->joints[s->first + j] = s->joints[j];
     }
-    *joints_used += n;
+    shot->joints_used += n;
 }
 
-/* The tick's world draw is about to run: keep S(n), the bodies as the simulation left them. */
+static void add_bodies(Shot *shot, const GameWorld *world)
+{
+    s32 count = in_ram(world->entities) ? world->entity_count : 0;
+    for (s32 i = 0; i < count; i++) {
+        Entity *e = world->entities[i];
+        if (in_ram(e) && in_ram(e->desc) && e->desc->kind >= ENTITY_KIND_FIRST_BODY && in_ram(e->body)) {
+            add_node(shot, e, 0u, (MeshNode *)e->body, JUMP_SQ);
+        }
+    }
+}
+
+/* The in-use lists, as Projectile_UpdateAll and the object update walk them (bounded by the pools' capacity). */
+static void add_pools(Shot *shot, const GameWorld *world)
+{
+    const Projectile *p = (const Projectile *)world->mem.pool_a.active;
+    const WorldObject *o = (const WorldObject *)world->mem.objects.active;
+    for (s32 left = world->mem.pool_a.capacity; in_ram(p) && left > 0; left--, p = p->next) {
+        if ((p->flags & PROJECTILE_PENDING) == 0u) {
+            add_node(shot, p, p->seq, (MeshNode *)p, ANY_DISTANCE);
+        }
+    }
+    for (s32 left = world->mem.objects.capacity; in_ram(o) && left > 0; left--, o = o->next) {
+        if (o->in_use != 0u) {
+            add_node(shot, o, 0u, WORLD_OBJECT_NODE(o), JUMP_SQ);
+        }
+    }
+}
+
+/* Finds each node in the tick before; the lists keep their order, so the search starts after the last match. */
+static void match(Shot *shot, const Shot *prev)
+{
+    s32 hint = 0;
+    for (s32 i = 0; i < shot->count; i++) {
+        NodeShot *s = &shot->nodes[i];
+        s->prev = -1;
+        for (s32 k = 0; k < prev->count; k++) {
+            s32 j = (hint + k) % prev->count;
+            const NodeShot *p = &prev->nodes[j];
+            if (p->owner == s->owner && p->node == s->node && p->tag == s->tag) {
+                s->prev = j;
+                hint = j + 1;
+                break;
+            }
+        }
+    }
+}
+
+/* The tick's world draw is about to run: keep S(n), the nodes as the simulation left them. */
 void FrameBlend_Snapshot(void)
 {
     GameWorld *world = &g_levelWorld;
     Shot *shot;
-    s32 joints_used = 0;
+    const Shot *prev;
     g_cur ^= 1;
     shot = &g_shots[g_cur];
+    prev = &g_shots[g_cur ^ 1];
     shot->entities = world->entities;
     shot->count = 0;
-    if (in_ram(world->entities) && world->entity_count > 0) {
-        shot->count = world->entity_count < MAX_BODIES ? world->entity_count : MAX_BODIES;
+    shot->joints_used = 0;
+    add_bodies(shot, world);
+    add_pools(shot, world);
+    if (g_shot_count < 2) {
+        g_shot_count++;
     }
-    for (s32 i = 0; i < shot->count; i++) {
-        shoot_body(shot, i, &joints_used);
+    if (g_shot_count < 2 || prev->entities != shot->entities) {
+        for (s32 i = 0; i < shot->count; i++) {
+            shot->nodes[i].prev = -1;
+        }
+    } else {
+        match(shot, prev);
     }
     for (s32 v = 0; v < VIEWPORT_COUNT; v++) {
         shot->cam_set[v] = 0;
     }
-    if (g_shot_count < 2) {
-        g_shot_count++;
-    }
 }
 
-static void blend_body(const Shot *prev, const Shot *cur, s32 i, f32 t)
+static void blend_node(const Shot *prev, const Shot *cur, const NodeShot *b, f32 t)
 {
-    const BodyShot *a = &prev->bodies[i];
-    const BodyShot *b = &cur->bodies[i];
-    RigidBody *body = b->body;
-    if (b->entity == NULL || a->entity != b->entity || a->body != b->body || body != b->entity->body) {
+    const NodeShot *a = &prev->nodes[b->prev];
+    MeshNode *node = b->node;
+    if (!Blend_Xf(&node->xform, &a->xf, &b->xf, t, b->jump_sq)) {
         return;
     }
-    if (!blend_xf(&body->xform, &a->xf, &b->xf, t)) {
-        return;
-    }
-    if (a->joint_count != b->joint_count || b->joints != (JointXform *)body->model_points) {
+    if (a->joint_count != b->joint_count || b->joints != MESH_NODE_JOINTS(node)) {
         return;
     }
     for (s32 j = 0; j < b->joint_count; j++) {
         const JointXform *ja = &prev->joints[a->first + j];
         const JointXform *jb = &cur->joints[b->first + j];
         JointXform *out = &b->joints[j];
-        if (blend_rot(&out->xform.rot, &ja->xform.rot, &jb->xform.rot, t)) {
-            blend_pos(&out->xform.pos, &ja->xform.pos, &jb->xform.pos, t);
-            out->scale = lerp(ja->scale, jb->scale, t);
+        if (Blend_Rot(&out->xform.rot, &ja->xform.rot, &jb->xform.rot, t)) {
+            Blend_Pos(&out->xform.pos, &ja->xform.pos, &jb->xform.pos, t);
+            out->scale = Blend_Lerp(ja->scale, jb->scale, t);
         }
     }
 }
@@ -281,11 +194,10 @@ void FrameBlend_Apply(f32 alpha)
     const Shot *cur = &g_shots[g_cur];
     const Shot *prev = &g_shots[g_cur ^ 1];
     g_alpha = alpha;
-    if (g_shot_count < 2 || prev->entities != cur->entities) {
-        return;
-    }
-    for (s32 i = 0; i < cur->count && i < prev->count; i++) {
-        blend_body(prev, cur, i, alpha);
+    for (s32 i = 0; i < cur->count; i++) {
+        if (cur->nodes[i].prev >= 0) {
+            blend_node(prev, cur, &cur->nodes[i], alpha);
+        }
     }
 }
 
@@ -339,7 +251,7 @@ void FrameBlend_UpdateCamera(s32 view)
     /* From the tick's camera, not the one just placed: placing it again moved its smoothing on a step. */
     vp->cam_xf = cur->cams[view];
     if (prev->cam_set[view] && same_key(&prev->cam_keys[view], &cur->cam_keys[view])) {
-        blend_xf(&vp->cam_xf, &prev->cams[view], &cur->cams[view], g_alpha);
+        Blend_Xf(&vp->cam_xf, &prev->cams[view], &cur->cams[view], g_alpha, JUMP_SQ);
     }
     Camera_SetTransform(&vp->cam_xf);
 }

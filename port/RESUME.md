@@ -42,8 +42,8 @@ below came from an earlier run's conditions: the committed kit before and after 
   - The rest of increment 2. Done: the waitable swap chain (a present never blocks; frames the display would not
     take are dropped), real-time pacing with `--fps N`, the exit report, and cheaper in-between frames (10 ms down
     to 5.1, PHASE_D_FRAMERATE.md), and the menu items. Left: the full-screen measurement at 2560x1600 with the user.
-  - Blending (increment 3) is done for bodies, their joints and the camera (`src/frame_blend.c`,
-    PHASE_D_FRAMERATE.md). Projectiles, world objects, mesh-list entities and effects still step at the tick rate.
+  - Blending (increment 3) is done for bodies, projectiles, world objects, their joints and the camera
+    (`src/frame_blend.c`, PHASE_D_FRAMERATE.md). Tracers, mesh-list entities and effects still step at the tick rate.
   - Extra frames for group-9 scenes.
   - Faster restore (write tracking instead of two 16 MB copies).
 - **Not from this work:** `tests/test_batch29.py` and `test_tooling.py` `test_locked_scripts_closed` fail on
