@@ -82,11 +82,20 @@ game-free.
   vblank (the cost is a running average, without the first, cold frame and without `--interp-verify`'s checks), when
   `--fps N` allows it, and when the display would take it. At exit the log gives the count and why frames were
   skipped.
-- **Measured** (title and attract, 640x480 window, 300 Hz panel, VSync off): about 10 ms per in-between frame
-  (copy 1.8, draw 4.6, copy back 2.0), so about 1.3 in-between frames per rendered 30 Hz frame. The two 16 MB copies
-  are 40% of it, so write tracking is next. With VSync on, the panel took few: 41 in 20 s.
-- **Still to do.** Write-tracking restore; the menu's frame-rate cap and present-mode items; `--present interp` as
-  the play default once it reaches 144 fps.
+- **Measured** (title and attract, 640x480 window, 300 Hz panel, VSync off, 30 s): an in-between frame first cost
+  about 10 ms (copy 1.8, draw 4.6, copy back 2.0). A sampling profile then found three costs, all fixed:
+  - **Boot-ROM reads, about 24000 access violations a second** (half the cost): the title's UV source is NULL
+    (RESUME.md). TC's `src/rom_uv.c` wraps fn_8c075224 (game.json `wrap`) and reads the same zeros from a host
+    block.
+  - **One core per 16 MB copy:** copies are split across 4 threads (`--interp-copy-threads N`), 3.4 ms to about 1.2.
+  - **memcpy type-puns at /O1** (no /Oi, so each was a CRT call per vertex word): `ta_parse.c` `wf` and `sh4_rt.c`
+    `f2u`/`u2f` use unions.
+  - **Now:** about 5.1 ms each (copy 0.4, draw 3.9 of which Present is 0.7, copy back 0.8), and 3298 in-between
+    frames in 30 s against 1485 before. Fixed-clock runs are 4 times faster too (169540 vblanks in 100 s for tick).
+  - Write tracking (page protection) was estimated and set aside: 46 to 135 written pages at about 10 us each,
+    plus about 1.2 ms to protect and unprotect 7 views, saves less than the threaded copy did.
+- **Still to do.** The menu's frame-rate cap and present-mode items; the draw half (the game's emission and the TA
+  parse) at 2560x1600; `--present interp` as the play default once it reaches 144 fps there.
 
 **Next.** Increment 3 is blending from game.json `interpolate` (α is already passed to the draw callback).
 

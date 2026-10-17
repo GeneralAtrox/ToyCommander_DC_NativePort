@@ -40,8 +40,8 @@ below came from an earlier run's conditions: the committed kit before and after 
   - 8c0728c8 read host stack garbage as UVs (decomp defects, below).
 - **Not done.**
   - The rest of increment 2. Done: the waitable swap chain (a present never blocks; frames the display would not
-    take are dropped), real-time pacing with `--fps N`, and the exit report. Left: the menu items, and cheaper
-    in-between frames (now about 10 ms each, PHASE_D_FRAMERATE.md).
+    take are dropped), real-time pacing with `--fps N`, the exit report, and cheaper in-between frames (10 ms down
+    to 5.1, PHASE_D_FRAMERATE.md). Left: the menu items, and the 2560x1600 measurement.
   - Blending (increment 3).
   - Extra frames for group-9 scenes.
   - Faster restore (write tracking instead of two 16 MB copies).
@@ -252,7 +252,9 @@ bounded and kills the process tree with taskkill /T. The maple-watch build has n
     sets `r5 = 0`, 8c060d5c). The textured emitter `fn_8c071130` hands it to `g_meshColorFn`, and slot 0 of
     `g_meshColorFns` is `fn_8c075224` ((u+1)/2), which reads it.
   - **On the console** those UVs come from BIOS bytes. In the port they read 0, so UV (0.5, 0.5): the centre texel.
-    Nothing to fix.
+  - **But each read was an access violation**, about 24000 a second in the title and attract scenes, half of an
+    in-between frame's cost. `src/rom_uv.c` (game.json `wrap` 8c075224) now hands fn_8c075224 a host block of zeros
+    for a source in the boot ROM: the same values, no fault, and the dumps are unchanged.
 - **Checked builds** (`build.py --checked`) now log the /RTC message, which names the corrupted local.
 - **A wrong call argument in a branch no vector reaches (8c031de0 Menu_HandleInput).**
   - **Effect:** after name entry, `Save_WriteProgress` overran its 16-byte file name (/RTC: 'fileName' corrupted).

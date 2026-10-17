@@ -8,8 +8,8 @@
   "fsca_table": "../decomp/state/fsca_table.bin",
   "must_work": "must_work.txt",
   "sdk": ["ac_digi", "am_heap", "am_sys", "bu_vmu", "gdfs", "kamui2_misc", "kamui2_scene", "kamui2_tex", "maple_pad", "shc_rt", "sy_heap", "sy_sys", "vmu_flash"],
-  "sources": ["src/hw.c", "src/display_hw.c", "src/frame_interp.c"],
-  "wrap": {"8c01937c": "FrameInterp_DrawViewports"},
+  "sources": ["src/hw.c", "src/display_hw.c", "src/frame_interp.c", "src/rom_uv.c"],
+  "wrap": {"8c01937c": "FrameInterp_DrawViewports", "8c075224": "RomUv_MeshColor"},
   "hardware": {
     "8c049e1c": "SoundRam_Write", "8c04a0f2": "Sound_InitDriver", "8c04e8ce": "Sys_Init", "8c04e9e0": "Sys_Shutdown",
     "8c04edec": "Mem_Fill", "8c04eed8": "Mem_Zero", "8c04efa8": "Mem_Copy", "8c04f090": "Mem_CopyBlocks32",
