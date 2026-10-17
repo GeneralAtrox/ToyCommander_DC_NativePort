@@ -39,7 +39,9 @@ below came from an earlier run's conditions: the committed kit before and after 
   - The OIT resolve broke equal-depth ties by GPU append order. It now sorts by batch, then `SV_PrimitiveID`.
   - 8c0728c8 read host stack garbage as UVs (decomp defects, below).
 - **Not done.**
-  - The pacer and present modes (increment 2).
+  - The rest of increment 2. Done: the waitable swap chain (a present never blocks; frames the display would not
+    take are dropped), real-time pacing with `--fps N`, and the exit report. Left: the menu items, and cheaper
+    in-between frames (now about 10 ms each, PHASE_D_FRAMERATE.md).
   - Blending (increment 3).
   - Extra frames for group-9 scenes.
   - Faster restore (write tracking instead of two 16 MB copies).

@@ -370,8 +370,8 @@ D5 and D6 keep `tick` presenting, which stays the reference for goldens and Flyc
 no fixed-rate assumption: rates come from `vsync_wait`, the guest vblank or the display.
 
 D7 progress: increment 1 is done (2026-10-17): the `wrap` hook, extra frames inside the vblank wait with the full
-restore, `--interp-verify`, and the jump thunks. Next are increment 2 (the pacer and present modes) and increment 3
-(blending from `interpolate`). PHASE_D_FRAMERATE.md has the details.
+restore, `--interp-verify`, and the jump thunks. Increment 2 is in progress: the waitable swap chain, real-time
+pacing and `--fps N` are done; faster restore and the menu items are left. Increment 3 is blending from `interpolate`. PHASE_D_FRAMERATE.md has the details.
 
 ## 9. Decisions for the user
 

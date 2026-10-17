@@ -73,15 +73,22 @@ game-free.
 - **No baked-in rates:** there is no 30, 60 or 144 constant in the present path. The rates come from `vsync_wait`,
   the guest vblank and the display mode.
 
-**The kit's fixed-rate coupling still left (increment 2).**
-- `kmRender` still waits `vsync_wait`+1 vblanks on a 60 Hz host grid (`kamui2_scene.c`), and the extra frames fit
-  into that wait. The pacer replaces the grid.
-- `gfx_show` presents with sync interval 1 unless VSync is off. `--present interp` is not yet the play default.
-- Frame dumps already count ticks, so goldens are the same in both modes.
+**Increment 2, as built (the present side).**
+- **A waitable swap chain** (`FRAME_LATENCY_WAITABLE_OBJECT`, at most 2 frames queued). A present never blocks the
+  game: `gfx_can_show()` asks the latency object, and a frame the display would not take is dropped and counted
+  (`gfx: N frame(s) dropped`). A hidden window gets test presents only. Before this, VSync-on runs with a covered
+  window made 7 vblanks a second; now they make 59.
+- **Real-time pacing** (`frame_extra.c`): an in-between frame is drawn only when it fits before the next host
+  vblank (the cost is a running average, without the first, cold frame and without `--interp-verify`'s checks), when
+  `--fps N` allows it, and when the display would take it. At exit the log gives the count and why frames were
+  skipped.
+- **Measured** (title and attract, 640x480 window, 300 Hz panel, VSync off): about 10 ms per in-between frame
+  (copy 1.8, draw 4.6, copy back 2.0), so about 1.3 in-between frames per rendered 30 Hz frame. The two 16 MB copies
+  are 40% of it, so write tracking is next. With VSync on, the panel took few: 41 in 20 s.
+- **Still to do.** Write-tracking restore; the menu's frame-rate cap and present-mode items; `--present interp` as
+  the play default once it reaches 144 fps.
 
-**Next.** Increment 2 is the pacer and present modes (`--fps N`, VRR and tearing, a waitable swap chain, and the
-menu's frame-rate cap). Increment 3 is blending from game.json `interpolate` (α is already passed to the draw
-callback).
+**Next.** Increment 3 is blending from game.json `interpolate` (α is already passed to the draw callback).
 
 **Cost, to measure in D7.** The drawing half (the game's TA emission, the parse, and per-pixel translucency at
 2560x1600) runs about 5 times as often, with 6.9 ms per frame at 144 Hz.
