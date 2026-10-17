@@ -38,6 +38,22 @@ linker map. Phase C (2026-10-16): `--seconds 60` runs about 2,700 to 2,800 main-
 Ghidra exports of SDK, engine or hardware functions, for reading while writing a replacement, go to `build/ref`:
 `python <DecompPipeline>/port/tools/sdk_ref.py --game . NAME...` (at most 5 names per Ghidra run).
 
+## Controls
+
+Gamepad and keyboard are read together; the full table is in the kit's `port/README.md` (Controls). In Toy Commander's
+default control preset:
+
+| Action | Gamepad | Keyboard |
+|---|---|---|
+| Accelerate | RT | W or Space |
+| Brake / reverse | LT | Q or Left Shift |
+| Steer | Left stick | Arrow keys |
+| Main weapon / second weapon | A / B | Z / X |
+| Pause | Start | Enter |
+
+RT is analog: a partial press gives a partial throttle. Half the game's control presets (8 of 16) put accelerate and
+brake on A and B instead.
+
 ## Releasing for Phangrade
 
 `v0.1.0-preview` predates the launcher contract and starts the game when Phangrade runs setup. Build every release
