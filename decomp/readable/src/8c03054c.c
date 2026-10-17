@@ -1,34 +1,39 @@
 #include "game.h"
 
-/* Draws the front-end extra model: a light and the perspective are set up, then the model is drawn
- * from a camera orbiting its origin at 600 units. */
+/* Sets up the lighting, perspective and camera of the front-end extra model, then draws it. */
 void Menu_DrawExtraModel(void)
 {
-    Transform xf;
-    Vec3 target;
-    ColorRgbF color;
-    Light light;
-    s32 width;
-    s32 height;
-    u32 poses_addr;
+    Vec3 orbit_target;
+    u8 light_block[0x100];      /* a LightBlock: Light_Init clears 0x100 bytes */
+    Light *light;
+    ColorRgbF light_color;
+    Transform light_xf;
+    s32 screen_height;
+    s32 screen_width;
+    u32 pose_buf_addr;
+    LibAnimPoseBuf *pose_buf;
+
+    light = (Light *)light_block;
 
     Menu_ClearLights();
 
-    Mat3_FromEuler(&xf.rot, 0, 0, 0);
-    Vec3_SetAll(&xf.pos, 0.0f);
-    xf.pos.z = 1000.0f;
-    Vec3_SetAll((Vec3 *)&color, 1.0f);
-    Light_Init(&light, &xf, LIGHT_ON | 0x4u, &color, 2400.0f, 4500.0f, 1.0f, 1.0f);
-    Light_AddToList(&light);
+    Mat3_FromEuler(&light_xf.rot, 0, 0, 0);
+    Vec3_SetAll(&light_xf.pos, 0.0f);
+    light_xf.pos.z = 1000.0f;
 
-    width = sh4_ftrc(g_screenWidth);
-    height = sh4_ftrc(g_screenHeight);
-    Menu_SetPerspective(0, 0, width, height, 4000);
+    Vec3_SetAll((Vec3 *)&light_color, 1.0f);
+    Light_Init(light, &light_xf, LIGHT_ON | 0x4u, &light_color, 2400.0f, 4500.0f, 1.0f, 1.0f);
+    Light_AddToList(light);
 
-    Vec3_SetAll(&target, 0.0f);
-    Camera_SetOrbit(&target, 0, 0x7fff, 0, 600.0f);
+    screen_height = sh4_ftrc(g_screenHeight);
+    screen_width = sh4_ftrc(g_screenWidth);
+    Menu_SetPerspective(0, 0, screen_width, screen_height, 4000);
 
-    /* Word 0x44 of the model's animation control block (no field name yet) points at the poses. */
-    poses_addr = *(u32 *)(g_menuExtraModel.ctrl + 0x44);
-    MeshNode_DrawShared(&g_menuExtraModel.node.node, (JointPose *)(uintptr_t)(poses_addr + 8u));
+    Vec3_SetAll(&orbit_target, 0.0f);
+    Camera_SetOrbit(&orbit_target, 0, 0x7fff, 0, 600.0f);
+
+    /* The model's pose buffer pointer is a word of the anim ctrl (LibAnimCtrl offset 0x44, not a named field). */
+    pose_buf_addr = *(u32 *)((u8 *)g_menuExtraModel.ctrl + 0x44);
+    pose_buf = (LibAnimPoseBuf *)(uintptr_t)pose_buf_addr;
+    MeshNode_DrawShared(&g_menuExtraModel.node.node, LIB_ANIM_POSE_BUF_JOINTS(pose_buf));
 }

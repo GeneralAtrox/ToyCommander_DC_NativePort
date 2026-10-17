@@ -50,7 +50,8 @@ typedef struct MenuSequence {
     u8 ctrl[LIB_ANIM_CTRL_SIZE];       /* 0x028: a LibAnimCtrl for the second body */
 } MenuSequence; /* 0x960 bytes */
 
-/* A Light in a 0x100-byte block (Menu_SetupLight and Hud_DrawDirectionArrow clear the whole block). */
+/* A Light in a 0x100-byte block (Menu_SetupLight and Hud_DrawDirectionArrow clear the whole block). Light_Init
+ * clears 0x100 bytes, so every light that is not part of an Emitter is one of these, on the stack too. */
 typedef struct LightBlock {
     Light light;                       /* 0x00 */
     u8 unknown_74[0x8c];

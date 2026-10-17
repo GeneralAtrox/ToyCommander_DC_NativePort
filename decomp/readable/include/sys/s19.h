@@ -89,8 +89,9 @@ typedef struct Light {
     Vec3 view_pos;                   /* 0x58: LIGHT_VIEW_POS: position in view space (S25's light setup) */
     Vec3 view_dir;                   /* 0x64: LIGHT_VIEW_DIR: direction in view space */
     struct Light *next;              /* 0x70: LIGHT_NEXT: the next light on g_lightList */
-    u8 unknown_74[0x8c];             /* 0x74: Light_Init clears 0x100 bytes; the menus' stack lights are 0x100 */
-} Light; /* 0x100 bytes */
+} Light; /* 0x74 bytes, but Light_Init clears 0x100: every Light sits at the start of a 0x100-byte object (S15's
+          * Emitter, S07's LightBlock), and a light on the stack or in a global must be a LightBlock, or the clear
+          * runs over the next 0x8c bytes (the original frames keep 0x100 per stack light) */
 
 /* ---- Entity references ---- */
 #define ENTITY_REF_SET 0x8u

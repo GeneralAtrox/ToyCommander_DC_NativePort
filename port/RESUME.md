@@ -72,12 +72,19 @@ bounded and kills the process tree with taskkill /T. The maple-watch build has n
     constant came back one ulp off (0.97f vs the image's 0x3f7851eb, the panel's depth).
   - **Audit:** only 2 matched files carry such placeholders, and 8c0479bc's readable C is already right. The audit
     covered only the "literal-pool constants (placeholders" block form.
-- **Light is 0x100 bytes, not 0x74.**
-  - **Effect:** Light_Init clears 0x100 bytes, which overran stack locals (Menu_DrawBodySequence's body_rot, found by
-    /RTC1). The original frames keep 0x100 per light.
-  - **Fix:** s19.h. The 7 affected files re-verify.
-- **A NULL anim-control pose block at level entry.** The console reads boot ROM there. The kit's `rom_read.c` now
-  models scalar SSE arithmetic (addss/mulss/...) on such reads, as 0.
+- **Stack lights were 0x74 bytes; Light_Init clears 0x100.**
+  - **Effect:** the clear overran stack locals (Menu_DrawBodySequence's body_rot, found by /RTC1). The original
+    frames keep 0x100 per stack light.
+  - **First fix, wrong:** a89c7c7 made Light itself 0x100. But Light is 0x74 inside 0x100-byte objects (S15's
+    Emitter, whose fields follow at 0x74, and S07's LightBlock). LightBlock grew to 0x18c, so `Menu_SetupLight`'s
+    `Mem_Zero(sizeof)` wiped `g_levelSelectCtrl`'s anim `out` pointer: the "NULL pose block" boot-ROM reads at
+    0x20-0x34 at level select. That was a regression, not the game.
+  - **Fix:** Light back to 0x74, with the rule in s19.h/s07.h. The 5 functions with a stack Light (8c02d97c,
+    8c02da80, 8c02ed6c, 8c03039c, 8c03054c) were redone by refine with 0x100 storage. All 52 Light users verify,
+    and a checked run to the mission has no RTC failure and no level-select ROM read.
+- **rom_read.c** also models scalar SSE arithmetic (addss/mulss/...) on boot-ROM reads, as 0 (DecompPipeline 032853a).
+- **Open:** two boot-ROM reads at 0x0 and 0x4 during the title and attract frames (3-69), not yet traced to a guest
+  pointer.
 - **Checked builds** (`build.py --checked`) now log the /RTC message, which names the corrupted local.
 
 ## The float-argument checker gap (from D3, still open on the verifier side)
