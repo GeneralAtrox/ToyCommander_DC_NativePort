@@ -1,8 +1,8 @@
 #include "game.h"
 
-/* Multiplies XMTRX by a scale matrix: Xmtrx_LoadScale reads the scale from fr4, which passes through untouched. */
+/* Scales the current transform by `scale` through Xmtrx_LoadScale, passing pass_r4 on to the loader. */
 void Xmtrx_Scale(f32 scale, const void *pass_r4)
 {
-    (void)scale;
+    sh4_set_fr(4, scale);
     Xmtrx_MulLoaded(pass_r4, (XmtrxLoadFn)Xmtrx_LoadScale);
 }

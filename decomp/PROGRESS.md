@@ -52,6 +52,18 @@ readable C, stopping before the port). Newest entries first. Older entries: PROG
   asm). TASK.md/context.md should state it. Brief change, not a checker change.
 - Ghidra timeouts (900 s) in preparation: 8c01ad3a, 8c038b7e (second time).
 
+## 2026-10-17 02:00: port phase D3 in progress: the 3D world draws; stopped for the account switch
+
+- **The renderer** (DecompPipeline 3ad262f, WIP; the autosort part is unbuilt) draws the intro, title, HUD and the
+  3D attract demo.
+- **The 3D world was missing for two reasons:**
+  - **A register-argument gap the verifier cannot see.** `Xmtrx_Scale` dropped `scale`, which the SH-4 carries in
+    fr4 to `Xmtrx_LoadScale`. Fixed in the tooling (DecompPipeline 40930a3, an `arg_passthrough` carry note), and
+    8c061af8 was redone through `refine.py --redo`.
+  - **Boot ROM reads.** A NULL UV pointer makes the game read the ROM at 0x0. The kit's `runtime/rom_read.c`
+    (bda077a) returns zeros there.
+- Where to resume: `port/RESUME.md`.
+
 ## 2026-10-17 01:00: port phase D steps D0-D2: emitters readable, SDL3/D3D11 window, Kamui 2 in the kit
 
 The user approved PHASE_D.md section 9 (SDL3 for window and input; the 30 vs 144 Hz comparison right after
