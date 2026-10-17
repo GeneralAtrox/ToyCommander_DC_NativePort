@@ -83,6 +83,28 @@ To play it, use `-- --window 1280x960` and no `--input`.
 - **Verified.** The playable path reaches the kitchen as before, frame 7050 at vblank 10166. The toy plane's shadow
   shows at half intensity on the table, with no stray darkening. Kit tests: 307 passed.
 
+**The host side, after Lodoss (step 1 of PHASE_D.md section 11; DecompPipeline 63dd1bb):**
+
+- **The C++20 host.** The kit has a `host/` folder of C++20 files, built at `/W4 /WX /permissive-`. The guest runtime,
+  the renderer and the SDK modules stay C with the judge's flags. `host_main.cpp` owns `main`. It installs the crash
+  reporter, then calls `port_main` (runtime/main.c) with one argument list.
+- **The argument list.** It starts with the defaults, then the settings, then the command line. A later option wins,
+  so `host_arg` now returns the last match.
+- **The data folder.** The default is `<exe>\data`, or `PORT_DATA_DIR`. It holds:
+  - `settings.txt`: `key=value` lines, each one the option `--key value`;
+  - `logs\port.log` and `logs\crash-<time>.dmp`;
+  - `saves\`: an old `saves` folder beside the exe moves there once.
+- **Scripted runs are unchanged.** A run with `--fixed-clock` (other than 0) or `--headless` reads no settings and
+  gets no defaults. `--settings none` does the same for a play run.
+- **Verified.**
+  - The standard bounded run keeps its timeline: frame 900 at vblank 1793, frame 1500 at 2707. The run was slower in
+    wall-clock time while xemu and three Ghidra JVMs ran.
+  - A windowed run applied a test settings file, let the command line win, reported a bad line and logged to
+    `data\logs`.
+  - The kit tests also compile `host/*.cpp` at /W4 /WX, and the game-free and 400-line checks now cover
+    .cpp/.hpp/.hlsl.
+  - **Not yet exercised:** the crash dump.
+
 **Input** (DecompPipeline f718b66):
 
 - **The pad.** The kit's `sdk/maple_pad.c` puts a standard controller on port A0, in the console's 0x34-byte record
@@ -190,6 +212,6 @@ bounded and kills the process tree with taskkill /T. The maple-watch build has n
 2. Sound: done (above). A possible follow-up is to check the Audio64 0xad loop rule against the driver's ARM code.
 3. Modifier-volume shadows: done (above).
 4. The near-clip spike task.
-5. The relayed direction to mirror Lodoss's port layout: a C++20 host side, vcpkg x86, desktop and launcher layers.
-   Add a "mirrored from Lodoss" section to PHASE_D.md first.
+5. The Lodoss host layout (PHASE_D.md section 11, written). Its order step 1 is done (above); next come step 2
+   (the window: full screen, fit), step 3 (the menu bar and dialogs) and step 4 (`Start Game.bat`).
 6. D7: interpolated rendering at 144 fps+, with the simulation at the original tick.

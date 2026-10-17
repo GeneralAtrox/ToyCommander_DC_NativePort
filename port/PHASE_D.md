@@ -406,3 +406,75 @@ no fixed-rate assumption: rates come from `vsync_wait`, the guest vblank or the 
   The fallback is the current XOR choice plus a kit-level fix for the read-back form.
 - **Movies are skipped** (`Movie_DrawFrame` draws a 640x480 quad from a decoded frame). With the Sofdec stubs
   returning "done", the front end must not wait on one. The scripts will show it.
+
+## 11. The host side, mirrored from Lodoss (relayed direction, 2026-10-17)
+
+Lodoss (MIT, the user's own) is the parity bar for the desktop experience. Its host layout is mirrored here. Its code
+is adapted where it fits, with the notice kept. Survey: a read-only pass over `Lodoss/port` on 2026-10-17.
+
+**What Lodoss does.**
+- **Language and build.** C++20, one CMake tree, vcpkg (sdl3, zlib, sdl3-image, ffmpeg), x64, /W4 /permissive- (no
+  /WX), 400-line files.
+- **Entry.** `main.cpp` installs the crash reporter and calls `run_application`. `desktop_options` parses the command
+  line and `desktop_application` sequences the start-up.
+- **Window.** `desktop_host` owns SDL and one resizable window that every screen reuses. `desktop_fullscreen` adds
+  Alt+Enter and a menu item. `desktop_window_fit` sizes the window to 4:3 or 16:9.
+- **Options.** A native Win32 menu bar on the SDL window (`desktop_stage_menu`, `SetMenu` plus a subclassed
+  WndProc), with in-memory dialog templates: frame-rate cap, visual (FOV, FXAA/SMAA), audio categories.
+  - The menu covers widescreen, VSync, the frame-rate cap and counter, pause when unfocused, shadows, smooth textures,
+    button icons and full screen.
+  - Settings persist as `data/settings.txt`, in `key=value` lines. The display toggles are not saved.
+- **Frame pacing.** `desktop_frame_rate`: `FramePacer` sleeps on a high-resolution waitable timer, then spins for
+  the last 0.5 ms. The cap ranges from 30 to 144 (snaps at 30/60/120/144).
+  - The world loop runs a fixed 30 Hz tick from an accumulator clamped to 0.25 s, then draws with
+    alpha = accumulator / tick.
+  - Present is `Present(1, 0)` with VSync on, else `Present(0, ALLOW_TEARING)`, on a 2-buffer flip chain with
+    maximum frame latency 1.
+- **Data.** Saves, logs and settings sit beside the executable under `data/` (portable, not AppData).
+  - `crash_report` writes a minidump plus a context line to `data/logs/` and shows a message box.
+- **Launchers.**
+  - Development: `Start Game.bat` does an incremental build, then runs the game on the extracted assets.
+  - Release: a Win32 launcher exe picks the disc, checks the runtime files and starts `runtime/<game>.exe` with its
+    output sent to a log, and turns a failure into an error dialog.
+
+**What the kit takes, and where.** Everything here is game-free, so it goes in the kit (section 2's rule). Game
+choices come from game.json.
+
+| Lodoss piece | Kit (DecompPipeline `port/`) | Notes |
+|---|---|---|
+| C++20 host, one CMake tree, vcpkg | new `host/` folder, C++20, `/W4 /WX /permissive- /utf-8` | the kit keeps /WX; vcpkg stays **x86-windows** (guest pointers are host pointers) |
+| `main.cpp` + `desktop_options` + `desktop_application` | `host/host_main.cpp`, `host_options.cpp`, `host_app.cpp` | the current `--flags` keep their names; scripted runs are unchanged |
+| `desktop_host`, fullscreen, window fit | `host/host_window.cpp` | Alt+Enter, borderless full screen at the desktop mode, 4:3 fit |
+| Win32 menu bar + dialogs | `host/host_menu.cpp`, `host_dialogs.cpp` | off with `--headless` or `--fixed-clock`; see the items below |
+| `data/settings.txt` | `host/host_settings.cpp`, `<exe>/data/settings.txt` | unlike Lodoss, the display settings persist too; the command line overrides the file |
+| `FramePacer`, VSync/tearing present | `host/host_pacer.cpp` + `gfx_present` | section 6 / D7; the cap's range has no 144 ceiling |
+| `crash_report` | `host/host_crash.cpp` | beside the kit's watchdog, which stays the hang bound |
+| `data/saves`, `data/logs` | `--save-dir` and the log default under `<exe>/data/` | VMU files keep their own format (sdk/vmu_flash.c) |
+| `Start Game.bat` | TC `port/Start Game.bat` (build + run on the user's .gdi) | the release launcher waits for phase E |
+
+**Menu items.**
+- **Display:** full screen, window size (1x to 4x of 640x480, or fit), aspect (pillarbox now; wide after the section
+  5 experiment), and a frame-rate counter.
+- **Frame rate:** `--present tick` or `interp` (D7), VSync, and a cap.
+- **Audio:** master volume, CD-audio and effect levels, and mute when unfocused.
+- **Input:** pause when unfocused, plus rumble on or off.
+- **Visual:** the D8 look options, each off by default and added only after the user's review.
+
+**What is not mirrored.**
+- **x64.** The kit is 32-bit until guest pointers stop being host pointers.
+- **FFmpeg, ENet, the SDL renderer for menus.** Every picture goes through the PVR renderer.
+- **Lodoss's game-side frame loop.** Here the tick is the game's own `Game_RunFrame`, with D7's wrapper.
+- **Missing /WX and 100-column clang-format.** The kit keeps /WX and its own style.
+
+**What stays C.** The PVR renderer (`pvr/`), the SDK modules (`sdk/`) and the guest runtime stay C at /W4 /WX, as
+section 3 says. They are hardware and SDK code that the generated stubs and the verified C call. The C++ host
+reaches them through the existing C headers (`gfx.h`, `port.h`, `platform.h`), and they reach the host only through
+those same headers. The `runtime/gfx/*.c` files move into `host/` one by one, each rewritten in C++ and re-verified
+on the playable path.
+
+**Order.** This comes before D7, because the pacer and the present-mode switch live in it:
+1. CMake and C++20 `host/` with the options, settings and the crash reporter, behind the current flags.
+2. The window: full screen and window fit.
+3. The menu bar and its dialogs.
+4. `Start Game.bat`.
+5. Then D7's pacer and `--present interp` go into `host/` directly.
