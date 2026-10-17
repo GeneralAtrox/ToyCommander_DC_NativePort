@@ -132,10 +132,21 @@ DecompPipeline 253105c).
     rises (0.73, 1.23 of 1.61; 0.19, 0.37 of 0.72; 0.41, 0.66 of 0.84), and the plane, its propeller and the
     background move on together.
   - Real time, headless, the recording's flight path: 31314 in-between frames in 150 s, about 1.4 ms each.
-- **Still at the tick rate.** Mesh-list entities (kind 5), tracers (the machine gun) and effects. Tracers move in
-  the draw and so run a step ahead in in-between frames. The shared world (menus) is not blended.
+- **Effects and tracers (added 2026-10-17).**
+  - Effects are evaluated from the game clock in the draw (`Effects_Draw(g_gameTime)`: each node's start, end and
+    elapsed time). The snapshot keeps `g_gameTime`, and an in-between frame draws at the clock blended between the two
+    ticks. A particle moves on between ticks; one spawned in the tick appears as the blend reaches its start time.
+    A step over 250 ms (a pause, a load, a demo cut) is not blended.
+  - Emitters that follow a body point read the body's transform in the draw, so they follow the blended body.
+  - A tracer lives one tick and is drawn from its muzzle (`start`) along its rotation to `end`. In an in-between
+    frame it is moved by its owner body's blend offset, so it stays on the gun instead of running a tick ahead.
+  - Verified with `--fixed-clock 1`: tick frames are still identical in interp and tick mode (900, 1500, 2100,
+    4500). `--interp-verify 1` is clean through 6671 frames of the attract run. In the `--dump-extra 2` frames of
+    the attract flight (4498 to 4500), the plane and its tracer stay together. The recorded playable path reaches
+    the kitchen in interp mode.
+- **Still at the tick rate.** Mesh-list entities (kind 5). The shared world (menus) is not blended.
 
-**Next.** The full-screen measurement at 2560x1600 with the user; tracers and effects if they show.
+**Next.** The full-screen measurement at 2560x1600 with the user.
 
 **Cost, to measure in D7.** The drawing half (the game's TA emission, the parse, and per-pixel translucency at
 2560x1600) runs about 5 times as often, with 6.9 ms per frame at 144 Hz.

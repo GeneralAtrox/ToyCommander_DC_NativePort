@@ -9,7 +9,9 @@
  *   by its spawn sequence number, so it blends at any speed).
  * - A joint snaps when it turned more than 90 degrees in the tick (a spinning part would blend the wrong way round).
  * - A camera snaps when what places it changed (the entity it follows, its mode or mount) or it jumped.
- * Tracers and effects still step at the tick rate. */
+ * - Effects are drawn from the game clock (Effects_Draw takes it): the frame draws at the clock blended between the
+ *   two ticks, so a particle moves on between ticks and one spawned in the tick appears as the blend reaches it.
+ * - A tracer (one tick long, drawn from the muzzle) moves with its owner's blended body. */
 #include "game.h"
 #include "frame_blend.h"
 
@@ -20,6 +22,7 @@
 #define RAM_BYTES 0x01000000u
 #define JUMP_SQ (128.0f * 128.0f) /* further in one tick is a cut, not motion (bodies move up to about 35) */
 #define ANY_DISTANCE (-1.0f)
+#define MAX_TIME_STEP 250u /* ms: a longer step between ticks is a pause, a load or a demo cut */
 
 typedef struct NodeShot {
     const void *owner;   /* the entity, projectile or world object */
@@ -51,6 +54,7 @@ typedef struct Shot {
     Transform cams[VIEWPORT_COUNT];
     CamKey cam_keys[VIEWPORT_COUNT];
     u8 cam_set[VIEWPORT_COUNT];
+    u32 game_time;       /* g_gameTime at the tick's draw */
 } Shot;
 
 static Shot g_shots[2];
@@ -150,6 +154,7 @@ void FrameBlend_Snapshot(void)
     shot->entities = world->entities;
     shot->count = 0;
     shot->joints_used = 0;
+    shot->game_time = g_gameTime;
     add_bodies(shot, world);
     add_pools(shot, world);
     if (g_shot_count < 2) {
@@ -188,17 +193,56 @@ static void blend_node(const Shot *prev, const Shot *cur, const NodeShot *b, f32
     }
 }
 
+static void blend_time(const Shot *prev, const Shot *cur, f32 t)
+{
+    u32 step = cur->game_time - prev->game_time;
+    if (step != 0u && step <= MAX_TIME_STEP) {
+        g_gameTime = prev->game_time + (u32)((f32)(s32)step * t);
+    }
+}
+
+/* Tracers are drawn from start along their rotation to end (World_UpdateFrame): moved by their owner's blend. */
+static void move_tracers(const Shot *cur)
+{
+    GameWorld *world = g_world;
+    Tracer *t;
+    s32 left;
+    if (!in_ram(world)) {
+        return;
+    }
+    t = (Tracer *)world->mem.pool_c.active;
+    for (left = world->mem.pool_c.capacity; in_ram(t) && left > 0; left--, t = t->next) {
+        for (s32 i = 0; t->flags != 0u && i < cur->count; i++) {
+            const NodeShot *s = &cur->nodes[i];
+            if (s->owner == t->owner && s->prev >= 0) {
+                Vec3 d;
+                d.x = s->node->xform.pos.x - s->xf.pos.x;
+                d.y = s->node->xform.pos.y - s->xf.pos.y;
+                d.z = s->node->xform.pos.z - s->xf.pos.z;
+                t->start.x += d.x, t->start.y += d.y, t->start.z += d.z;
+                t->end.x += d.x, t->end.y += d.y, t->end.z += d.z;
+                break;
+            }
+        }
+    }
+}
+
 /* An in-between frame at alpha is about to draw: put S(n-1) blended to S(n) where the draw reads it. */
 void FrameBlend_Apply(f32 alpha)
 {
     const Shot *cur = &g_shots[g_cur];
     const Shot *prev = &g_shots[g_cur ^ 1];
     g_alpha = alpha;
+    if (g_shot_count < 2 || prev->entities != cur->entities) {
+        return;
+    }
     for (s32 i = 0; i < cur->count; i++) {
         if (cur->nodes[i].prev >= 0) {
             blend_node(prev, cur, &cur->nodes[i], alpha);
         }
     }
+    blend_time(prev, cur, alpha);
+    move_tracers(cur);
 }
 
 /* The in-between frame is drawn. */
