@@ -31,6 +31,7 @@ through the function table at **0x8c0a3cec-0x8c0a3d18** (plus 0x8c0a3cdc/0x8c0a3
   - skipped: 8c09d820;
   - same class, not a table handler: 8c09ce6c, SKIPPED at 14:59 with "step limit x136: a loop count from the
     inputs?" (dev 42 of 226 valid);
+  - same class: 8c09cf44, SKIPPED with "step limit x146" (dev 12 of 254 valid);
   - held back: 8c09d008, 8c09d080, 8c09d0f4, 8c09d1bc, 8c09d288, 8c09d3d4, 8c09d474, 8c09d55c, 8c09d660, 8c09d738, 8c09d888, 8c09d9dc.
 - **Held back from the raw round:** the 13 handlers and 8c09ce6c are not served now. PS2's fix (r14-live 7983d01:
   a `dt` counter wraps to 2^32 when the input count is 0) works in the oracle's overtime rescue, which a low
@@ -38,3 +39,10 @@ through the function table at **0x8c0a3cec-0x8c0a3d18** (plus 0x8c0a3cdc/0x8c0a3
 - **Real fix:** PS2's r14 change above. Seeding the handlers' inputs from the decoder's real call sites is the fallback if
   it falls short. Phase D needs these handlers for FMV playback, so they must not
   stay skipped.
+- **Another class in the same decoder core (raw round, 4 functions):** the oracle could not make 16 valid vectors per
+  set, and the faults were mostly "read machine code at X (R8)": 8c09acc4 (x768), 8c09ae88 (x766), 8c09af40 (x768).
+  8c09b164, the table dispatcher, faulted differently: "read X" x661, hardware register x10, "more than 4096 calls" x61,
+  write outside RAM x8. These decoder setup routines most likely read the table or code-region constants as data
+  through input-derived pointers. They need a look after the r14 landing, together with the handlers.
+- **Raw round result (2026-10-17 16:24, TC 8f5ff7e):** 111 of 130 matched; 7 skipped (above); 12 held back (10 never
+  started, plus 8c09d080 and 8c09d888, which were stopped).
