@@ -105,6 +105,33 @@ To play it, use `-- --window 1280x960` and no `--input`.
     .cpp/.hpp/.hlsl.
   - **Not yet exercised:** the crash dump.
 
+**Steps 2 to 4 of section 11** (DecompPipeline f203ebb, 4783c67; TC `port/Start Game.bat`):
+
+- **The window** (`host/host_window.cpp`).
+  - Borderless full screen at the desktop mode is the default.
+  - `--window` takes `full`, `fit` (the largest whole multiple of 640x480 that fits), `Nx` or `WxH`.
+  - Alt+Enter and F11 switch modes, and the choice is saved. Input reads no keyboard buttons while Alt is held.
+- **The menu bar** (`host/host_menu.cpp`, a Win32 menu on the SDL window, shown while windowed).
+  - Display: full screen, window size, aspect (pillarbox; wide is greyed until D8), VSync and a frame-rate counter
+    in the title.
+  - Audio: volume (SDL stream gain; the WAV dump is not scaled) and mute when unfocused.
+  - Input: rumble and pause when unfocused.
+  - Every choice applies at once and is written to `settings.txt` as its option (`window`, `vsync`, `fps-counter`,
+    `volume`, `mute-unfocused`, `rumble`, `pause-unfocused`).
+  - Alt+letter opens a menu.
+  - No dialogs yet: the frame-rate cap comes with D7, the visual options with D8.
+- **`Start Game.bat`.** It builds what changed (`--jobs 4`), then runs on game.json's disc with `--seconds 86400`.
+  Its arguments pass through to port.exe.
+- **Verified.**
+  - A 2x window keeps a 1280x960 client area under the menu bar.
+  - The keyboard-driven menu set the frame counter, rumble off and 50% volume, and wrote them beside the user's own
+    lines.
+  - F11 saved `window=full` and Alt+Enter saved `window=2x`, with the output following each switch (2133x1600 frame
+    in full screen).
+  - `Start Game.bat --seconds 6 --window 1x` built, then ran.
+  - The standard bounded run keeps its timeline.
+  - **Not yet exercised:** pause and mute on losing focus.
+
 **Input** (DecompPipeline f718b66):
 
 - **The pad.** The kit's `sdk/maple_pad.c` puts a standard controller on port A0, in the console's 0x34-byte record
@@ -212,6 +239,6 @@ bounded and kills the process tree with taskkill /T. The maple-watch build has n
 2. Sound: done (above). A possible follow-up is to check the Audio64 0xad loop rule against the driver's ARM code.
 3. Modifier-volume shadows: done (above).
 4. The near-clip spike task.
-5. The Lodoss host layout (PHASE_D.md section 11, written). Its order step 1 is done (above); next come step 2
-   (the window: full screen, fit), step 3 (the menu bar and dialogs) and step 4 (`Start Game.bat`).
+5. The Lodoss host layout (PHASE_D.md section 11): steps 1 to 4 are done (above). Left for phase E: the release
+   launcher (disc picker, `runtime/` layout). The frame-rate cap dialog goes with D7.
 6. D7: interpolated rendering at 144 fps+, with the simulation at the original tick.

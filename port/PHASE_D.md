@@ -472,7 +472,8 @@ reaches them through the existing C headers (`gfx.h`, `port.h`, `platform.h`), a
 those same headers. The `runtime/gfx/*.c` files move into `host/` one by one, each rewritten in C++ and re-verified
 on the playable path.
 
-**Order.** This comes before D7, because the pacer and the present-mode switch live in it:
+**Order.** This comes before D7, because the pacer and the present-mode switch live in it. Steps 1 to 4 were done on
+2026-10-17 (RESUME.md has the commits and checks).
 1. CMake and C++20 `host/` with the options, settings and the crash reporter, behind the current flags.
 2. The window: full screen and window fit.
 3. The menu bar and its dialogs.
