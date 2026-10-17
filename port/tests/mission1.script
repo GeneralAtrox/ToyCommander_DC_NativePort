@@ -1,0 +1,8 @@
+# Mission 1 (Training, the kitchen): the new-game path, then drive (stick up), fire (A), pause (START), abort the
+# mission (DOWN x4, A, LEFT to Yes, A) back to the level select. The pause menu's background is the game's frame
+# snapshot (Km_ReadSurface of the frame buffer).
+seconds 35
+frames 7080,7160,7200,7320,7560,7800,8280
+input START@900,START@1200,A@1500,A@1800,A@2100,A@2400,A@2700,A@3000,A@3600,A@3900,A@4200,A@4800,A@5400
+input UP@10250+300,A@10400+5,A@10450+5,START@11000
+input DOWN@11200+4,DOWN@11260+4,DOWN@11320+4,DOWN@11380+4,A@11500+4,LEFT@11700+4,A@11800+4

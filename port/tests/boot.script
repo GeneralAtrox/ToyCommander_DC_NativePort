@@ -1,0 +1,4 @@
+# Boot: the splash, the title and the attract demo, with no input.
+# The demo replays recorded timesteps, so it covers mission rendering with no presses.
+seconds 30
+frames 300,900,1500,2100,3000,4500,6000

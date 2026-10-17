@@ -374,6 +374,10 @@ restore, `--interp-verify`, and the jump thunks. Increment 2 is in progress: the
 pacing, `--fps N`, cheaper in-between frames and the menu items are done. Increment 3 blends bodies, projectiles,
 objects, their joints and the camera (TC `src/frame_blend.c`). PHASE_D_FRAMERATE.md has the details.
 
+D5 progress (2026-10-17): the regression run exists (kit `tools/regress.py`, `build.py --regress`) with five
+scripts in `tests/` (boot, newgame, frontend, mission1, novmu), log baselines and candidate goldens. The goldens wait
+for PS2's r14 re-lift and the user's approval (RESUME.md). Frame-buffer read-back works (the pause snapshot).
+
 D8 preparation (2026-10-17): the kit has two look prototypes, both off by default (tick frames 900/1500/2100 stay
 byte-identical):
 - `--ssaa 2|4` draws at 2 or 4 times the frame per axis and box-filters it down (the draw target's mips). The

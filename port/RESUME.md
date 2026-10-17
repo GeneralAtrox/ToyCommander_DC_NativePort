@@ -50,6 +50,33 @@ below came from an earlier run's conditions: the committed kit before and after 
 - **Not from this work:** `tests/test_batch29.py` and `test_tooling.py` `test_locked_scripts_closed` fail on
   `TcSentinel` (DecompPipeline 9746eee, the oracle sentinel repair).
 
+**Regression set (D5; kit `tools/regress.py`, `tools/frames.py`; TC `port/tests/`):**
+
+- **Run it.** `python tools/build.py --engine --jobs 4 --regress` (or the kit's `tools/regress.py --game .` after a
+  build). Each `tests/*.script` runs one at a time: bounded, headless, fixed clock, tick presenting. All five take
+  about 2.5 minutes.
+- **The scripts.**
+  - `boot`: the splash, title and attract demo.
+  - `newgame`: card select, save creation, name entry, main menu, level select, the kitchen.
+  - `frontend`: Options, the Multiplayer lobby, the VM Menu, and back to the title.
+  - `mission1`: drive, fire, pause, abort the mission, back to the level select.
+  - `novmu`: `--vmu none`, the "Please insert a VM" prompt, the house map, the briefing, in game.
+- **A script fails** on:
+  - an exit other than the watchdog's;
+  - a log class (TODO, STUB, `ta: list`) not in `tests/baseline/<script>.txt`;
+  - a frame not reached, or unlike its golden (`frames.py`: per-pixel error and SSIM, with a side-by-side sheet).
+- **Baselines** are today's to-do list (`--accept-log`). Two full runs gave byte-identical frames (35 of 35).
+- **No goldens yet.** The candidates are in `build/regress/<script>/frames`. They still show the r14 stray lines, so
+  approve them with the user after PS2's r14 re-lift, then `--accept-frames`.
+- **Seen while scripting, not yet explained.** In the kitchen with no input, the HUD goes after about 200 frames
+  (novmu frame 3100 on, newgame 7200). It stays while the stick is held. Check it against the emulator.
+
+**Frame-buffer read-back** (kit `pvr/pvr_read.c`): `Km_ReadSurface` of the frame buffer now returns the last game
+frame as 640x480 RGB565, box-filtered from the frame target. It is the pause snapshot (`Snapshot_Take` 8c010948 →
+`Snapshot_Capture` 8c010838), drawn behind the pause menu by `Frame_BeginWithSnapshot`, which now shows the frozen
+kitchen. With `--present interp` the read takes the kept game frame, not an in-between one: interp and tick pause
+frames are identical, and `--interp-verify` is clean through the pause.
+
 **VMU saves** (DecompPipeline 19fe8dd):
 
 - **The kit module.** `sdk/bu_vmu.c` is the Shinobi backup library (buInit, buSaveFile, buLoadFile, buFindFirstFile,
@@ -278,7 +305,6 @@ bounded and kills the process tree with taskkill /T. The maple-watch build has n
 - No VMU LCD (the card has no screen).
 - The near-clip spikes.
 - Modifier volumes: exclusion, translucent and two-parameter volumes (cheap-shadow inclusion volumes work).
-- `pvr_read_frame`: frame-buffer read-back.
 
 ## Next actions
 

@@ -1,0 +1,6 @@
+# A new game: the title, the memory card select, save-file creation, name entry ("AAA"), the main menu and the
+# level select into the Training mission (the kitchen, frame 7050). Fresh card each run (a --fixed-clock run keeps
+# no saves).
+seconds 30
+frames 1650,2250,2850,3750,4000,6000,7200
+input START@900,START@1200,A@1500,A@1800,A@2100,A@2400,A@2700,A@3000,A@3600,A@3900,A@4200,A@4800,A@5400

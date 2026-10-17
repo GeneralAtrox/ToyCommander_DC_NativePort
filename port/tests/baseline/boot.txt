@@ -1,0 +1,24 @@
+STUB 8c08e068 Sdk_MovieSndStart
+STUB 8c08e0be Sdk_MovieSndStop
+STUB 8c08e22c Sdk_MovieSndRingCreate
+STUB 8c097b64 Sdk_MovieDecoderStart
+STUB 8c097bb0 Sdk_MovieDecoderShutdown
+STUB 8c098ea0 Sdk_MovieSystemInit
+STUB 8c098f66 Sdk_MovieSystemShutdown
+STUB 8c09932e Sdk_MovieReaderCreate
+TODO pvr: a vertex with 1/w <= 0 or not finite (list 0)
+TODO pvr: translucent modifier volumes
+ta: list 0: polygon vertex type 0
+ta: list 0: polygon vertex type 1
+ta: list 0: polygon vertex type 3
+ta: list 0: polygon vertex type 5
+ta: list 0: sprite vertex type 15
+ta: list 1: polygon vertex type 17
+ta: list 2: polygon vertex type 0
+ta: list 2: polygon vertex type 1
+ta: list 2: polygon vertex type 3
+ta: list 2: polygon vertex type 5
+ta: list 2: sprite vertex type 15
+ta: list 3: polygon vertex type 17
+ta: list 4: polygon vertex type 5
+ta: list 4: sprite vertex type 15
