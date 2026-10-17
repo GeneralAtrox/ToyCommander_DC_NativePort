@@ -38,4 +38,11 @@ linker map. Phase C (2026-10-16): `--seconds 60` runs about 2,700 to 2,800 main-
 Ghidra exports of SDK, engine or hardware functions, for reading while writing a replacement, go to `build/ref`:
 `python <DecompPipeline>/port/tools/sdk_ref.py --game . NAME...` (at most 5 names per Ghidra run).
 
+## Releasing for Phangrade
+
+`v0.1.0-preview` predates the launcher contract and starts the game when Phangrade runs setup. Build every release
+with DecompPipeline `caabe02` or later and follow the kit README's "Releasing for Phangrade": run
+`C:\Projects\Phangrade\scripts\check-port.ps1 -Game toycommander -Executable <port.exe> -Disc <image>` on the build
+and again on the downloaded published ZIP before Phangrade's catalogue declares the `port` object.
+
 The SDK in `the local Sega SDK copy` is a read-only reference; nothing from it is copied here or into the kit.
