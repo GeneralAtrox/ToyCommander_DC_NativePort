@@ -2,16 +2,33 @@
 
 ## Current state
 
-**D4 done: the front end and the first mission run with input.**
+**D4 done: the front end and the first mission run with input. VMU saves work (D6 step 1).**
 
-In a bounded run, scripted presses take the game from the title through the VM warning, the main menu and level
-select into the Training mission (the kitchen, in game with the HUD).
+In a bounded run, scripted presses take the game from the title through the memory card select, the save-file
+creation and name entry ("AAA"), the main menu and level select into the Training mission (the kitchen, in game with
+the HUD).
 
 The command:
 
-    python tools/build.py --engine --run --seconds 120 -- --fixed-clock 1 --input START@900,START@1200,A@1500,A@1800,A@2100,A@2700,A@3300 --dump-every 150
+    python tools/build.py --engine --run --seconds 200 -- --fixed-clock 1 --input START@900,START@1200,A@1500,A@1800,A@2100,A@2400,A@2700,A@3000,A@3600,A@3900,A@4200,A@4800,A@5400 --dump-every 150
 
 To play it, use `-- --window 1280x960` and no `--input`.
+
+**VMU saves** (DecompPipeline 19fe8dd):
+
+- **The kit module.** `sdk/bu_vmu.c` is the Shinobi backup library (buInit, buSaveFile, buLoadFile, buFindFirstFile,
+  buGetDiskInfo, buStat, ...) under the SDK's names. It works on 128 KB card images in the console's flash layout
+  (`sdk/vmu_flash.c`), so `vmu_save_A1.bin` is the same file Flycast keeps. Operations complete from a vertical-blank
+  task through the game's callbacks.
+- **The renames.** TC's `Bu_*` registry names became the SDK's names (names/SDK.json, each with "was"), and
+  `BUS_FILEINFO`/`BUS_DISKINFO` typedefs were added in sys/sdk.h. All synced files verify.
+- **Options.** `--save-dir DIR` (default `saves` beside port.exe; a `--fixed-clock` run keeps no saves unless it is
+  given) and `--vmu A1,B1,..|none` (default A1). The vibration pack moved to A2.
+- **Verified.** Run 1 saved TOY_COMM.___ (settings, 8 blocks) and TOY_COMM.AAA (progress, 2 blocks). Run 2 showed 190
+  of 200 blocks free and listed AAA. Run 3 loaded both and reached the main menu.
+- **Open: a release fast-fail 0xC0000409 at about frame 290** in one longer `--input` run, before any save. It did not
+  come back after a rebuild or under cdb, and the cause is unknown (maybe an uninitialised stack read). If it
+  returns, run `--checked` and cdb with `sxd av`.
 
 **Input** (DecompPipeline f718b66):
 
@@ -91,6 +108,11 @@ bounded and kills the process tree with taskkill /T. The maple-watch build has n
   - **On the console** those UVs come from BIOS bytes. In the port they read 0, so UV (0.5, 0.5): the centre texel.
     Nothing to fix.
 - **Checked builds** (`build.py --checked`) now log the /RTC message, which names the corrupted local.
+- **A wrong call argument in a branch no vector reaches (8c031de0 Menu_HandleInput).**
+  - **Effect:** after name entry, `Save_WriteProgress` overran its 16-byte file name (/RTC: 'fileName' corrupted).
+  - **Cause:** the END branch copied `file_name` ("TOY_COMM."+name) into `g_vmuPlayerName`. The original copies
+    `g_nameEntryName` (r1 = 0x8c0a61a8 at 8c03156c). The judge passes either way.
+  - **Fix:** redone by refine from the current file plus a note (PASS, 73 vectors), not by hand.
 
 ## The float-argument checker gap (from D3, still open on the verifier side)
 
@@ -103,7 +125,7 @@ bounded and kills the process tree with taskkill /T. The maple-watch build has n
 ## Known gaps
 
 - No sound, music or FMV (Sound_InitDriver, ac*, Sdk_Movie* are stubs).
-- No VMU (bu* stubs): no saves.
+- No VMU LCD (the card has no screen).
 - The near-clip spikes.
 - Modifier volumes (D6).
 - `pvr_read_frame`: frame-buffer read-back.
@@ -112,8 +134,9 @@ bounded and kills the process tree with taskkill /T. The maple-watch build has n
 
 1. Play the Training mission with real input and fix what breaks. The PLAYTEST READY message has gone to the
    monitor session.
-2. VMU saves on the host (bu* in a kit module), so progress is kept.
-3. Sound (AICA / ac* layer).
+2. Sound (AICA / ac* layer).
+3. Modifier-volume shadows (D6).
 4. The near-clip spike task.
 5. The relayed direction to mirror Lodoss's port layout: a C++20 host side, vcpkg x86, desktop and launcher layers.
    Add a "mirrored from Lodoss" section to PHASE_D.md first.
+6. D7: interpolated rendering at 144 fps+, with the simulation at the original tick.

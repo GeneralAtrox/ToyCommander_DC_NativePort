@@ -456,7 +456,7 @@ static void Menu_NameEntryInput(InputMap *input)
                 if (exists != 0) {
                     g_menuChoice = 1;
                 } else {
-                    Shc_StrCpyUnaligned(g_vmuPlayerName, file_name, (u32)g_vmuSelectedDrive);
+                    Shc_StrCpyUnaligned(g_vmuPlayerName, g_nameEntryName, (u32)g_vmuSelectedDrive);
                     Save_NewGame();
                     g_menuChoice = 0;
                 }

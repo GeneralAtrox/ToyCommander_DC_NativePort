@@ -318,13 +318,16 @@
    "proto": "s32 buExit(void)"
   },
   "8c0b0a08": {
-   "proto": "void Bu_SetCallback74(SdkProc func)"
+   "proto": "void buSetCompleteCallback(SdkProc func)",
+   "was": ["Bu_SetCallback74"]
   },
   "8c0b0a0e": {
-   "proto": "void Bu_SetCallback78(SdkProc func)"
+   "proto": "void buSetProgressCallback(SdkProc func)",
+   "was": ["Bu_SetCallback78"]
   },
   "8c0b0b90": {
-   "proto": "s32 Bu_GetDiskInfo(s32 drive, BuDiskInfo *info)"
+   "proto": "s32 buGetDiskInfo(s32 drive, BuDiskInfo *info)",
+   "was": ["Bu_GetDiskInfo"]
   },
   "8c0b0bec": {
    "proto": "s32 buFindFirstFile(s32 drive, char *fileName)"
@@ -333,22 +336,28 @@
    "proto": "s32 buFindNextFile(s32 drive, char *fileName)"
   },
   "8c0b0ec6": {
-   "proto": "s32 Bu_DeleteFile(s32 drive, const char *fileName)"
+   "proto": "s32 buDeleteFile(s32 drive, const char *fileName)",
+   "was": ["Bu_DeleteFile"]
   },
   "8c0b0f58": {
-   "proto": "s32 Bu_FileOp10(s32 drive, const char *fileName, u32 value16, s32 value8)"
+   "proto": "s32 buSetFileAttr(s32 drive, const char *fileName, u32 header, s32 copyFlag)",
+   "was": ["Bu_FileOp10"]
   },
   "8c0b0fb8": {
-   "proto": "s32 Bu_FindFile(s32 drive, const char *fileName)"
+   "proto": "s32 buIsExistFile(s32 drive, const char *fileName)",
+   "was": ["Bu_FindFile"]
   },
   "8c0b0fe6": {
-   "proto": "s32 Bu_GetFileInfo(s32 drive, const char *fileName, BuFileInfo *info)"
+   "proto": "s32 buGetFileInfo(s32 drive, const char *fileName, BuFileInfo *info)",
+   "was": ["Bu_GetFileInfo"]
   },
   "8c0b1018": {
-   "proto": "s32 Bu_CheckBusy(s32 drive)"
+   "proto": "s32 buStat(s32 drive)",
+   "was": ["Bu_CheckBusy"]
   },
   "8c0b10a8": {
-   "proto": "s32 Bu_GetFileSize(s32 drive, const char *fileName)"
+   "proto": "s32 buGetFileSize(s32 drive, const char *fileName)",
+   "was": ["Bu_GetFileSize"]
   },
   "8c0b113c": {
    "proto": "s32 buLoadFile(s32 drive, const char *fileName, void *buffer, u32 blocks)"

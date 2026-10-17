@@ -18,11 +18,11 @@ s32 Vmu_DeleteFile(s32 drive, const char *name, VmuProgressFn progress, VmuDoneF
         g_fsTrayHook = NULL;
     }
 
-    status = Bu_DeleteFile(drive_no, name);
+    status = buDeleteFile(drive_no, name);
     if (status == 0) {
         if (done == NULL) {
             do {
-                status = Bu_CheckBusy(drive_no);
+                status = buStat(drive_no);
             } while (status != 0);
             if (vmu->result == 0) {
                 ok = 1;

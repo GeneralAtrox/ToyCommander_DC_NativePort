@@ -18,7 +18,7 @@ s32 Vmu_OnDone(s32 drive, s32 op, s32 result)
 
     if (op == 1) {
         if (result == 0) {
-            status = Bu_GetDiskInfo(drive, &vmu->info);
+            status = buGetDiskInfo(drive, &vmu->info);
             if (status == 0) {
                 vmu->flags |= 7u;
             } else if (status == BU_DRIVE_BUSY) {
@@ -44,7 +44,7 @@ s32 Vmu_OnDone(s32 drive, s32 op, s32 result)
             vmu->buffer = NULL;
         }
         vmu->result = result;
-        Bu_GetDiskInfo(drive, &vmu->info);
+        buGetDiskInfo(drive, &vmu->info);
         if (vmu->done_fn != NULL) {
             vmu->done_fn(drive, result);
             if (op != 11) {
@@ -53,7 +53,7 @@ s32 Vmu_OnDone(s32 drive, s32 op, s32 result)
         }
     } else {
         vmu->result = result;
-        Bu_GetDiskInfo(drive, &vmu->info);
+        buGetDiskInfo(drive, &vmu->info);
     }
 
     vmu->op = 0;

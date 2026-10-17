@@ -42,9 +42,9 @@ s32 Vmu_SaveFile(s32 drive, const char *name, const char *vms_desc, const char *
         save_status = buSaveFile(card_drive, name, file_data, file_size / VMS_BLOCK_SIZE, &file_time, 0);
         if (save_status == 0) {
             if (done == NULL) {
-                busy = Bu_CheckBusy(card_drive);
+                busy = buStat(card_drive);
                 while (busy != 0) {
-                    busy = Bu_CheckBusy(card_drive);
+                    busy = buStat(card_drive);
                 }
                 if (vmu->result == 0) {
                     success = 1;

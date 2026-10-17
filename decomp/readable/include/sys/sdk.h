@@ -128,7 +128,7 @@ typedef struct BUS_TIME {
     u8 dayOfWeek;
 } BUS_TIME; /* 8 bytes */
 
-/* What Bu_GetFileInfo fills. */
+/* What buGetFileInfo fills (the SDK's BUS_FILEINFO). */
 typedef struct BuFileInfo {
     u32 fileSize;   /* bytes: blocks * block size */
     u16 blocks;
@@ -137,8 +137,9 @@ typedef struct BuFileInfo {
     u16 unknown_08;
     BUS_TIME time;  /* +0x0a */
 } BuFileInfo;
+typedef BuFileInfo BUS_FILEINFO; /* the SDK's name (the port kit's memory card module uses it) */
 
-/* What Bu_GetDiskInfo fills (from the memory card's system block). */
+/* What buGetDiskInfo fills (the SDK's BUS_DISKINFO, from the memory card's system block). */
 typedef struct BuDiskInfo {
     u8 volumeLabel[0x20];
     u16 totalBlocks;      /* +0x20: last block + 1 */
@@ -151,9 +152,10 @@ typedef struct BuDiskInfo {
     u16 unknown_2e;
     BUS_TIME time;        /* +0x30: format time */
 } BuDiskInfo; /* 0x38 bytes */
+typedef BuDiskInfo BUS_DISKINFO; /* the SDK's name */
 
-#define BU_DRIVE_BUSY (-1) /* Bu_CheckBusy, buExit, Bu_GetDiskInfo */
-#define BU_ERR_DISK_NOT_READY (-0xff) /* Bu_GetDiskInfo: no usable disk (the game handles it apart) */
+#define BU_DRIVE_BUSY (-1) /* buStat, buExit, buGetDiskInfo */
+#define BU_ERR_DISK_NOT_READY (-0xff) /* buGetDiskInfo: no usable disk (BUD_ERR_NO_DISK) (the game handles it apart) */
 
 /* ---- Shinobi: system ---- */
 

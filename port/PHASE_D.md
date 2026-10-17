@@ -242,7 +242,9 @@ layout (1.4). It reports a standard controller in port A, and a rumble pack once
 
 - **Remapping:** `input.ini` beside the exe. **Rumble:** `pdVibMx*` drives XInput motors: power to strength, frequency ignored at first.
 - **VMU LCD.** `pdVmsLcdIsReady` reports no LCD. An optional on-screen LCD comes later.
-- **Saves.** `bu*` stays "no VMU" in phase D; the scripts cover the no-save path (risk in section 10).
+- **Saves.** Done early, in D6 (the monitor's order): the kit's `sdk/bu_vmu.c` gives the Shinobi `bu*` API a memory
+  card in A1 on a host card image (`vmu_save_A1.bin` in `--save-dir`, the console's flash layout), and the vibration
+  pack moves to A2. `--vmu none` keeps the no-VMU path for its scripts (risk in section 10).
 
 **Backend.** XInput plus Win32 keyboard messages, as briefed: no dependency.
 - PORT_PLAN decided SDL3 for window, input and audio, and SDL3 would also cover non-Xbox pads and hot-plugging.

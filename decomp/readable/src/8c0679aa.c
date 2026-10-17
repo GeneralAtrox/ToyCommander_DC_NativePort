@@ -1,6 +1,6 @@
 #include "game.h"
 
-/* Size in bytes of a file on drive's memory card: its block count (Bu_GetFileSize) times the card's block size
+/* Size in bytes of a file on drive's memory card: its block count (buGetFileSize) times the card's block size
  * from the drive's disk info. 0 when the call fails. */
 s32 Vmu_GetFileBytes(s32 drive, const char *name)
 {
@@ -8,7 +8,7 @@ s32 Vmu_GetFileBytes(s32 drive, const char *name)
     s32 blocks;
     u16 blockSize;
 
-    blocks = Bu_GetFileSize(vmu->drive, name);
+    blocks = buGetFileSize(vmu->drive, name);
     if (blocks < 0) {
         return 0;
     }

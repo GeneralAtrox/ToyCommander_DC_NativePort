@@ -28,7 +28,7 @@ s32 Vmu_LoadFile(s32 drive, const char *name, void *buffer, VmuProgressFn progre
     }
 
     do {
-        status = Bu_CheckBusy(bu_drive);
+        status = buStat(bu_drive);
     } while (status != 0);
 
     if (vmu->result != 0) {

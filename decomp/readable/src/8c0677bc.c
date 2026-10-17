@@ -22,11 +22,11 @@ s32 Vmu_RunFileOp10(s32 drive, const char *name, s32 value8, VmuProgressFn progr
         g_fsTrayHook = NULL;
     }
 
-    start_result = Bu_FileOp10(drive_num, name, 0, (s32)(s8)(u8)value8);
+    start_result = buSetFileAttr(drive_num, name, 0, (s32)(s8)(u8)value8);
     if (start_result == 0) {
         if (done == NULL) {
             do {
-                busy = Bu_CheckBusy(drive_num);
+                busy = buStat(drive_num);
             } while (busy != 0);
             if (vmu->result == 0) {
                 ok = 1;

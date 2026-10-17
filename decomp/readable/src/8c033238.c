@@ -5,7 +5,7 @@ static s32 Save_SettingsTimeMatches(void)
 {
     BuFileInfo info;
 
-    if (Bu_GetFileInfo(g_vmuSelectedDrive, g_strSettingsFileName, &info) != 0) {
+    if (buGetFileInfo(g_vmuSelectedDrive, g_strSettingsFileName, &info) != 0) {
         return 0;
     }
     return memcmp(g_settingsFileTime, &info.time, (u32)sizeof(BUS_TIME)) == 0;
