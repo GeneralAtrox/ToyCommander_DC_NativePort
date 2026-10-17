@@ -101,7 +101,7 @@ void FrameInterp_DrawViewports(void)
 {
     port_set_extra_draw(extra_draw, extra_ready);
     g_menu_frame = 0;
-    FrameBlend_Snapshot();
+    FrameBlend_Snapshot(1);
     Game_DrawViewports();
     g_world_drawn = 1;
 }
@@ -113,7 +113,7 @@ void FrameInterp_UseShared(void)
     if (g_frameDrawsWorld == 0) {
         port_set_extra_draw(extra_draw, extra_ready);
         g_menu_frame = 1;
-        FrameBlend_Snapshot();
+        FrameBlend_Snapshot(0); /* the level world may be gone: only the clock */
         menu_keep(&g_menu_shots);
         World_UseShared();
         g_world_drawn = 1;

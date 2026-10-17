@@ -2,7 +2,7 @@
 #ifndef FRAME_BLEND_H
 #define FRAME_BLEND_H
 
-void FrameBlend_Snapshot(void);
+void FrameBlend_Snapshot(int level); /* level 0: a menu frame, only the clock (the level world may be gone) */
 void FrameBlend_Apply(f32 alpha);
 void FrameBlend_End(void);
 void FrameBlend_AheadTime(f32 alpha);

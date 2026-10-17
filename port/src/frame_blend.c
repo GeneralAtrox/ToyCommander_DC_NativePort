@@ -156,7 +156,7 @@ static void match(Shot *shot, const Shot *prev)
 }
 
 /* The tick's world draw is about to run: keep S(n), the nodes as the simulation left them. */
-void FrameBlend_Snapshot(void)
+void FrameBlend_Snapshot(int level)
 {
     GameWorld *world = &g_levelWorld;
     Shot *shot;
@@ -164,12 +164,14 @@ void FrameBlend_Snapshot(void)
     g_cur ^= 1;
     shot = &g_shots[g_cur];
     prev = &g_shots[g_cur ^ 1];
-    shot->entities = world->entities;
+    shot->entities = level ? world->entities : NULL;
     shot->count = 0;
     shot->joints_used = 0;
     shot->game_time = g_gameTime;
-    add_bodies(shot, world);
-    add_pools(shot, world);
+    if (level) {
+        add_bodies(shot, world);
+        add_pools(shot, world);
+    }
     if (g_shot_count < 2) {
         g_shot_count++;
     }
