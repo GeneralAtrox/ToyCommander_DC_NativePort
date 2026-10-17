@@ -373,6 +373,8 @@ D7 progress: increment 1 is done (2026-10-17): the `wrap` hook, extra frames ins
 restore, `--interp-verify`, and the jump thunks. Increment 2 is in progress: the waitable swap chain, real-time
 pacing, `--fps N`, cheaper in-between frames and the menu items are done. Increment 3 blends bodies, projectiles,
 objects, their joints and the camera (TC `src/frame_blend.c`). PHASE_D_FRAMERATE.md has the details.
+The 30 vs 144 Hz comparison is ready to run (`tools/rate_compare.py`, RESUME.md): mission 1 shown at the tick,
+then interpolated, from the same scene. It waits for the user to watch it on the panel.
 
 D5 progress (2026-10-17): the regression run exists (kit `tools/regress.py`, `build.py --regress`) with five
 scripts in `tests/` (boot, newgame, frontend, mission1, novmu), log baselines and candidate goldens. The goldens wait

@@ -77,6 +77,24 @@ frame as 640x480 RGB565, box-filtered from the frame target. It is the pause sna
 kitchen. With `--present interp` the read takes the kept game frame, not an in-between one: interp and tick pause
 frames are identical, and `--interp-verify` is clean through the pause.
 
+**The 30 vs 144 Hz comparison, ready to run** (kit `tools/rate_compare.py`, `port.exe --fast-until N`; DecompPipeline
+f1a9b64). The handoff's open item is "run it as soon as the first mission is playable". From `ToyCommander/port`:
+
+    python ../../DecompPipeline/port/tools/rate_compare.py --script mission1 --from 10100 --watch 40
+
+- Each run fast-forwards on the fixed clock through `tests/mission1.script` up to vertical blank 10100, just after
+  the kitchen starts. It then turns to real time with sound, shows `--present tick` (the game's 30 Hz), and after
+  that `--present interp` at the display's rate (`--fps N` caps it).
+- The script's flight inputs then play in both runs (UP from 10250, then fire, then pause at 11000). The watchdog
+  ends each run after at least `--watch` seconds; closing the window ends one sooner.
+- The tool prints the presented frame rates from each log (`build/rate/<mode>/port.log`).
+- Checked headless (2026-10-17): real time starts at vertical blank 10100 in both runs, with about 240 in-between
+  frames a second (2.2 ms each) uncapped off-screen.
+- Tick frames before the switch are the same as the fixed-clock run. After it, real time drifts a little (the
+  mission timer, the animated translucent panels), as play does.
+- Not yet watched on the 144 Hz panel: it needs the user at the laptop. The windowed run was not started here, so
+  as not to take over the screen.
+
 **VMU saves** (DecompPipeline 19fe8dd):
 
 - **The kit module.** `sdk/bu_vmu.c` is the Shinobi backup library (buInit, buSaveFile, buLoadFile, buFindFirstFile,
