@@ -1,72 +1,107 @@
-# Port: where phase D stopped (2026-10-17, account switch)
+# Port: where phase D stands (2026-10-17)
 
-## Current step
+## Current state
 
-**D3, TA parser and renderer.** The autosort (OIT) work was in progress when the session stopped.
+**D4 done: the front end and the first mission run with input.**
 
-- **Working and verified** (DecompPipeline bda077a, and the parser/renderer part of 3ad262f, built and run before
-  the OIT edits):
-  - the intro text, title, "Press START" and the demo HUD draw;
-  - since the Xmtrx_Scale fix, the **3D attract demo** draws too: the kitchen, textured and fogged, and the intro
-    saucer.
-- **Not built:** autosort, committed as WIP in 3ad262f. It is:
-  - `pvr/pvr_oit.c` and `pvr/pvr_oit.hlsl` (gather and resolve);
-  - the `shade()` split in `pvr/pvr.hlsl`;
-  - the three fxc rules in `CMakeLists.txt`;
-  - `draw_translucent`/`bind_pipeline` in `pvr/pvr_draw.c`.
+In a bounded run, scripted presses take the game from the title through the VM warning, the main menu and level
+select into the Training mission (the kitchen, in game with the HUD).
 
-  The first build may hit fxc /WX warnings in the resolve loops (dynamic indexing of `list[]`).
-- **Known artifact:** long grey/red spikes in the kitchen demo, starting off the left edge. The TA dump at frame 2100
-  shows legitimately near-clipped vertices (x about -9000 px, 1/w = 0.1). It is not yet known whether the spikes are
-  real game output or a renderer bug; a Flycast reference frame decides it.
-- **Logged, still open:**
-  - modifier volumes from frame 13 (D6 work);
-  - `TODO pvr: a vertex with 1/w <= 0` (frame 79);
-  - `pvr_read_frame` (frame-buffer read-back).
+The command:
 
-## The float-argument checker gap
+    python tools/build.py --engine --run --seconds 120 -- --fixed-clock 1 --input START@900,START@1200,A@1500,A@1800,A@2100,A@2700,A@3300 --dump-every 150
 
-- **Bug:** readable `Xmtrx_Scale(f32 scale, ...)` discarded `scale`. On the SH-4 it stays in fr4 through the tail
-  call to `Xmtrx_MulLoaded`, and the loader `Xmtrx_LoadScale` reads fr4. The port passes arguments in C only, so
-  every posed mesh's scale was garbage and meshes collapsed to a point: no 3D at all.
-- **Why the verifier passed it:** each function is checked alone, with fr4 seeded from the trace.
-- **Fixed so far:**
-  - **Tooling** (DecompPipeline 40930a3): `core/arg_passthrough.scan(carry=True)` flags a float argument register
-    left unwritten into a call whose callee does not take it, and context.md tells the agent to write
-    `sh4_set_fr(N, param)` first.
-  - **TC:** `8c061af8` redone through `refine.py run --redo` with that note. The output is `sh4_set_fr(4, scale);`,
-    and all 48 dev vectors pass. Committed in TC with this note.
-- **Audited:**
-  - 32 carried float registers in TC. Only Xmtrx_Scale's value is read downstream; the rest are `pass_*`
-    placeholders their callees ignore.
-  - 17 readable read-before-write sites of fr4..fr11. All forward leftovers into ignored parameters, except
-    `Xmtrx_LoadScale` (fed by the fix) and `Vec3_ProjectToScreen` (entry fr4/fr5 times 0, harmless unless inf or
-    NaN).
-- **Still open:**
-  - a verifier-side check, so the class fails a judge instead of relying on the context note. For example, poison
-    fr4..fr11 that no declared parameter seeds;
-  - a whole-catalog `--redo` is not needed for TC.
-- **Also found:** the boot ROM read (a NULL UV pointer in textured groups without UVs), which the kit's
-  `runtime/rom_read.c` now handles.
+To play it, use `-- --window 1280x960` and no `--input`.
 
-## Next three actions
+**Input** (DecompPipeline f718b66):
 
-1. **Build the WIP autosort.** Run `cd port && python tools/build.py --engine --run --seconds 45 -- --fixed-clock 1
-   --dump-frames 900,1500,2100`. Fix any fxc or /W4 warnings at the cause, check the translucent HUD and attract
-   frames, then commit (drop "WIP").
-2. **Get emulator reference frames.** Write `DecompPipeline/port/tools/emu_capture.py` (Flycast as a tool only,
-   bounded, taskkill /T). It drives `C:/Projects/FlycastRedux/build-maple-watch-runtime/Release/flycast.exe` through
-   its workbench: control socket, `pvr-present` recorder, `framebuffer_bytes`, `DreamcastRtcSeed`; see
-   `FlycastRedux/docs/workbench/Workbench.md`. An agent was started on it and stopped before writing anything.
-   Compare frames 300/900/1500/2100 and settle the spike question.
-3. **D4: input.** Write the Maple module (`sdk/maple_*.c`) and SDL3 input, so the menus can be driven.
+- **The pad.** The kit's `sdk/maple_pad.c` puts a standard controller on port A0, in the console's 0x34-byte record
+  with type 1 and caps 0xf06fe. Port A1 is its vibration pack, every other port is empty, and there is no VMU LCD.
+- **The host side.** `runtime/input.c` merges the first SDL3 gamepad with the keyboard:
+  - Z/X/A/S = A/B/X/Y;
+  - Enter = Start;
+  - the arrows = the d-pad, and the stick at full deflection;
+  - Q/W = the L/R triggers.
+- **Scripted presses.** `--input NAME@VBLANK[+N]` scripts presses for automated runs.
+- **Headless runs** read only the script.
 
-**Also pending:** the relayed direction to mirror Lodoss's port layout (C++20 host side, vcpkg x86, desktop and
-launcher layers). Update PHASE_D.md with a "mirrored from Lodoss" section before going further.
+**Renderer (D3):**
 
-## Playtest estimate
+- **Autosort** (OIT) built clean with no changes. Translucency works.
+- **The kitchen spikes are game output, not a renderer bug.**
+  - **Where they come from:** type-5 near-clipped triangles. The clipped vertex is wrong, e.g. (-163211, -93550,
+    1/w 0.1).
+  - **How this was shown:** an independent rasterizer of the TA dump reproduces them.
+  - **The likely culprit:** the game's clip code (readable `Lib_ClipStripTexEmitNear`, `Lib_ClipStripTexVertex3`
+    8c070626, `Lib_ClipStripTexClipped` 8c070540, `Lib_ClipStripTexFlush`, `Lib_ClipStripVertexTex` 8c0707d4).
+  - **Status:** proposed as its own task, not started.
 
-- **Today:** the port boots through the intro, the title and the 3D attract demo, but takes **no input** (Maple is
-  still stubs: pdGetPeripheral etc.).
-- **"Boots to the main menu and takes input":** after D4, about one working session (a few hours) once autosort
-  builds.
+## Emulator reference (Flycast as a tool)
+
+`DecompPipeline/port/tools/emu_capture.py` drives `FlycastRedux/build-research-runtime/Release/flycast.exe`. It is
+bounded and kills the process tree with taskkill /T. The maple-watch build has no control socket.
+
+- **Modes:**
+  - `--frames N,..`: the render generation count;
+  - `--watch ADDR --values V,.. --around N`: frames paired by a guest word, e.g. the demo clock g_demoTime at
+    8c0d63c4;
+  - `--ram --at-pc PC`: 16 MB RAM dumps at a PC checkpoint, e.g. kmRender at 8c06cc48. Needs DynarecObservation,
+    which is slow; allow `--seconds 540`.
+- **The port's side:** `--dump-watch ADDR,..` logs guest words with each frame dump, and `--dump-ram 1` writes the
+  RAM.
+
+**Findings:**
+
+- **Port frames are not emulator frames.** The port skips the movies. The demo starts at port frame 1818
+  (g_demoTime 16165).
+- **The recorded demo desyncs.** The port's host float maths differs from the SH-4's by a few ulps, about 1,177 words
+  at demo start. The plane and HUD then go missing and the camera drifts, so frame-for-frame demo comparison cannot
+  be exact.
+- **Other differences from the console** (the emulator's value first, then the port's):
+  - g_videoCable: 0 vs 1;
+  - g_screenMargins: 18 vs 4;
+  - g_displayModeCode: 0x38 vs 0x31;
+  - g_defaultViewXform: 0 vs -4.37e-08. The port uses host cosf(pi/2), the console its FSCA table.
+
+## Decomp defects found by playing (all fixed)
+
+- **Untested literal-pool constants were 0.0f in verified raw C.**
+  - **Effect:** 8c02bc74 Menu_DrawVmuSelect laid out its no-VMU message in a 0x0 box and never returned.
+  - **Cause:** the judge cannot see it, because no vector reaches that branch.
+  - **Fix:** `core/asm_pool.fill_raw` now gives the readable agent the image's value, and 8c02bc74 was redone. One
+    constant came back one ulp off (0.97f vs the image's 0x3f7851eb, the panel's depth).
+  - **Audit:** only 2 matched files carry such placeholders, and 8c0479bc's readable C is already right. The audit
+    covered only the "literal-pool constants (placeholders" block form.
+- **Light is 0x100 bytes, not 0x74.**
+  - **Effect:** Light_Init clears 0x100 bytes, which overran stack locals (Menu_DrawBodySequence's body_rot, found by
+    /RTC1). The original frames keep 0x100 per light.
+  - **Fix:** s19.h. The 7 affected files re-verify.
+- **A NULL anim-control pose block at level entry.** The console reads boot ROM there. The kit's `rom_read.c` now
+  models scalar SSE arithmetic (addss/mulss/...) on such reads, as 0.
+- **Checked builds** (`build.py --checked`) now log the /RTC message, which names the corrupted local.
+
+## The float-argument checker gap (from D3, still open on the verifier side)
+
+- **The bug:** readable `Xmtrx_Scale(f32 scale, ...)` dropped `scale`, which on the SH-4 stays in fr4 through a tail
+  call. Fixed in tooling (DecompPipeline 40930a3: `arg_passthrough.scan(carry=True)` and a context note) and in TC
+  8c061af8.
+- **Still open:** a verifier-side check, so this class fails a judge, e.g. poisoning fr4..fr11 that no declared
+  parameter seeds.
+
+## Known gaps
+
+- No sound, music or FMV (Sound_InitDriver, ac*, Sdk_Movie* are stubs).
+- No VMU (bu* stubs): no saves.
+- The near-clip spikes.
+- Modifier volumes (D6).
+- `pvr_read_frame`: frame-buffer read-back.
+
+## Next actions
+
+1. Play the Training mission with real input and fix what breaks. The PLAYTEST READY message has gone to the
+   monitor session.
+2. VMU saves on the host (bu* in a kit module), so progress is kept.
+3. Sound (AICA / ac* layer).
+4. The near-clip spike task.
+5. The relayed direction to mirror Lodoss's port layout: a C++20 host side, vcpkg x86, desktop and launcher layers.
+   Add a "mirrored from Lodoss" section to PHASE_D.md first.
