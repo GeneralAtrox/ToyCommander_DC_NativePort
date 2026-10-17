@@ -173,6 +173,20 @@ DecompPipeline 253105c).
     the tick 0.01 to 1.1). One mismatch is left: in one in-between frame of the level select (after 3750), the Hall
     of Fame marker is missing. `Menu_DrawFrontEnd` takes r14 (the TA write address) as runtime state, which is PS2's
     r14 re-lift; recheck it after that lands.
+- **By eye: a pickup (2026-10-17).** A jerrycan pickup (kind 6, turning) in the attract run, ticks 11148 to 11151,
+  in interp mode with `--dump-extra 2`, read in display order (tick N-1, then N's two in-between frames): its
+  centroid moves on evenly, 1.5 to 2.1 pixels a shown frame, with no step back. Around tick 12107 the camera rolls
+  more than 90 degrees a tick; there the camera snaps as designed, and the in-between frames hold tick N's view.
+- **Group 9 is local multiplayer, and is not reachable yet.** `g_sceneIsGroup9` is set for scene table entries 65 to
+  72, which are `MultiPlayerArea01.SCC` to `MultiPlayerArea08.SCC` (the table is filled from the disc). There each
+  view is its own render: `Game_DrawViewports` ends each view but the last with `Frame_Finish(0)` and begins the
+  next, and the frame ends with `Frame_Finish(1)`. The kit reports one controller (port A), so no run reaches these
+  scenes, and in-between frames for them are left until local multiplayer works. What they need then:
+  - the kit's `kmRender` ignores its argument, so each view's render waits for a flip: a two-view frame would take
+    twice the vertical blanks. A render that does not present (`Frame_Finish(0)`) should neither wait nor show;
+  - an in-between frame of a group-9 frame draws every view, with the renders between them kept off screen, and is
+    shown once at the end;
+  - `extra_ready` (frame_interp.c) then stops refusing group-9 frames.
 
 **Next.** The full-screen measurement at 2560x1600 with the user.
 

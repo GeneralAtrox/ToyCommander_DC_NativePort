@@ -44,7 +44,8 @@ below came from an earlier run's conditions: the committed kit before and after 
     to 5.1, PHASE_D_FRAMERATE.md), and the menu items. Left: the full-screen measurement at 2560x1600 with the user.
   - Blending (increment 3) is done for bodies, projectiles, world objects, their joints and the camera
     (`src/frame_blend.c`, PHASE_D_FRAMERATE.md). Effects (drawn at the blended game clock) and tracers (moved with their owner's body) blend too. So do mesh-list entities (kind 5) and pickups (kind 6). Menu and pause frames get in-between frames too (the menu clock put ahead; PHASE_D_FRAMERATE.md). After PS2's r14 re-lift, recheck the level select's in-between frames (the Hall of Fame marker).
-  - Extra frames for group-9 scenes.
+  - Extra frames for group-9 scenes: these are the local multiplayer arenas, which need more than one controller
+    first (PHASE_D_FRAMERATE.md, "Group 9").
   - Faster restore (write tracking instead of two 16 MB copies).
 - **Not from this work:** `tests/test_batch29.py` and `test_tooling.py` `test_locked_scripts_closed` fail on
   `TcSentinel` (DecompPipeline 9746eee, the oracle sentinel repair).
