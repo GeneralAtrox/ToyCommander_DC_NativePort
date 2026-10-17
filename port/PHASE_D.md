@@ -371,7 +371,8 @@ no fixed-rate assumption: rates come from `vsync_wait`, the guest vblank or the 
 
 D7 progress: increment 1 is done (2026-10-17): the `wrap` hook, extra frames inside the vblank wait with the full
 restore, `--interp-verify`, and the jump thunks. Increment 2 is in progress: the waitable swap chain, real-time
-pacing and `--fps N` are done; faster restore and the menu items are left. Increment 3 is blending from `interpolate`. PHASE_D_FRAMERATE.md has the details.
+pacing, `--fps N`, cheaper in-between frames and the menu items are done. Increment 3 blends bodies, joints and the
+camera (TC `src/frame_blend.c`); projectiles and objects are next. PHASE_D_FRAMERATE.md has the details.
 
 ## 9. Decisions for the user
 

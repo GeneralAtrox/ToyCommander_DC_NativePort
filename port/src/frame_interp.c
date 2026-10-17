@@ -3,12 +3,15 @@
  * game.json "wrap", so a frame that drew the world is known; while that frame waits for its vertical blank, the
  * kit asks for in-between frames, drawn as Game_RunFrame draws its world frame: g_frameBeginFn, the viewports, the
  * screen fade, the shared world when it runs, g_frameEndFn. The kit undoes each one, so they change nothing the
- * next tick sees. Group-9 scenes (each view its own render) get none yet. Blending S(n-1) to S(n) by alpha comes
- * with game.json "interpolate"; until then each in-between frame redraws the tick. */
+ * next tick sees. Group-9 scenes (each view its own render) get none yet. Each one draws S(n-1) blended to S(n) by
+ * alpha (frame_blend.c). */
 #include "game.h"
 #include "platform.h"
 
 void FrameInterp_DrawViewports(void);
+void FrameBlend_Snapshot(void);
+void FrameBlend_Apply(f32 alpha);
+void FrameBlend_End(void);
 
 static int g_world_drawn;
 
@@ -21,11 +24,12 @@ static int extra_ready(void)
 
 static int extra_draw(f32 alpha)
 {
-    (void)alpha;
     if (g_frameBeginFn() == 0) {
         return 0;
     }
+    FrameBlend_Apply(alpha);
     Game_DrawViewports();
+    FrameBlend_End();
     Screen_UpdateFade();
     if ((g_gameFlags & GAME_FLAG_SHARED_WORLD) != 0) {
         World_UseShared();
@@ -38,6 +42,7 @@ static int extra_draw(f32 alpha)
 void FrameInterp_DrawViewports(void)
 {
     port_set_extra_draw(extra_draw, extra_ready);
+    FrameBlend_Snapshot();
     Game_DrawViewports();
     g_world_drawn = 1;
 }

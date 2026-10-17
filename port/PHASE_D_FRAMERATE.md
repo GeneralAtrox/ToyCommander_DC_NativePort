@@ -43,8 +43,9 @@ than real time slows the game; at most 2 ticks run back to back, so there is no 
 - **Cost per extra frame** (front end and kitchen, fixed clock): copy about 1.5 ms, draw 1.3 to 6.5 ms, copy back
   about 1.5 ms. The RAM copies could become write tracking later.
 
-**What is blended.** It is configured in game.json `interpolate` (addresses, strides, offsets), so the kit stays
-game-free.
+**What is blended.** Planned as game.json `interpolate` (addresses, strides, offsets); built as TC game source
+instead (increment 3, below), since TC's bodies sit behind entity pointers and its camera is placed during the draw.
+The kit stays game-free either way.
 - **Blended:**
   - each entity's `Transform` by slot: the position lerped, the rotation as a quaternion nlerp, re-orthonormalised;
   - each viewport's camera.
@@ -52,7 +53,7 @@ game-free.
   - a slot whose entity changed;
   - a jump past a set distance, or a camera cut;
   - paused and menu frames, where the last frame is presented again.
-- **Stepping at the tick rate, at first:** poses, particles, UV scrolls, fades and the HUD.
+- **Stepping at the tick rate, at first:** particles, UV scrolls, fades and the HUD.
 - **Settled by audit, not guessed:** which globals the drawing half reads (D7).
 
 **The idempotence gate, as built.** Guest RAM is restored whole, so the gate is the host side and the result.
@@ -103,7 +104,37 @@ game-free.
 - **Tried and dropped:** letting in-between frames run past the vertical blanks before the flip's (no gain in a
   window: the present path, not the deadline, is the limit).
 
-**Next.** Increment 3 is blending from game.json `interpolate` (α is already passed to the draw callback).
+**Increment 3, as built: blending** (TC `src/frame_blend.c`; kit `--dump-extra N`, DecompPipeline 253105c).
+- **What the draw reads, kept per tick.** `FrameInterp_DrawViewports` snapshots S(n) before the tick's world draw:
+  for each entity with a RigidBody (`g_levelWorld.entities`, kind 7 and up; 237 in Training), its `xform` and its
+  posed joints (body+0x48, `count_18` of them, at most 52 seen; joint 0 carries the body rotation the mesh is drawn
+  with). The last two ticks are kept (host memory, about 1 MB).
+- **The camera.** game.json `wrap` 8c03ec88 sends the world draw's `Viewport_UpdateCamera` to
+  `FrameBlend_UpdateCamera`. The tick's draw keeps the camera it placed; an in-between frame lets the game place it
+  (so its side effects are the same), then replaces it with the two ticks' cameras blended and calls
+  `Camera_SetTransform` again. Placing it twice moves the camera smoothing on a step, so the blend starts from the
+  tick's camera, not the one just placed.
+- **Blend.** An in-between frame at alpha writes S(n-1) blended to S(n) into guest RAM, then draws (the kit puts
+  guest RAM back): positions lerped, rotations as a quaternion nlerp at the matrix's own scale. Shadows re-pose
+  from the body transform, so they follow. In real time, alpha runs over the tick, and the tick's own frame is not
+  shown when in-between frames were, so the picture moves on continuously (one tick of latency).
+- **Snapped (left at S(n)).** A slot whose entity or body changed or that has no S(n-1); a body that moved more than
+  128 units in a tick (bodies move up to about 35); a joint that turned more than 90 degrees in a tick (a spinning
+  part would blend the wrong way round); a camera whose followed entity, mode, index or mount changed.
+- **Verified.**
+  - `--fixed-clock 1`: tick frames are identical in interp and tick mode (the standard run at 900, 1500, 2100 and
+    4500 against the reference; the flight path every 150 frames, 42 of 42). `--interp-verify 1` is clean through
+    the flight.
+  - `--dump-extra 2` shows the blend: between frames N-1 and N, the two in-between frames' mean difference from N-1
+    rises (0.73, 1.23 of 1.61; 0.19, 0.37 of 0.72; 0.41, 0.66 of 0.84), and the plane, its propeller and the
+    background move on together.
+  - Real time, headless, the recording's flight path: 22956 in-between frames in 150 s, about 1.8 ms each.
+- **Still at the tick rate.** Projectiles (pool_a has a `prev_pos`), world objects (`mem.objects`), mesh-list
+  entities (kind 5), tracers and effects. Tracers move in the draw and so run a step ahead in in-between frames.
+  The shared world (menus) is not blended.
+
+**Next.** Blend projectiles, world objects and mesh-list entities; the full-screen measurement at 2560x1600 with the
+user.
 
 **Cost, to measure in D7.** The drawing half (the game's TA emission, the parse, and per-pixel translucency at
 2560x1600) runs about 5 times as often, with 6.9 ms per frame at 144 Hz.
