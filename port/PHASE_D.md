@@ -304,9 +304,11 @@ identity), so the interpolation happens one step earlier, in guest state, around
   `vsync_wait` interval, as `--fixed-clock` does. Play is the fixed-clock simulation paced to real time.
 
 **How (PHASE_D_FRAMERATE.md has the design):**
-- **The wrapper.** A wrapper on `Game_RunFrame`'s dispatch entry (8c0271f0) runs one tick unchanged. Until the next
-  deadline it calls the game's drawing half (`g_frameBeginFn`, `Game_DrawViewports`, `g_frameEndFn`) with
-  transforms and cameras blended from S(n−1) to S(n), then restores the write set. `--interp-verify` checks it.
+- **The wrapper (built 2026-10-17, increment 1).** A game.json `wrap` on `Game_DrawViewports` (8c01937c) registers
+  the game's drawing half. The tick runs unchanged; while its `kmRender` waits for the vblank, the kit draws extra
+  frames through that half (`g_frameBeginFn`, `Game_DrawViewports`, `g_frameEndFn`), then puts guest RAM and the
+  registered host state back. Blending S(n−1)→S(n) is increment 3. `--interp-verify` checks the restore, and the
+  tick dumps match `--present tick`.
 - **Present.** Uncapped or VRR (`ALLOW_TEARING` plus a limiter; `--fps N`), with no 30/60/144 constant. Rates come
   from `vsync_wait`, the guest vblank and the display mode.
 - **What changes in the kit.** `kmRender`'s 60 Hz host-grid wait (`kamui2_scene.c`) and `gfx_present`'s sync
@@ -366,6 +368,10 @@ log lines, not as a hand test.
 
 D5 and D6 keep `tick` presenting, which stays the reference for goldens and Flycast comparisons. New kit code adds
 no fixed-rate assumption: rates come from `vsync_wait`, the guest vblank or the display.
+
+D7 progress: increment 1 is done (2026-10-17): the `wrap` hook, extra frames inside the vblank wait with the full
+restore, `--interp-verify`, and the jump thunks. Next are increment 2 (the pacer and present modes) and increment 3
+(blending from `interpolate`). PHASE_D_FRAMERATE.md has the details.
 
 ## 9. Decisions for the user
 

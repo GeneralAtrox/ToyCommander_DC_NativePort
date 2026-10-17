@@ -2,22 +2,46 @@
 
 The decision and the two present modes are in PHASE_D.md section 6. This file is how they are built.
 
-**The tick loop.** A game-range wrapper (TC `port/src/frame_interp.c`) works with a generic kit pacer
-(`runtime/gfx/gfx_pace.c`).
-1. `Game_Main` hands `Game_RunFrame` (8c0271f0) to `g_mainLoopFn`, so the port's dispatch entry for that address
-   can point to the wrapper. The wrapper calls the readable function unchanged.
-2. The tick runs and ends in `kmRender` as now. In `interp` mode the kit parses that frame but doesn't present it,
-   and the wrapper snapshots the tick's state S(n).
-3. Until the next tick's deadline, the wrapper draws extra frames. Each one:
-   - takes α = (now − t(n)) / tick and blends S(n−1)→S(n) into guest RAM;
-   - calls the game's drawing half as `Game_RunFrame` does: `g_frameBeginFn`, `Game_DrawViewports`,
-     `g_frameEndFn`, with the same group-9 branch.
+**The tick loop, as built (increment 1, 2026-10-17).** The extra frames are drawn inside the tick's own vblank
+wait, so the tick loop itself is unchanged.
+1. **The hook.** game.json `"wrap": {"8c01937c": "FrameInterp_DrawViewports"}`. The kit's gen compiles every
+   readable file that names `Game_DrawViewports` (except its own) with `Game_DrawViewports=FrameInterp_DrawViewports`,
+   and points the dispatch row there. The verified text is compiled unchanged. The wrapper (TC
+   `port/src/frame_interp.c`) registers the draw callback with `port_set_extra_draw`, then calls the readable
+   function and notes that a world frame was drawn. Group-9 frames get no extra frames yet.
+2. **The tick's frame.** `kmRender` (kit `sdk/kamui2_scene.c`) renders the tick as before. If
+   `port_extra_begin(vblanks)` says extra frames follow, the frame is counted and dumped at once (`gfx_frame_done`),
+   so `--dump-frames` numbers ticks in both modes. It is not shown yet.
+3. **The wait.** `port_wait_vblank_extra` (kit `runtime/host.c`) calls `port_extra_idle` while it waits:
+   - with `--fixed-clock`: `--interp-frames N` per vblank (default 1), α evenly through the tick;
+   - in real time: one more whenever the recent cost fits before the deadline.
+4. **One extra frame** (kit `runtime/frame_extra.c`):
+   - guest RAM (16 MB, copied once per vblank) and the registered host state are saved;
+   - the game's drawing half runs: `g_frameBeginFn`, `Game_DrawViewports`, `Screen_UpdateFade`, the shared world
+     flag, `g_frameEndFn`;
+   - its nested `kmRender` only shows the frame (`gfx_show`): no wait, no count, no dump;
+   - then guest RAM, the registered state and the undo log go back.
+5. If no extra frame was shown (no time, or none ready), the tick's frame is shown after the wait, as in `tick` mode.
 
-   The kit marks those `kmRender` calls as extra: no virtual time, no vblank, no frame dump.
-4. The wrapper then restores the extra draws' write set, so the next tick sees exactly what the last tick left.
+**The registered host state** (`port_extra_state`): the SH-4 register file and modes (`sh4_rt.c`), the kit's `rand`
+(`port_libm.c`: the MSVC generator, with its state in the kit), the virtual clock (`host.c`), Kamui's banks, render
+id and list pointers (`kamui2_scene.c`), and the texture allocator (`kamui2_tex.c`).
+
+**The undo log** (`port_extra_undo`): writes outside guest RAM that an extra frame makes are saved first and put back
+in reverse, with a callback. Texture memory from `kmLoadTexture` is re-decoded after it goes back, and the PVR state
+(fog table, colours, background, clip, stride, cheap shadow) has its fog table uploaded again.
 
 Interpolation costs one tick of latency (33 ms in play), as it does in every interpolating renderer. A tick slower
 than real time slows the game; at most 2 ticks run back to back, so there is no catch-up spiral.
+
+**What made it affordable.**
+- **Jump thunks** (kit `runtime/dispatch.c`, `--thunks on|off`). Calls through guest pointers used to fault and go
+  through the exception handler (about 4.1 M per 45 s run, 70% of the time). The boot image's P1 code pages are now
+  executable. Each function start gets a `jmp` to its host function, and functions shorter than 5 bytes get a short
+  jump to a trampoline in a neighbour's dead SH-4 bytes: 4056 jumps, 118 short jumps, 0 left to the handler. The
+  game runs about 5.6 times faster.
+- **Cost per extra frame** (front end and kitchen, fixed clock): copy about 1.5 ms, draw 1.3 to 6.5 ms, copy back
+  about 1.5 ms. The RAM copies could become write tracking later.
 
 **What is blended.** It is configured in game.json `interpolate` (addresses, strides, offsets), so the kit stays
 game-free.
@@ -31,12 +55,16 @@ game-free.
 - **Stepping at the tick rate, at first:** poses, particles, UV scrolls, fades and the HUD.
 - **Settled by audit, not guessed:** which globals the drawing half reads (D7).
 
-**The idempotence gate.** Extra draws are safe only if the drawing half writes nothing that the next tick reads,
-such as `g_frameCount`, `Screen_UpdateFade` or the RNG.
-- `--interp-verify` (checked, fixed clock) draws every extra frame, restores, then compares all 16 MB of guest RAM
-  with the post-tick snapshot.
-- Each differing range outside the TA buffers and Kamui's own state is reported. The restore list comes from this
-  gate.
+**The idempotence gate, as built.** Guest RAM is restored whole, so the gate is the host side and the result.
+- `--interp-verify 1` logs the pages each extra frame wrote (46 to 135 per frame) and stops the run if guest RAM
+  differs after the copy back.
+- **The proof is the tick timeline and the dumps.** `--present interp --fixed-clock 1` gives the same frames as
+  `--present tick` at 900, 1500, 2100, 3000, 4500 and 6000 (standard run), and at 4000 and 6000 on the playable
+  path. Tick frames are dumped 2 vblanks earlier in interp mode (before the wait).
+- **Determinism found on the way, both now fixed.** Translucent fragments at equal depth now sort by
+  `SV_PrimitiveID` after the batch, so the GPU's append order no longer matters (`pvr_oit.hlsl`). And 8c0728c8 read
+  host stack garbage as vertex UVs (RESUME.md, decomp defects). Four concurrent tick runs now give identical frames
+  and guest RAM.
 
 **Presenting (kit).**
 - **With VRR:** `Present(0, ALLOW_TEARING)` under a limiter just below the panel's maximum refresh, read from DXGI.
@@ -45,11 +73,15 @@ such as `g_frameCount`, `Screen_UpdateFade` or the RNG.
 - **No baked-in rates:** there is no 30, 60 or 144 constant in the present path. The rates come from `vsync_wait`,
   the guest vblank and the display mode.
 
-**The kit's fixed-rate coupling today (changes in D7).**
-- `kmRender` sleeps `vsync_wait`+1 vblanks on a 60 Hz host grid (`kamui2_scene.c`, `port_wait_vblank`) and
-  presents once per game frame.
-- `gfx_present` uses sync interval 1.
-- Frame dumps will count ticks, so goldens are the same in both modes.
+**The kit's fixed-rate coupling still left (increment 2).**
+- `kmRender` still waits `vsync_wait`+1 vblanks on a 60 Hz host grid (`kamui2_scene.c`), and the extra frames fit
+  into that wait. The pacer replaces the grid.
+- `gfx_show` presents with sync interval 1 unless VSync is off. `--present interp` is not yet the play default.
+- Frame dumps already count ticks, so goldens are the same in both modes.
+
+**Next.** Increment 2 is the pacer and present modes (`--fps N`, VRR and tearing, a waitable swap chain, and the
+menu's frame-rate cap). Increment 3 is blending from game.json `interpolate` (α is already passed to the draw
+callback).
 
 **Cost, to measure in D7.** The drawing half (the game's TA emission, the parse, and per-pixel translucency at
 2560x1600) runs about 5 times as often, with 6.9 ms per frame at 144 Hz.

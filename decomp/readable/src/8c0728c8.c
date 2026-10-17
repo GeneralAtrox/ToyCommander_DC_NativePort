@@ -6,6 +6,13 @@ typedef struct StripVert {
     u16 normal;
 } StripVert;
 
+/* The lit vertex record fn_8c0757c8 reads. g_meshLightTexFn writes its two colours at the start; g_meshColorFn
+ * writes at +0x18, and the words there (the UVs fn_8c0757c8 uses) overlap its output. */
+typedef struct LitVertex {
+    ColorRgbF light[LIB_LIGHT_OUT_COUNT]; /* 0x00 */
+    ColorRgbF flat;                       /* 0x18 */
+} LitVertex; /* 0x24 bytes */
+
 /* Calls a vertex function: the flag and three screen points as integer arguments, fr4 as a float. */
 static u32 callVertexFn(u32 target, u32 flag, ScreenPoint *a, ScreenPoint *b, ScreenPoint *c, f32 fr4)
 {
@@ -14,20 +21,20 @@ static u32 callVertexFn(u32 target, u32 flag, ScreenPoint *a, ScreenPoint *b, Sc
     return fn(flag, (u32)(uintptr_t)a, (u32)(uintptr_t)b, (u32)(uintptr_t)c, fr4);
 }
 
-/* Computes the colour of one strip vertex: the flat colour is written at outAddr, the lit texel colours into lightOut. */
-static void shadeStripVertex(u32 colorFn, MeshLightFn lightTexFn, ColorRgbF *flatOut, ColorRgbF *lightOut,
+/* Computes the colours of one strip vertex into its record: the flat colour at +0x18, the lit texel colours at the start. */
+static void shadeStripVertex(u32 colorFn, MeshLightFn lightTexFn, LitVertex *vertex,
                              u32 outAddr, const StripVert *v, const Vec3 *positions, const Vec3 *normals)
 {
     const Vec3 *normal = normals + v->normal;
 
-    ((MeshLightFn)(uintptr_t)colorFn)(flatOut, (const Vec3 *)(uintptr_t)outAddr, normal);
-    lightTexFn(lightOut, positions + v->vertex, normal);
+    ((MeshLightFn)(uintptr_t)colorFn)(&vertex->flat, (const Vec3 *)(uintptr_t)outAddr, normal);
+    lightTexFn(vertex->light, positions + v->vertex, normal);
 }
 
-/* Sends one screen point with its lit colours to the TA. */
-static void emitVertex(ScreenPoint *point, ColorRgbF *lightOut)
+/* Sends one screen point with its lit record to the TA. */
+static void emitVertex(ScreenPoint *point, LitVertex *vertex)
 {
-    fn_8c0757c8((s32)(uintptr_t)point, (u32)(uintptr_t)lightOut);
+    fn_8c0757c8((s32)(uintptr_t)point, (u32)(uintptr_t)vertex);
 }
 
 /* Writes the end-of-strip vertex word just below the TA write pointer. */
@@ -51,8 +58,7 @@ void fn_8c0728c8(u32 param_1, s32 param_2, s32 param_3, f32 param_fr4)
     ScreenPoint *oldest;
     ScreenPoint *middle;
     ScreenPoint *newest;
-    ColorRgbF lightOut[LIB_LIGHT_OUT_COUNT];
-    ColorRgbF flatOut;
+    LitVertex litVertex;
     u32 outCursor = (u32)param_2 + 8u;
     u32 phase = 0u;
     u32 flip = 1u;
@@ -75,19 +81,19 @@ void fn_8c0728c8(u32 param_1, s32 param_2, s32 param_3, f32 param_fr4)
         }
 
         if (phase == 0u) {
-            shadeStripVertex(g_meshColorFn, g_meshLightTexFn, &flatOut, lightOut,
+            shadeStripVertex(g_meshColorFn, g_meshLightTexFn, &litVertex,
                              outCursor - 16u, cur - 2, positions, normals);
         }
-        emitVertex(oldest, lightOut);
-        shadeStripVertex(g_meshColorFn, g_meshLightTexFn, &flatOut, lightOut,
+        emitVertex(oldest, &litVertex);
+        shadeStripVertex(g_meshColorFn, g_meshLightTexFn, &litVertex,
                          outCursor - 8u, cur - 1, positions, normals);
-        emitVertex(prev, lightOut);
+        emitVertex(prev, &litVertex);
         phase = 2u;
 
         for (;;) {
-            shadeStripVertex(g_meshColorFn, g_meshLightTexFn, &flatOut, lightOut,
+            shadeStripVertex(g_meshColorFn, g_meshLightTexFn, &litVertex,
                              outCursor, cur, positions, normals);
-            emitVertex(last, lightOut);
+            emitVertex(last, &litVertex);
 
             remaining--;
             if (remaining == 0) {

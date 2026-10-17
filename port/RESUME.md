@@ -2,7 +2,8 @@
 
 ## Current state
 
-**D4 done: the front end and the first mission run with input. VMU saves work, and sound and music play (D6).**
+**D4 done: the front end and the first mission run with input. VMU saves work, and sound and music play (D6).
+D7 increment 1 is done: in-between frames with `--present interp`.**
 
 In a bounded run, scripted presses take the game from the title through the memory card select, the save-file
 creation and name entry ("AAA"), the main menu and level select into the Training mission (the kitchen, in game with
@@ -13,6 +14,37 @@ The command:
     python tools/build.py --engine --run --seconds 200 -- --fixed-clock 1 --input START@900,START@1200,A@1500,A@1800,A@2100,A@2400,A@2700,A@3000,A@3600,A@3900,A@4200,A@4800,A@5400 --dump-every 150
 
 To play it, use `-- --window 1280x960` and no `--input`.
+
+The path reaches the kitchen at frame 7050, vblank 10194, with a blank card (frame 6000 at 8094). The 10166 noted
+below came from an earlier run's conditions: the committed kit before and after the host commits, with either
+8c0728c8, all give 10194.
+
+**D7 increment 1: in-between frames** (DecompPipeline, this commit; TC `port/src/frame_interp.c`):
+
+- **Use.** `--present interp` draws extra frames while each tick waits for its vblank. `--interp-frames N` sets
+  how many per vblank in a `--fixed-clock` run, and `--interp-verify 1` checks that guest RAM goes back.
+  `--present tick` is still the default.
+- **How.** game.json `wrap` sends the game's calls of `Game_DrawViewports` to `FrameInterp_DrawViewports`, which
+  registers the drawing half. `kmRender` dumps the tick's frame at once, and `runtime/frame_extra.c` draws, shows
+  and undoes the extra frames. PHASE_D_FRAMERATE.md has the details.
+- **Speed.** The kit now puts jump thunks on the boot image's function starts (`--thunks on|off`). Guest-pointer
+  calls no longer fault, and runs are about 5.6 times faster (about 20000 vblanks in 45 s).
+- **Verified.**
+  - Interp and tick dumps are identical at 900, 1500, 2100, 3000, 4500 and 6000 in the standard run.
+  - On the playable path, interp and tick are identical at 4000 and 6000.
+  - The tick timeline is unchanged.
+  - Four concurrent tick runs give identical frames and guest RAM.
+  - Kit tests pass; the full pipeline suite has 3 failures that are not from this work (see below).
+- **Two determinism fixes on the way.**
+  - The OIT resolve broke equal-depth ties by GPU append order. It now sorts by batch, then `SV_PrimitiveID`.
+  - 8c0728c8 read host stack garbage as UVs (decomp defects, below).
+- **Not done.**
+  - The pacer and present modes (increment 2).
+  - Blending (increment 3).
+  - Extra frames for group-9 scenes.
+  - Faster restore (write tracking instead of two 16 MB copies).
+- **Not from this work:** `tests/test_batch29.py` and `test_tooling.py` `test_locked_scripts_closed` fail on
+  `TcSentinel` (DecompPipeline 9746eee, the oracle sentinel repair).
 
 **VMU saves** (DecompPipeline 19fe8dd):
 
@@ -183,6 +215,16 @@ bounded and kills the process tree with taskkill /T. The maple-watch build has n
   - g_defaultViewXform: 0 vs -4.37e-08. The port uses host cosf(pi/2), the console its FSCA table.
 
 ## Decomp defects found by playing (all fixed)
+
+- **The lit strip emitter's UVs were host stack garbage (8c0728c8).**
+  - **Effect:** the helicopter hull's env-mapped texture flickered between runs (frame 900 differed run to run).
+    Each run had one random word in every strip vertex.
+  - **Cause:** in raw.c, g_meshLightTexFn writes F+0x0c and g_meshColorFn writes F+0x24 (+0x18 in the same record),
+    and fn_8c0757c8 reads the record whole, taking +24/+28 as the UVs. The readable C kept the colour function's
+    output in its own local, so fn_8c0757c8 read past the 24-byte light array. The judge can't see a stack layout.
+  - **Found by:** a hardware write watch on the stray word (it came through the store-queue view at 0xe0000000+).
+  - **Fix:** redone by refine from the current file plus a note (PASS, 48 vectors): one 0x24-byte `LitVertex`
+    record, as raw.c has it. The sibling emitters (8c071130, 8c071c18, 8c0721d8) already use +0x18.
 
 - **Untested literal-pool constants were 0.0f in verified raw C.**
   - **Effect:** 8c02bc74 Menu_DrawVmuSelect laid out its no-VMU message in a 0x0 box and never returned.
