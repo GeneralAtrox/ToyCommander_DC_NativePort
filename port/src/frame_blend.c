@@ -1,6 +1,7 @@
 /* Toy Commander's in-between frames, blended (phase D7 increment 3, PHASE_D_FRAMERATE.md). Each tick that draws the
- * world, FrameBlend_Snapshot keeps what the draw reads of every mesh node that moves: the bodies of entities with a
- * RigidBody, the projectiles and the world objects. That is the node transform and its posed joints (word 0x48),
+ * world, FrameBlend_Snapshot keeps what the draw reads of every mesh node that moves: the bodies of entities from kind
+ * 5 up (kind 5 and 6 animate or follow a track; a kind-5 body with neither never moves and is left out), the
+ * projectiles and the world objects. That is the node transform and its posed joints (word 0x48),
  * which carry the rotation the mesh is drawn with (MeshNode_ProjectFull). FrameBlend_UpdateCamera keeps each
  * viewport's camera. The last two ticks are kept. An in-between frame at alpha writes S(n-1) blended to S(n) into
  * guest RAM before it draws (the kit puts guest RAM back afterwards): positions lerped, rotations as a quaternion
@@ -13,6 +14,7 @@
  *   two ticks, so a particle moves on between ticks and one spawned in the tick appears as the blend reaches it.
  * - A tracer (one tick long, drawn from the muzzle) moves with its owner's blended body. */
 #include "game.h"
+#include "platform.h"
 #include "frame_blend.h"
 
 #define MAX_NODES 1024
@@ -61,6 +63,7 @@ static Shot g_shots[2];
 static s32 g_cur;
 static s32 g_shot_count;
 static f32 g_alpha = -1.0f; /* < 0: the tick's own draw */
+static int g_full_logged;   /* the snapshot ran out of room once (logged once) */
 
 static int in_ram(const void *p)
 {
@@ -72,6 +75,10 @@ static void add_node(Shot *shot, const void *owner, u32 tag, MeshNode *node, f32
     NodeShot *s;
     s32 n = 0;
     if (shot->count >= MAX_NODES || !in_ram(node)) {
+        if (shot->count >= MAX_NODES && !g_full_logged) {
+            g_full_logged = 1;
+            port_log("frame_blend: more than %d moving nodes; the rest stay at the tick rate\n", MAX_NODES);
+        }
         return;
     }
     s = &shot->nodes[shot->count++];
@@ -85,6 +92,11 @@ static void add_node(Shot *shot, const void *owner, u32 tag, MeshNode *node, f32
         n = node->mesh->count_18 < 1 ? 1 : node->mesh->count_18; /* as MeshNode_PoseJoints counts them */
     }
     if (n > MAX_NODE_JOINTS || shot->joints_used + n > MAX_JOINTS) {
+        if (!g_full_logged) {
+            g_full_logged = 1;
+            port_log("frame_blend: a node with %d joints (%d kept) moves without its joints blended\n", n,
+                     shot->joints_used);
+        }
         n = 0;
     }
     s->joint_count = n;
@@ -100,7 +112,8 @@ static void add_bodies(Shot *shot, const GameWorld *world)
     s32 count = in_ram(world->entities) ? world->entity_count : 0;
     for (s32 i = 0; i < count; i++) {
         Entity *e = world->entities[i];
-        if (in_ram(e) && in_ram(e->desc) && e->desc->kind >= ENTITY_KIND_FIRST_BODY && in_ram(e->body)) {
+        if (in_ram(e) && in_ram(e->desc) && e->desc->kind >= ENTITY_KIND_STATIC && in_ram(e->body) &&
+            e->kind_fn != Entity_FrameKind5Static) {
             add_node(shot, e, 0u, (MeshNode *)e->body, JUMP_SQ);
         }
     }

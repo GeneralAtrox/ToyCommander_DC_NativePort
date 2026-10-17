@@ -109,7 +109,7 @@ DecompPipeline 253105c).
 - **What the draw reads, kept per tick.** `FrameInterp_DrawViewports` snapshots S(n) before the tick's world draw:
   every mesh node that moves, with its `xform` and its posed joints (node+0x48, `count_18` of them; joint 0 carries
   the rotation the mesh is drawn with, `MeshNode_ProjectFull`). The nodes are the bodies of entities with a
-  RigidBody (`g_levelWorld.entities`, kind 7 and up; 237 in Training, at most 52 joints), the projectiles
+  RigidBody (`g_levelWorld.entities`, kind 7 and up; 237 in Training, at most 52 joints; kinds 5 and 6 below), the projectiles
   (`mem.pool_a`, not pending) and the world objects (`mem.objects`). Each is matched to the tick before by owner,
   node and (for a projectile) its spawn `seq`. The last two ticks are kept (host memory, about 1 MB).
 - **The camera.** game.json `wrap` 8c03ec88 sends the world draw's `Viewport_UpdateCamera` to
@@ -144,7 +144,15 @@ DecompPipeline 253105c).
     4500). `--interp-verify 1` is clean through 6671 frames of the attract run. In the `--dump-extra 2` frames of
     the attract flight (4498 to 4500), the plane and its tracer stay together. The recorded playable path reaches
     the kitchen in interp mode.
-- **Still at the tick rate.** Mesh-list entities (kind 5). The shared world (menus) is not blended.
+- **Mesh-list entities and pickups (added 2026-10-17).** Kind 5 (the mesh list; `Entity_FrameKind5` animates it and
+  moves it along its track) and kind 6 (pickups) have a MeshNode body drawn the same way as the RigidBody kinds (`Entity_DrawBody`
+  projects it from its `xform` and joints in the draw, prelit or not), so the snapshot takes every entity from kind 5
+  up. A kind-5 entity whose frame function is `Entity_FrameKind5Static` (no animation, no track) never moves and is
+  left out. In the attract run, a snapshot holds at most 83 nodes and 196 joints (kind-5 bodies have 1 to 7 joints);
+  running out of room (1024 nodes, 8192 joints) is logged once. Verified with `--fixed-clock 1`: tick frames are
+  identical in interp and tick mode (900, 1500, 2100, 4500); `--interp-verify 1` is clean through 20000 in-between
+  frames (vblank 22243).
+- **Still at the tick rate.** The shared world (menus) is not blended.
 
 **Next.** The full-screen measurement at 2560x1600 with the user.
 
