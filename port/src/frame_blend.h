@@ -5,6 +5,7 @@
 void FrameBlend_Snapshot(void);
 void FrameBlend_Apply(f32 alpha);
 void FrameBlend_End(void);
+void FrameBlend_AheadTime(f32 alpha);
 void FrameBlend_UpdateCamera(s32 view);
 
 f32 Blend_Lerp(f32 a, f32 b, f32 t);

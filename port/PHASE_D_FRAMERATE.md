@@ -152,7 +152,27 @@ DecompPipeline 253105c).
   running out of room (1024 nodes, 8192 joints) is logged once. Verified with `--fixed-clock 1`: tick frames are
   identical in interp and tick mode (900, 1500, 2100, 4500); `--interp-verify 1` is clean through 20000 in-between
   frames (vblank 22243).
-- **Still at the tick rate.** The shared world (menus) is not blended.
+- **Menus and pause frames (added 2026-10-17).** The front end runs with the scene paused (`g_gameFlags` 0x32 or
+  0x12), at 60 ticks a second, and draws no world: `Game_RunFrame` begins the frame (on the pause snapshot when there
+  is one), runs the shared world (`World_UseShared`: the front-end hook draws `Menu_DrawFrontEnd`) and ends it. Until
+  now such frames got no in-between frames. game.json `wrap` 8c027dba sends that call to `FrameInterp_UseShared`:
+  a frame with `g_frameDrawsWorld` 0 registers the in-between draw too, which begins the frame the same way and runs
+  the shared world again.
+  - The menu draw consumes state as it draws: `Menu_DrawFrontEnd` clears each screen's `g_menuFlags` bit, and the
+    one-shot requests (text scroll, captions, the marker) are cleared too. The front end's data block
+    (`g_progressMask` up to `g_vmuIconBmp`, 0x768 bytes) and the material override are kept from before the tick's
+    draw and put back, so an in-between frame draws the tick's screens again.
+  - The menus animate from the game clock, and advance their animations in the draw (`Anim_Advance(node,
+    g_gameTime)`), so their clock may not go back. An in-between frame of a menu draws at the clock *ahead* of the
+    tick by alpha of its step (`FrameBlend_AheadTime`), exact while the menu does not change. A step over 250 ms is
+    not used.
+  - Draw-time decays (`g_mainMenuAngle`, the text scroll) step with the tick.
+  - Verified with `--fixed-clock 1` on the playable path: tick frames 1650, 2250, 2850, 3750, 4000 and 6000 are
+    identical in interp and tick mode; `--interp-verify 1` is clean through 26000 in-between frames (the menus, then
+    the kitchen). The in-between frames show the tick's screen with its animations moved on (mean difference from
+    the tick 0.01 to 1.1). One mismatch is left: in one in-between frame of the level select (after 3750), the Hall
+    of Fame marker is missing. `Menu_DrawFrontEnd` takes r14 (the TA write address) as runtime state, which is PS2's
+    r14 re-lift; recheck it after that lands.
 
 **Next.** The full-screen measurement at 2560x1600 with the user.
 

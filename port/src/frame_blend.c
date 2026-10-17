@@ -214,6 +214,17 @@ static void blend_time(const Shot *prev, const Shot *cur, f32 t)
     }
 }
 
+/* A menu frame's in-between frame (frame_interp.c): the clock ahead of the tick by alpha of the last step. */
+void FrameBlend_AheadTime(f32 alpha)
+{
+    const Shot *cur = &g_shots[g_cur];
+    const Shot *prev = &g_shots[g_cur ^ 1];
+    u32 step = cur->game_time - prev->game_time;
+    if (g_shot_count == 2 && step != 0u && step <= MAX_TIME_STEP) {
+        g_gameTime = cur->game_time + (u32)((f32)(s32)step * alpha);
+    }
+}
+
 /* Tracers are drawn from start along their rotation to end (World_UpdateFrame): moved by their owner's blend. */
 static void move_tracers(const Shot *cur)
 {

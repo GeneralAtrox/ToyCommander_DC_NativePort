@@ -43,7 +43,7 @@ below came from an earlier run's conditions: the committed kit before and after 
     take are dropped), real-time pacing with `--fps N`, the exit report, and cheaper in-between frames (10 ms down
     to 5.1, PHASE_D_FRAMERATE.md), and the menu items. Left: the full-screen measurement at 2560x1600 with the user.
   - Blending (increment 3) is done for bodies, projectiles, world objects, their joints and the camera
-    (`src/frame_blend.c`, PHASE_D_FRAMERATE.md). Effects (drawn at the blended game clock) and tracers (moved with their owner's body) blend too. So do mesh-list entities (kind 5) and pickups (kind 6). The shared world (menus) still steps at the tick rate.
+    (`src/frame_blend.c`, PHASE_D_FRAMERATE.md). Effects (drawn at the blended game clock) and tracers (moved with their owner's body) blend too. So do mesh-list entities (kind 5) and pickups (kind 6). Menu and pause frames get in-between frames too (the menu clock put ahead; PHASE_D_FRAMERATE.md). After PS2's r14 re-lift, recheck the level select's in-between frames (the Hall of Fame marker).
   - Extra frames for group-9 scenes.
   - Faster restore (write tracking instead of two 16 MB copies).
 - **Not from this work:** `tests/test_batch29.py` and `test_tooling.py` `test_locked_scripts_closed` fail on
