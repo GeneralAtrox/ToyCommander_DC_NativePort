@@ -1,6 +1,6 @@
 # Toy Commander native port: phase D design (graphics, plus input pulled forward from phase E)
 
-Written 2026-10-16, read-only; nothing is built yet. Section 9 lists the user's decisions; building waits for them.
+Written 2026-10-16 before building; RESUME.md has the current state. Section 9 lists the user's decisions.
 
 **Objective:** the complete front end, then the first mission playable. Sound and movies stay silent and skipped.
 
@@ -277,38 +277,32 @@ bars. It is exactly what the game draws, and it is the reference for every regre
 The game's own anamorphic 16:9 option (`Display_ApplyWidescreen`) is not the route: it squeezes 3D into 640 and
 leaves the HUD unscaled, which needs a stretch.
 
-## 6. 144 Hz and the game's tick
+## 6. Frame rate: the original tick, rendered at 144 Hz or more (user decision, 2026-10-17)
 
-**Faithful: the simulation keeps its native rate.**
-- The kit's vertical blank stays a 60 Hz virtual clock, and `kmRender` honours `vsync_wait` (30 Hz in play, 60 Hz in
-  menus), exactly as on the console.
-- Presenting:
-  - the swap chain uses flip-model with tearing allowed;
-  - each game frame is presented once, at its 60 Hz-grid time;
-  - on a G-Sync/FreeSync panel (this laptop's 2560x1600 panel very likely has it; to check) the display refreshes
-    exactly on that grid, so there is no judder;
-  - without VRR at 144 Hz, 30 fps gives a 5-5-5-4 refresh pattern (a slight judder).
+**The decision.** The simulation keeps the console's tick: 30 Hz in play, 60 Hz in menus (`vsync_wait` 2 or 1).
+Rendering runs at the display's rate, 144 Hz or more at 2560x1600, interpolating transforms and the camera between
+the last two simulation states. Game timing is not rescaled, and verified C is not changed. This replaces the
+"faithful 30/60, native rate as an experiment" plan. The TA stream can't be interpolated (projected vertices, no
+identity), so the interpolation happens one step earlier, in guest state, around the game's own drawing code.
 
-**Render interpolation: not at this boundary.**
-- Vertices arrive already projected by game code, with no object identity, and their counts and order change from
-  frame to frame. Interpolating between two TA streams means matching vertices across frames, which is not
-  generally possible.
-- Interpolating inside the engine (matrices or positions) would mean changing game code, which the rules forbid.
+**Two modes, one simulation.**
 
-**The better option: let the game run at the display rate.**
-- **The game is already dt-driven,** so `kmRender` can wait for the host's real vblank (144 Hz) and ignore
-  `vsync_wait`.
-- **What that gives:**
-  - dt becomes 6-7 ms;
-  - physics keeps its own 8 ms substeps with the remainder carried (125 Hz);
-  - animation, camera and HUD move at 144 Hz.
-- **Costs:**
-  - the integer-millisecond dt jitters by ±1 ms;
-  - roughly every 8th frame has no physics step;
-  - any logic that counts frames instead of milliseconds would speed up. The inventory found no such gameplay
-    logic, only the fps counter, but that needs checking.
-- **Proposal:** an option, "native rate", off by default until the automation compares a scripted mission run at
-  30 Hz and at 144 Hz (positions, timers and score at fixed game times) and the user reviews it.
+| Mode | Presents | Use |
+|---|---|---|
+| `--present tick` | each game frame once, as the console does | goldens, Flycast comparisons, `--regress` (the default with `--fixed-clock`) |
+| `--present interp` | at the display's rate, interpolated | play (the default otherwise) |
+
+- **The guest clock is virtual in both modes.** Each game frame advances the TMU, vblank count and RTC by its own
+  `vsync_wait` interval, as `--fixed-clock` does. Play is the fixed-clock simulation paced to real time.
+
+**How (PHASE_D_FRAMERATE.md has the design):**
+- **The wrapper.** A wrapper on `Game_RunFrame`'s dispatch entry (8c0271f0) runs one tick unchanged. Until the next
+  deadline it calls the game's drawing half (`g_frameBeginFn`, `Game_DrawViewports`, `g_frameEndFn`) with
+  transforms and cameras blended from S(n−1) to S(n), then restores the write set. `--interp-verify` checks it.
+- **Present.** Uncapped or VRR (`ALLOW_TEARING` plus a limiter; `--fps N`), with no 30/60/144 constant. Rates come
+  from `vsync_wait`, the guest vblank and the display mode.
+- **What changes in the kit.** `kmRender`'s 60 Hz host-grid wait (`kamui2_scene.c`) and `gfx_present`'s sync
+  interval 1.
 
 ## 7. Automation: each screen verified without hand testing
 
@@ -359,7 +353,11 @@ log lines, not as a hand test.
 | D4 | Maple module and host input; script player | `frontend.script` reaches every menu |
 | D5 | Front end complete: every scripted screen gets a golden; fix each class the logs report | `--regress` green over the front end |
 | D6 | First mission: modifier volumes if reported, mission scripts | mission 1 playable by hand and by script, goldens approved |
-| D7 | Look review (section 9.5); wide-mode and native-rate experiments | the user decides |
+| D7 | Frame-rate decoupling (section 6): kit pacer, uncapped/VRR present, `--present tick/interp`; TC wrapper, `interpolate` config, idempotence gate | `--interp-verify` clean over the front end and mission 1; 144 fps+ at 2560x1600; `tick` goldens unchanged |
+| D8 | Look review (section 9.5); wide-mode experiment | the user decides |
+
+D5 and D6 keep `tick` presenting, which stays the reference for goldens and Flycast comparisons. New kit code adds
+no fixed-rate assumption: rates come from `vsync_wait`, the guest vblank or the display.
 
 ## 9. Decisions for the user
 
@@ -369,9 +367,11 @@ log lines, not as a hand test.
    it also covers other pads and serves audio in phase E). Recommended: SDL3, to keep one decision, if a vcpkg x86
    dependency in the kit is acceptable; otherwise XInput plus Win32 now, behind `host_input`.
 3. **Widescreen:** pillarbox first, then the automated 768x480 wide-mode experiment to decide hor+ (section 5).
-4. **Frame rate:** faithful 30/60 with VRR presenting by default; "native rate" (the game at 144 Hz, no
-   interpolation) only after the automated comparison (section 6).
-5. **Look review (after D6):** side-by-side captures of the same scripted frames, faithful versus prototypes:
+4. **Frame rate (decided 2026-10-17):**
+   - the simulation stays at the original 30/60 tick;
+   - rendering is interpolated at 144 fps or more at 2560x1600, uncapped or VRR;
+   - `--present tick` stays the faithful reference (section 6, step D7).
+5. **Look review (D8):** side-by-side captures of the same scripted frames, faithful versus prototypes:
    - MSAA or supersampling;
    - anisotropic filtering;
    - real-time shadow maps replacing or adding to the modifier-volume shadows;
