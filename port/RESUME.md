@@ -143,6 +143,12 @@ frames are identical, and `--interp-verify` is clean through the pause.
   - This is the same scheme as Flycast's renderers (reference only).
   - Not done, each logged once as a `pvr_todo`: exclusion volumes, translucent modifier volumes, and the
     two-parameter mode.
+  - Translucent volumes are low priority. The game sends its shadow volumes to both modifier lists, and Kamui starts
+    every list with an off-screen dummy volume. The TODO now fires only when a shadow-bit translucent polygon
+    overlaps the on-screen volumes' box (DecompPipeline 00829bc). In game it first fires at vblank 3086 (novmu,
+    scene 2447) and vblank 5282 (newgame, scene 4595). In both scenes the overlap is 82–85 pixels of a small round
+    translucent object that can't be seen on the table. The streaks and the plane's translucent parts lack the
+    shadow bit, so nothing visible changes (checked against `--ta-dump` scenes overlaid on the dumped frames).
 - **Verified.** The playable path reaches the kitchen as before, frame 7050 at vblank 10166. The toy plane's shadow
   shows at half intensity on the table, with no stray darkening. Kit tests: 307 passed.
 
