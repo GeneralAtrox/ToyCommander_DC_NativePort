@@ -89,7 +89,8 @@ typedef struct Light {
     Vec3 view_pos;                   /* 0x58: LIGHT_VIEW_POS: position in view space (S25's light setup) */
     Vec3 view_dir;                   /* 0x64: LIGHT_VIEW_DIR: direction in view space */
     struct Light *next;              /* 0x70: LIGHT_NEXT: the next light on g_lightList */
-} Light; /* 0x74 bytes */
+    u8 unknown_74[0x8c];             /* 0x74: Light_Init clears 0x100 bytes; the menus' stack lights are 0x100 */
+} Light; /* 0x100 bytes */
 
 /* ---- Entity references ---- */
 #define ENTITY_REF_SET 0x8u
