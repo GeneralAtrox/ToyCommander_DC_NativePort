@@ -309,6 +309,9 @@
   "8c082c0c": {
    "proto": "f32 powf(f32 x, f32 y)"
   },
+  "8c094850": {
+   "proto": "void *Sdk_MemCpyDuck(void *dst, const void *src, u32 n)"
+  },
   "8c0b0340": {
    "proto": "void Sy_StartupMain(void)"
   },
@@ -599,6 +602,12 @@
   },
   "8c075850": {
    "proto": "void Lib_VtxRepeatPrevTex(void)"
+  },
+  "8c0bdb94": {
+   "proto": "void syCacheOCI(void *addr, u32 size)"
+  },
+  "8c0be046": {
+   "proto": "void syCacheOCWB(void *addr, u32 size)"
   },
   "8c0c1078": {
    "proto": "u8 *Sdk_BiosFontGetAddress(void)"

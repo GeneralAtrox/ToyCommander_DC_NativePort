@@ -2679,6 +2679,7 @@ u32 Lib_ClipSegmentToPlane(f32 *a, f32 *b, const f32 *planePoint, const f32 *nor
 void Lib_CylinderFaceDepth(f32 *point, f32 *minDepth, const f32 *depthNormal, const f32 *planePoint, const f32 *planeNormal, const f32 *clipPoint0, const f32 *clipNormal0, const f32 *clipPoint1, const f32 *clipNormal1, const f32 *clipPoint2, const f32 *clipNormal2, const f32 *axisA, const f32 *axisB, f32 radius);
 void Lib_TaperedCapsuleBoxFaceContact(LibContact *out, const f32 *corners, const f32 *normals, s32 face, const f32 *capA, const f32 *capB, f32 radiusA, f32 radiusB);
 f32 ldexpf(f32 x, s32 exp);
+void *Sdk_MemCpyDuck(void *dst, const void *src, u32 n);
 void qsort(void *base, u32 count, u32 size, ShcCompareFn compare);
 u32 Lib_MovieDrainStream(void *stream, s32 wait);
 s32 Lib_MovieOpenStreams(LibMoviePlayer *player);
@@ -2782,6 +2783,8 @@ s32 Sy_CfgGetBroadcast(s32 *broadcast);
 s32 pdVibMxIsReady(u32 port);
 s32 pdVibMxStart(u32 port, const PDS_VIBPARAM *param);
 s32 pdVibMxStop(u32 port);
+void syCacheOCI(void *addr, u32 size);
+void syCacheOCWB(void *addr, u32 size);
 u8 *Sdk_BiosFontGetAddress(void);
 s32 Sdk_BiosFontLock(void);
 void Sdk_BiosFontUnlock(void);

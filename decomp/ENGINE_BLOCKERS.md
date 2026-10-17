@@ -17,3 +17,24 @@ This list covers the 7 engine functions that were not matched or not readable fo
 | 8c0923e0 | skipped (oracle) | `Lib_ScreenReadPixel`: reads VRAM at `0xa5000000 \| offset`. The catalog dropped the base on `or`, so it was never tier "excluded". | **Intent only.** Batch 29 item 3 (catalog `or` like `add`). Live catalog re-run at 22:20: tier excluded. Intent note in HARDWARE_FUNCTIONS.md. |
 | 8c077c30 | skipped (oracle) | A modal loop. It clears bit 0x400 of `obj->flags` (mask 0xfffffbff) and loops until a callee sets it again; its wait loops on 0x8c0fc48c do the same. Mocked callees write no memory, so every vector passes 4096 calls. | **Blocked.** Needs a callee side-effect model in both the oracle and the runner, or a judge for truncated runs. Spawn has the same shape (main 3, ovl 7, gend 1). |
 | 8c08d638 | not readable | `Lib_MovieCommand`. Vector 61 called a random far target read from the inputs (pointers-as-data). Vector 73 tail-calls Lib_MovieStop (8c08d48c), whose r0 at return is 0x7dc (STOPPED). | **Readable.** Re-prepared at 22:33 with the batch 28 oracle (TcCalls repairs input call targets): 48+48, 69 repairs; matched C 96/96. Lib_MovieStop now has an s32 prototype in game.h. Haiku readable redo passed on attempt 1, 96/96. |
+
+## Duck movie library (FMV), 2026-10-17: a tooling-gap class
+The FMV round put the Duck TrueMotion 2X library into scope: 130 functions, which are 126 catalogued plus 4 table targets
+added through data_funcs --add. Of these, 13 are TM2X block handlers that the decoder (8c09b080/8c09b164) dispatches
+through the function table at **0x8c0a3cec-0x8c0a3d18** (plus 0x8c0a3cdc/0x8c0a3ce0). The call graph does not see them.
+
+- **Class:** the oracle's vector generation times out on these handlers. Their loop counts come from their inputs (the
+  decoder's register context), so random inputs run up to the step limit. 8c09d820 was SKIPPED with "oracle: vector generation did not finish in time
+  (dev 18 of 384 tried valid, hidden 3 of 78; step limit x131: a loop count from the inputs?)". The overtime rescue
+  made dev 33 of 384, hidden 0 of 2. With one Ghidra slot, that one function held the slot for 14 minutes.
+- **Addresses:**
+  - skipped: 8c09d820;
+  - same class, not a table handler: 8c09ce6c, SKIPPED at 14:59 with "step limit x136: a loop count from the
+    inputs?" (dev 42 of 226 valid);
+  - held back: 8c09d008, 8c09d080, 8c09d0f4, 8c09d1bc, 8c09d288, 8c09d3d4, 8c09d474, 8c09d55c, 8c09d660, 8c09d738, 8c09d888, 8c09d9dc.
+- **Held back from the raw round:** the 13 handlers and 8c09ce6c are not served now. PS2's fix (r14-live 7983d01:
+  a `dt` counter wraps to 2^32 when the input count is 0) works in the oracle's overtime rescue, which a low
+  ghidra_timeout_s would cut off. They are re-served after the r14 landing and TC's re-stamp, at the normal 900 s.
+- **Real fix:** PS2's r14 change above. Seeding the handlers' inputs from the decoder's real call sites is the fallback if
+  it falls short. Phase D needs these handlers for FMV playback, so they must not
+  stay skipped.
