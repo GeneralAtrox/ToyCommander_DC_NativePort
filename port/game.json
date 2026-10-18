@@ -18,5 +18,6 @@
     "8c075850": "Lib_VtxRepeatPrevTex"
   },
   "console": {"country": "0x32", "language": 1, "broadcast": "0x31"},
+  "arrows": "stick",
   "boot_sha256": ["cb9bdedd499c43d288a35fbd5d272e4ac05ff7d535172595d4eff47799d8f59b"]
 }

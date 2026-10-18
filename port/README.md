@@ -40,19 +40,74 @@ Ghidra exports of SDK, engine or hardware functions, for reading while writing a
 
 ## Controls
 
-Gamepad and keyboard are read together; the full table is in the kit's `port/README.md` (Controls). In Toy Commander's
-default control preset:
+Gamepad and keyboard are read together; the kit's `port/README.md` (Controls) has the full host mapping. The game's
+actions come from its control presets (`g_inputPresets`, 16 of them; Options, Controls). Preset 0, the default, binds:
 
-| Action | Gamepad | Keyboard |
+| Action | Dreamcast | Gamepad (Xbox) | Keyboard | In the game |
+|---|---|---|---|---|
+| Accelerate | R trigger (analog) | RT | W or Space | `INPUT_ACTION_ACCEL`: the throttle, 0 to 1 (`Player_ReadPedals`) |
+| Brake / reverse | L trigger (analog) | LT | Q or Left Shift | `INPUT_ACTION_REVERSE` |
+| Steer | Analog stick | Left stick | Arrow keys (the stick only) | the stick |
+| Main weapon | A | A | Z | `INPUT_ACTION_MAIN`: held, fires weapon slot 0; with no weapon, unloads an item |
+| Selected weapon | B | B | X | `INPUT_ACTION_SECONDARY`: fires the selected weapon; with no weapon, loads an item |
+| Next weapon / item | Y | Y | S | `INPUT_ACTION_CYCLE` |
+| Switch toy | X | X | A | `INPUT_ACTION_SWITCH_UNIT`, see below |
+| Camera 1 to 4 | D-pad up, down, left, right | D-pad | I, K, J, L | `INPUT_ACTION_CAMERA_1..4`: picks the camera class |
+| Pause (menu) | Start | Start (Menu) | Enter | `INPUT_ACTION_PAUSE` |
+
+**Switch toy** (`Players_UpdateViewportControls`, 8c01ba36) works only while your toy is stopped. It must be upright,
+with no throttle, not moving, and with every wheel on the ground. A disabled toy (`ENTITY_STATE_HALTED`) can also be
+switched. The button moves you to the next toy in your list that can be controlled, wrapping round
+(`Viewport_Update`). With one toy, nothing changes. When your toy is disabled, the game switches by itself after 3.5
+s (`PLAYER_HALT_SWITCH_TICKS`).
+
+The game has no map button. Presets 1 to 3 swap A and B, or X and Y. Presets 4 to 7 swap the two triggers. Presets 8
+to 15 are digital: A and B accelerate and brake, and the triggers fire.
+
+**Speed: flying toys are too slow (open, 2026-10-18).** In the port, a flying toy flies at about 1/18 of its
+original speed. Checked against Flycast on the same attract demo (scene 80, the same recorded pad input), at the same
+demo time:
+
+| Demo time (ms) | Thrust | Port speed (units/ms) | Original speed (units/ms) |
+|---|---|---|---|
+| 25233 | 2.37e-7 (throttle 0.78) | 0.026 | 0.42 |
+| 30217 | 3e-7 (full) | 0.033 | 0.60 |
+
+The thrust, the throttle and the body's constants are the same in both runs. Only the speed differs. The cause is the
+readable C of `Physics_StepEntityKind11` (8c035a0c). It stops a body whose squared speed is below **1.0**, but the
+original's literal (8c035b10, bytes `bd 37 86 35`) is **1e-6**. So the velocity is zeroed before every physics
+substep. Each substep then starts the toy from rest, and its speed is one substep of thrust (about 0.033 at full
+throttle), not the 0.6 the drag allows (`Entity_StabilizeBody`: thrust / `BODY_K11_MASS_SCALE`). The kind-10
+sibling, `Physics_StepEntityKind10`, already has `1e-06f`. The fix belongs in the decomp (readable C is not
+hand-edited).
+
+Pressing the trigger halfway gives the same top speed as pressing it fully. That is the original design:
+`drive_k11_update_throttle` ramps to a throttle of 1.0 for any trigger above 0. The game's clock runs on the timer in
+real time (`Clock_Update`), and the physics takes all of each frame's time in substeps (`World_StepPhysics`), so a toy
+moves at the same speed at any frame rate.
+
+**Keyboard and cameras.** game.json sets `"arrows": "stick"`, so the arrow keys only steer. The cameras are on
+I, K, J and L, the kit's d-pad keys. Without the option, the arrows would press the d-pad too, and steering would change
+the camera.
+
+## Copy game context
+
+Press F9 or click the copy icon at the right of the menu bar. The port then writes a scene dump to `scene_dumps\` in
+the data folder (`build\x86\data\scene_dumps` for a build run) and copies its JSON to the clipboard. Paste it to an
+agent with a line saying what is wrong (`problem`). The JSON's `how_to_reach` command replays your session to that
+frame. The kit's README (Copy game context) explains the fields.
+
+Toy Commander's map is `scene_dump.json`:
+
+| Field | What it holds | Names from |
 |---|---|---|
-| Accelerate | RT | W or Space |
-| Brake / reverse | LT | Q or Left Shift |
-| Steer | Left stick | Arrow keys |
-| Main weapon / second weapon | A / B | Z / X |
-| Pause | Start | Enter |
+| scene, scene_wanted, scene_group, scene_number, scene_index | The loaded and requested scene file and its table position (`g_loadedScenePath`, `g_scenePath`, `g_sceneGroup`, `g_sceneNumber`, `g_sceneIndex`) | `sys/s24.h` |
+| game_mode | `g_gameMode` | `GAME_MODE_*` (`sys/s21.h`) |
+| menu_seq, menu_choice | `g_menuSeqState`, `g_menuChoice` | `MENU_SEQ_*`, `MENU_CHOICE_*` (`sys/s22.h`) |
+| front_end_hidden, level_select_last | `g_frontEndHidden`, `g_levelSelectLast` | |
+| control_preset, input_preset_kind | `g_controlPreset` (0 to 15), `g_inputPresetKind` (`INPUT_PRESET_ANALOG` and `_SWAP_TRIGGERS` bits) | `sys/s09.h`, `sys/s14.h` |
 
-RT is analog: a partial press gives a partial throttle. Half the game's control presets (8 of 16) put accelerate and
-brake on A and B instead.
+The player's vehicle speed and throttle are not in the map yet. Their globals are not named in the readable C.
 
 ## Releasing for Phangrade
 

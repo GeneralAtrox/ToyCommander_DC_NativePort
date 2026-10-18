@@ -1,0 +1,27 @@
+{
+  "root": "..",
+  "fields": [
+    {"key": "scene", "global": "g_loadedScenePath"},
+    {"key": "scene_wanted", "global": "g_scenePath"},
+    {"key": "scene_group", "global": "g_sceneGroup"},
+    {"key": "scene_number", "global": "g_sceneNumber"},
+    {"key": "scene_index", "global": "g_sceneIndex"},
+    {"key": "game_mode", "global": "g_gameMode", "enum_prefix": "GAME_MODE_"},
+    {"key": "menu_seq", "global": "g_menuSeqState", "enum_prefix": "MENU_SEQ_"},
+    {"key": "menu_choice", "global": "g_menuChoice", "enum_prefix": "MENU_CHOICE_"},
+    {"key": "front_end_hidden", "global": "g_frontEndHidden"},
+    {"key": "level_select_last", "global": "g_levelSelectLast"},
+    {"key": "control_preset", "global": "g_controlPreset"},
+    {"key": "input_preset_kind", "global": "g_inputPresetKind"}
+  ],
+  "task": ["scene", "game_mode", "menu_seq"],
+  "read_always": ["port/README.md", "port/game.json", "decomp/readable/include/game.h",
+                  "decomp/readable/include/sys/s24.h"],
+  "rules": [
+    {"key": "menu_seq", "values": [1, 2, 3, 4], "read": ["decomp/readable/include/sys/s22.h"]},
+    {"key": "game_mode", "values": [2], "read": ["decomp/readable/include/sys/s21.h"],
+     "edit": ["port/src/frame_interp.c"]},
+    {"key": "control_preset", "read": ["decomp/readable/include/sys/s09.h",
+                                                     "decomp/readable/include/sys/s14.h"]}
+  ]
+}
