@@ -5,15 +5,12 @@
 void Lib_ClipStripTexClipped(const f32 *pos4, const f32 *uv, const f32 *baseRgb, const f32 *offsetRgb, f32 alpha)
 {
     const LibClipPos *vertex = (const LibClipPos *)pos4;
-    u32 taWrite;
     u32 oldMask;
     u32 newMask;
     s32 flushResult;
     LibClipPos *posSlot;
     LibClipTexAttr *attr;
     u32 i;
-
-    taWrite = sh4_r(14);
 
     oldMask = g_clipTexStrip.behind_mask;
     newMask = oldMask >> 1;
@@ -23,7 +20,7 @@ void Lib_ClipStripTexClipped(const f32 *pos4, const f32 *uv, const f32 *baseRgb,
     }
     g_clipTexStrip.behind_mask = newMask;
 
-    sh4_set_r(14, taWrite);
+    /* The flush advances the TA write pointer (r14), so it is read again after the call, never kept. */
     flushResult = Lib_ClipStripTexFlush(oldMask, 0, alpha);
 
     g_clipTexStrip.parity ^= 1u;
@@ -52,13 +49,12 @@ void Lib_ClipStripTexClipped(const f32 *pos4, const f32 *uv, const f32 *baseRgb,
 
     if (flushResult == 0) {
         if (g_clipTexStrip.behind_mask == 0u) {
-            sh4_set_r(14, taWrite);
             Lib_VtxEmitTexF(posSlot, attr, alpha);
             g_clipVertexTexFn = Lib_ClipStripTexInside;
         }
     } else {
         /* Mark the strip end in the vertex word two vertices back from the TA write pointer. */
-        *(u32 *)(uintptr_t)(taWrite - 2u * PVR_VERTEX_SIZE) = PVR_PCW_VERTEX_END;
+        *(u32 *)(uintptr_t)(sh4_r(14) - 2u * PVR_VERTEX_SIZE) = PVR_PCW_VERTEX_END;
         if (g_clipTexStrip.behind_mask == LIB_CLIP_BEHIND_ALL) {
             g_clipVertexTexFn = Lib_ClipStripTexVertex3;
         }

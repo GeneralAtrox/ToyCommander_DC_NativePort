@@ -80,8 +80,6 @@ static u32 step_counter(u32 counter, const u8 *node, u32 node_flags, u32 time)
  * the item's mode picks the strip end that closes it. */
 void Effects_Draw(u32 time, f32 unused_fr4)
 {
-    /* the vertex cursor the emitters write through (r14) */
-    u32 vtx_cursor = sh4_r(14);
     /* the float value the original leaves in fr4: Lib_ClipStripEndTex takes it */
     f32 fr4_last = unused_fr4;
     SpriteSlotA *pool_item = g_spritePoolA;
@@ -129,7 +127,6 @@ void Effects_Draw(u32 time, f32 unused_fr4)
 
         if (flags & 0x4u) {
             /* the header is submitted; scale and alpha come from the item only */
-            sh4_set_r(14, vtx_cursor);
             PvrHeader_Submit((PvrPolyHeader *)(item + 0x0c));
             if ((flags & 0x40u) == 0u) {
                 scale_vec.x = 1.0f;
@@ -150,7 +147,6 @@ void Effects_Draw(u32 time, f32 unused_fr4)
                 tex_w = texture->width;
                 tex_h = texture->height;
             }
-            sh4_set_r(14, vtx_cursor);
             PvrHeader_Submit((PvrPolyHeader *)(item + 0x0c));
             frame_w = (s32)load_u32(effect, 0x78);
             frame_h = (s32)load_u32(effect, 0x7c);
@@ -197,7 +193,6 @@ void Effects_Draw(u32 time, f32 unused_fr4)
                 }
                 scale_b = item_scale_b(flags, effect, scale_b);
                 if ((s32)pool_item->active > 1) {
-                    sh4_set_r(14, vtx_cursor);
                     PvrHeader_Submit((PvrPolyHeader *)(item + 0x0c));
                     rgb_zero.x = 0.0f;
                     rgb_zero.y = 0.0f;
@@ -395,19 +390,15 @@ void Effects_Draw(u32 time, f32 unused_fr4)
                                 f32 *scr_f = (f32 *)&scr;
 
                                 g_vtxAlpha = alpha;
-                                sh4_set_r(14, vtx_cursor);
                                 Lib_VtxEmitColorF((const f32 *)&scr, (const f32 *)&scale_vec);
                                 scr_f[1] = scr_f[1] + 1.0f;
-                                sh4_set_r(14, vtx_cursor);
                                 Lib_VtxEmitColorF((const f32 *)&scr, (const f32 *)&scale_vec);
                                 scr_f[1] = scr_f[1] - 1.0f;
                                 scr_f[2] = scr_f[2] + 1.0f;
-                                sh4_set_r(14, vtx_cursor);
                                 Lib_VtxEmitColorF((const f32 *)&scr, (const f32 *)&scale_vec);
                                 scr_f[1] = scr_f[1] + 1.0f;
-                                sh4_set_r(14, vtx_cursor);
                                 Lib_VtxEmitColorF((const f32 *)&scr, (const f32 *)&scale_vec);
-                                *(u32 *)(uintptr_t)(vtx_cursor - 0x20u) = PVR_PCW_VERTEX_END;
+                                *(u32 *)(uintptr_t)(sh4_r(14) - 0x20u) = PVR_PCW_VERTEX_END;
                             }
                         } else if (flags & 0x1u) {
                             /* a textured sprite with its UV rectangle */
@@ -429,7 +420,6 @@ void Effects_Draw(u32 time, f32 unused_fr4)
                                     if (node_flags & 0x10u) {
                                         anim_count = step_counter(anim_count, node, node_flags, time);
                                     }
-                                    sh4_set_r(14, vtx_cursor);
                                     fr4_last = load_f32(effect, 0x74);
                                     Sprite_DrawQuadRotated((const SpriteInst *)&scr, uv_rect, (s32)anim_count,
                                                            (ColorRgbF *)&scale_vec, load_f32(effect, 0x74), scale_b, alpha);
@@ -452,7 +442,6 @@ void Effects_Draw(u32 time, f32 unused_fr4)
                                 angle_z = (flags & 0x400u) != 0u ? (s32)anim_count : (s32)angle_old;
                                 store_u32(mesh, 0x30, 2u);
                                 store_u32(mesh, 0x34, (u32)(uintptr_t)load_ptr(effect, 0x70));
-                                sh4_set_r(14, vtx_cursor);
                                 Mat3_FromEuler((Mat3 *)mesh, angle_x, angle_y, angle_z);
                                 fr4_last = scale_b;
                                 Mat3_Scale((Mat3 *)mesh, (const Mat3 *)mesh, scale_b);
@@ -464,7 +453,6 @@ void Effects_Draw(u32 time, f32 unused_fr4)
                                 *(Vec3 *)(mesh + 0x24) = pos_vec;
                                 Scratch_Mark();
                                 MeshNode_Update((MeshNode *)mesh, 0u, MESH_UPDATE_ALL);
-                                sh4_set_r(14, vtx_cursor);
                                 MeshNode_Draw((MeshNode *)mesh, 0u);
                                 Scratch_Release();
                             }
@@ -555,10 +543,8 @@ void Effects_Draw(u32 time, f32 unused_fr4)
 
         if (flags & 0x20000000u) {
             if (mode == 1u) {
-                sh4_set_r(14, vtx_cursor);
                 Lib_ClipStripEndColor();
             } else if (mode == 2u) {
-                sh4_set_r(14, vtx_cursor);
                 Lib_ClipStripEndTex(fr4_last);
             }
         }

@@ -18,40 +18,51 @@ static u32 behind_bit(const ScreenPoint *point)
     return 0u;
 }
 
-static void unpack_colour(u32 ta_write, u32 packed, ColorRgbF *out)
+/* The TA write pointer is r14, and the emitting callees advance it themselves, so it is never cached:
+ * every store reads sh4_r(14) at that point. */
+static void emit_vertex(const ScreenPoint *point, const ColorRgbF *colour)
 {
-    sh4_set_r(14, ta_write);
-    Color_UnpackRgb(packed, out);
-}
-
-static void emit_vertex(u32 ta_write, const ScreenPoint *point, const ColorRgbF *colour)
-{
-    sh4_set_r(14, ta_write);
     Lib_VtxEmitColorF(&point->depth, &colour->r);
 }
 
 /* fn_8c0716b4 takes its arguments in r4, r6, r7 and r5. */
-static void emit_pair(u32 ta_write, const ScreenPoint *a, const ColorRgbF *colour_a,
+static void emit_pair(const ScreenPoint *a, const ColorRgbF *colour_a,
                       const ScreenPoint *b, const ColorRgbF *colour_b)
 {
-    sh4_set_r(14, ta_write);
     fn_8c0716b4((u32)(uintptr_t)a, (u32)(uintptr_t)b, (u32)(uintptr_t)colour_b, (u32)(uintptr_t)colour_a);
 }
 
 /* Runs a vertex test from g_meshVertexFns on three consecutive points; nonzero means rejected. */
-static u32 vertex_test(u32 ta_write, u32 test_fn, u32 parity,
+static u32 vertex_test(u32 test_fn, u32 parity,
                        const ScreenPoint *a, const ScreenPoint *b, const ScreenPoint *c)
 {
     MeshVertexTestFn test = (MeshVertexTestFn)(uintptr_t)test_fn;
 
-    sh4_set_r(14, ta_write);
     return test(parity, (u32)(uintptr_t)a, (u32)(uintptr_t)b, (u32)(uintptr_t)c);
 }
 
 /* Marks the last vertex written (one slot back) as the end of the strip. */
-static void end_strip(u32 ta_write)
+static void end_strip(void)
 {
-    *(u32 *)(uintptr_t)(ta_write - PVR_VERTEX_SIZE) = PVR_PCW_VERTEX_END;
+    *(u32 *)(uintptr_t)(sh4_r(14) - PVR_VERTEX_SIZE) = PVR_PCW_VERTEX_END;
+}
+
+/* pref @r14; add #0x20,r14: the slot at r14 was never stored to by the original, so the store queue still holds
+ * the block it sent 0x40 bytes earlier. That block is copied back, then r14 advances. */
+static void store_queue_advance(void)
+{
+    u32 slot = sh4_r(14);
+    u32 *dst = (u32 *)(uintptr_t)slot;
+    const u32 *src = (const u32 *)(uintptr_t)(slot - 0x40u);
+    u32 i;
+
+    /* pref only has an effect inside the store-queue window (0xe0000000..0xe3ffffff). */
+    if ((slot & 0xfc000000u) == 0xe0000000u) {
+        for (i = 0u; i < 8u; i += 1u) {
+            dst[i] = src[i];
+        }
+    }
+    sh4_set_r(14, slot + PVR_VERTEX_SIZE);
 }
 
 static void swap_colours(ColorRgbF **first, ColorRgbF **second)
@@ -100,7 +111,7 @@ void fn_8c071742(u32 param_1, s32 param_2, s32 param_3)
         STRIP_DONE
     };
 
-    ColorRgbF rgb[3];
+    ColorRgbF rgb[3] = {0};
     ColorRgbF *colour_a = &rgb[0];
     ColorRgbF *colour_b = &rgb[1];
     ColorRgbF *colour_c = &rgb[2];
@@ -110,7 +121,6 @@ void fn_8c071742(u32 param_1, s32 param_2, s32 param_3)
     ScreenPoint *prev1 = 0;
     ScreenPoint *newest = 0;
     ScreenPoint *ahead = 0;
-    u32 ta_write = sh4_r(14);
     u32 clip_window = 0u;
     u32 colour_cached = 0u;
     u32 parity = 1u;
@@ -145,16 +155,16 @@ void fn_8c071742(u32 param_1, s32 param_2, s32 param_3)
             break;
 
         case STRIP_CULL:
-            if (vertex_test(ta_write, (clip_window == 0u) ? g_meshVertexFns[0] : g_meshVertexFns[2],
+            if (vertex_test((clip_window == 0u) ? g_meshVertexFns[0] : g_meshVertexFns[2],
                             parity, prev2, prev1, newest) != 0u) {
                 state = STRIP_COUNT_DOWN;
                 break;
             }
             if ((colour_cached & 1u) == 0u) {
-                unpack_colour(ta_write, colour_cursor[-2], colour_a);
+                Color_UnpackRgb(colour_cursor[-2], colour_a);
             }
             if ((colour_cached & 2u) == 0u) {
-                unpack_colour(ta_write, colour_cursor[-1], colour_b);
+                Color_UnpackRgb(colour_cursor[-1], colour_b);
             }
             colour_cached = 3u;
             if ((clip_window & 3u) == 0u) {
@@ -169,29 +179,29 @@ void fn_8c071742(u32 param_1, s32 param_2, s32 param_3)
             break;
 
         case STRIP_FAN_PAIR:
-            emit_vertex(ta_write, prev2, colour_a);
-            emit_vertex(ta_write, prev1, colour_b);
+            emit_vertex(prev2, colour_a);
+            emit_vertex(prev1, colour_b);
             state = (clip_window == 0u) ? STRIP_FAN_TAIL : STRIP_TRIANGLE_TAIL;
             break;
 
         case STRIP_PAIR_1:
-            emit_pair(ta_write, prev2, colour_a, prev1, colour_b);
-            emit_vertex(ta_write, prev1, colour_b);
+            emit_pair(prev2, colour_a, prev1, colour_b);
+            emit_vertex(prev1, colour_b);
             state = STRIP_TRIANGLE_TAIL;
             break;
 
         case STRIP_PAIR_2:
-            emit_vertex(ta_write, prev2, colour_a);
-            emit_pair(ta_write, prev1, colour_b, prev2, colour_a);
+            emit_vertex(prev2, colour_a);
+            emit_pair(prev1, colour_b, prev2, colour_a);
             state = STRIP_TRIANGLE_TAIL;
             break;
 
         case STRIP_FAN_TAIL:
-            unpack_colour(ta_write, *colour_cursor, colour_a);
-            emit_vertex(ta_write, newest, colour_a);
+            Color_UnpackRgb(*colour_cursor, colour_a);
+            emit_vertex(newest, colour_a);
             remaining -= 1;
             if (remaining == 0) {
-                end_strip(ta_write);
+                end_strip();
                 state = STRIP_DONE;
             } else {
                 state = STRIP_FAN_ADVANCE;
@@ -207,9 +217,9 @@ void fn_8c071742(u32 param_1, s32 param_2, s32 param_3)
             newest = screen_point_at(index_cursor[0]);
             swap_colours(&colour_a, &colour_b);
             clip_window = (clip_window >> 1u) | behind_bit(newest);
-            if (vertex_test(ta_write, (clip_window == 0u) ? g_meshVertexFns[0] : g_meshVertexFns[2],
+            if (vertex_test((clip_window == 0u) ? g_meshVertexFns[0] : g_meshVertexFns[2],
                             parity, prev2, prev1, newest) != 0u) {
-                end_strip(ta_write);
+                end_strip();
                 state = STRIP_COUNT_DOWN;
             } else {
                 state = (clip_window == 0u) ? STRIP_FAN_TAIL : STRIP_TRIANGLE_TAIL;
@@ -219,7 +229,7 @@ void fn_8c071742(u32 param_1, s32 param_2, s32 param_3)
         case STRIP_TRIANGLE_TAIL:
             rejected = 1u;
             kind = clip_window;
-            unpack_colour(ta_write, *colour_cursor, colour_c);
+            Color_UnpackRgb(*colour_cursor, colour_c);
             state = (remaining - 1 == 0) ? STRIP_SWITCH : STRIP_LOOKAHEAD;
             break;
 
@@ -229,7 +239,7 @@ void fn_8c071742(u32 param_1, s32 param_2, s32 param_3)
             if (clip_window != 7u) {
                 u32 test_fn = (clip_window == 0u) ? g_meshVertexFns[0] : g_meshVertexFns[2];
 
-                rejected = (vertex_test(ta_write, test_fn, parity ^ 1u, prev1, newest, ahead) != 0u);
+                rejected = (vertex_test(test_fn, parity ^ 1u, prev1, newest, ahead) != 0u);
             }
             state = STRIP_SWITCH;
             break;
@@ -259,53 +269,53 @@ void fn_8c071742(u32 param_1, s32 param_2, s32 param_3)
             break;
 
         case STRIP_KIND_2:
-            emit_vertex(ta_write, newest, colour_c);
-            emit_pair(ta_write, prev1, colour_b, newest, colour_c);
+            emit_vertex(newest, colour_c);
+            emit_pair(prev1, colour_b, newest, colour_c);
             if (rejected == 0u) {
-                ta_write += PVR_VERTEX_SIZE;
+                store_queue_advance();
             }
             state = STRIP_NEXT;
             break;
 
         case STRIP_KIND_3:
-            emit_pair(ta_write, prev2, colour_a, newest, colour_c);
-            emit_pair(ta_write, prev1, colour_b, newest, colour_c);
-            emit_vertex(ta_write, newest, colour_c);
+            emit_pair(prev2, colour_a, newest, colour_c);
+            emit_pair(prev1, colour_b, newest, colour_c);
+            emit_vertex(newest, colour_c);
             state = STRIP_NEXT;
             break;
 
         case STRIP_KIND_4:
-            emit_pair(ta_write, newest, colour_c, prev2, colour_a);
+            emit_pair(newest, colour_c, prev2, colour_a);
             if (rejected == 0u) {
-                ta_write += PVR_VERTEX_SIZE;
+                store_queue_advance();
             }
             state = STRIP_KIND_5;
             break;
 
         case STRIP_KIND_5:
-            emit_pair(ta_write, newest, colour_c, prev1, colour_b);
+            emit_pair(newest, colour_c, prev1, colour_b);
             state = STRIP_NEXT;
             break;
 
         case STRIP_KIND_6:
-            emit_pair(ta_write, newest, colour_c, prev2, colour_a);
+            emit_pair(newest, colour_c, prev2, colour_a);
             close_strip = 1u;
             state = STRIP_NEXT;
             break;
 
         case STRIP_KIND_OTHER:
-            emit_pair(ta_write, prev2, colour_a, newest, colour_c);
+            emit_pair(prev2, colour_a, newest, colour_c);
             if (rejected == 0u) {
-                ta_write += PVR_VERTEX_SIZE;
+                store_queue_advance();
             }
-            emit_vertex(ta_write, newest, colour_c);
+            emit_vertex(newest, colour_c);
             state = STRIP_NEXT;
             break;
 
         case STRIP_NEXT:
             remaining -= 1;
             if (remaining == 0) {
-                end_strip(ta_write);
+                end_strip();
                 state = STRIP_DONE;
             } else {
                 state = STRIP_LOOP_ADVANCE;
@@ -323,7 +333,7 @@ void fn_8c071742(u32 param_1, s32 param_2, s32 param_3)
             if (close_strip == 0u) {
                 state = (clip_window != 0u) ? STRIP_TRIANGLE_TAIL : STRIP_FAN_TAIL;
             } else {
-                end_strip(ta_write);
+                end_strip();
                 if (rejected != 0u || clip_window == 7u) {
                     state = STRIP_COUNT_DOWN;
                 } else {
@@ -345,5 +355,4 @@ void fn_8c071742(u32 param_1, s32 param_2, s32 param_3)
 
     /* The colour cursor's next word is where the next call starts. */
     g_meshScratchBase = (u8 *)(colour_cursor + 1);
-    sh4_set_r(14, ta_write);
 }

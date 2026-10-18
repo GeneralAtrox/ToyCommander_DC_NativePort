@@ -35,7 +35,6 @@ static u32 call_args(u32 target, u32 a4, u32 a5, u32 a6, u32 a7, u32 sp)
 void fn_8c0721d8(u32 param_1, u32 param_2, u32 param_3)
 {
     const u32 sp = 0x8cffdf4cu;
-    const u32 r14 = sh4_r(14);
     f32 fr4 = 0.0f;
     u32 r0 = 0u, r1 = 0u, r2 = 0u, r3 = 0u;
     u32 r4 = param_1, r5 = param_2, r6 = param_3, r7 = 0u;
@@ -314,7 +313,7 @@ L_72470:
     r4 = rd32(sp + 0x24u);
     r0 = call_args(r2, r4, r5, r6, r7, sp);
     if (r0 == 0u) goto L_723ea;
-    wr32(r14 - 0x40u, 0xf0000000u);
+    wr32(sh4_r(14) - 0x40u, 0xf0000000u);
     goto L_726d8;
 
 L_72496:
@@ -326,7 +325,7 @@ L_72496:
     r4 = rd32(sp + 0x24u);
     r0 = call_args(r3, r4, r5, r6, r7, sp);
     if (r0 == 0u) goto L_724fe;
-    wr32(r14 - 0x40u, 0xf0000000u);
+    wr32(sh4_r(14) - 0x40u, 0xf0000000u);
     goto L_726d8;
 
     /* state & 3 == 1 */
@@ -519,7 +518,7 @@ L_72646:
     if (r3 != 0u) goto L_7265e;
 
 L_72650:
-    wr32(r14 - 0x40u, 0xf0000000u);
+    wr32(sh4_r(14) - 0x40u, 0xf0000000u);
     goto L_726e8;
 
 L_7265e:
@@ -547,7 +546,7 @@ L_7265e:
 
     /* r12 != 0 */
     r0 = 0xf0000000u;
-    wr32(r14 - 0x40u, r0);
+    wr32(sh4_r(14) - 0x40u, r0);
     r3 = rd32(sp + 0x28u);
     if (r3 != 0u) goto L_726d8;
     r0 = rd32(sp + 0x18u);

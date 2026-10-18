@@ -53,6 +53,13 @@ static void shade_slot(u32 slot, u32 out, u32 normal, u32 point, const u32 *rgb_
     Color_UnpackRgb(*rgb_src, (ColorRgbF *)(uintptr_t)(slot + 0x0cu));
 }
 
+/* Ends the current strip: the end marker goes to the vertex just written. The TA write
+ * pointer is read here, since the callees advance r14. */
+static void end_strip_vertex(void)
+{
+    *(u32 *)(uintptr_t)(sh4_r(14) - 0x40u) = PVR_PCW_VERTEX_END;
+}
+
 /* Writes one polygon strip into the TA: vertices are shaded into three rotating slots and the
  * clip codes of the last three points choose the vertex functions and the strip pieces.
  * param_1 = vertex records (point index, normal index), param_2 = light output cursor,
@@ -79,7 +86,6 @@ void fn_8c0721d8(u32 param_1, u32 param_2, u32 param_3)
         STEP_EXIT
     };
     u32 slots[0x1c];
-    const u32 ta_write = sh4_r(14);
     const u32 slot_base = (u32)(uintptr_t)slots;
     const u16 *rec = (const u16 *)(uintptr_t)param_1;
     u32 *scratch = (u32 *)(g_meshScratchBase + 4);
@@ -237,7 +243,7 @@ void fn_8c0721d8(u32 param_1, u32 param_2, u32 param_3)
                     step = STEP_FRONT;
                 }
             } else {
-                *(u32 *)(uintptr_t)(ta_write - 0x40u) = PVR_PCW_VERTEX_END;
+                end_strip_vertex();
                 step = STEP_NEXT;
             }
             break;
@@ -336,7 +342,7 @@ void fn_8c0721d8(u32 param_1, u32 param_2, u32 param_3)
                     step = STEP_FRONT;
                 }
             } else {
-                *(u32 *)(uintptr_t)(ta_write - 0x40u) = PVR_PCW_VERTEX_END;
+                end_strip_vertex();
                 if (tail_ok != 0u || clip == 7u) {
                     step = STEP_NEXT;
                 } else {
@@ -346,7 +352,7 @@ void fn_8c0721d8(u32 param_1, u32 param_2, u32 param_3)
             break;
 
         case STEP_END:
-            *(u32 *)(uintptr_t)(ta_write - 0x40u) = PVR_PCW_VERTEX_END;
+            end_strip_vertex();
             step = STEP_EXIT;
             break;
 

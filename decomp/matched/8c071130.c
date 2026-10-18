@@ -50,7 +50,6 @@ void fn_8c071130(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
     u32 r11 = 0;
     u32 r12 = 0;
     u32 r13 = 0;
-    u32 r14 = sh4_r(14);
     u32 p = 0;
     u32 e = 0;
     u32 cnt = 0;
@@ -271,7 +270,7 @@ L13a6:
     if (t == 0) {
         goto L1348;
     }
-    wr32(r14 - 0x40u, 0xf0000000u);
+    wr32(sh4_r(14) - 0x40u, 0xf0000000u);
     goto L168c;
 
 L140c:
@@ -284,7 +283,7 @@ L140c:
     if (t == 0) {
         goto L148a;
     }
-    wr32(r14 - 0x40u, 0xf0000000u);
+    wr32(sh4_r(14) - 0x40u, 0xf0000000u);
     goto L168c;
 
 L143c:
@@ -470,7 +469,7 @@ L15fa:
     goto L1604;
 
 L1604:
-    wr32(r14 - 0x40u, 0xf0000000u);
+    wr32(sh4_r(14) - 0x40u, 0xf0000000u);
     goto Lepi;
 
 L1612:
@@ -490,7 +489,7 @@ L1612:
     if (r12 == 0) {
         goto L165c;
     }
-    wr32(r14 - 0x40u, 0xf0000000u);
+    wr32(sh4_r(14) - 0x40u, 0xf0000000u);
     if (fld(0x24) != 0) {
         goto L168c;
     }

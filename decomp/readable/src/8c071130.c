@@ -17,10 +17,10 @@ static u32 guest_addr(const void *p)
     return (u32)(uintptr_t)p;
 }
 
-/* Writes the end-of-strip vertex word (PCW) at the TA write pointer. */
-static void end_strip(u32 ta)
+/* Writes the end-of-strip vertex word (PCW) at the TA write pointer. The callees advance r14, so it is read here. */
+static void end_strip(void)
 {
-    *(u32 *)(uintptr_t)(ta - 0x40u) = PVR_PCW_VERTEX_END;
+    *(u32 *)(uintptr_t)(sh4_r(14) - 0x40u) = PVR_PCW_VERTEX_END;
 }
 
 /* Walks a triangle strip. Each record is 4 bytes: a screen point index and a normal index (u16 each). The last
@@ -57,10 +57,8 @@ void fn_8c071130(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
     u32 code_before = 0;
     u32 result = 0;
     s32 remaining;
-    u32 ta;
     int state;
 
-    ta = sh4_r(14);
     colour_a = colour_buf;
     colour_b = colour_buf + 0x20;
     colour_c = colour_buf + 0x40;
@@ -221,7 +219,7 @@ void fn_8c071130(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
 
             remaining--;
             if (remaining == 0) {
-                end_strip(ta);
+                end_strip();
                 return;
             }
             state = ST_ROTATE;
@@ -242,7 +240,7 @@ void fn_8c071130(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
                 state = ST_RESUME;
                 break;
             }
-            end_strip(ta);
+            end_strip();
             if (visible != 0 || clip_code == 7) {
                 remaining--;
                 state = ST_CHECK;
@@ -261,7 +259,7 @@ void fn_8c071130(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
             fn_8c0757c8((s32)guest_addr(pt_cur), guest_addr(colour_a));
             remaining--;
             if (remaining == 0) {
-                end_strip(ta);
+                end_strip();
                 return;
             }
             state = ST_FAST_ADVANCE;
@@ -291,7 +289,7 @@ void fn_8c071130(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
                 state = ST_FAST;
                 break;
             }
-            end_strip(ta);
+            end_strip();
             remaining--;
             state = ST_CHECK;
             break;
@@ -302,7 +300,7 @@ void fn_8c071130(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
                 state = ST_TAIL;
                 break;
             }
-            end_strip(ta);
+            end_strip();
             remaining--;
             state = ST_CHECK;
             break;

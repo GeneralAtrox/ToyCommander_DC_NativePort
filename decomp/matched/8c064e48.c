@@ -27,7 +27,6 @@ void fn_8c064e48(u32 param_r4, f32 param_fr4)
     TcArgs a;
     u32 r0 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = param_r4, r5 = 0, r6 = 0, r7 = 0;
     u32 r8 = sh4_r(8), r9 = sh4_r(9), r10 = sh4_r(10), r11 = sh4_r(11), r12 = sh4_r(12), r13 = sh4_r(13);
-    u32 r14 = sh4_r(14);
     f32 fr0 = 0.0f, fr1 = 0.0f, fr2 = 0.0f, fr3 = 0.0f, fr4 = param_fr4;
     f32 fr5 = 0.0f, fr6 = 0.0f, fr7 = 0.0f, fr8 = 0.0f, fr9 = 0.0f, fr10 = 0.0f;
     u32 fpul = 0;
@@ -113,7 +112,7 @@ L_8c064e7a:
 
     /* 8c064eee: jsr @r12 (8c0553fc), delay slot r4 = @r15 + 0xc */
     r4 = slot(0) + 0xcu;
-    sh4_set_r(14, r14);
+    /* r14 stays live in the harness (callees advance it): no set_r here */
     init_args(&a, r4, r5, r6, r7);
     r0 = tc_call(r12, &a);
     t = (r13 == 0);
@@ -173,7 +172,7 @@ L_8c064f4c:
 L_8c064f5a:
     /* jsr @r12 (8c0553fc), delay slot r4 = @r15 + 0xc */
     r4 = slot(0) + 0xcu;
-    sh4_set_r(14, r14);
+    /* r14 stays live in the harness (callees advance it): no set_r here */
     init_args(&a, r4, r5, r6, r7);
     r0 = tc_call(r12, &a);
 
@@ -443,7 +442,7 @@ L_8c06515e:
 
     /* jsr @r12 (8c0553fc), delay slot r4 = @r15 + 0xc */
     r4 = slot(0) + 0xcu;
-    sh4_set_r(14, r14);
+    /* r14 stays live in the harness (callees advance it): no set_r here */
     init_args(&a, r4, r5, r6, r7);
     r0 = tc_call(r12, &a);
     r5 = 0x8cffde88u + 0x114u;
@@ -1130,7 +1129,7 @@ L_8c06566e:
     r12 = 0x8c075768u;
     wrf32(r4, fr4);
     r4 = r13;
-    sh4_set_r(14, r14);
+    /* r14 stays live in the harness (callees advance it): no set_r here */
     init_args(&a, r4, r5, r6, r7);
     r0 = tc_call(r12, &a);
     r0 = 0x4u;
@@ -1140,7 +1139,7 @@ L_8c06566e:
     fr3 = fr3 + fr2;
     wrf32(r13 + r0, fr3);
     r4 = r13;
-    sh4_set_r(14, r14);
+    /* r14 stays live in the harness (callees advance it): no set_r here */
     init_args(&a, r4, r5, r6, r7);
     r0 = tc_call(r12, &a);
     r0 = 0x4u;
@@ -1154,7 +1153,7 @@ L_8c06566e:
     fr3 = fr3 + fr2;
     wrf32(r13 + r0, fr3);
     r4 = r13;
-    sh4_set_r(14, r14);
+    /* r14 stays live in the harness (callees advance it): no set_r here */
     init_args(&a, r4, r5, r6, r7);
     r0 = tc_call(r12, &a);
     r0 = 0x4u;
@@ -1164,11 +1163,11 @@ L_8c06566e:
     fr3 = fr3 + fr2;
     wrf32(r13 + r0, fr3);
     r4 = r13;
-    sh4_set_r(14, r14);
+    /* r14 stays live in the harness (callees advance it): no set_r here */
     init_args(&a, r4, r5, r6, r7);
     r0 = tc_call(r12, &a);
     r5 = 0xf0000000u;
-    r4 = r14 - 0x20u;
+    r4 = sh4_r(14) - 0x20u;
     wr32(r4, r5);
     goto L_8c065bdc;
 
@@ -1321,7 +1320,7 @@ L_8c0657d0:
     a.fr[0] = fr4;
     a.fr[1] = fr5;
     a.fr[2] = fr6;
-    sh4_set_r(14, r14);
+    /* r14 stays live in the harness (callees advance it): no set_r here */
     r0 = tc_call(r12, &a);
     goto L_8c065bdc;
 
@@ -1462,7 +1461,7 @@ L_8c0658da:
     r13 = 0x8c05d42cu;
     r4 = 0x8cffde88u + 0x78u;
     r5 = 0u;
-    sh4_set_r(14, r14);
+    /* r14 stays live in the harness (callees advance it): no set_r here */
     init_args(&a, r4, r5, r6, r7);
     r0 = tc_call(r13, &a);
     r13 = 0x8c05b41au;
@@ -1820,7 +1819,7 @@ L_8c065bee:
     t = (r0 == 1u);
     if (!t) goto L_8c065c04;
     r13 = 0x8c070244u;
-    sh4_set_r(14, r14);
+    /* r14 stays live in the harness (callees advance it): no set_r here */
     init_args(&a, r4, r5, r6, r7);
     r0 = tc_call(r13, &a);
     goto L_8c065c10;
@@ -1830,7 +1829,7 @@ L_8c065c04:
     t = (r0 == 2u);
     if (!t) goto L_8c065c10;
     r13 = 0x8c07086cu;
-    sh4_set_r(14, r14);
+    /* r14 stays live in the harness (callees advance it): no set_r here */
     init_args(&a, r4, r5, r6, r7);
     a.fr[0] = fr4;
     r0 = tc_call(r13, &a);

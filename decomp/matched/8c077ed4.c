@@ -13,7 +13,9 @@ static void clear_args(TcArgs *a)
     }
 }
 
-static void call_adc(u32 r4v, u32 r14v, f32 f4, f32 f5, f32 f6, f32 f7)
+/* jsr @r12 -> 0x8c054adc. r14 is live runtime state: the original never writes it,
+ * and the callee advances it through tc_call, so it is never set here. */
+static void call_adc(u32 r4v, f32 f4, f32 f5, f32 f6, f32 f7)
 {
     TcArgs a;
     clear_args(&a);
@@ -22,7 +24,6 @@ static void call_adc(u32 r4v, u32 r14v, f32 f4, f32 f5, f32 f6, f32 f7)
     a.fr[1] = f5;
     a.fr[2] = f6;
     a.fr[3] = f7;
-    sh4_set_r(14, r14v);
     (void)tc_call(0x8c054adcu, &a);
 }
 
@@ -30,7 +31,6 @@ void fn_8c077ed4(s32 param_1)
 {
     u32 base = (u32)param_1;
     u32 sp = 0x8cffdfc4u; /* r15 after the prologue: entry 0x8cffe000 - 0x3c */
-    u32 r14 = sh4_r(14);
     u32 r4;
     u32 r5;
     u32 r6;
@@ -118,13 +118,11 @@ void fn_8c077ed4(s32 param_1)
     ia.r[1] = r5;
     ia.r[2] = r6;
     ia.r[3] = r7;
-    sh4_set_r(14, r14);
     (void)tc_call(target, &ia);
 
     /* jsr @r3 -> 0x8c0553fc */
     clear_args(&ca);
     ca.r[0] = 0x8c0fc51cu;
-    sh4_set_r(14, r14);
     (void)tc_call(0x8c0553fcu, &ca);
 
     fr2 = rdf32(sp + 8u);
@@ -140,7 +138,7 @@ void fn_8c077ed4(s32 param_1)
     fr7 = fr2;
     wrf32(sp + 0x20u, fr0);
     /* jsr @r12 -> 0x8c054adc */
-    call_adc(r13, r14, fr0, fr5, fr6, fr7);
+    call_adc(r13, fr0, fr5, fr6, fr7);
 
     fr2 = rdf32(sp + 0u);
     fr3 = 1.0f;
@@ -153,7 +151,7 @@ void fn_8c077ed4(s32 param_1)
     fr6 = fr2;
     fr5 = fr5 + fr1;
     fr4 = fr2;
-    call_adc(r13, r14, fr4, fr5, fr6, fr7);
+    call_adc(r13, fr4, fr5, fr6, fr7);
 
     fr7 = rdf32(sp + 8u);
     fr6 = rdf32(sp + 0x14u);
@@ -166,13 +164,13 @@ void fn_8c077ed4(s32 param_1)
     wrf32(sp + 0xcu, fr1);
     packed = ((r11 & 0xffu) << 16) | ((r10 & 0xffu) << 8) | (r9 & 0xffu) | 0xff000000u;
     fr4 = rdf32(sp + 0x14u);
-    call_adc(packed, r14, fr4, fr5, fr6, fr7);
+    call_adc(packed, fr4, fr5, fr6, fr7);
 
     fr7 = rdf32(sp + 0xcu);
     fr6 = rdf32(sp + 0x10u);
     fr5 = fr7;
     fr4 = rdf32(sp + 0x20u);
-    call_adc(packed, r14, fr4, fr5, fr6, fr7);
+    call_adc(packed, fr4, fr5, fr6, fr7);
 
     fr2 = rdf32(sp + 0u);
     fr7 = rdf32(sp + 4u);
@@ -182,7 +180,7 @@ void fn_8c077ed4(s32 param_1)
     fr5 = rdf32(sp + 0xcu);
     fr6 = fr2;
     fr4 = fr2;
-    call_adc(packed, r14, fr4, fr5, fr6, fr7);
+    call_adc(packed, fr4, fr5, fr6, fr7);
 
     fr6 = rdf32(sp + 0u);
     fr3 = 1.0f;
@@ -190,5 +188,5 @@ void fn_8c077ed4(s32 param_1)
     fr7 = rdf32(sp + 4u);
     fr5 = fr7;
     fr4 = rdf32(sp + 0x10u);
-    call_adc(packed, r14, fr4, fr5, fr6, fr7);
+    call_adc(packed, fr4, fr5, fr6, fr7);
 }

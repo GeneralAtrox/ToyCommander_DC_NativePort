@@ -27,25 +27,25 @@ static void write_strip_vertex(PvrTexAttr *attr, const ScreenPoint *vertex, u32 
     PvrVertex_WriteTexAttr((const TaVertexPos *)vertex, attr);
 }
 
-/* The last vertex written is the end of the strip. */
-static void end_strip(u32 ta_cursor)
+/* Marks the last vertex written to the TA as the end of its strip. */
+static void end_strip(void)
 {
-    *(u32 *)(uintptr_t)(ta_cursor - PVR_VERTEX_SIZE) = PVR_PCW_VERTEX_END;
+    *(u32 *)(uintptr_t)(sh4_r(14) - PVR_VERTEX_SIZE) = PVR_PCW_VERTEX_END;
 }
 
 /* Emits a triangle strip from the vertex stream. Each 4-byte record is a vertex index and a normal index. The
- * triangle window (a, b, c) slides one record at a time, and a rejected triangle ends the current strip. */
+ * triangle window (a, b, c) slides one record at a time. A rejected triangle ends the strip; a strip that is
+ * restarted after a rejection writes all three of its first vertices, a continued one only its new vertex. */
 void fn_8c072c24(u32 param_1, s32 param_2, s32 param_3)
 {
-    u32 ta_cursor = sh4_r(14);
     const u16 *record = (const u16 *)(uintptr_t)param_1;
-    u32 remaining;
-    u32 winding = 1u;
-    u32 colour_src = (u32)param_2 + 8u;
     u32 *colour_slot = (u32 *)g_meshScratchBase + 2;
-    u32 in_strip = 0u;
-    u32 a_colour_loaded = 0u;
-    PvrTexAttr attr = {0};
+    u32 colour_src = (u32)param_2 + 8u;
+    s32 remaining = param_3 - 2;
+    u32 winding = 1u;
+    u32 continued = 0u;
+    u32 attr_is_current = 0u;
+    PvrTexAttr attr;
     ScreenPoint *vertex_a;
     ScreenPoint *vertex_b;
     ScreenPoint *vertex_c;
@@ -53,9 +53,8 @@ void fn_8c072c24(u32 param_1, s32 param_2, s32 param_3)
     vertex_b = g_meshScreenPoints + record[0];
     record += 2;
     vertex_c = g_meshScreenPoints + record[0];
-    remaining = (u32)param_3 - 2u;
 
-    while ((s32)remaining > 0) {
+    while (remaining > 0) {
         record += 2;
         colour_slot += 2;
         colour_src += 8u;
@@ -63,31 +62,32 @@ void fn_8c072c24(u32 param_1, s32 param_2, s32 param_3)
         vertex_a = vertex_b;
         vertex_b = vertex_c;
         vertex_c = g_meshScreenPoints + record[0];
+        remaining -= 1;
 
         if (call_mesh_vertex_fn(winding, vertex_a, vertex_b, vertex_c) != 0u) {
-            if (in_strip != 0u) {
-                end_strip(ta_cursor);
+            if (continued) {
+                end_strip();
+            } else {
+                attr_is_current = 0u;
             }
-            a_colour_loaded = in_strip;
-            in_strip = 0u;
-            remaining -= 1u;
+            continued = 0u;
             continue;
         }
 
-        if (in_strip == 0u) {
-            if (a_colour_loaded != 0u) {
+        if (!continued) {
+            if (attr_is_current) {
                 PvrVertex_WriteTexAttr((const TaVertexPos *)vertex_a, &attr);
             } else {
                 write_strip_vertex(&attr, vertex_a, colour_src - 0x10u, (record - 4)[1], colour_slot - 4);
             }
             write_strip_vertex(&attr, vertex_b, colour_src - 8u, (record - 2)[1], colour_slot - 2);
+            attr_is_current = 1u;
         }
         write_strip_vertex(&attr, vertex_c, colour_src, record[1], colour_slot);
-        remaining -= 1u;
-        if (remaining == 0u) {
-            end_strip(ta_cursor);
+        if (remaining == 0) {
+            end_strip();
         }
-        in_strip = 1u;
+        continued = 1u;
     }
 
     g_meshScratchBase = (u8 *)colour_slot + 8;

@@ -8,7 +8,6 @@ void fn_8c054adc(u32 param_r4, f32 param_fr4, f32 param_fr5, f32 param_fr6, f32 
     u32 r3;
     u32 r9;
     u32 r13;
-    u32 r14 = sh4_r(14);
     TcArgs args = {0};
     f32 fr0;
     f32 fr2;
@@ -109,22 +108,20 @@ void fn_8c054adc(u32 param_r4, f32 param_fr4, f32 param_fr5, f32 param_fr6, f32 
 
     r9 = a + 0x40u;
     r13 = a;
-    if (r13 < r9) {
-        do {
-            args.r[0] = r13;
-            args.r[1] = param_r4;
-            args.r[2] = 0xe0000000u;
-            sh4_set_r(14, r14);
-            tc_call(0x8c058360u, &args);
-            r13 = r13 + 0x10u;
-            args.r[0] = r13;
-            args.r[1] = param_r4;
-            args.r[2] = 0xe0000000u;
-            sh4_set_r(14, r14);
-            tc_call(0x8c058360u, &args);
-            r13 = r13 + 0x10u;
-        } while (r13 < r9);
-    }
+    do {
+        /* r14 is runtime state: tc_call applies the callee's advance, so it is never cached here. */
+        args.r[0] = r13;
+        args.r[1] = param_r4;
+        args.r[2] = 0xe0000000u;
+        tc_call(0x8c058360u, &args);
+        r13 = r13 + 0x10u;
+        args.r[0] = r13;
+        args.r[1] = param_r4;
+        args.r[2] = 0xe0000000u;
+        tc_call(0x8c058360u, &args);
+        r13 = r13 + 0x10u;
+    } while (r13 < r9);
 
-    wr32(r14 - 0x20u, 0xf0000000u);
+    /* mov r14,r4; add #-0x20,r4; mov.l r3,@r4: r14 read live, after the calls. */
+    wr32(sh4_r(14) - 0x20u, 0xf0000000u);
 }

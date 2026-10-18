@@ -36,7 +36,6 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
     u32 r11 = 0u;
     u32 r12 = 0u;
     u32 r13 = 0u;
-    u32 r14 = sh4_r(14);
 
     /* prologue: saved registers (PR is not reachable from the API) */
     wr32(0x8cffdffcu, sh4_r(13));
@@ -45,7 +44,6 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
     wr32(0x8cffdff0u, sh4_r(10));
     wr32(0x8cffdfecu, sh4_r(9));
     wr32(0x8cffdfe8u, sh4_r(8));
-    sh4_set_r(14, r14);
 
     /* pre-loop set-up */
     wr32(sp + 0x18u, param_1);
@@ -315,7 +313,7 @@ L_e5a:
     if (r0 == 0u) {
         goto L_e12;
     }
-    wr32(r14 - 0x40u, 0xf0000000u);
+    wr32(sh4_r(14) - 0x40u, 0xf0000000u);
     goto L_2114;
 
 L_ec6:
@@ -328,7 +326,7 @@ L_ec6:
     if (r0 == 0u) {
         goto L_f2e;
     }
-    wr32(r14 - 0x40u, 0xf0000000u);
+    wr32(sh4_r(14) - 0x40u, 0xf0000000u);
     goto L_2114;
 
 L_ee6:
@@ -523,7 +521,7 @@ L_2080:
 
 L_208a:
     /* 8c07208a */
-    wr32(r14 - 0x40u, 0xf0000000u);
+    wr32(sh4_r(14) - 0x40u, 0xf0000000u);
     goto L_2124;
 
 L_2098:
@@ -550,7 +548,7 @@ L_2098:
     if (r12 == 0u) {
         goto L_20e8;
     }
-    wr32(r14 - 0x40u, 0xf0000000u);
+    wr32(sh4_r(14) - 0x40u, 0xf0000000u);
     if (rd32(sp + 0x28u) != 0u) {
         goto L_2114;
     }

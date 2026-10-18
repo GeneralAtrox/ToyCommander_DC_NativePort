@@ -68,10 +68,11 @@ static void call_colour_fn(u32 fn, u32 out, u32 vert, const Vec3 *normal, u32 ex
     ((ColourVertexFn)(uintptr_t)fn)(out, vert, guest_addr(normal), extra);
 }
 
-/* Writes the PVR end-of-strip control word into the TA queue. */
-static void write_strip_end(u32 ta_ptr)
+/* Writes the PVR end-of-strip control word into the TA queue. The write pointer (r14) moves with every callee,
+ * so it is read here, at the write. */
+static void write_strip_end(void)
 {
-    *(u32 *)(uintptr_t)(ta_ptr - 0x40u) = PVR_PCW_VERTEX_END;
+    *(u32 *)(uintptr_t)(sh4_r(14) - 0x40u) = PVR_PCW_VERTEX_END;
 }
 
 /* Walks one mesh part as a triangle strip. Each record is a screen point index and a normal index. Every vertex
@@ -81,7 +82,6 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
 {
     u8 shade_bufs[3][0x20];
     u32 saved_regs[6];
-    u32 ta_ptr;
     u16 *ref;
     u32 *colour_cur;
     u32 vert_cur;
@@ -107,14 +107,12 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
 
     (void)param_fr4;
 
-    ta_ptr = sh4_r(14);
     saved_regs[0] = sh4_r(13);
     saved_regs[1] = sh4_r(12);
     saved_regs[2] = sh4_r(11);
     saved_regs[3] = sh4_r(10);
     saved_regs[4] = sh4_r(9);
     saved_regs[5] = sh4_r(8);
-    sh4_set_r(14, ta_ptr);
 
     ref = (u16 *)(uintptr_t)param_1;
     colour_cur = (u32 *)(g_meshScratchBase + 8);
@@ -267,7 +265,7 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
             if (call_vertex_fn(g_meshVertexFns[0], winding, point_a, point_b, point_c) == 0u) {
                 stage = STAGE_LAST_VERTEX;
             } else {
-                write_strip_end(ta_ptr);
+                write_strip_end();
                 stage = STAGE_NEXT;
             }
             break;
@@ -277,7 +275,7 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
             if (call_vertex_fn(g_meshVertexFns[2], winding, point_a, point_b, point_c) == 0u) {
                 stage = STAGE_EMIT_NEW;
             } else {
-                write_strip_end(ta_ptr);
+                write_strip_end();
                 stage = STAGE_NEXT;
             }
             break;
@@ -355,7 +353,7 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
             if (remaining != 0) {
                 stage = STAGE_ADVANCE_NEXT;
             } else {
-                write_strip_end(ta_ptr);
+                write_strip_end();
                 stage = STAGE_FINISH;
             }
             break;
@@ -375,7 +373,7 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
             if (ok_at_switch == 0u) {
                 stage = STAGE_BRANCH;
             } else {
-                write_strip_end(ta_ptr);
+                write_strip_end();
                 if (ok != 0u) {
                     stage = STAGE_NEXT;
                 } else if (window_mask == 7u) {
@@ -400,7 +398,7 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
             break;
 
         case STAGE_STRIP_END:
-            write_strip_end(ta_ptr);
+            write_strip_end();
             stage = STAGE_FINISH;
             break;
 

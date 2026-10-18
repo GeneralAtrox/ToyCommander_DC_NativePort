@@ -4,7 +4,6 @@
  * by g_lineWidth perpendicular to it on the screen (the shift is axis-aligned when the segment is). */
 void Draw_LineProjected(const ScreenPoint *a, const ScreenPoint *b, u32 color)
 {
-    u32 r14 = sh4_r(14);
     ScreenPoint a_minus = *a;
     ScreenPoint b_minus = *b;
     ScreenPoint a_plus = *a;
@@ -16,6 +15,7 @@ void Draw_LineProjected(const ScreenPoint *a, const ScreenPoint *b, u32 color)
     f32 offset_y;
     f32 len_sq;
     f32 scale;
+    u32 *marker;
 
     dx = b->x - a->x;
     dy = a->y - b->y;
@@ -32,8 +32,7 @@ void Draw_LineProjected(const ScreenPoint *a, const ScreenPoint *b, u32 color)
         offset_x = 0.0f;
         offset_y = line_width;
     } else {
-        len_sq = dx * dx;
-        len_sq = dy * dy + len_sq;
+        len_sq = dx * dx + dy * dy;
         scale = line_width * sh4_fsrra(len_sq);
         offset_x = dy * scale;
         offset_y = dx * scale;
@@ -48,15 +47,12 @@ void Draw_LineProjected(const ScreenPoint *a, const ScreenPoint *b, u32 color)
     b_plus.x = b->x + offset_x;
     b_plus.y = b->y + offset_y;
 
-    sh4_set_r(14, r14);
     Draw_PutLineVertex(&a_minus, color);
-    sh4_set_r(14, r14);
     Draw_PutLineVertex(&b_minus, color);
-    sh4_set_r(14, r14);
     Draw_PutLineVertex(&a_plus, color);
-    sh4_set_r(14, r14);
     Draw_PutLineVertex(&b_plus, color);
 
-    /* Marker word left 0x20 below the caller's r14 (not written on the early return). */
-    *(u32 *)(uintptr_t)(r14 - 0x20u) = 0xf0000000u;
+    /* Strip end marker, 0x20 below the TA write pointer that the callees advanced. */
+    marker = (u32 *)(uintptr_t)(sh4_r(14) - 0x20u);
+    *marker = PVR_PCW_VERTEX_END;
 }

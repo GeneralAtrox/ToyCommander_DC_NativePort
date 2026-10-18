@@ -2,7 +2,6 @@
 
 void fn_8c054830(u32 param_1, u32 param_2, u32 param_3)
 {
-    u32 r14 = sh4_r(14);
     u32 sp = 0x8cffe000u;
     u32 f = sp - 0x5cu;
     u32 t = f + 0x8u;
@@ -91,18 +90,19 @@ void fn_8c054830(u32 param_1, u32 param_2, u32 param_3)
     wrf32(w + 0x4u, rdf32(w + 0x4u) + p4);
     wrf32(w + 0x8u, rdf32(w + 0x8u) + p6);
 
+    /* do { call(cur, param_3); call(cur + 0x10, param_3); cur += 0x20; } while (cur < end);
+     * r14 is never written by this function; the callee advances it, so it is left alone. */
     cur = t;
-    while (cur < end) {
+    do {
         TcArgs a = {0};
         a.r[0] = cur;
         a.r[1] = param_3;
-        sh4_set_r(14, r14);
         tc_call(0x8c058382u, &a);
         a.r[0] = cur + 0x10u;
-        sh4_set_r(14, r14);
         tc_call(0x8c058382u, &a);
         cur += 0x20u;
-    }
+    } while (cur < end);
 
-    wr32(r14 - 0x20u, 0xf0000000u);
+    /* live r14 (advanced by the callees) minus 0x20 */
+    wr32(sh4_r(14) - 0x20u, 0xf0000000u);
 }

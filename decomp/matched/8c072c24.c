@@ -39,7 +39,6 @@ void fn_8c072c24(u32 param_1, s32 param_2, s32 param_3)
     u32 r11;
     u32 r12;
     u32 r13;
-    u32 r14;
     u32 g1;
     u32 g2;
     u32 g5;
@@ -54,7 +53,6 @@ void fn_8c072c24(u32 param_1, s32 param_2, s32 param_3)
     u32 r4v;
     s32 sh;
 
-    r14 = sh4_r(14);
     r12 = param_1;
     r10 = (u32)param_2 + 8u;
     r8 = (u32)param_3;
@@ -136,7 +134,7 @@ L_d30:
     if (r8 != 0u) {
         goto L_d78;
     }
-    wr32(r14 - 0x20u, 0xf0000000u);
+    wr32(sh4_r(14) - 0x20u, 0xf0000000u);
     goto L_dbe;
 
 L_d78:
@@ -157,7 +155,7 @@ L_d78:
     if (ret == 0u) {
         goto L_d30;
     }
-    wr32(r14 - 0x20u, 0xf0000000u);
+    wr32(sh4_r(14) - 0x20u, 0xf0000000u);
 
 L_db4:
     r8 -= 1u;

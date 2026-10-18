@@ -5,14 +5,14 @@ void fn_8c08f1f2(u32 param_r4, u32 param_r5, f32 param_fr4, f32 param_fr5, f32 p
     /* sp = r15 after the prologue (entry r15 0x8cffe000, 7 pushes, add -0xa4). */
     const u32 sp = 0x8cffdf40u;
     const u32 gl = 0x8c0a77a0u;
-    const u32 r14 = sh4_r(14);
     const f32 k1 = -2.0f; /* literal at 0x8c08f2f8 (not annotated in asm) */
     const f32 k2 = 3.0f;  /* literal at 0x8c08f2fc (not annotated in asm) */
     TcArgs ca = {0};
     u32 c, e, a7, r11part, b90, b8c, b88, b84, b20, r9v, r10v, r9, r10;
     f32 fr1, fr2, fr3, fr4, fr5, fr6, fr7, g;
 
-    /* prologue: save r13..r8 (PR not modelled) */
+    /* prologue: save r13..r8 (PR not modelled). The function never writes r14:
+     * the callees advance it, so it is never set here. */
     wr32(0x8cffdffcu, sh4_r(13));
     wr32(0x8cffdff8u, sh4_r(12));
     wr32(0x8cffdff4u, sh4_r(11));
@@ -78,7 +78,6 @@ void fn_8c08f1f2(u32 param_r4, u32 param_r5, f32 param_fr4, f32 param_fr5, f32 p
     ca.fr[1] = fr5;
     ca.fr[2] = fr2;
     ca.fr[3] = fr3;
-    sh4_set_r(14, r14);
     if ((param_r4 & 0x80000u) == 0u) {
         ca.r[0] = param_r5;
         (void)tc_call(0x8c0512d0u, &ca);
@@ -130,7 +129,6 @@ void fn_8c08f1f2(u32 param_r4, u32 param_r5, f32 param_fr4, f32 param_fr5, f32 p
     ca.r[0] = sp + 0x94u;
     ca.r[1] = r9;
     ca.r[2] = 0xe0000000u;
-    sh4_set_r(14, r14);
     (void)tc_call(0x8c058360u, &ca);
 
     /* call 2 setup */
@@ -151,7 +149,6 @@ void fn_8c08f1f2(u32 param_r4, u32 param_r5, f32 param_fr4, f32 param_fr5, f32 p
     ca.r[0] = sp + 0x94u;
     ca.r[1] = r9;
     ca.r[2] = 0xe0000000u;
-    sh4_set_r(14, r14);
     (void)tc_call(0x8c058360u, &ca);
 
     /* call 3 setup */
@@ -173,7 +170,6 @@ void fn_8c08f1f2(u32 param_r4, u32 param_r5, f32 param_fr4, f32 param_fr5, f32 p
     ca.r[0] = sp + 0x94u;
     ca.r[1] = r9;
     ca.r[2] = 0xe0000000u;
-    sh4_set_r(14, r14);
     (void)tc_call(0x8c058360u, &ca);
 
     /* call 4 setup */
@@ -194,7 +190,6 @@ void fn_8c08f1f2(u32 param_r4, u32 param_r5, f32 param_fr4, f32 param_fr5, f32 p
     ca.r[0] = sp + 0x94u;
     ca.r[1] = r9;
     ca.r[2] = 0xe0000000u;
-    sh4_set_r(14, r14);
     (void)tc_call(0x8c058360u, &ca);
 
     /* call 5 setup */
@@ -211,10 +206,9 @@ void fn_8c08f1f2(u32 param_r4, u32 param_r5, f32 param_fr4, f32 param_fr5, f32 p
     ca.r[0] = sp + 0x94u;
     ca.r[1] = r9;
     ca.r[2] = 0xe0000000u;
-    sh4_set_r(14, r14);
     (void)tc_call(0x8c058360u, &ca);
 
-    /* call 6 setup (no r11 reload: r6 = 0xf0000000) */
+    /* call 6 setup (r6 = 0xf0000000) */
     g = rdf32(gl);
     wrf32(sp + 0x2cu, g);
     fr3 = rdf32(sp + 0x14u);
@@ -232,7 +226,6 @@ void fn_8c08f1f2(u32 param_r4, u32 param_r5, f32 param_fr4, f32 param_fr5, f32 p
     ca.r[0] = sp + 0x94u;
     ca.r[1] = r9;
     ca.r[2] = 0xf0000000u;
-    sh4_set_r(14, r14);
     (void)tc_call(0x8c058360u, &ca);
 
     /* call 7 setup */
@@ -249,7 +242,6 @@ void fn_8c08f1f2(u32 param_r4, u32 param_r5, f32 param_fr4, f32 param_fr5, f32 p
     ca.r[0] = sp + 0x94u;
     ca.r[1] = r10;
     ca.r[2] = 0xe0000000u;
-    sh4_set_r(14, r14);
     (void)tc_call(0x8c058360u, &ca);
 
     /* call 8 setup */
@@ -270,7 +262,6 @@ void fn_8c08f1f2(u32 param_r4, u32 param_r5, f32 param_fr4, f32 param_fr5, f32 p
     ca.r[0] = sp + 0x94u;
     ca.r[1] = r10;
     ca.r[2] = 0xe0000000u;
-    sh4_set_r(14, r14);
     (void)tc_call(0x8c058360u, &ca);
 
     /* call 9 setup */
@@ -287,7 +278,6 @@ void fn_8c08f1f2(u32 param_r4, u32 param_r5, f32 param_fr4, f32 param_fr5, f32 p
     ca.r[0] = sp + 0x94u;
     ca.r[1] = r10;
     ca.r[2] = 0xe0000000u;
-    sh4_set_r(14, r14);
     (void)tc_call(0x8c058360u, &ca);
 
     /* call 10 setup */
@@ -308,7 +298,6 @@ void fn_8c08f1f2(u32 param_r4, u32 param_r5, f32 param_fr4, f32 param_fr5, f32 p
     ca.r[0] = sp + 0x94u;
     ca.r[1] = r10;
     ca.r[2] = 0xe0000000u;
-    sh4_set_r(14, r14);
     (void)tc_call(0x8c058360u, &ca);
 
     /* call 11 setup */
@@ -325,7 +314,6 @@ void fn_8c08f1f2(u32 param_r4, u32 param_r5, f32 param_fr4, f32 param_fr5, f32 p
     ca.r[0] = sp + 0x94u;
     ca.r[1] = r10;
     ca.r[2] = 0xe0000000u;
-    sh4_set_r(14, r14);
     (void)tc_call(0x8c058360u, &ca);
 
     /* call 12 setup (r6 = 0xf0000000) */
@@ -346,6 +334,5 @@ void fn_8c08f1f2(u32 param_r4, u32 param_r5, f32 param_fr4, f32 param_fr5, f32 p
     ca.r[0] = sp + 0x94u;
     ca.r[1] = r10;
     ca.r[2] = 0xf0000000u;
-    sh4_set_r(14, r14);
     (void)tc_call(0x8c058360u, &ca);
 }

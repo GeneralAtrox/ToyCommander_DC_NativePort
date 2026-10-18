@@ -3,19 +3,21 @@
 /* Light edge of one colour channel: brighter by LIB_BEVEL_LIGHT_DELTA, saturating at 0xff. */
 static u8 Bevel_LightChannel(u32 channel)
 {
-    if (channel >= 225u) {
+    if (channel >= 0xffu - LIB_BEVEL_LIGHT_DELTA) {
         return 0xffu;
     }
     return (u8)(channel + LIB_BEVEL_LIGHT_DELTA);
 }
 
-/* Dark edge of one colour channel: 50 darker (LIB_BEVEL_DARK_DELTA); channels up to 50 go to 0. */
+/* Dark edge of one colour channel: LIB_BEVEL_DARK_DELTA (-50) added; channels up to 50 go to 0. */
 static u8 Bevel_DarkChannel(u32 channel)
 {
-    if (channel <= 50u) {
+    const u32 dark_delta = (u32)(-LIB_BEVEL_DARK_DELTA);
+
+    if (channel <= dark_delta) {
         return 0u;
     }
-    return (u8)(channel - 50u);
+    return (u8)(channel - dark_delta);
 }
 
 static u32 Bevel_LightArgb(u32 argb)
@@ -38,8 +40,8 @@ static u32 Bevel_DarkArgb(u32 argb)
         | (u32)Bevel_DarkChannel(blue);
 }
 
-/* Writes one strip vertex at the face depth. r14 is the caller's TA write pointer, handed back before the call. */
-static void Bevel_WriteVertex(u32 r14, u32 argb, u32 pcw, f32 x, f32 y)
+/* Writes one strip vertex at the face depth. */
+static void Bevel_WriteVertex(u32 argb, u32 pcw, f32 x, f32 y)
 {
     TaVertexPos vertex;
 
@@ -47,7 +49,6 @@ static void Bevel_WriteVertex(u32 r14, u32 argb, u32 pcw, f32 x, f32 y)
     vertex.pos.x = x;
     vertex.pos.y = y;
     vertex.pos.z = g_spriteDepthNoAlpha;
-    sh4_set_r(14, r14);
     PvrVertex_WriteColor(&vertex, argb, pcw);
 }
 
@@ -55,7 +56,6 @@ static void Bevel_WriteVertex(u32 r14, u32 argb, u32 pcw, f32 x, f32 y)
  * strips. LIB_BEVEL_SUNKEN swaps the light and dark edges; LIB_BEVEL_GRADIENT fills the face with a gradient. */
 void Lib_DrawBevelBox(u32 style, u32 argb, f32 x0, f32 y0, f32 x1, f32 y1)
 {
-    const u32 r14 = sh4_r(14);
     const u32 light_argb = Bevel_LightArgb(argb);
     const u32 dark_argb = Bevel_DarkArgb(argb);
     const u32 top_left_argb = (style & LIB_BEVEL_SUNKEN) != 0u ? dark_argb : light_argb;
@@ -67,7 +67,6 @@ void Lib_DrawBevelBox(u32 style, u32 argb, f32 x0, f32 y0, f32 x1, f32 y1)
     const f32 border_right = x1 - 2.0f;
     const f32 border_bottom = y1 - 2.0f;
 
-    sh4_set_r(14, r14);
     if ((style & LIB_BEVEL_GRADIENT) == 0u) {
         Draw_RectStrip(argb, x0 + 3.0f, y0 + 3.0f, x1 - 2.0f, y1 - 2.0f);
     } else {
@@ -75,18 +74,18 @@ void Lib_DrawBevelBox(u32 style, u32 argb, f32 x0, f32 y0, f32 x1, f32 y1)
     }
 
     /* top and left edges */
-    Bevel_WriteVertex(r14, top_left_argb, PVR_PCW_VERTEX, border_left_inner, border_bottom);
-    Bevel_WriteVertex(r14, top_left_argb, PVR_PCW_VERTEX, border_left, y1);
-    Bevel_WriteVertex(r14, top_left_argb, PVR_PCW_VERTEX, border_left_inner, border_top_inner);
-    Bevel_WriteVertex(r14, top_left_argb, PVR_PCW_VERTEX, border_left, border_top);
-    Bevel_WriteVertex(r14, top_left_argb, PVR_PCW_VERTEX, border_right, border_top_inner);
-    Bevel_WriteVertex(r14, top_left_argb, PVR_PCW_VERTEX_END, x1, border_top);
+    Bevel_WriteVertex(top_left_argb, PVR_PCW_VERTEX, border_left_inner, border_bottom);
+    Bevel_WriteVertex(top_left_argb, PVR_PCW_VERTEX, border_left, y1);
+    Bevel_WriteVertex(top_left_argb, PVR_PCW_VERTEX, border_left_inner, border_top_inner);
+    Bevel_WriteVertex(top_left_argb, PVR_PCW_VERTEX, border_left, border_top);
+    Bevel_WriteVertex(top_left_argb, PVR_PCW_VERTEX, border_right, border_top_inner);
+    Bevel_WriteVertex(top_left_argb, PVR_PCW_VERTEX_END, x1, border_top);
 
     /* bottom and right edges */
-    Bevel_WriteVertex(r14, bottom_right_argb, PVR_PCW_VERTEX, border_right, border_top_inner);
-    Bevel_WriteVertex(r14, bottom_right_argb, PVR_PCW_VERTEX, x1, border_top);
-    Bevel_WriteVertex(r14, bottom_right_argb, PVR_PCW_VERTEX, border_right, border_bottom);
-    Bevel_WriteVertex(r14, bottom_right_argb, PVR_PCW_VERTEX, x1, y1);
-    Bevel_WriteVertex(r14, bottom_right_argb, PVR_PCW_VERTEX, border_left_inner, border_bottom);
-    Bevel_WriteVertex(r14, bottom_right_argb, PVR_PCW_VERTEX_END, border_left, y1);
+    Bevel_WriteVertex(bottom_right_argb, PVR_PCW_VERTEX, border_right, border_top_inner);
+    Bevel_WriteVertex(bottom_right_argb, PVR_PCW_VERTEX, x1, border_top);
+    Bevel_WriteVertex(bottom_right_argb, PVR_PCW_VERTEX, border_right, border_bottom);
+    Bevel_WriteVertex(bottom_right_argb, PVR_PCW_VERTEX, x1, y1);
+    Bevel_WriteVertex(bottom_right_argb, PVR_PCW_VERTEX, border_left_inner, border_bottom);
+    Bevel_WriteVertex(bottom_right_argb, PVR_PCW_VERTEX_END, border_left, y1);
 }

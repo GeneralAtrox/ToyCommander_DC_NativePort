@@ -1,7 +1,9 @@
 #include "tc_rt.h"
 
-/* One call to an original function: r4..r7 as the original sets them, r14 as runtime state. */
-static u32 call_fn(u32 target, u32 r14v, u32 a4, u32 a5, u32 a6, u32 a7)
+/* One call to an original function: r4..r7 as the original sets them.
+ * r14 is runtime state kept live by the harness (tc_call applies the callee's own change to it),
+ * so it is never written from a cached copy here. */
+static u32 call_fn(u32 target, u32 a4, u32 a5, u32 a6, u32 a7)
 {
     TcArgs a = {{0u, 0u, 0u, 0u},
                 {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
@@ -11,8 +13,33 @@ static u32 call_fn(u32 target, u32 r14v, u32 a4, u32 a5, u32 a6, u32 a7)
     a.r[1] = a5;
     a.r[2] = a6;
     a.r[3] = a7;
-    sh4_set_r(14, r14v);
     return tc_call(target, &a);
+}
+
+/* pref @r14; add #0x20,r14: the slot at r14 was never stored to by the original, so the store
+ * queue still holds the block it sent 0x40 bytes earlier. Copy that block back, then advance r14. */
+static void sq_pref_advance(void)
+{
+    u32 a = sh4_r(14);
+    /* pref only has an effect inside the store-queue window (0xe0000000..0xe3ffffff);
+     * for an ordinary RAM address it does nothing, so nothing is copied there. */
+    if ((a & 0xfc000000u) == 0xe0000000u) {
+        wr32(a + 0x00u, rd32(a - 0x40u + 0x00u));
+        wr32(a + 0x04u, rd32(a - 0x40u + 0x04u));
+        wr32(a + 0x08u, rd32(a - 0x40u + 0x08u));
+        wr32(a + 0x0cu, rd32(a - 0x40u + 0x0cu));
+        wr32(a + 0x10u, rd32(a - 0x40u + 0x10u));
+        wr32(a + 0x14u, rd32(a - 0x40u + 0x14u));
+        wr32(a + 0x18u, rd32(a - 0x40u + 0x18u));
+        wr32(a + 0x1cu, rd32(a - 0x40u + 0x1cu));
+    }
+    sh4_set_r(14, a + 0x20u);
+}
+
+/* mov.l value,@(r14 - 0x20): r14 is read live, never cached */
+static void store_r14_m20(u32 value)
+{
+    wr32(sh4_r(14) - 0x20u, value);
 }
 
 void fn_8c071742(u32 param_1, s32 param_2, s32 param_3)
@@ -30,7 +57,7 @@ void fn_8c071742(u32 param_1, s32 param_2, s32 param_3)
 
     u32 r0 = 0u, r1 = 0u, r2 = 0u, r3 = 0u;
     u32 r4 = (u32)param_1, r5 = (u32)param_2, r6 = (u32)param_3, r7 = 0u;
-    u32 r8 = 0u, r9 = 0u, r10 = 0u, r11 = 0u, r12 = 0u, r13 = 0u, r14 = 0u;
+    u32 r8 = 0u, r9 = 0u, r10 = 0u, r11 = 0u, r12 = 0u, r13 = 0u;
     u32 pr = 0u;
 
     /* prologue: push r13, r12, r11, r10, r9, r8, PR */
@@ -40,7 +67,6 @@ void fn_8c071742(u32 param_1, s32 param_2, s32 param_3)
     r11 = sh4_r(11);
     r12 = sh4_r(12);
     r13 = sh4_r(13);
-    r14 = sh4_r(14);
     wr32(SP - 4u, r13);
     wr32(SP - 8u, r12);
     wr32(SP - 12u, r11);
@@ -146,7 +172,7 @@ L_7cc:
     r7 = rd32(F + 0x00u);
     r3 = rd32(G4);
     r4 = rd32(F + 0x20u);
-    r0 = call_fn(r3, r14, r4, r5, r6, r7);
+    r0 = call_fn(r3, r4, r5, r6, r7);
     if (r0 != 0u) {
         goto L_b4e;
     }
@@ -158,7 +184,7 @@ L_84a:
     r7 = rd32(F + 0x00u);
     r2 = rd32(G3);
     r4 = rd32(F + 0x20u);
-    r0 = call_fn(r2, r14, r4, r5, r6, r7);
+    r0 = call_fn(r2, r4, r5, r6, r7);
     if (r0 != 0u) {
         goto L_b4e;
     }
@@ -171,7 +197,7 @@ L_85e:
     r3 = rd32(F + 0x1cu);
     r5 = rd32(F + 0x08u);
     r4 = rd32(r3 - 8u);
-    call_fn(FN_A, r14, r4, r5, r6, r7);
+    call_fn(FN_A, r4, r5, r6, r7);
 
 L_870:
     r3 = rd32(F + 0x34u);
@@ -182,7 +208,7 @@ L_870:
     r3 = rd32(F + 0x1cu);
     r5 = rd32(F + 0x10u);
     r4 = rd32(r3 - 4u);
-    call_fn(FN_A, r14, r4, r5, r6, r7);
+    call_fn(FN_A, r4, r5, r6, r7);
 
 L_882:
     r4 = 3u;
@@ -202,10 +228,10 @@ L_882:
 L_8a2:
     r5 = rd32(F + 0x08u);
     r4 = r11;
-    call_fn(FN_C, r14, r4, r5, r6, r7);
+    call_fn(FN_C, r4, r5, r6, r7);
     r5 = rd32(F + 0x10u);
     r4 = rd32(F + 0x04u);
-    call_fn(FN_C, r14, r4, r5, r6, r7);
+    call_fn(FN_C, r4, r5, r6, r7);
     r2 = rd32(F + 0x0cu);
     if (r2 == 0u) {
         goto L_8bc;
@@ -216,10 +242,10 @@ L_8bc:
     r4 = rd32(F + 0x1cu);
     r5 = rd32(F + 0x08u);
     r4 = rd32(r4);
-    call_fn(FN_A, r14, r4, r5, r6, r7);
+    call_fn(FN_A, r4, r5, r6, r7);
     r5 = rd32(F + 0x08u);
     r4 = rd32(F + 0x00u);
-    call_fn(FN_C, r14, r4, r5, r6, r7);
+    call_fn(FN_C, r4, r5, r6, r7);
     r2 = rd32(F + 0x28u) - 1u;
     wr32(F + 0x28u, r2);
     if (r2 != 0u) {
@@ -266,13 +292,11 @@ L_8da:
     r7 = rd32(F + 0x00u);
     r2 = rd32(G3);
     r4 = rd32(F + 0x20u);
-    r0 = call_fn(r2, r14, r4, r5, r6, r7);
+    r0 = call_fn(r2, r4, r5, r6, r7);
     if (r0 == 0u) {
         goto L_8bc;
     }
-    r3 = LIT_F;
-    r4 = r14 - 0x20u;
-    wr32(r4, r3);
+    store_r14_m20(LIT_F);
     goto L_990;
 
 L_978:
@@ -281,13 +305,11 @@ L_978:
     r7 = rd32(F + 0x00u);
     r3 = rd32(G4);
     r4 = rd32(F + 0x20u);
-    r0 = call_fn(r3, r14, r4, r5, r6, r7);
+    r0 = call_fn(r3, r4, r5, r6, r7);
     if (r0 == 0u) {
         goto L_9be;
     }
-    r2 = LIT_F;
-    r4 = r14 - 0x20u;
-    wr32(r4, r2);
+    store_r14_m20(LIT_F);
 
 L_990:
     goto L_b4e;
@@ -297,21 +319,21 @@ L_996:
     r6 = rd32(F + 0x04u);
     r7 = rd32(F + 0x10u);
     r4 = r11;
-    call_fn(FN_B, r14, r4, r5, r6, r7);
+    call_fn(FN_B, r4, r5, r6, r7);
     r5 = rd32(F + 0x10u);
     r4 = rd32(F + 0x04u);
-    call_fn(FN_C, r14, r4, r5, r6, r7);
+    call_fn(FN_C, r4, r5, r6, r7);
     goto L_9be;
 
 L_9ac:
     r5 = rd32(F + 0x08u);
     r4 = r11;
-    call_fn(FN_C, r14, r4, r5, r6, r7);
+    call_fn(FN_C, r4, r5, r6, r7);
     r5 = rd32(F + 0x10u);
     r6 = r11;
     r7 = rd32(F + 0x08u);
     r4 = rd32(F + 0x04u);
-    call_fn(FN_B, r14, r4, r5, r6, r7);
+    call_fn(FN_B, r4, r5, r6, r7);
     goto L_9be;
 
 L_9be:
@@ -320,7 +342,7 @@ L_9be:
     r4 = rd32(F + 0x1cu);
     r12 = rd32(F + 0x0cu);
     r4 = rd32(r4);
-    call_fn(FN_A, r14, r4, r5, r6, r7);
+    call_fn(FN_A, r4, r5, r6, r7);
     r4 = rd32(F + 0x28u) - 1u;
     if (r4 == 0u) {
         goto L_a34;
@@ -358,7 +380,7 @@ L_9be:
     r7 = rd32(F + 0x2cu);
     r3 = rd32(G4);
     r5 = rd32(F + 0x04u);
-    r0 = call_fn(r3, r14, r4, r5, r6, r7);
+    r0 = call_fn(r3, r4, r5, r6, r7);
     if (r0 != 0u) {
         goto L_a34;
     }
@@ -370,7 +392,7 @@ L_a22:
     r7 = rd32(F + 0x2cu);
     r1 = rd32(G3);
     r5 = rd32(F + 0x04u);
-    r0 = call_fn(r1, r14, r4, r5, r6, r7);
+    r0 = call_fn(r1, r4, r5, r6, r7);
     if (r0 != 0u) {
         goto L_a34;
     }
@@ -400,28 +422,29 @@ L_a34:
     r6 = rd32(F + 0x00u);
     r7 = rd32(F + 0x14u);
     r4 = r11;
-    call_fn(FN_B, r14, r4, r5, r6, r7);
+    call_fn(FN_B, r4, r5, r6, r7);
     r2 = rd32(F + 0x24u);
     if (r2 == 0u) {
-        r14 = r14 + 0x20u;
+        /* pref @r14; add #0x20,r14 */
+        sq_pref_advance();
     }
     r5 = rd32(F + 0x14u);
     r4 = rd32(F + 0x00u);
     goto L_aa0;
 
 L_a68:
-    r3 = FN_C;
     r5 = rd32(F + 0x14u);
     r4 = rd32(F + 0x00u);
-    call_fn(FN_C, r14, r4, r5, r6, r7);
+    call_fn(FN_C, r4, r5, r6, r7);
     r5 = rd32(F + 0x10u);
     r6 = rd32(F + 0x00u);
     r7 = rd32(F + 0x14u);
     r4 = rd32(F + 0x04u);
-    call_fn(FN_B, r14, r4, r5, r6, r7);
+    call_fn(FN_B, r4, r5, r6, r7);
     r2 = rd32(F + 0x24u);
     if (r2 == 0u) {
-        r14 = r14 + 0x20u;
+        /* pref @r14; add #0x20,r14 */
+        sq_pref_advance();
     }
     goto L_ad8;
 
@@ -431,18 +454,18 @@ L_a86:
     r7 = rd32(F + 0x14u);
     r6 = r12;
     r4 = r11;
-    call_fn(FN_B, r14, r4, r5, r6, r7);
+    call_fn(FN_B, r4, r5, r6, r7);
     r5 = rd32(F + 0x10u);
     r6 = r12;
     r7 = rd32(F + 0x14u);
     r4 = rd32(F + 0x04u);
-    call_fn(FN_B, r14, r4, r5, r6, r7);
+    call_fn(FN_B, r4, r5, r6, r7);
     r5 = rd32(F + 0x14u);
     r4 = r12;
     goto L_aa0;
 
 L_aa0:
-    call_fn(FN_C, r14, r4, r5, r6, r7);
+    call_fn(FN_C, r4, r5, r6, r7);
     goto L_ad8;
 
 L_aaa:
@@ -450,10 +473,11 @@ L_aaa:
     r6 = r11;
     r7 = rd32(F + 0x08u);
     r4 = rd32(F + 0x00u);
-    call_fn(FN_B, r14, r4, r5, r6, r7);
+    call_fn(FN_B, r4, r5, r6, r7);
     r2 = rd32(F + 0x24u);
     if (r2 == 0u) {
-        r14 = r14 + 0x20u;
+        /* pref @r14; add #0x20,r14 */
+        sq_pref_advance();
     }
 
 L_abe:
@@ -461,7 +485,7 @@ L_abe:
     r6 = rd32(F + 0x04u);
     r7 = rd32(F + 0x10u);
     r4 = rd32(F + 0x00u);
-    call_fn(FN_B, r14, r4, r5, r6, r7);
+    call_fn(FN_B, r4, r5, r6, r7);
     goto L_ad8;
 
 L_acc:
@@ -469,7 +493,7 @@ L_acc:
     r6 = r11;
     r7 = rd32(F + 0x08u);
     r4 = rd32(F + 0x00u);
-    call_fn(FN_B, r14, r4, r5, r6, r7);
+    call_fn(FN_B, r4, r5, r6, r7);
     r13 = 1u;
 
 L_ad8:
@@ -480,9 +504,7 @@ L_ad8:
     }
 
 L_ae2:
-    r1 = LIT_F;
-    r4 = r14 - 0x20u;
-    wr32(r4, r1);
+    store_r14_m20(LIT_F);
     goto L_b5e;
 
 L_af0:
@@ -509,9 +531,7 @@ L_af0:
     if (r13 == 0u) {
         goto L_b40;
     }
-    r0 = LIT_F;
-    r4 = r14 - 0x20u;
-    wr32(r4, r0);
+    store_r14_m20(LIT_F);
     r3 = rd32(F + 0x24u);
     if (r3 != 0u) {
         goto L_b4e;
@@ -541,6 +561,5 @@ L_b52:
 L_b5e:
     r1 = rd32(F + 0x1cu) + 4u;
     wr32(G1, r1);
-    sh4_set_r(14, r14);
     return;
 }

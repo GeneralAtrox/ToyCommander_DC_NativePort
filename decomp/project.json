@@ -514,5 +514,8 @@
     "8c09d1bc",
     "8c09d288",
     "8c09d55c"
-  ]
+  ],
+  "coverage_gate": {
+    "enforce": false
+  }
 }

@@ -13,7 +13,6 @@ static void Vertex_Set(TaVertexPos *v, f32 x, f32 y, f32 z)
  * g_lineWidth away along the normal. The four vertices go to the vertex writer in order. */
 void Draw_Line2D(u32 color, f32 x0, f32 y0, f32 x1, f32 y1)
 {
-    u32 ta_cursor = sh4_r(14);
     f32 normal_x = y0 - y1;
     f32 normal_y = x1 - x0;
     f32 offset_x;
@@ -45,10 +44,11 @@ void Draw_Line2D(u32 color, f32 x0, f32 y0, f32 x1, f32 y1)
     Vertex_Set(&verts[2], x0 + offset_x, y0 + offset_y, depth);
     Vertex_Set(&verts[3], x1 + offset_x, y1 + offset_y, depth);
 
+    /* The writer advances the TA pointer r14 itself on each call. */
     for (index = 0; index < 4; index++) {
-        sh4_set_r(14, ta_cursor);
-        PvrVertex_WriteColor(&verts[index], color, 0xe0000000u);
+        PvrVertex_WriteColor(&verts[index], color, PVR_PCW_VERTEX);
     }
 
-    *(u32 *)(uintptr_t)(ta_cursor - 0x20u) = 0xf0000000u;
+    /* The last vertex written ends the strip; read the TA pointer after the calls. */
+    *(u32 *)(uintptr_t)(sh4_r(14) - PVR_VERTEX_SIZE) = PVR_PCW_VERTEX_END;
 }

@@ -1,5 +1,21 @@
 #include "tc_rt.h"
 
+/* Fills the callee argument block that the original does not set: fr5..fr11 are 0 here,
+ * the words at @(0,r15)..@(28,r15) are the frame at sp, and r0..r3 are not used by these callees. */
+static void tc_init_rest(TcArgs *a, u32 sp)
+{
+    u32 k;
+    for (k = 1u; k < 8u; k++) {
+        a->fr[k] = 0.0f;
+    }
+    for (k = 0u; k < 8u; k++) {
+        a->s[k] = rd32(sp + 4u * k);
+    }
+    for (k = 0u; k < 4u; k++) {
+        a->rlo[k] = 0u;
+    }
+}
+
 void fn_8c070540(u32 param_1, u32 param_2, u32 param_3, u32 param_4, u32 param_5)
 {
     u32 sp;
@@ -15,9 +31,10 @@ void fn_8c070540(u32 param_1, u32 param_2, u32 param_3, u32 param_4, u32 param_5
     u32 r2v;
     f32 fr3;
     TcArgs args;
+    TcArgs args2;
 
+    /* frame: the original pushes r13, r12, r11, PR and then sp = r15 - 0x14 */
     sp = 0x8cffe000u - 0x24u;
-    r14 = sh4_r(14);
 
     /* locals: r4..r7 and fr4 stored in the frame */
     wr32(sp + 0x0u, param_2);
@@ -38,27 +55,10 @@ void fn_8c070540(u32 param_1, u32 param_2, u32 param_3, u32 param_4, u32 param_5
     args.r[2] = t;
     args.r[3] = param_5;
     args.fr[0] = rdf32(sp + 0x8u);
-    args.fr[1] = 0.0f;
-    args.fr[2] = 0.0f;
-    args.fr[3] = 0.0f;
-    args.fr[4] = 0.0f;
-    args.fr[5] = 0.0f;
-    args.fr[6] = 0.0f;
-    args.fr[7] = 0.0f;
-    args.s[0] = 0u;
-    args.s[1] = 0u;
-    args.s[2] = 0u;
-    args.s[3] = 0u;
-    args.s[4] = 0u;
-    args.s[5] = 0u;
-    args.s[6] = 0u;
-    args.s[7] = 0u;
-    args.rlo[0] = 0u;
-    args.rlo[1] = 0u;
-    args.rlo[2] = 0u;
-    args.rlo[3] = 0u;
-    sh4_set_r(14, r14);
+    tc_init_rest(&args, sp);
     ret = tc_call(0x8c0703f4u, &args);
+
+    /* r14 may have been advanced by the callee: never use a copy from before the call */
 
     a = rd32(0x8c110df4u);
     wr32(0x8c110df4u, a ^ 1u);
@@ -118,40 +118,18 @@ void fn_8c070540(u32 param_1, u32 param_2, u32 param_3, u32 param_4, u32 param_5
     if (ret == 0u) {
         /* LAB_8c070606 */
         if (rd32(0x8c110df0u) == 0u) {
-            TcArgs args2;
-            args2.r[0] = 0u;
-            args2.r[1] = 0u;
-            args2.r[2] = 0u;
-            args2.r[3] = 0u;
-            args2.fr[0] = rdf32(sp + 0x8u);
-            args2.fr[1] = 0.0f;
-            args2.fr[2] = 0.0f;
-            args2.fr[3] = 0.0f;
-            args2.fr[4] = 0.0f;
-            args2.fr[5] = 0.0f;
-            args2.fr[6] = 0.0f;
-            args2.fr[7] = 0.0f;
-            args2.s[0] = 0u;
-            args2.s[1] = 0u;
-            args2.s[2] = 0u;
-            args2.s[3] = 0u;
-            args2.s[4] = 0u;
-            args2.s[5] = 0u;
-            args2.s[6] = 0u;
-            args2.s[7] = 0u;
-            args2.rlo[0] = 0u;
-            args2.rlo[1] = 0u;
-            args2.rlo[2] = 0u;
-            args2.rlo[3] = 0u;
-            r1v = rd32(0x8c110db0u);
-            args2.r[1] = r1v;
             args2.r[0] = rd32(0x8c110decu);
-            sh4_set_r(14, r14);
+            args2.r[1] = rd32(0x8c110db0u);
+            args2.r[2] = ret;
+            args2.r[3] = w;
+            args2.fr[0] = rdf32(sp + 0x8u);
+            tc_init_rest(&args2, sp);
             (void)tc_call(0x8c075810u, &args2);
             wr32(0x8c0a89a0u, 0x8c070340u);
         }
     } else {
-        /* LAB_8c0705ee */
+        /* LAB_8c0705ee: r14 is the live value after the callee */
+        r14 = sh4_r(14);
         wr32(r14 - 0x40u, 0xf0000000u);
         if (rd32(0x8c110df0u) == 7u) {
             wr32(0x8c0a89a0u, 0x8c070626u);

@@ -1,7 +1,7 @@
 #include "tc_rt.h"
 
-/* Call 0x8c06fd38 with r4..r7 = a0..a3. r14 is runtime state the callee compares. */
-static void call_fd38(u32 a0, u32 a1, u32 a2, u32 a3, u32 sp, u32 r14)
+/* Call 0x8c06fd38 with r4..r7 = a0..a3. r14 is live runtime state: read it now, at the call. */
+static void call_fd38(u32 a0, u32 a1, u32 a2, u32 a3, u32 sp)
 {
     TcArgs t;
     u32 i;
@@ -18,12 +18,12 @@ static void call_fd38(u32 a0, u32 a1, u32 a2, u32 a3, u32 sp, u32 r14)
     for (i = 0u; i < 4u; i++) {
         t.rlo[i] = 0u;
     }
-    sh4_set_r(14, r14);
+    sh4_set_r(14, sh4_r(14));
     (void)tc_call(0x8c06fd38u, &t);
 }
 
-/* Call 0x8c07579c with r4 = a0, r5 = a1. r14 is runtime state the callee compares. */
-static void call_ga(u32 a0, u32 a1, u32 sp, u32 r14)
+/* Call 0x8c07579c with r4 = a0, r5 = a1. r14 is live runtime state: read it now, at the call. */
+static void call_ga(u32 a0, u32 a1, u32 sp)
 {
     TcArgs t;
     u32 i;
@@ -40,14 +40,21 @@ static void call_ga(u32 a0, u32 a1, u32 sp, u32 r14)
     for (i = 0u; i < 4u; i++) {
         t.rlo[i] = 0u;
     }
-    sh4_set_r(14, r14);
+    sh4_set_r(14, sh4_r(14));
     (void)tc_call(0x8c07579cu, &t);
+}
+
+/* The original's `pref @r14; add #0x20,r14`: pref is only a cache hint and the original leaves the
+ * slot's memory unchanged, so only the add is observable: advance the live r14 by 0x20. */
+static void sq_pref_advance(void)
+{
+    u32 a = sh4_r(14);
+    sh4_set_r(14, a + 0x20u);
 }
 
 u32 fn_8c06fe52(s32 param_1, u32 param_2)
 {
     u32 sp = 0x8cffdfe0u; /* r15 after the prologue: 0x8cffe000 - 32 */
-    u32 r14 = sh4_r(14);
     u32 vA, vB, vC, vD, m;
 
     /* prologue: saves of r13, r12, r11, r10, r9, r8 (entry values), PR, then param_2 at @r15 */
@@ -67,52 +74,50 @@ u32 fn_8c06fe52(s32 param_1, u32 param_2)
 
     if (param_1 == 2) {
         /* 8c06fea2 */
-        call_ga(vC, vA, sp, r14);
+        call_ga(vC, vA, sp);
         {
             u32 t4 = rd32(0x8c110d2cu);
             u32 t5 = rd32(0x8c110cf0u);
             u32 t6 = rd32(0x8c110d30u);
             u32 t7 = rd32(0x8c110cf4u);
-            call_fd38(t4, t5, t6, t7, sp, r14);
+            call_fd38(t4, t5, t6, t7, sp);
         }
         m = rd32(sp);
         if (m == 0u) {
-            r14 += 0x20u;
-            sh4_set_r(14, r14);
+            sq_pref_advance();
         }
         return rd32(sp);
     }
     if (param_1 == 3) {
         /* 8c06fec4 */
-        call_fd38(vD, vB, vC, vA, sp, r14);
+        call_fd38(vD, vB, vC, vA, sp);
         {
             u32 t4 = rd32(0x8c110d2cu);
             u32 t5 = rd32(0x8c110cf0u);
             u32 t6 = rd32(0x8c110d30u);
             u32 t7 = rd32(0x8c110cf4u);
-            call_fd38(t4, t5, t6, t7, sp, r14);
+            call_fd38(t4, t5, t6, t7, sp);
         }
         {
             u32 c4 = rd32(0x8c110d30u);
             u32 c5 = rd32(0x8c110cf4u);
-            call_ga(c4, c5, sp, r14);
+            call_ga(c4, c5, sp);
         }
         return rd32(sp);
     }
     if (param_1 == 4) {
         /* 8c06fee8 */
-        call_fd38(vC, vA, vD, vB, sp, r14);
+        call_fd38(vC, vA, vD, vB, sp);
         m = rd32(sp);
         if (m == 0u) {
-            r14 += 0x20u;
-            sh4_set_r(14, r14);
+            sq_pref_advance();
         }
         {
             u32 t4 = rd32(0x8c110d30u);
             u32 t5 = rd32(0x8c110cf4u);
             u32 t6 = rd32(0x8c110d2cu);
             u32 t7 = rd32(0x8c110cf0u);
-            call_fd38(t4, t5, t6, t7, sp, r14);
+            call_fd38(t4, t5, t6, t7, sp);
         }
         return rd32(sp);
     }
@@ -121,27 +126,26 @@ u32 fn_8c06fe52(s32 param_1, u32 param_2)
         {
             u32 t6 = rd32(0x8c110d2cu);
             u32 t7 = rd32(0x8c110cf0u);
-            call_fd38(vC, vA, t6, t7, sp, r14);
+            call_fd38(vC, vA, t6, t7, sp);
         }
         return rd32(sp);
     }
     if (param_1 == 6) {
         /* 8c06ff20 */
-        call_fd38(vC, vA, vD, vB, sp, r14);
+        call_fd38(vC, vA, vD, vB, sp);
         return 1u;
     }
 
     /* default, 8c06fe8c */
-    call_fd38(vD, vB, vC, vA, sp, r14);
+    call_fd38(vD, vB, vC, vA, sp);
     m = rd32(sp);
     if (m == 0u) {
-        r14 += 0x20u;
-        sh4_set_r(14, r14);
+        sq_pref_advance();
     }
     {
         u32 c4 = rd32(0x8c110d30u);
         u32 c5 = rd32(0x8c110cf4u);
-        call_ga(c4, c5, sp, r14);
+        call_ga(c4, c5, sp);
     }
     return rd32(sp);
 }
