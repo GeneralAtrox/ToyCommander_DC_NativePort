@@ -1,7 +1,7 @@
 #include "game.h"
 
-/* XMTRX = XMTRX * m: the matrix is applied to a point first, then the current XMTRX. */
+/* Multiplies the XMTRX bank by the matrix m (XMTRX = XMTRX * m). */
 void Xmtrx_MulMat3(const Mat3 *m)
 {
-    Xmtrx_MulLoaded(m, (XmtrxLoadFn)Xmtrx_LoadMat3);
+    Xmtrx_MulLoaded(m, Xmtrx_LoadMat3, sh4_fr(12));
 }

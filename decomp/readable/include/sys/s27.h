@@ -16,7 +16,9 @@
  *
  * Products: Xmtrx_Mul* set XMTRX = XMTRX * L (L applied first to a point), Xmtrx_PreMul* set XMTRX = L * XMTRX,
  * where L is what the named loader would put in XMTRX. Both run the loader through Xmtrx_MulLoaded /
- * Xmtrx_PreMulLoaded (the loader address in r0, its argument in r4). Xmtrx_PreMulLoaded's loader returns into
+ * Xmtrx_PreMulLoaded (the loader address in r0, its argument in r4, and fr12 as the stack word saved_fr12: every
+ * caller pushes fr12 in its branch delay slot and the shared tail pops that word back into fr12, so the accumulator
+ * comes through unchanged; pass sh4_fr(12)). Xmtrx_PreMulLoaded's loader returns into
  * Xmtrx_MulLoaded's ftrv tail (8c06163e, set as PR): keep that control flow as the raw code has it. Likewise
  * Xmtrx_PreMulPoppedInverse runs Xmtrx_SwapTop and then the body of Xmtrx_InvertMulPop2 (8c0616ee), and
  * Xmtrx_LoadRotYXZ runs Xmtrx_LoadRotY and then the tail of Xmtrx_RotateYXZ (8c061aa0): these are code

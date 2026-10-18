@@ -1,7 +1,9 @@
 #include "game.h"
 
-/* Rotates the transform in XMTRX about Z by angle: multiplies XMTRX by the Z-rotation loaded by Xmtrx_LoadRotZ. */
+/* Multiplies XMTRX by a Z-rotation: the loader Xmtrx_LoadRotZ gets the angle as its argument. */
 void Xmtrx_RotateZ(s32 angle)
 {
-    Xmtrx_MulLoaded((const void *)(uintptr_t)angle, (XmtrxLoadFn)Xmtrx_LoadRotZ);
+    Xmtrx_MulLoaded((const void *)(uintptr_t)(u32)angle,
+                    (XmtrxLoadFn)Xmtrx_LoadRotZ,
+                    sh4_fr(12));
 }

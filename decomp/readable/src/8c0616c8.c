@@ -1,7 +1,7 @@
 #include "game.h"
 
-/* Xmtrx = Xmtrx_LoadRotInverse(rot) * Xmtrx: the rotation-inverse loader is applied to the left of the back bank. */
+/* Pre-multiplies XMTRX by the inverse of rot's rotation (XMTRX = rot^-1 * XMTRX). */
 void Xmtrx_PreMulRotInverse(const Mat3 *rot)
 {
-    Xmtrx_PreMulLoaded(rot, (XmtrxLoadFn)Xmtrx_LoadRotInverse);
+    Xmtrx_PreMulLoaded(rot, Xmtrx_LoadRotInverse, sh4_fr(12));
 }

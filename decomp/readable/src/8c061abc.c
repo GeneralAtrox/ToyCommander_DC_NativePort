@@ -1,7 +1,7 @@
 #include "game.h"
 
+/* Multiplies XMTRX by the rotation about X, loaded with the angle as its argument. */
 void Xmtrx_RotateX(s32 angle)
 {
-    /* The loader Xmtrx_LoadRotX is passed by name; the angle is handed to it as the argument. */
-    Xmtrx_MulLoaded((const void *)(uintptr_t)(u32)angle, (XmtrxLoadFn)Xmtrx_LoadRotX);
+    Xmtrx_MulLoaded((const void *)(uintptr_t)angle, (XmtrxLoadFn)Xmtrx_LoadRotX, sh4_fr(12));
 }
