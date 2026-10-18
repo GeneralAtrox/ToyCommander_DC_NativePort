@@ -8,8 +8,8 @@ void fn_8c035a0c(s32 param_r4)
     u32 i;
     u32 t;
     /* Literal-pool floats at 0x8c035b10 and 0x8c035b20 (values not annotated). */
-    f32 l1 = 1.0f;
-    f32 l2 = 0.0909090859f;
+    f32 l1 = 1e-06f;
+    f32 l2 = 0.0909090862f;
     f32 ret1;
     TcArgs a = { { 0, 0, 0, 0 }, { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f } };
 

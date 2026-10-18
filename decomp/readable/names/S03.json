@@ -16,7 +16,7 @@
   "8c01a9c8": {"proto": "void Body_InitK12Dynamics(UnitBodyK12 *body, const UnitExt *unit, f32 extent_a, f32 extent_b)", "storage": ["r4", "r5", "fr5", "fr6"]},
   "8c01be88": {"proto": "s32 ScriptCtx_ReadS16(ScriptCtx *ctx)"},
   "8c01bea6": {"proto": "f32 ScriptCtx_ReadF32(ScriptCtx *ctx)"},
-  "8c01becc": {"proto": "s32 ScriptOp_FloatIntZero(ScriptCtx *ctx)"},
+  "8c01becc": {"proto": "f32 ScriptOp_FloatZero(ScriptCtx *ctx)", "raw_ret": "f32"},
   "8c01bed0": {"proto": "f32 ScriptOp_MinusOneFloat(ScriptCtx *ctx)"},
   "8c01bed6": {"proto": "f32 ScriptOp_IntToFloat(ScriptCtx *ctx)"},
   "8c01c59c": {"proto": "s32 ScriptOp_AnimEnded(ScriptCtx *ctx)", "raw_ret": "s32"},

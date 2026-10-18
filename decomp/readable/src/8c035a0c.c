@@ -1,20 +1,20 @@
 #include "game.h"
 
-/* Steps one kind-11 entity: stops it when nearly still, integrates its body, flags it as moved when its transform
- * changed, then recomputes the body's world-space inverse inertia and angular momentum terms. */
+/* One physics step for a kind-11 unit: clears tiny linear velocities, integrates the body, flags it as moved when
+ * its transform changed, and refreshes the world inertia tensor and angular velocity. */
 void Physics_StepEntityKind11(Entity *entity)
 {
     RigidBody *body = entity->body;
     RigidDynamics *dyn = &body->dyn;
     Transform before;
-    f32 speed;
+    f32 speed_sq;
 
     if (body->flags != 0) {
         return;
     }
 
-    speed = Vec3_LengthSq(&dyn->velocity);
-    if (speed < 1.0f) {
+    speed_sq = Vec3_LengthSq(&dyn->velocity);
+    if (speed_sq < 1e-06f) {
         dyn->velocity.x = 0.0f;
         dyn->velocity.y = 0.0f;
         dyn->velocity.z = 0.0f;
@@ -22,7 +22,7 @@ void Physics_StepEntityKind11(Entity *entity)
 
     before = body->xform;
     RigidDynamics_Integrate(dyn, &body->xform);
-    if (Transform_Equal(&before, &body->xform) == 0) {
+    if (!Transform_Equal(&before, &body->xform)) {
         entity->event_flags |= ENTITY_EVENT_MOVED;
     }
 

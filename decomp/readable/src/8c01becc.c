@@ -1,8 +1,8 @@
 #include "game.h"
 
-/* Always returns 0; the context is not used. */
-s32 ScriptOp_FloatIntZero(ScriptCtx *ctx)
+/* Script float expression that always evaluates to 0.0; ctx is not read. */
+f32 ScriptOp_FloatZero(ScriptCtx *ctx)
 {
     (void)ctx;
-    return 0;
+    return 0.0f;
 }

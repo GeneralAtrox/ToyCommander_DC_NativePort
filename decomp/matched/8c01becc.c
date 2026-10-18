@@ -1,6 +1,6 @@
 #include "tc_rt.h"
 
-u32 fn_8c01becc(void)
+f32 fn_8c01becc(void)
 {
-    return 0;
+    return 0.0f;
 }

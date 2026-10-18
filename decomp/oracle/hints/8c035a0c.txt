@@ -1,0 +1,7 @@
+# hints for fn_8c035a0c (Physics_StepEntityKind11), port playtest: flying toys ~18x too slow
+# Call 0 is Vec3_LengthSq(&velocity); the function zeroes the velocity when the literal at 8c035b10 (0x358637bd,
+# 1e-6) is above it. The mocked returns (small ints, pointers, 0, random words) never fell in [1e-6, 1), so the
+# matched/readable C's guessed 1.0f passed 96/96 and zeroed every substep's velocity in the port. Pinned just above
+# the literal (2e-6): the velocity must be kept. Until the oracle draws float callee returns (or TcGuide harvests
+# mova/fmov.s literals), this leaves the zeroing block unreached by the harness (coverage 6/7).
+genret 0 0x360637bd

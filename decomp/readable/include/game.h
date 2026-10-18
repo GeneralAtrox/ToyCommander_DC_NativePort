@@ -242,7 +242,7 @@ u32 Math_AlignUp2(u32 x);
 u32 Math_AlignUp4(u32 x);
 s32 ScriptCtx_ReadS16(ScriptCtx *ctx);
 f32 ScriptCtx_ReadF32(ScriptCtx *ctx);
-s32 ScriptOp_FloatIntZero(ScriptCtx *ctx);
+f32 ScriptOp_FloatZero(ScriptCtx *ctx);
 f32 ScriptOp_MinusOneFloat(ScriptCtx *ctx);
 f32 ScriptOp_IntToFloat(ScriptCtx *ctx);
 f32 ScriptOp_ExtFieldFloat(ScriptCtx *ctx);
