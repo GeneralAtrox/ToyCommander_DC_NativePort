@@ -46,3 +46,20 @@ through the function table at **0x8c0a3cec-0x8c0a3d18** (plus 0x8c0a3cdc/0x8c0a3
   through input-derived pointers. They need a look after the r14 landing, together with the handlers.
 - **Raw round result (2026-10-17 16:24, TC 8f5ff7e):** 111 of 130 matched; 7 skipped (above); 12 held back (10 never
   started, plus 8c09d080 and 8c09d888, which were stopped).
+- **Retry of the 7 on r14 tooling (2026-10-18 02:17-03:25, DP a06efc3, run alone on TC):**
+  - The dt-wrap fix worked: 8c09d820 matched on attempt 1, and 8c09ce6c matched on attempt 3.
+  - **8c09cf44: a new class, the store-queue model.** The harness now builds (48+48 valid vectors, all 11 blocks hit),
+    but attempts 1-4 FAILed and attempt 5 was stopped to free TC for phase D. Attempt 4 had 3 of 48 dev and 2 of 48
+    hidden vectors differing. Its note: "loads from the store-queue block that `pref @r14` sent (stale-word model) give
+    wrong values". Example: vector 27 (r14=0xe2c00580) expects 8c000000 at 0x8cc00590 and gets 8cc800c0. The C cannot
+    express what the oracle's SQ model does to memory read back after the `pref`. This is Part B's store-queue scope
+    (TcSq); requeue it after that model is settled.
+  - **Decoder core 8c09acc4, 8c09ae88, 8c09af40: still skipped,** with the same "read machine code at X (R8)" faults
+    (x768/x766/x768). The examples fault at 8c0b0288, 8c0b0440 and 8c0b8440, which lie inside code ranges
+    (8c0b0280-8c0b028c, 8c0b041c-8c0b0546, 8c0b83a8-8c0b8496) reached through input-derived pointers. r14 does not
+    cover this class: the oracle needs those decoder tables treated as readable data, or inputs seeded from the real
+    call sites.
+  - **Dispatcher 8c09b164: still skipped,** with the same mixed faults (read X x661, hardware register x10, more than
+    4096 calls x61, write outside RAM x8).
+  - Still held back: the 12 handlers in the list above (8c09d008 ... 8c09d9dc). They should now pass the dt-wrap
+    class like 8c09d820.
