@@ -1,0 +1,8 @@
+# hints for fn_8c0805a0 (Lib_SegmentHitsTaperedCapsule)
+# Call 8 is Vec3_Dot(seg, axis_dir); the end-plane tests run only when |dot| is above the literal at 8c08072c
+# (0x38d1b717, 1e-4). The mocked returns never fell in (1e-4, 1e-3], so the matched/readable C's guessed 1e-3f passed.
+# Calls 0 and 1 (8c07f1fc) return 0 so the path reaches call 8 (their nonzero early return is then unreached);
+# call 8 is pinned between the two literals (5e-4): the original runs the end-plane tests, 1e-3 skips them.
+genret 0 0
+genret 1 0
+genret 8 0x3a03126f

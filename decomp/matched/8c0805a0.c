@@ -43,7 +43,7 @@ u32 fn_8c0805a0(u32 param_r4, u32 param_r5, u32 param_r6, u32 param_r7, f32 para
     f32 fr3 = 0.0f;
     f32 fr4 = 0.0f;
     f32 fr5 = 0.0f;
-    f32 k = 1.0e-3f; /* float literal at 8c08072c (not annotated in asm.txt): candidate value */
+    f32 k = 1.0e-4f; /* float literal at 8c08072c = 0x38d1b717 (1.0e-4f) */
     int t = 0;
     TcArgs ta;
 

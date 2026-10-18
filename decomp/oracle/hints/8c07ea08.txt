@@ -1,0 +1,5 @@
+# hints for fn_8c07ea08 (Lib_SphereSphereContact)
+# Call 0 is Vec3_LengthSq(normal); the fixed (1, 0, 0) normal is used when it is below the literal at 8c07ead8
+# (0x38d1b717, 1e-4). The mocked returns never fell in [1e-6, 1e-4), so the matched/readable C's guessed 1e-6f passed.
+# Pinned between the two (5e-5): the original takes the fixed-normal branch, 1e-6 does not.
+genret 0 0x3851b717

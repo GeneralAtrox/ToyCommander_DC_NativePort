@@ -1,5 +1,6 @@
 #include "game.h"
 
+/* fabs for a float: only used to compare, so the sign of zero does not matter here. */
 static f32 fabs_f(f32 x)
 {
     if (x < 0.0f) {
@@ -8,126 +9,140 @@ static f32 fabs_f(f32 x)
     return x;
 }
 
-/* 1 when segment p0-p1 touches the tapered capsule from capA (radiusA) to capB (radiusB): an end inside it, an end
- * sphere, or the tapered side (a quadratic in the segment parameter). */
+/* True when a segment parameter lies in [0, 1]. */
+static int param_in_unit_range(f32 t)
+{
+    if (t < 0.0f) {
+        return 0;
+    }
+    if (t > 1.0f) {
+        return 0;
+    }
+    return 1;
+}
+
+/* Whether segment p0-p1 touches the tapered capsule from capA (radiusA) to capB (radiusB): an end inside it,
+ * an end sphere, or the tapered side (a quadratic in the frame of the capsule axis). */
 u32 Lib_SegmentHitsTaperedCapsule(const f32 *p0, const f32 *p1, const f32 *capA, const f32 *capB, f32 radiusA, f32 radiusB)
 {
-    const f32 epsilon = 1.0e-3f;
     Vec3 axis;
-    Vec3 axis_dir;
-    Mat3 frame;
-    Vec3 a_to_p0;
+    Vec3 axisDir;
+    Mat3 axisFrame;
+    Vec3 relP0;
     Vec3 seg;
-    Vec3 p0_to_b;
+    Vec3 capBFromP0;
     Vec3 hit;
-    Vec3 seg_local;
-    Vec3 start_local;
-    f32 axis_len_sq;
-    f32 inv_axis_len;
-    f32 axis_len;
-    f32 dir_dot;
-    f32 inv_dir_dot;
-    f32 start_dot;
-    f32 t_a;
-    f32 t_b;
-    f32 slope;
-    f32 start_radius;
-    f32 seg_rate;
-    f32 qa;
-    f32 qb;
-    f32 qc;
+    Vec3 p0Local;
+    Vec3 segLocal;
+    f32 axisLenSq;
+    f32 invAxisLen;
+    f32 axisLen;
+    f32 segAxis;
+    f32 invSegAxis;
+    f32 axialOffset;
+    f32 tEnter;
+    f32 tExit;
+    f32 hitLenSq;
+    f32 distSq;
+    f32 radiusSlope;
+    f32 radiusAtP0;
+    f32 segRadiusDelta;
+    f32 quadA;
+    f32 quadB;
+    f32 quadC;
     f32 disc;
-    f32 sqrt_disc;
-    f32 inv_qa;
-    f32 t;
+    f32 invQuadA;
+    f32 sqrtDisc;
+    f32 tNear;
+    f32 tFar;
     f32 axial;
 
     if (Lib_TaperedCylinderContainsPoint(p0, capA, capB, radiusA, radiusB)) {
-        return 1u;
+        return 1;
     }
     if (Lib_TaperedCylinderContainsPoint(p1, capA, capB, radiusA, radiusB)) {
-        return 1u;
+        return 1;
     }
 
-    /* Capsule axis, its unit direction and the frame that maps world directions onto it. */
+    /* Unit axis from capA to capB, and its length. */
     Lib_Vec3SubB(&axis.x, capB, capA);
-    axis_len_sq = Vec3_LengthSq(&axis);
-    inv_axis_len = sh4_fsrra(axis_len_sq);
-    Lib_Vec3ScaleB(&axis_dir.x, &axis.x, inv_axis_len);
-    axis_len = axis_len_sq * inv_axis_len;
-    Mat3_FromForward(&frame, &axis_dir, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+    axisLenSq = Vec3_LengthSq(&axis);
+    invAxisLen = sh4_fsrra(axisLenSq);
+    Lib_Vec3ScaleB(&axisDir.x, &axis.x, invAxisLen);
+    axisLen = axisLenSq * invAxisLen;
+    Mat3_FromForward(&axisFrame, &axisDir, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
 
-    Lib_Vec3SubB(&a_to_p0.x, p0, capA);
+    Lib_Vec3SubB(&relP0.x, p0, capA);
     Lib_Vec3SubB(&seg.x, p1, p0);
-    dir_dot = Vec3_Dot(&seg, &axis_dir);
+    segAxis = Vec3_Dot(&seg, &axisDir);
 
-    if (fabs_f(dir_dot) > epsilon) {
-        inv_dir_dot = 1.0f / dir_dot;
+    if (fabs_f(segAxis) > 1.0e-4f) {
+        invSegAxis = 1.0f / segAxis;
 
-        /* Where the segment crosses the plane through capA: inside the capsule's end sphere at capA? */
-        start_dot = Vec3_Dot(&a_to_p0, &axis_dir);
-        t_a = -(start_dot * inv_dir_dot);
-        if (!(t_a < 0.0f) && !(t_a > 1.0f)) {
-            Lib_Vec3AddScaledB(&hit.x, &a_to_p0.x, &seg.x, t_a);
-            if (radiusA * radiusA > Vec3_LengthSq(&hit)) {
-                return 1u;
+        /* Parameter where the segment crosses capA's end plane; inside [0, 1] it may hit the end sphere. */
+        tEnter = -(Vec3_Dot(&relP0, &axisDir) * invSegAxis);
+        if (param_in_unit_range(tEnter)) {
+            Lib_Vec3AddScaledB(&hit.x, &relP0.x, &seg.x, tEnter);
+            hitLenSq = Vec3_LengthSq(&hit);
+            if (radiusA * radiusA > hitLenSq) {
+                return 1;
             }
         }
 
-        /* The same for the plane through capB. */
-        t_b = Vec3_Dot((const Vec3 *)Lib_Vec3SubB(&p0_to_b.x, capB, p0), &axis_dir) * inv_dir_dot;
-        if (!(t_b < 0.0f) && !(t_b > 1.0f)) {
-            Lib_Vec3AddScaledB(&hit.x, p0, &seg.x, t_b);
-            if (radiusB * radiusB > Vec3_DistanceSq(&hit, (const Vec3 *)capB)) {
-                return 1u;
+        /* The same for capB's end plane. */
+        tExit = Vec3_Dot((const Vec3 *)Lib_Vec3SubB(&capBFromP0.x, capB, p0), &axisDir) * invSegAxis;
+        if (param_in_unit_range(tExit)) {
+            Lib_Vec3AddScaledB(&hit.x, p0, &seg.x, tExit);
+            distSq = Vec3_DistanceSq(&hit, (const Vec3 *)capB);
+            if (radiusB * radiusB > distSq) {
+                return 1;
             }
         }
     }
 
-    /* Segment and p0 - capA in the capsule's frame: the axis is z, the radius grows linearly along it. */
-    Xmtrx_LoadMat3(&frame);
-    Xmtrx_TransformDir(&start_local, &a_to_p0);
-    Xmtrx_TransformDir(&seg_local, &seg);
+    /* Segment in the capsule's frame (axis along z). */
+    Xmtrx_LoadMat3(&axisFrame);
+    Xmtrx_TransformDir(&p0Local, &relP0);
+    Xmtrx_TransformDir(&segLocal, &seg);
 
-    slope = (radiusB - radiusA) * inv_axis_len;
-    start_radius = slope * start_local.z + radiusA;
-    seg_rate = seg_local.z * slope;
+    /* The side of the tapered capsule: radius grows linearly along the axis. */
+    radiusSlope = (radiusB - radiusA) * invAxisLen;
+    radiusAtP0 = radiusSlope * p0Local.z + radiusA;
+    segRadiusDelta = segLocal.z * radiusSlope;
 
-    /* Quadratic qa t^2 - 2 qb t + qc = 0 for the side of the tapered cylinder (x/y distance = radius). */
-    qa = seg_local.x * seg_local.x + seg_local.y * seg_local.y - seg_rate * seg_rate;
-    qb = seg_local.x * start_local.x + start_local.y * seg_local.y - start_radius * seg_rate;
-    qc = start_local.x * start_local.x + start_local.y * start_local.y - start_radius * start_radius;
-    disc = qb * qb - qa * qc;
+    quadA = (segLocal.x * segLocal.x + segLocal.y * segLocal.y) - segRadiusDelta * segRadiusDelta;
+    quadB = (segLocal.x * p0Local.x + p0Local.y * segLocal.y) - radiusAtP0 * segRadiusDelta;
+    quadC = (p0Local.x * p0Local.x + p0Local.y * p0Local.y) - radiusAtP0 * radiusAtP0;
+    disc = quadB * quadB - quadA * quadC;
     if (!(disc > 0.0f)) {
-        return 0u;
+        return 0;
     }
-    inv_qa = 1.0f / qa;
-    sqrt_disc = sh4_fsqrt_rm(disc);
 
-    t = (sqrt_disc - qb) * inv_qa;
-    if (!(t < 0.0f) && !(t > 1.0f)) {
-        axial = t * dir_dot + Vec3_Dot(&a_to_p0, &axis_dir);
-        if (axial > 0.0f) {
-            if (axis_len > axial) {
-                return 1u;
-            }
+    invQuadA = 1.0f / quadA;
+    sqrtDisc = sh4_fsqrt_rm(disc);
+
+    /* Nearer root: it counts when it lies within the segment and the axial position there is inside the axis. */
+    tNear = (sqrtDisc - quadB) * invQuadA;
+    if (param_in_unit_range(tNear)) {
+        axialOffset = Vec3_Dot(&relP0, &axisDir);
+        axial = tNear * segAxis + axialOffset;
+        if (axial > 0.0f && axisLen > axial) {
+            return 1;
         }
     }
 
-    /* The other root. */
-    t = (-qb - sqrt_disc) * inv_qa;
-    if (t < 0.0f) {
-        return 0u;
+    /* Farther root. */
+    tFar = (-quadB - sqrtDisc) * invQuadA;
+    if (!param_in_unit_range(tFar)) {
+        return 0;
     }
-    if (t > 1.0f) {
-        return 0u;
-    }
-    axial = t * dir_dot + Vec3_Dot(&a_to_p0, &axis_dir);
+    axialOffset = Vec3_Dot(&relP0, &axisDir);
+    axial = tFar * segAxis + axialOffset;
     if (!(axial > 0.0f)) {
-        return 0u;
+        return 0;
     }
-    if (axis_len > axial) {
-        return 1u;
+    if (axisLen > axial) {
+        return 1;
     }
-    return 0u;
+    return 0;
 }
