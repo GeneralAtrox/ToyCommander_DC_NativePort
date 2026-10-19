@@ -1,0 +1,9 @@
+# hints for fn_8c03a4b0 (Unit_UpdateBeams), r15 helper ABI (2026-10-19)
+# The port crashed in Convoi and Lapd at the call of the division 8c067c64 (8c03a542: r0 = 3, r1 = player_num - 1),
+# which no vector reached (15 of 31 blocks). It runs for an AI unit with beams: ext = *(r4+0x10c) whose +0x20c
+# record has a beam count (+0x40) above 0, unit+0x64 with 0x2000 set and bit 0 clear, the global 8c0a5ac4 = 0 (not
+# group 9) and player_num *(ext+0x128) in 1..12. Each range keeps both sides of its branch.
+genrange r4+0x64 0x1fff 0x2001
+genrange 0x8c0a5ac4 0 1
+genrange r4+0x10c+0x20c+0x40 0 4
+genrange r4+0x10c+0x128 0 13

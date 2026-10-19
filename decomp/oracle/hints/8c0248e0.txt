@@ -1,0 +1,8 @@
+# hints for fn_8c0248e0 (the menu viewer list), r15 helper ABI (2026-10-19)
+# r4 is the menu event: a jump table over r4 - 0x3b (0x68 cases), which no vector reached before (7 of 224 blocks).
+# Case 0x5c calls the division 8c067c64 at 8c025036 (r0 = 7, r1 = [8c0a6118]) when the words at 8c0a6134 and
+# 8c0d2220 differ; the matched C passed r4/r5 there and divided a guest address. The range keeps one value below
+# and one above the table.
+range r4 0x3a 0xa3
+genrange 0x8c0a6134 0 0
+genrange 0x8c0d2220 0 1
