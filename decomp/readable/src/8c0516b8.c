@@ -1,35 +1,37 @@
 #include "game.h"
 
-/* Writes one vertex of the rectangle's strip: position, texture coordinates and the vertex control word. */
-static void write_strip_vertex(f32 px, f32 py, f32 pz, f32 u, f32 v, u32 pcw)
+/* Fills one strip vertex: the position (x, y, z) and the texture coordinates (u, v). */
+static void set_strip_vertex(TaVertexPos *vertex, Vec2 *uv, f32 x, f32 y, f32 z, f32 u, f32 v)
 {
-    TaVertexPos vertex;
-    Vec2 uv;
-
-    vertex.zero = 0.0f;
-    vertex.pos.x = px;
-    vertex.pos.y = py;
-    vertex.pos.z = pz;
-    uv.x = u;
-    uv.y = v;
-    PvrVertex_WriteTex(&vertex, &uv, 0xffffffffu, PVR_OFFSET_ARGB_NONE, pcw);
+    vertex->zero = 0.0f;
+    vertex->pos.x = x;
+    vertex->pos.y = y;
+    vertex->pos.z = z;
+    uv->x = u;
+    uv->y = v;
 }
 
-/* Draws a textured rectangle as a four-vertex strip. The corners are rounded to whole pixels. */
+/* Draws a textured screen rectangle as a four-vertex strip. The corners are rounded to whole pixels. */
 void Draw_TexturedRect(SpriteTexture *tex, f32 x0, f32 y0, f32 x1, f32 y1, f32 u0, f32 v0, f32 u1, f32 v1, f32 z)
 {
     PvrPolyHeader *header;
+    TaVertexPos vertex;
+    Vec2 uv;
     f32 left;
     f32 top;
     f32 right;
     f32 bottom;
 
-    (void)u1;
     if (tex == NULL) {
         return;
     }
 
-    header = (tex->has_alpha != 0) ? &g_pvrHeaders[10] : &g_pvrHeaders[2];
+    /* textured headers with alpha are g_pvrHeaders[10], the others g_pvrHeaders[2] */
+    if (tex->has_alpha != 0) {
+        header = &g_pvrHeaders[10];
+    } else {
+        header = &g_pvrHeaders[2];
+    }
     header->texture = tex;
     PvrHeader_Submit(header);
 
@@ -38,8 +40,15 @@ void Draw_TexturedRect(SpriteTexture *tex, f32 x0, f32 y0, f32 x1, f32 y1, f32 u
     right = floorf(x1 + 0.5f);
     bottom = floorf(y1 + 0.5f);
 
-    write_strip_vertex(left, top, z, u0, v0, PVR_PCW_VERTEX);
-    write_strip_vertex(top, bottom, 0.0f, v1, left, PVR_PCW_VERTEX);
-    write_strip_vertex(top, y0, 0.0f, left, right, PVR_PCW_VERTEX);
-    write_strip_vertex(x0, x1, y0, right, top, PVR_PCW_VERTEX_END);
+    set_strip_vertex(&vertex, &uv, left, top, z, u0, v0);
+    PvrVertex_WriteTex(&vertex, &uv, 0xffffffffu, PVR_OFFSET_ARGB_NONE, PVR_PCW_VERTEX);
+
+    set_strip_vertex(&vertex, &uv, right, top, z, u1, v0);
+    PvrVertex_WriteTex(&vertex, &uv, 0xffffffffu, PVR_OFFSET_ARGB_NONE, PVR_PCW_VERTEX);
+
+    set_strip_vertex(&vertex, &uv, left, bottom, z, u0, v1);
+    PvrVertex_WriteTex(&vertex, &uv, 0xffffffffu, PVR_OFFSET_ARGB_NONE, PVR_PCW_VERTEX);
+
+    set_strip_vertex(&vertex, &uv, right, bottom, z, u1, v1);
+    PvrVertex_WriteTex(&vertex, &uv, 0xffffffffu, PVR_OFFSET_ARGB_NONE, PVR_PCW_VERTEX_END);
 }

@@ -517,5 +517,10 @@
   ],
   "coverage_gate": {
     "enforce": false
+  },
+  "param_unread": {
+    "waive": {
+      "8c0611d8 enable": "Fpu_EnableExceptions sets or clears FPSCR bits 9-11 (the O, Z, V exception enables) only; RM, DN, PR, SZ and FR are untouched. The readable runtime has no FPSCR write and the port has no host equivalent."
+    }
   }
 }
