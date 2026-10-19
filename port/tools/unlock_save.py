@@ -1,6 +1,6 @@
 """A copy of a memory card image with every single-player level of Toy Commander open, for test runs:
 
-    python tools/unlock_save.py SOURCE_IMAGE DEST_IMAGE
+    python tools/unlock_save.py [--bosses-done] SOURCE_IMAGE DEST_IMAGE
 
 SOURCE_IMAGE is a card the game saved on (vmu_save_A1.bin: the port's card file and the emulator's are the same
 format, sdk/bu_vmu.c). It is only read; DEST_IMAGE must not exist yet. In each progress file ("TOY_COMM." + the
@@ -9,6 +9,9 @@ player's name, decomp/readable/include/sys/s22_save.h ProgressSave):
 - progress[7] (group 8): levels 1 and 2 open, the only ones Progress_GetLevelState lets group 8 have;
 - progress_mask (g_progressMask): bits 0..7 (the house map's eight houses) and 0x100 (its ninth entry, the one
   Cheat_SetProgressBits opens).
+With --bosses-done, level 7 (the boss) of groups 1..7 is also DONE (one at PAR stays so): the Cellar's
+aire08Boss gives the player the vehicles of the bosses beaten (Progress_IsBonusLevelDone), and fails at once with
+none.
 Levels already done keep their state. The VMS header's CRC is set again when the file had one (the game leaves 0).
 """
 import pathlib
@@ -34,6 +37,8 @@ SAVE_PROGRESS_VERSION = 1
 STATE_BITS = 2
 STATE_MASK = 3
 STATE_OPEN = 1
+STATE_DONE = 2
+BOSS_LEVEL = 7                    # LEVEL_BONUS_NUMBER
 GROUP_LEVELS = 7
 GROUP8_LEVELS = 2
 MASK_ALL = 0x1ff
@@ -68,7 +73,15 @@ def chain(image, fat, first):
     return blocks
 
 
-def unlock_file(image, blocks):
+def boss_done(word):
+    """Level 7 at least DONE."""
+    shift = STATE_BITS * (BOSS_LEVEL - 1)
+    if (word >> shift) & STATE_MASK < STATE_DONE:
+        word = word & ~(STATE_MASK << shift) | STATE_DONE << shift
+    return word
+
+
+def unlock_file(image, blocks, bosses):
     data = bytearray(b"".join(image[b * BLOCK:(b + 1) * BLOCK] for b in blocks))
     icons, _, eyecatch, crc, size = struct.unpack_from("<HHHHI", data, 0x40)
     if eyecatch != 0 or size != PROGRESS_SIZE:
@@ -80,6 +93,8 @@ def unlock_file(image, blocks):
     before = list(flags)
     for g in range(7):
         flags[g] = open_levels(flags[g], GROUP_LEVELS)
+        if bosses:
+            flags[g] = boss_done(flags[g])
     flags[7] = open_levels(flags[7], GROUP8_LEVELS)
     struct.pack_into("<8H", data, at + PROGRESS_FLAGS, *flags)
     mask = struct.unpack_from("<H", data, at + PROGRESS_MASK)[0]
@@ -94,6 +109,8 @@ def unlock_file(image, blocks):
 
 
 def main(argv):
+    bosses = "--bosses-done" in argv
+    argv = [a for a in argv if a != "--bosses-done"]
     if len(argv) != 2:
         raise SystemExit(__doc__)
     src, dest = pathlib.Path(argv[0]), pathlib.Path(argv[1])
@@ -112,7 +129,7 @@ def main(argv):
             if entry[0] != DIR_TYPE_DATA or not name.startswith(NAME_PREFIX) or name == SETTINGS_NAME:
                 continue
             print(name.decode("ascii", "replace"))
-            unlock_file(image, chain(image, fat, struct.unpack_from("<H", entry, 2)[0]))
+            unlock_file(image, chain(image, fat, struct.unpack_from("<H", entry, 2)[0]), bosses)
             done += 1
     if not done:
         raise SystemExit(f"{src}: no Toy Commander progress file")
