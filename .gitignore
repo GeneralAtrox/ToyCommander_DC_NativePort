@@ -28,6 +28,8 @@
 !/decomp/readable/
 !/decomp/reference/
 !/decomp/oracle/
+# Reviewers' notes on faults the judge cannot see, added to the agents' TASK.md (core/paths.agent_note).
+!/decomp/agent_notes/
 # The pipeline's regression fixtures for this game (game-derived C, so kept here, not in DecompPipeline).
 !/decomp/regress/
 !/decomp/state/
