@@ -6,7 +6,6 @@ STUB 8c097bb0 Sdk_MovieDecoderShutdown
 STUB 8c098ea0 Sdk_MovieSystemInit
 STUB 8c098f66 Sdk_MovieSystemShutdown
 STUB 8c09932e Sdk_MovieReaderCreate
-TODO pvr: a vertex with 1/w <= 0 or not finite (list 0)
 TODO pvr: a vertex with 1/w <= 0 or not finite (list 2)
 TODO pvr: translucent modifier volumes
 ta: list 0: polygon vertex type 0
