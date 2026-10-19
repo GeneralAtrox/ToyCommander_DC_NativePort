@@ -80,17 +80,13 @@ static s32 apply_config_language(void)
 static void show_actor_info(s32 actor)
 {
     sprintf(g_actorInfoText,
-            (const char *)g_playerSetups,
-            (u32)(uintptr_t)&g_textScrollPos,
-            (u32)(uintptr_t)g_activeViewport,
-            (u32)(uintptr_t)g_strActorInfoFmt,
+            g_strActorInfoFmt,
             (u32)(uintptr_t)g_textStrings[468],
-            (s32)(actor + 6),
+            (u32)(actor + 6),
             (u32)(uintptr_t)g_textStrings[469],
             (u32)(uintptr_t)g_textStrings[470],
             (u32)(uintptr_t)g_textStrings[471],
-            (u32)(uintptr_t)g_textStrings[472],
-            (s32)g_optAltDisplayEdit);
+            (u32)(uintptr_t)g_textStrings[472]);
     TextBox_Layout(g_actorInfoText, 50.0f, 150.0f, 590.0f, 400.0f, 1.0f);
 }
 
@@ -174,8 +170,7 @@ static void extra_model_tick(void)
     s32 mod;
 
     if (g_extraModelNextTime == 0) {
-        rand();
-        mod = (s32)Shc_ModS32((s32)g_extraModelNextTime, (s32)(uintptr_t)g_playerSetups);
+        mod = (s32)Shc_ModS32(20, rand());
         g_extraModelNextTime = g_gameTime + 1000u * ((u32)mod + 10u);
         return;
     }
@@ -194,8 +189,7 @@ static void extra_model_tick(void)
     } else {
         Anim_Start(node, ctrl, g_menuExtraModel.anim_a, g_gameTime);
     }
-    rand();
-    mod = (s32)Shc_ModS32((s32)(uintptr_t)node, (s32)(uintptr_t)ctrl);
+    mod = (s32)Shc_ModS32(200, rand());
     g_menuExtraModel.node.node.xform.pos.y = 80.0f - (f32)mod;
     g_menuShowExtraModel = 1;
 }
@@ -362,7 +356,7 @@ s32 FrontEnd_CommandB(s32 cmd)
         if (g_menuSliderRange == g_viewerListCount) {
             g_menuViewerSlot = g_viewerListEntries[g_viewerListIndex].group - 1;
         } else {
-            g_menuViewerSlot = Shc_DivS32(g_viewerListIndex, (s32)(uintptr_t)&g_menuViewerSlot);
+            g_menuViewerSlot = Shc_DivS32(7, g_viewerListIndex);
         }
         g_menuViewerAnim = 0;
         g_menuFlags |= MENU_FLAG_SLOT_VIEWER;

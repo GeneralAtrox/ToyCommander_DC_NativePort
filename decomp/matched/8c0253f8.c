@@ -200,14 +200,28 @@ s32 fn_8c0253f8(s32 param_2)
             t = (s32)call_i(0x8c022562u, r4, 0x8c0d3f60u + 16u * rd32(0x8c0a729cu), 0u, 0u);
             if (t != 0) {
                 for (j = (s32)rd32(0x8c0a729cu); j < (s32)rd32(0x8c0a72a0u); j = j + 1) {
-                    (void)call_i(0x8c067e88u, r4, 0u, 0u, 0u);
+                    TcArgs s = int_args(r4, 0u, 0u, 0u);
+
+                    s.rlo[0] = 0x8c0d3f60u + 16u * (u32)j; /* Shc_StrCpyUnaligned: r0 = dst, r1 = src */
+                    s.rlo[1] = 0x8c0d3f60u + 16u * ((u32)j + 1u);
+                    s.rlo[2] = 0u;
+                    s.rlo[3] = 0u;
+                    (void)tc_call(0x8c067e88u, &s);
                 }
                 wr32(0x8c0a72a0u, rd32(0x8c0a72a0u) - 1u);
             }
         }
         break;
     case 0x1b:
-        (void)call_i(0x8c067e88u, p, 0u, 0u, 0u);
+        {
+            TcArgs s = int_args(p, 0u, 0u, 0u);
+
+            s.rlo[0] = 0x8c0a72a4u; /* Shc_StrCpyUnaligned: r0 = dst, r1 = src */
+            s.rlo[1] = 0x8c0a61a8u;
+            s.rlo[2] = 0u;
+            s.rlo[3] = 0u;
+            (void)tc_call(0x8c067e88u, &s);
+        }
         (void)call_i(0x8c03354cu, 0u, 0u, 0u, 0u);
         break;
     case 0x1c:

@@ -28,6 +28,20 @@ static u32 call_plain(u32 target, u32 sp, u32 r4, u32 r5, u32 r6, u32 r7)
     return tc_call(target, &args);
 }
 
+/* jsr to an SHC runtime helper that takes its inputs in r0 and r1 (plus r4..r7 as the original has them). */
+static u32 call_rlo01(u32 target, u32 sp, u32 r4, u32 r5, u32 r6, u32 r7, u32 r0v, u32 r1v)
+{
+    TcArgs args = {0};
+    args.r[0] = r4;
+    args.r[1] = r5;
+    args.r[2] = r6;
+    args.r[3] = r7;
+    args.rlo[0] = r0v;
+    args.rlo[1] = r1v;
+    load_stack_args(&args, sp);
+    return tc_call(target, &args);
+}
+
 u32 fn_8c0248e0(s32 param_2)
 {
     u32 sp = 0x8cffe000u;
@@ -889,7 +903,7 @@ L_8c024fa8:
 L_8c024fb8:
     r0 = call_plain(0x8c068220u, sp, r4, r5, r6, r7);
     r1 = r0;
-    r0 = call_plain(0x8c067dc0u, sp, r4, r5, r6, r7);
+    r0 = call_rlo01(0x8c067dc0u, sp, r4, r5, r6, r7, 0xc8u, r1);
     fpul = r0;
     fr2 = rdf32(0x8c0250acu);
     r3 = 0x8c0d1740u;
@@ -906,7 +920,7 @@ L_8c024fdc:
     }
     r0 = call_plain(0x8c068220u, sp, r4, r5, r6, r7);
     r1 = r0;
-    r0 = call_plain(0x8c067dc0u, sp, r4, r5, r6, r7);
+    r0 = call_rlo01(0x8c067dc0u, sp, r4, r5, r6, r7, 0x14u, r1);
     r0 = r0 + 0xau;
     r2 = 1000u;
     r0 = r2 * r0;
@@ -948,7 +962,7 @@ L_8c025012:
     goto L_8c02503c;
 L_8c025032:
     r1 = r4;
-    r0 = call_plain(0x8c067c64u, sp, r4, r5, r6, r7);
+    r0 = call_rlo01(0x8c067c64u, sp, r4, r5, r6, r7, 7u, r1);
     wr32(r5, r0);
 L_8c02503c:
     r4 = 0x8c0a5a6cu;

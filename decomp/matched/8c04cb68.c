@@ -53,6 +53,8 @@ u32 fn_8c04cb68(u32 param_1, u32 param_2)
             r0 = tc_call(0x8c04f7b0u, &a);
             if (r0 == 0) {
                 a = make_args(p, 0x8c0df504u, 0, 0, 0);
+                a.rlo[0] = 0x8c0df504u; /* Shc_StrCpyUnaligned: r0 = dst, r1 = src (r13) */
+                a.rlo[1] = p;
                 tc_call(0x8c067e88u, &a);
                 return 0x8c0df504u;
             }

@@ -17,7 +17,7 @@ Quat *Quat_Log(Quat *out, const Quat *q)
         theta = Math_Acos(q->w);
         sin_theta = sinf(theta);
         /* Negated so that a NaN sine takes the scaled branch, as in the original. */
-        if (!(fabs_f32(sin_theta) < 0.0001f)) {
+        if (!(fabs_f32(sin_theta) < 1e-06f)) {
             scale = theta / sin_theta;
             out->x = q->x * scale;
             out->y = q->y * scale;
@@ -27,9 +27,9 @@ Quat *Quat_Log(Quat *out, const Quat *q)
         }
     }
 
+    out->w = 0.0f;
     out->x = q->x;
     out->y = q->y;
     out->z = q->z;
-    out->w = 0.0f;
     return out;
 }

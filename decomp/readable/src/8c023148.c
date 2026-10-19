@@ -1,12 +1,13 @@
 #include "game.h"
 
-/* One colour channel as a byte. Written as !(a > b) so that NaN gives 0. */
+/* One colour channel as a byte: 0 at or below ~0.5/255, 255 near 1, else value * 256.
+ * Written as !(a > b) so that NaN gives 0. */
 static u32 Overlay_ColorByte(f32 value)
 {
-    if (!(value > 0.0f)) {
+    if (!(value > 0.0019599998f)) {
         return 0u;
     }
-    if (!(1.0f > value)) {
+    if (!(0.99803996f > value)) {
         return 255u;
     }
     return (u32)sh4_ftrc(OVERLAY_COLOR_SCALE * value);
@@ -39,7 +40,7 @@ void Overlay_AddRect(s32 x, s32 y, s32 width, s32 height, f32 depth, f32 r, f32 
     green = Overlay_ColorByte(g);
     blue = Overlay_ColorByte(b);
     rect->argb = (alpha << 24) | (red << 16) | (green << 8) | blue;
-    rect->translucent = (1.0f > a) ? 1u : 0u;
+    rect->translucent = (0.99899995f > a) ? 1u : 0u;
 
     /* The new rectangle is not an animatable element, so no index is named. */
     g_overlayLastKind = OVERLAY_KIND_NONE;

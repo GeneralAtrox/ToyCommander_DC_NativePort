@@ -110,12 +110,12 @@ void Camera_UpdateKind10(s32 view, f32 cam_r0x, f32 cam_r0y, f32 cam_r0z, f32 ca
     Mat3_FromFrameAngles(&cam.rot, &up_frame, cam_pitch, cam_yaw, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
 
     axis = column_of(&cam.rot, 2);
-    /* raw.c keeps the yaw it stored before this call (the callee's yaw output does not replace it). */
+    /* The yaw stored before this call is kept (the callee's yaw output does not replace it). */
     yaw_before_dir = cam_yaw;
     CamAngles_FromDir(&cam_pitch, &cam_yaw, &axis, &accel_frame);
     cam_yaw = yaw_before_dir;
     Mat3_FromFrameAngles(&cam.rot, &accel_frame, cam_pitch, cam_yaw, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-    cam_yaw = cam_yaw + sh4_ftrc((f32)vp->cam_yaw_lag * 0.15f);
+    cam_yaw = cam_yaw + sh4_ftrc((f32)vp->cam_yaw_lag * 0.14999999f);
     Mat3_FromFrameAngles(&aim_rot, &accel_frame, cam_pitch, cam_yaw, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
     Mat3_MulVec3(&offset, &aim_rot, &offset);
 

@@ -65,7 +65,7 @@ void Unit_UpdateBeams(Entity *unit)
         if (player_num <= 0 || player_num > 12) {
             return;
         }
-        set_index = (u32)Shc_DivS32((u32)(player_num - 1), (u32)(uintptr_t)ext) + 1u;
+        set_index = (u32)Shc_DivS32(3, player_num - 1) + 1u;
     }
 
     beam_mask = ext->beam_mask;

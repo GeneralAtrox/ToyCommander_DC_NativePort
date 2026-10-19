@@ -7,6 +7,7 @@ void fn_8c0495b0(s32 param_2, s32 param_3, s32 param_4, u32 param_5, u32 param_6
     u32 slot = param_5;
     u32 p;
     u32 r10;
+    s32 iv;
     f32 ax;
     f32 fr3;
     f32 fr4;
@@ -14,13 +15,12 @@ void fn_8c0495b0(s32 param_2, s32 param_3, s32 param_4, u32 param_5, u32 param_6
     f32 fu;
     f32 fy;
     TcArgs a;
-    /* Literal-pool floats (values not annotated in asm.txt). */
-    const f32 c674 = 0.1f;
+    /* Literal-pool floats. 0x3dcccccc is 0.099999994f (not 0.1f, which is 0x3dcccccd). */
+    const f32 c674 = 0.099999994f;
     const f32 c678 = 100.0f;
-    const f32 c67c = 0.0f;
-    const f32 c680 = 0.5f;
-    const f32 c688 = 0.0f;
+    const f32 two31 = 2147483648.0f;
     const f32 two32 = 4294967296.0f;
+    const f32 neg232 = -4294967296.0f;
 
     if (rd32(0x8c0a72fc) != 0) {
         return;
@@ -41,6 +41,7 @@ void fn_8c0495b0(s32 param_2, s32 param_3, s32 param_4, u32 param_5, u32 param_6
     a.fr[5] = 0.0f;
     a.fr[6] = 0.0f;
     a.fr[7] = 0.0f;
+    a.s[0] = 0;
     (void)tc_call(0x8c063588, &a);
 
     a.r[0] = param_6;
@@ -55,21 +56,17 @@ void fn_8c0495b0(s32 param_2, s32 param_3, s32 param_4, u32 param_5, u32 param_6
     }
 
     fr4 = ax;
-    fr3 = 1.0f;
-    if (fr4 > fr3) {
-        fr4 = fr3;
+    if (fr4 > 1.0f) {
+        fr4 = 1.0f;
     }
 
-    fr5 = fr4;
-    fr3 = c678;
-    fr5 = fr5 * fr3;
-    if (fr5 > c67c) {
-        fr3 = fr5 + c680;
-    } else {
-        fr3 = fr5;
+    fr5 = fr4 * c678;
+    fr3 = fr5;
+    if (fr5 > two31) {
+        fr3 = fr5 + neg232;
     }
 
-    s32 iv = sh4_ftrc(fr3);
+    iv = sh4_ftrc(fr3);
     fu = (f32)iv;
     if (iv < 0) {
         fu = fu + two32;
@@ -80,18 +77,19 @@ void fn_8c0495b0(s32 param_2, s32 param_3, s32 param_4, u32 param_5, u32 param_6
     a.r[2] = 0;
     a.r[3] = 0;
     a.fr[0] = 1.0f;
-    a.fr[1] = c688;
+    a.fr[1] = 7.0f;
     a.fr[2] = c678;
     a.fr[3] = fu;
     a.fr[4] = 0.0f;
     a.fr[5] = 0.0f;
     a.fr[6] = 0.0f;
     a.fr[7] = 0.0f;
+    a.s[0] = 0;
     fy = tc_callf(0x8c04f16c, &a);
 
     fr4 = fy;
-    if (fy > c67c) {
-        fr3 = fr4 + c680;
+    if (fy > two31) {
+        fr3 = fr4 + neg232;
     } else {
         fr3 = fr4;
     }
@@ -107,6 +105,7 @@ void fn_8c0495b0(s32 param_2, s32 param_3, s32 param_4, u32 param_5, u32 param_6
         a.r[1] = r10;
         a.r[2] = 0x14;
         a.r[3] = 0x4b;
+        a.s[0] = 4;
         (void)tc_call(0x8c066cb8, &a);
     }
 
@@ -122,5 +121,6 @@ void fn_8c0495b0(s32 param_2, s32 param_3, s32 param_4, u32 param_5, u32 param_6
     a.r[1] = r10;
     a.r[2] = 0x14;
     a.r[3] = 0x4b;
+    a.s[0] = 4;
     (void)tc_call(0x8c066cb8, &a);
 }

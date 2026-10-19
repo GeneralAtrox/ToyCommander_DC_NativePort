@@ -20,7 +20,7 @@ void fn_8c078f94(u32 param_3, u32 param_4)
     const u32 P = param_3;
     const f32 KA = 0.5f;
     const f32 KB = 0.5f;
-    const f32 KC = 0.5f;
+    const f32 KC = -6.0f;
     u32 r2 = 0u;
     u32 r3 = 0u;
     u32 r4 = 0u;

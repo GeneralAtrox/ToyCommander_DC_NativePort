@@ -93,7 +93,7 @@ static int DrawItemText(LibWinItem *item, const f32 *rect, u32 flags)
     s32 half;
     u32 charOffset = 0u;
 
-    lineChars = sh4_ftrc(((item->rect[2] - item->rect[0]) + 0.5f) / g_defaultFont.glyph_w);
+    lineChars = sh4_ftrc(((item->rect[2] - item->rect[0]) + -6.0f) / g_defaultFont.glyph_w);
     if (lineChars <= 0) {
         return 0;
     }
@@ -148,14 +148,13 @@ static int DrawItemText(LibWinItem *item, const f32 *rect, u32 flags)
         textY = textY + 1.0f;
     }
 
-    g_textColor = item->color2;
-    if ((item->style & 0x80u) != 0u) {
-        g_textOutlineColor = 0xff000000u;
-    } else {
-        g_textOutlineColor = 0xffffffffu;
-    }
-
     for (;;) {
+        g_textColor = item->color2;
+        if ((item->style & 0x80u) != 0u) {
+            g_textOutlineColor = 0xff000000u;
+        } else {
+            g_textOutlineColor = TEXT_NO_OUTLINE;
+        }
         Text_Draw(textBuf, textX, textY);
         if ((flags & 0x20000040u) != 0u) {
             return 1;

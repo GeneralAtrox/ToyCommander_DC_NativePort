@@ -106,6 +106,8 @@ void fn_8c03a134(s32 param_2)
                         t3 = rd32(r13 + 0x14u);
                         {
                             TcArgs c5 = {{g2 - t3}, {0}, {0}};
+                            c5.rlo[0] = 5000u; /* Shc_DivU32: r0 = divisor (r11 = 5000), r1 = dividend */
+                            c5.rlo[1] = g2 - t3;
                             ret = tc_call(0x8c067d18u, &c5);
                         }
                         fr3 = (f32)(s32)ret;

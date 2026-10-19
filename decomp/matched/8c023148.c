@@ -2,11 +2,13 @@
 
 void fn_8c023148(s32 param_r4, s32 param_r5, s32 param_r6, s32 param_r7, f32 param_fr4, f32 param_fr5, f32 param_fr6, f32 param_fr7, f32 param_fr8)
 {
-    /* Float literal-pool constants at 0x8c02321c, 0x8c023220, 0x8c023224, 0x8c023228 (not annotated in asm.txt). */
+    /* Float literal-pool constants (asm.txt, mova annotations):
+       0x8c02321c = 0x43800000 (256.0), 0x8c023220 = 0x3b007357 (0.0019599998),
+       0x8c023224 = 0x3f7f7f8c (0.99803996), 0x8c023228 = 0x3f7fbe76 (0.99899995). */
     const f32 k_a = 256.0f;
-    const f32 k_b = 0.0f;
-    const f32 k_c = 1.0f;
-    const f32 k_d = 1.0f;
+    const f32 k_b = 0.0019599998f;
+    const f32 k_c = 0.99803996f;
+    const f32 k_d = 0.99899995f;
     f32 local[3];
     f32 t;
     s32 n;
