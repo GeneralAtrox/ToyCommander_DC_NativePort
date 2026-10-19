@@ -12,7 +12,8 @@
               "src/widescreen.c"],
   "wrap": {"8c01937c": "FrameInterp_DrawViewports", "8c075224": "RomUv_MeshColor", "8c03ec88": "FrameBlend_UpdateCamera",
            "8c027dba": "FrameInterp_UseShared",
-           "8c060f04": "Widescreen_ApplyProjection"},
+           "8c060f04": "Widescreen_ApplyProjection",
+           "8c070ac0": "Widescreen_MeshTriTest0"},
   "hardware": {
     "8c049e1c": "SoundRam_Write", "8c04a0f2": "Sound_InitDriver", "8c04e8ce": "Sys_Init", "8c04e9e0": "Sys_Shutdown",
     "8c04edec": "Mem_Fill", "8c04eed8": "Mem_Zero", "8c04efa8": "Mem_Copy", "8c04f090": "Mem_CopyBlocks32",
