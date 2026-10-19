@@ -354,7 +354,10 @@ bounded and kills the process tree with taskkill /T. The maple-watch build has n
    on the console those joints hold old SH4 stack bytes.
    - DP 64e224b adds PORT_STACK_ZERO (off). With it, every run is the same and lockstep still matches, but zero
      hangs every time.
-   - Next: read the console's bytes from Flycast, then fill with that pattern. That needs a VMU-image option for
-     the Flycast runs and the mixer's pointer chain (via body->control).
-   - The full plan is in the monitor's notes, tc-playtest-and-missions.md, "aire6Boss next steps". Paused for
-     weekly usage until the monitor resumes it.
+   - Decided (2026-10-19): the pose bytes are neither a kit init value nor a matched-C fault. A cdb data
+     breakpoint shows no reads of the per-run word from boot to the hang. The console's bytes there differ
+     between two boots. So the hang's input is a host local, not guest pose data.
+   - Next (port only): break in the loop at readable 8c012a6e.c:221, read hit_near and pivot_far, then follow the
+     bad one into Grid_Raycast.
+   - Flycast now loads the unlocked card (DP r15-phased 747bb26: the kit's VMU root block; 9664945: hw_check
+     --vmu). The details are in the monitor's notes, tc-playtest-and-missions.md, "aire6Boss decided".
