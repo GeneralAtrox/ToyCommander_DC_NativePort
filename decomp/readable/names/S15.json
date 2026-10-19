@@ -223,7 +223,8 @@
       "proto": "void Draw_Spokes16(const Vec3 *from, const Vec3 *to, u32 color)"
     },
     "8c0611c8": {
-      "proto": "f32 Math_Cos(s32 angle)"
+      "proto": "f32 Math_Cos(s32 angle)",
+      "raw_ret": "f32"
     },
     "8c061ec4": {"proto": "void Xmtrx_LookAlongBankDir(u32 unused_r4, s32 bank_angle)"},
     "8c061f60": {
@@ -266,7 +267,8 @@
       "proto": "void Xmtrx_SubTranslation(const Vec3 *v)"
     },
     "8c061c88": {
-      "proto": "void Xmtrx_Determinant(void)"
+      "proto": "f32 Xmtrx_Determinant(void)",
+      "raw_ret": "f32"
     },
     "8c061cdc": {
       "proto": "void Xmtrx_Adjugate(void)"

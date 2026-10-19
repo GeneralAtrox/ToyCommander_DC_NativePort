@@ -84,7 +84,7 @@
   "8c061af8": {"proto": "void Xmtrx_Scale(f32 scale, const void *pass_r4)"},
   "8c061b14": {"proto": "void Xmtrx_LoadScaleXyz(const Vec3 *scale)"},
   "8c061b50": {"proto": "void Xmtrx_PreScaleXyz(const Vec3 *scale)"},
-  "8c061ba4": {"proto": "f32 Xmtrx_AxisZLengthSq(void)"},
+  "8c061ba4": {"proto": "f32 Xmtrx_AxisZLengthSq(void)", "raw_ret": "f32"},
   "8c061bdc": {"proto": "void Xmtrx_TranslateAcc(void)"},
   "8c061bec": {"proto": "void Xmtrx_Translate(const Vec3 *v)"},
   "8c061c58": {"proto": "void Xmtrx_TranslateNeg(const Vec3 *v)"},

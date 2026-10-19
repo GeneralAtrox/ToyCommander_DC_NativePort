@@ -25,7 +25,7 @@
 
   "8c05dc42": {"proto": "s32 Shape_RayNearBound(const Vec3 *origin, const Vec3 *dir, const ShapeBound *bound, f32 *t_closest, f32 *disc)"},
   "8c05dcc0": {"proto": "f32 Shape_RaySphereHit(Vec3 *hit, const Vec3 *origin, const Vec3 *dir, f32 t_closest, f32 disc)"},
-  "8c05dd10": {"proto": "f32 Shape_RayHit(Vec3 *hit, const Vec3 *origin, const Vec3 *dir, const BodyShape *shape)"},
+  "8c05dd10": {"proto": "f32 Shape_RayHit(Vec3 *hit, const Vec3 *origin, const Vec3 *dir, const BodyShape *shape)", "raw_ret": "f32"},
   "8c05dda2": {"proto": "f32 Shape_RayHitSphere(Vec3 *hit, const Vec3 *origin, const Vec3 *dir, const ShapeBound *sphere)"},
   "8c05ddee": {"proto": "f32 Shape_RayHitHull(Vec3 *hit, const Vec3 *origin, const Vec3 *dir, const HullBody *hull)"},
   "8c05dff0": {"proto": "f32 Shape_RayHitBox(Vec3 *hit, const Vec3 *origin, const Vec3 *dir, const BoxBody *box)"},

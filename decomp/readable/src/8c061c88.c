@@ -3,7 +3,7 @@
 /* Determinant-style sum of six products of the 3x3 block read from xf0..xf10. The operations keep the original
  * order, so the float result is bit-identical. The result is returned in fr0; the other fr registers keep the
  * intermediate values the original leaves behind. */
-void Xmtrx_Determinant(void)
+f32 Xmtrx_Determinant(void)
 {
     f32 m0 = sh4_xf(0);
     f32 m1 = sh4_xf(1);
@@ -45,4 +45,5 @@ void Xmtrx_Determinant(void)
     sh4_set_fr(10, m10);
     sh4_set_fr(11, partial);
     sh4_set_fr(0, result);
+    return result;
 }
