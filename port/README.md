@@ -64,22 +64,10 @@ s (`PLAYER_HALT_SWITCH_TICKS`).
 The game has no map button. Presets 1 to 3 swap A and B, or X and Y. Presets 4 to 7 swap the two triggers. Presets 8
 to 15 are digital: A and B accelerate and brake, and the triggers fire.
 
-**Speed: flying toys are too slow (open, 2026-10-18).** In the port, a flying toy flies at about 1/18 of its
-original speed. Checked against Flycast on the same attract demo (scene 80, the same recorded pad input), at the same
-demo time:
-
-| Demo time (ms) | Thrust | Port speed (units/ms) | Original speed (units/ms) |
-|---|---|---|---|
-| 25233 | 2.37e-7 (throttle 0.78) | 0.026 | 0.42 |
-| 30217 | 3e-7 (full) | 0.033 | 0.60 |
-
-The thrust, the throttle and the body's constants are the same in both runs. Only the speed differs. The cause is the
-readable C of `Physics_StepEntityKind11` (8c035a0c). It stops a body whose squared speed is below **1.0**, but the
-original's literal (8c035b10, bytes `bd 37 86 35`) is **1e-6**. So the velocity is zeroed before every physics
-substep. Each substep then starts the toy from rest, and its speed is one substep of thrust (about 0.033 at full
-throttle), not the 0.6 the drag allows (`Entity_StabilizeBody`: thrust / `BODY_K11_MASS_SCALE`). The kind-10
-sibling, `Physics_StepEntityKind10`, already has `1e-06f`. The fix belongs in the decomp (readable C is not
-hand-edited).
+**Speed: flying toys (fixed, 8e72495).** A flying toy flew at about 1/18 of its original speed (0.033 against 0.60
+units/ms at full thrust, checked against Flycast on the attract demo). `Physics_StepEntityKind11` (8c035a0c) stopped
+a body whose squared speed was below 1.0; the original's literal (8c035b10) is 1e-6, as in the kind-10 sibling. The
+readable C now has `1e-06f`, through the pipeline.
 
 Pressing the trigger halfway gives the same top speed as pressing it fully. That is the original design:
 `drive_k11_update_throttle` ramps to a throttle of 1.0 for any trigger above 0. The game's clock runs on the timer in
