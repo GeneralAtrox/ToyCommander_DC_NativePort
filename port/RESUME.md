@@ -68,8 +68,9 @@ below came from an earlier run's conditions: the committed kit before and after 
 - **Baselines** are today's to-do list (`--accept-log`). Two full runs gave byte-identical frames (35 of 35).
 - **No goldens yet.** The candidates are in `build/regress/<script>/frames`. They still show the r14 stray lines, so
   approve them with the user after PS2's r14 re-lift, then `--accept-frames`.
-- **Seen while scripting, not yet explained.** In the kitchen with no input, the HUD goes after about 200 frames
-  (novmu frame 3100 on, newgame 7200). It stays while the stick is held. Check it against the emulator.
+- **No longer reproduces (2026-10-19):** the kitchen HUD that went after about 200 idle frames stays on the current
+  build (newgame path to frame 7900, novmu path to frame 3700). The HUD is hidden only while a mission script points
+  the view at a camera entity (`ScriptOp_UseCameraEntity`, viewport word 0x94), as in the original's opening fly-by.
 
 **Frame-buffer read-back** (kit `pvr/pvr_read.c`): `Km_ReadSurface` of the frame buffer now returns the last game
 frame as 640x480 RGB565, box-filtered from the frame target. It is the pause snapshot (`Snapshot_Take` 8c010948 →
