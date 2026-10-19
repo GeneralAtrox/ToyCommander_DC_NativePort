@@ -349,3 +349,12 @@ bounded and kills the process tree with taskkill /T. The maple-watch build has n
 5. The Lodoss host layout (PHASE_D.md section 11): steps 1 to 4 are done (above). Left for phase E: the release
    launcher (disc picker, `runtime/` layout). The frame-rate cap dialog goes with D7.
 6. D7: interpolated rendering at 144 fps+, with the simulation at the original tick.
+7. aire6Boss (house 6, level 7) hangs in Camera_CollideAndAttach (7 runs in 9). Lib_PoseMixerInit copies pose
+   joints that the motion leaves unset, so they hold host stack leftovers. Anim_ReadFrame matches the original;
+   on the console those joints hold old SH4 stack bytes.
+   - DP 64e224b adds PORT_STACK_ZERO (off). With it, every run is the same and lockstep still matches, but zero
+     hangs every time.
+   - Next: read the console's bytes from Flycast, then fill with that pattern. That needs a VMU-image option for
+     the Flycast runs and the mixer's pointer chain (via body->control).
+   - The full plan is in the monitor's notes, tc-playtest-and-missions.md, "aire6Boss next steps". Paused for
+     weekly usage until the monitor resumes it.
