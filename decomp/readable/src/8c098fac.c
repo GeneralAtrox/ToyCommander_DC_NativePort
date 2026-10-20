@@ -47,7 +47,7 @@ s32 fn_8c098fac(u32 param_1)
     }
 
     fn_8c08ed9a((u32)(uintptr_t)slot, 0, 2000);
-    handle = ((u32 (*)(u32))fn_8c097160)(param_1);
+    handle = ((u32 (*)(u32))Sdk_MovieGdFsOpen)(param_1);
     *slot_handle(slot) = handle;
     if (handle != 0) {
         *slot_state(slot) = 2;

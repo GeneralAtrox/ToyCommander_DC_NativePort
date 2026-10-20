@@ -543,6 +543,10 @@
   "8c09913c": {
    "proto": "void *Sdk_MovieStreamOpen(void *file, s32 arg1, s32 arg2, s32 kind)"
   },
+  "8c097160": {
+   "proto": "GDFS Sdk_MovieGdFsOpen(const char *path)",
+   "raw_ret": "u32"
+  },
   "8c097b64": {
    "proto": "s32 Sdk_MovieDecoderStart(s32 mode)"
   },
