@@ -1,0 +1,5 @@
+# hints for fn_8c0616ee, r15 (2026-10-20): the PR continuation of 8c0616f8 inside 8c0616ec (TcCont).
+# It calls 8c0615c0, then tail-jumps to 8c06162c with PR = r4 (`bra 8c06162c / _lds r4,PR`): r4 is the return
+# address its caller set up. Random r4 made every run return outside the image; r4 is the oracle's return
+# sentinel (TcBase.SENTINEL), so the tail callee returns to the oracle as the parent's caller would.
+range r4 0x8cfff000 0x8cfff000

@@ -1,0 +1,5 @@
+# hints for fn_8c061aa0, r15 (2026-10-20): the PR continuation of 8c061aac inside 8c061a98 (TcCont).
+# It calls 8c061abc(r7), pops the caller's saved PR (`lds.l @r15+,PR`) and tail-jumps to 8c061ad4(r6), which
+# returns there. The word at entry r15 (TcBase.SP) is that saved PR: the oracle's return sentinel
+# (TcBase.SENTINEL), so the run returns to the oracle instead of to address 0.
+genrange 0x8cffe000 0x8cfff000 0x8cfff000

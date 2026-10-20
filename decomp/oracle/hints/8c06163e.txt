@@ -1,0 +1,7 @@
+# hints for fn_8c06163e, r15 (2026-10-20): the PR continuation of 8c061698 (and the fall-through of 8c061630) (TcCont). It pops fr15..fr12 from
+# the caller's frame (fmov.s @r15+). Those words were 0 in every vector, so C that ignored them passed; they are
+# floats 0.5..4.0 here (the bit patterns 0x3f000000..0x40800000).
+genrange 0x8cffe000 0x3f000000 0x40800000
+genrange 0x8cffe004 0x3f000000 0x40800000
+genrange 0x8cffe008 0x3f000000 0x40800000
+genrange 0x8cffe00c 0x3f000000 0x40800000
