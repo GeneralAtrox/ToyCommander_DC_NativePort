@@ -1,0 +1,13 @@
+# hints for fn_8c09af40, r15 (2026-10-20): the stereo IMA-ADPCM block decoder (two nibbles per input byte).
+# r4 counts the bytes (`dt r4` loop, so 0 would run 2^32 times); r5 is the input, r6 and r7 the left and right s16
+# outputs. The stack words at entry r15 point to the two predictors (s16 pair) and the two step indices (s16 pair).
+# Each index selects a halfword at 8c0b0240+0x40+2*i, a table of 89 steps: only 0..88 are valid. A random index read
+# past the table into code (8c0b13a0, R8). The first pass also had two pieces of the table in code_ranges.txt
+# (8c0b0242-8c0b0258, 8c0b0280-8c0b028c), gone since 8db9bf8.
+range r4 1 48
+ptr r5
+ptr r6
+ptr r7
+ptr 0x8cffe000
+genrange 0x8cffe004+0x0 0 88
+genrange 0x8cffe004+0x2 0 88

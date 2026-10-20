@@ -1,0 +1,15 @@
+# hints for fn_8c09acc4, r15 (2026-10-20): the IMA-ADPCM decoder that writes a sum and a difference channel.
+# r4 counts the samples (`dt r4` loop, so 0 would run 2^32 times); r5 is the input, r6 and r7 the s16 outputs.
+# Stack words at entry r15: +0 the two predictors (s16 pair), +4 the two step indices (s16 pair), +8 the pending
+# byte (s16), +0xc a nibble flag (r8), +0x10 the parity counter it keeps in GBR, +0x18 the previous sample (s16).
+# Each index selects a halfword at 8c0b0240+0x40+2*i, a table of 89 steps: only 0..88 are valid (see 8c09af40.txt).
+range r4 1 48
+ptr r5
+ptr r6
+ptr r7
+ptr 0x8cffe000
+genrange 0x8cffe004+0x0 0 88
+genrange 0x8cffe004+0x2 0 88
+ptr 0x8cffe008
+genrange 0x8cffe00c 0 1
+ptr 0x8cffe018

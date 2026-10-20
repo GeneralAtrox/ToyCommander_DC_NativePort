@@ -1,0 +1,11 @@
+# hints for fn_8c09ae88, r15 (2026-10-20): the mono IMA-ADPCM decoder (one nibble per sample).
+# r4 counts the samples (`dt r4` loop, so 0 would run 2^32 times); r5 is the input, r6 the s16 output, and r7 says
+# whether a byte's second nibble is pending. The stack words at entry r15 point to the predictor (s16), the step
+# index (s16) and the pending byte (s16). The index selects a halfword at 8c0b0240+0x40+2*i, a table of 89 steps:
+# only 0..88 are valid (see 8c09af40.txt).
+range r4 1 48
+ptr r5
+ptr r6
+ptr 0x8cffe000
+genrange 0x8cffe004+0x0 0 88
+ptr 0x8cffe008
