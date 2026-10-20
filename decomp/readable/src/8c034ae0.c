@@ -14,21 +14,20 @@ static u32 shad_u32(u32 value, u32 amount)
     return (u32)(((s32)value) >> n);
 }
 
-/* Resets the entity's grid node and frame functions, then sets up each of its layers by kind: kind data,
- * frame functions, grid node callbacks and the world list the kind belongs to. Returns the memory pointer
- * (kind 9 units take slot storage from it). */
+/* Sets up an entity's grid node, state and kind data from each of its layers, in layer order. Returns the memory
+ * pointer after the unit slot data (a unit's slots are placed at the next 4-byte aligned address). */
 u8 *Entity_InitKinds(Entity *e, u8 *mem, f32 pass_fr5, f32 pass_fr6, f32 pass_fr7, f32 pass_fr8)
 {
-    /* Float arguments the calls below pass on; a kind 7 layer overwrites fr5 and fr6 for the layers after it. */
-    f32 fr5 = pass_fr5;
-    f32 fr6 = pass_fr6;
-    f32 fr7 = pass_fr7;
-    f32 fr8 = pass_fr8;
-    GameWorld *world;
-    EntityLayer *layer;
+    /* The constant the layers scale by (accel scale unit). */
+    const f32 accel_scale_unit = 0.00019999997f;
+    /* Float values left for the next layer: the kind 7 model offset code overwrites them. */
+    f32 carry_fr5 = pass_fr5;
+    f32 carry_fr6 = pass_fr6;
+    f32 carry_fr7 = pass_fr7;
+    f32 carry_fr8 = pass_fr8;
+    EntityLayer *layers;
     s32 layer_count;
     s32 layer_index;
-    s32 slot_index;
 
     e->kind_fn = NULL;
     e->frame_fn = NULL;
@@ -37,21 +36,21 @@ u8 *Entity_InitKinds(Entity *e, u8 *mem, f32 pass_fr5, f32 pass_fr6, f32 pass_fr
     e->grid.type = 0;
     e->grid.owner = e;
     e->grid.xf = NULL;
-    e->grid.insert = NULL;
-    e->grid.remove = NULL;
     e->grid.cached_xf[9] = 0.0f;
     e->grid.cached_xf[10] = 0.0f;
     e->grid.cached_xf[11] = 0.0f;
+    e->grid.insert = NULL;
+    e->grid.remove = NULL;
     Mat3_SetScale((Mat3 *)e->grid.cached_xf, 1.0f);
 
+    layers = ENTITY_LAYERS(e);
     layer_count = e->desc->layer_count;
-    layer = ENTITY_LAYERS(e);
-    for (layer_index = 0; layer_index < layer_count; layer_index++, layer++) {
-        f32 fr4 = 0.00019999997f;
-
-        switch (layer->kind) {
-        case ENTITY_KIND_HOOK: {
+    for (layer_index = 0; layer_index < layer_count; layer_index++) {
+        switch (layers[layer_index].kind) {
+        case 1: {
             EntityExtBase *ext = e->ext.base;
+            GameWorld *world;
+
             Entity_InitKind1(e);
             world = g_world;
             *world->hook_tail = e;
@@ -62,33 +61,32 @@ u8 *Entity_InitKinds(Entity *e, u8 *mem, f32 pass_fr5, f32 pass_fr6, f32 pass_fr
             e->frame_fn = FrontEnd_FrameFn;
             break;
         }
+        case 2: {
+            EntityExtBase *ext = e->ext.base;
+            Transform *xf = (Transform *)e->body;
+            s32 *start_rot = ENTITY_EXT_START_ROT(ext);
 
-        case ENTITY_KIND_XFORM: {
-            RigidBody *body = e->body;
-            u8 *data = (u8 *)e->ext.base;
-            e->grid.xf = &body->xform;
-            body->xform.pos = *(Vec3 *)data;
-            Mat3_FromEuler(&body->xform.rot, *(s32 *)(data + 0xc), *(s32 *)(data + 0x10),
-                           *(s32 *)(data + 0x14));
-            Mem_Copy(ENTITY_SAFE_XF(e), body, 0x30);
-            ENTITY_MOTION(e)->flags = 0;
-            ENTITY_MOTION(e)->weight_a = 0.0f;
-            ENTITY_MOTION(e)->weight_b = 0.0f;
+            e->grid.xf = xf;
+            xf->pos = ENTITY_EXT_START_POS(ext);
+            Mat3_FromEuler(&xf->rot, start_rot[0], start_rot[1], start_rot[2]);
+            Mem_Copy(&e->safe_xf, xf, sizeof(Transform));
+            e->motion.flags = 0;
+            e->motion.weight_a = 0.0f;
+            e->motion.weight_b = 0.0f;
             break;
         }
-
-        case ENTITY_KIND_LIGHT: {
+        case 3: {
+            LightExt *ext = ENTITY_LIGHT_EXT(e);
             Light *light = (Light *)e->body;
-            u8 *ext = (u8 *)e->ext.base;
-            Light_SetupFromKind(light, (const LightExt *)ext);
+            GameWorld *world;
+
+            Light_SetupFromKind(light, ext);
             world = g_world;
             *world->grid_list_tail = e;
             ENTITY_EXT_GRID_NEXT(ext) = NULL;
             world->grid_list_on++;
             world->grid_list_tail = &ENTITY_EXT_GRID_NEXT(ext);
-            light->color.r = *(f32 *)(ext + 0x5c);
-            light->color.g = *(f32 *)(ext + 0x60);
-            light->color.b = *(f32 *)(ext + 0x64);
+            light->color = ENTITY_EXT_LIGHT_COLOR(ext);
             e->grid.type = GRID_NODE_LIGHT;
             e->kind_fn = NULL;
             e->frame_fn = NULL;
@@ -96,39 +94,38 @@ u8 *Entity_InitKinds(Entity *e, u8 *mem, f32 pass_fr5, f32 pass_fr6, f32 pass_fr
             e->grid.remove = GridNode_RemoveLightLinks;
             break;
         }
-
-        case ENTITY_KIND_CALLBACK:
+        case 4:
             e->state_flags |= ENTITY_STATE_FRAME_FN;
             e->kind_fn = Entity_FrameKind4;
             e->frame_fn = NULL;
             break;
-
-        case ENTITY_KIND_STATIC: {
+        case 5: {
+            MeshNode *node = (MeshNode *)e->body;
             EntityExtMesh *mesh = e->ext.mesh;
-            u8 *ext = (u8 *)mesh;
-            RigidBody *body = e->body;
-            if (*(u32 *)(ext + 0x80) != 0) {
+            GameWorld *world;
+
+            if (ENTITY_EXT_START_BLOCKING(mesh) != 0) {
                 e->state_flags |= ENTITY_STATE_BLOCKING;
             }
-            if (*(u32 *)(ext + 0x84) != 0) {
+            if (ENTITY_EXT_START_ACTIVE(mesh) != 0) {
                 e->state_flags |= ENTITY_STATE_ACTIVE;
             }
-            if (*(u32 *)(ext + 0x7c) != 0) {
+            if (ENTITY_EXT_START_FRAME_FN(mesh) != 0) {
                 e->state_flags |= ENTITY_STATE_FRAME_FN;
             }
-            if (*(u32 *)(ext + 0x88) != 0) {
+            if (ENTITY_EXT_START_FLAG_800000(mesh) != 0) {
                 e->state_flags |= ENTITY_STATE_FLAG_800000;
             }
-            body->restitution = *(f32 *)(ext + 0xa4);
-            body->friction = *(f32 *)(ext + 0xa8);
-            *(s32 *)(ext + 0x54) = 0;
+            /* The two words of the mesh body after the MeshNode (not declared by MeshNode). */
+            *(u32 *)((u8 *)node + 0x4c) = ENTITY_EXT_MESH_WORDS(mesh)[0];
+            *(u32 *)((u8 *)node + 0x50) = ENTITY_EXT_MESH_WORDS(mesh)[1];
+            ENTITY_EXT_MESH_ID(mesh) = 0;
             if (mesh->mesh_ids[0] != 0) {
-                s32 mesh_id = mesh->mesh_ids[0];
-                *(s32 *)(ext + 0x54) = mesh_id;
-                body->model = (BodyModel *)World_GetMesh(mesh_id);
-                body->node_flags = 2u;
+                ENTITY_EXT_MESH_ID(mesh) = mesh->mesh_ids[0];
+                node->mesh = World_GetMesh(mesh->mesh_ids[0]);
+                node->flags = MESH_NODE_CULL;
             }
-            body->control = NULL;
+            node->data_38 = NULL;
             if (e->desc->kind < ENTITY_KIND_UNIT) {
                 Entity_InitAnimCtrl(e);
             }
@@ -138,8 +135,8 @@ u8 *Entity_InitKinds(Entity *e, u8 *mem, f32 pass_fr5, f32 pass_fr6, f32 pass_fr
             world->mesh_list_on++;
             world->mesh_tail = &mesh->next;
             e->grid.type = GRID_NODE_ENTITY;
-            if (e->desc->kind == ENTITY_KIND_STATIC && *(u32 *)(ext + 0x18) == 0 &&
-                *(u32 *)(ext + 0x6c) == 0) {
+            if (e->desc->kind == ENTITY_KIND_STATIC && ENTITY_EXT_MOVES(mesh) == 0 &&
+                ENTITY_EXT_ANIMATED(mesh) == 0) {
                 e->kind_fn = Entity_FrameKind5Static;
             } else {
                 e->kind_fn = Entity_FrameKind5;
@@ -149,87 +146,91 @@ u8 *Entity_InitKinds(Entity *e, u8 *mem, f32 pass_fr5, f32 pass_fr6, f32 pass_fr
             e->grid.remove = GridNode_RemoveLinks;
             break;
         }
+        case 6: {
+            EntityExtBase *ext = e->ext.base;
+            Entity **pickup_link = (Entity **)((u8 *)ext + 0xd4); /* PickupExt.next (not declared) */
+            GameWorld *world;
 
-        case ENTITY_KIND_PICKUP: {
-            u8 *ext = (u8 *)e->ext.base;
             e->state_flags |= 0x40u;
             world = g_world;
             *world->pickup_tail = e;
-            *(struct Entity **)(ext + 0xd4) = NULL;
+            *pickup_link = NULL;
             world->pickup_count++;
-            world->pickup_tail = (struct Entity **)(ext + 0xd4);
+            world->pickup_tail = pickup_link;
             e->grid.type = GRID_NODE_ENTITY_3;
             e->kind_fn = Entity_FrameKind6;
             e->frame_fn = Entity_DrawPickup;
             break;
         }
-
-        case ENTITY_KIND_PHYSICS: {
+        case 7: {
+            EntityExtBase *ext = e->ext.base;
+            UnitExt *unit = ENTITY_UNIT(e);
             RigidBody *body = e->body;
-            EntityExtA *a = e->ext.a;
-            u8 *ext = (u8 *)a;
+            EntityExtA *list_ext = e->ext.a;
             Vec3 offset_world;
-            e->state_flags |= ENTITY_STATE_MOTION_BODY;
-            *(u32 *)(ext + 0x100) = *(u32 *)(ext + 0xfc);
-            body->dyn.mass = *(f32 *)(ext + 0xc4);
-            *(u32 *)(ext + 0x114) = *(u32 *)(ext + 0x110);
-            *(Vec3 *)(ext + 0xd8) = *(Vec3 *)(ext + 0xc8);
-            *(f32 *)(ext + 0xe4) = *(f32 *)(ext + 0xd4) * fr4;
-            *(s32 *)(ext + 0xe8) = 0;
-            if (*(s32 *)(ext + 0x104) != 0) {
+            GameWorld *world;
+
+            e->state_flags |= ENTITY_STATE_DAMAGEABLE;
+            unit->health = unit->max_health;
+            body->dyn.mass = ENTITY_EXT_MASS(ext);
+            ENTITY_EXT_ACCEL(ext).dir = ENTITY_EXT_ACCEL_DIR_INIT(ext);
+            ENTITY_EXT_ACCEL(ext).scale = ENTITY_EXT_ACCEL_SCALE_INIT(ext) * accel_scale_unit;
+            ENTITY_EXT_GRAVITY_ZONE(ext) = 0;
+            ext->value_114 = ENTITY_EXT_VALUE_114_INIT(ext);
+            if (ENTITY_EXT_START_HELD(ext) != 0) {
                 body->flags |= RIGID_HELD;
             }
-            if (*(s32 *)(ext + 0x108) != 0) {
+            if (ENTITY_EXT_START_ASLEEP(ext) != 0) {
                 body->flags |= RIGID_ASLEEP;
             }
-            if (*(s32 *)(ext + 0x10c) != 0) {
-                e->state_flags |= ENTITY_STATE_FLAG_200;
+            if (ENTITY_EXT_START_INVULNERABLE(ext) != 0) {
+                e->state_flags |= ENTITY_STATE_INVULNERABLE;
             }
             body->dyn.unknown_88 = (u32)(uintptr_t)e;
             body->dyn.pre_step = Physics_PreStepA;
             body->dyn.post_step = NULL;
             if (body->model != NULL && (body->node_flags & MESH_NODE_POS_SET) == 0) {
-                Mat3_MulVec3(&offset_world, &body->xform.rot, &MESH_OFFSET(body->model));
-                fr6 = body->xform.pos.x + offset_world.x;
-                fr5 = body->xform.pos.z + offset_world.z;
-                fr7 = body->xform.pos.y + offset_world.y;
-                fr8 = offset_world.x;
-                body->xform.pos.x = fr6;
-                body->xform.pos.y = fr7;
-                body->xform.pos.z = fr5;
+                Mat3_MulVec3(&offset_world, &body->xform.rot, &body->model->offset);
+                body->xform.pos.x = body->xform.pos.x + offset_world.x;
+                body->xform.pos.y = body->xform.pos.y + offset_world.y;
+                body->xform.pos.z = body->xform.pos.z + offset_world.z;
                 body->node_flags |= MESH_NODE_POS_SET;
+                carry_fr5 = body->xform.pos.z;
+                carry_fr6 = body->xform.pos.x;
+                carry_fr7 = body->xform.pos.y;
+                carry_fr8 = offset_world.x;
             }
-            Mem_Copy(ENTITY_SAFE_XF(e), body, 0x30);
+            Mem_Copy(&e->safe_xf, body, sizeof(Transform));
             world = g_world;
             *world->list_a_tail = e;
-            a->next = NULL;
+            list_ext->next = NULL;
             world->list_a_count++;
-            world->list_a_tail = &a->next;
+            world->list_a_tail = &list_ext->next;
             e->kind_fn = Entity_FrameKind7;
             e->frame_fn = Entity_DrawBody;
             break;
         }
+        case 8: {
+            EntityExtBase *ext = e->ext.base;
+            GameWorld *world = g_world;
 
-        case ENTITY_KIND_TARGET: {
-            u8 *ext = (u8 *)e->ext.base;
-            world = g_world;
             *world->shadow_list.tail = e;
-            *(struct Entity **)(ext + 0x134) = NULL;
+            ENTITY_EXT_SHADOW_NEXT(ext) = NULL;
             world->shadow_list.count++;
-            world->shadow_list.tail = (struct Entity **)(ext + 0x134);
+            world->shadow_list.tail = &ENTITY_EXT_SHADOW_NEXT(ext);
             e->kind_fn = Entity_FrameKind8;
             e->frame_fn = Entity_DrawBody;
             break;
         }
-
-        case ENTITY_KIND_UNIT: {
+        case 9: {
             RigidBody *body = e->body;
-            UnitExt *unit = e->ext.unit;
-            u32 aligned;
+            UnitExt *unit = ENTITY_UNIT(e);
+            GameWorld *world;
+
             unit->start_xf = body->xform;
             unit->start_xf_b = body->xform;
-            unit->default_accel_dir = *(Vec3 *)((u8 *)unit + 0xc8);
-            unit->default_accel_scale = *(f32 *)((u8 *)unit + 0xd4) * fr4;
+            unit->default_accel_dir = ENTITY_EXT_ACCEL_DIR_INIT(unit);
+            unit->default_accel_scale = ENTITY_EXT_ACCEL_SCALE_INIT(unit) * accel_scale_unit;
             unit->fuel = unit->fuel_max;
             unit->player_index = unit->player_index_init;
             unit->unknown_148 = (u32)unit->meter_shown;
@@ -239,24 +240,21 @@ u8 *Entity_InitKinds(Entity *e, u8 *mem, f32 pass_fr5, f32 pass_fr6, f32 pass_fr
 
             e->state_flags |= ENTITY_STATE_STEERED;
             Ramp_Init(&unit->throttle);
-
             if (unit->track_throttle > 1.0f) {
                 unit->track_throttle = 1.0f;
-            } else if (unit->track_throttle < -1.0f) {
+            } else if (-1.0f > unit->track_throttle) {
                 unit->track_throttle = -1.0f;
             }
             if (unit->track_throttle != 0.0f) {
                 Ramp_SetTarget(&unit->throttle, unit->track_ramp_ticks, unit->track_throttle);
             }
-
             if (e->desc->kind != ENTITY_KIND_UNIT_K10) {
                 Entity_InitPoses(e);
             }
-
             if (unit->def_id > 0) {
-                aligned = ((u32)(uintptr_t)mem + 3u) & 0xfffffffcu;
-                unit->slots_info = (UnitSlots *)(uintptr_t)aligned;
-                mem = Unit_InitSlots(unit, (u8 *)(uintptr_t)aligned);
+                u8 *slots_mem = (u8 *)(uintptr_t)(((u32)(uintptr_t)mem + 3u) & 0xfffffffcu);
+                unit->slots_info = (UnitSlots *)slots_mem;
+                mem = Unit_InitSlots(unit, slots_mem);
             }
 
             world = g_world;
@@ -274,32 +272,35 @@ u8 *Entity_InitKinds(Entity *e, u8 *mem, f32 pass_fr5, f32 pass_fr6, f32 pass_fr
             }
 
             unit->weapon = -1;
-            for (slot_index = 0; slot_index < WEAPON_SLOT_COUNT; slot_index++) {
-                WeaponSlot *slot = &unit->slots[slot_index];
-                s32 weapon_id;
-                s32 level;
-                if (slot_index == 1 && (e->state_flags & ENTITY_STATE_SLOT1_LOCKED) != 0) {
-                    weapon_id = unit->slot1_weapon;
-                    level = 1;
-                } else {
-                    weapon_id = slot->init_weapon;
-                    level = slot->init_level;
-                }
-                if (weapon_id > 0) {
-                    if (unit->weapon == -1 && slot_index > 0) {
-                        unit->weapon = slot_index;
+            {
+                s32 slot_index;
+                for (slot_index = 0; slot_index < WEAPON_SLOT_COUNT; slot_index++) {
+                    WeaponSlot *slot = &unit->slots[slot_index];
+                    s32 weapon;
+                    s32 level;
+
+                    if (slot_index == 1 && (e->state_flags & ENTITY_STATE_SLOT1_LOCKED) != 0) {
+                        weapon = unit->slot1_weapon;
+                        level = 1;
+                    } else {
+                        weapon = slot->init_weapon;
+                        level = slot->init_level;
                     }
-                    slot->weapon = weapon_id;
-                    slot->level = level;
-                    slot->ammo = slot->init_ammo;
-                    if (slot_index >= 1 && slot_index <= 3 && slot->ammo > WEAPON_AMMO_MAX) {
-                        slot->ammo = WEAPON_AMMO_MAX;
+                    if (weapon > 0) {
+                        if (unit->weapon == -1 && slot_index > 0) {
+                            unit->weapon = slot_index;
+                        }
+                        slot->weapon = weapon;
+                        slot->level = level;
+                        slot->ammo = slot->init_ammo;
+                        if (slot_index >= 1 && slot_index <= 3 && slot->ammo > WEAPON_AMMO_MAX) {
+                            slot->ammo = WEAPON_AMMO_MAX;
+                        }
+                        slot->enabled = world->weapon_defs[weapon - 1];
                     }
-                    slot->enabled = g_world->weapon_defs[weapon_id - 1];
                 }
             }
 
-            world = g_world;
             *world->list_b_tail = e;
             unit->next_b = NULL;
             world->list_b_count++;
@@ -308,65 +309,69 @@ u8 *Entity_InitKinds(Entity *e, u8 *mem, f32 pass_fr5, f32 pass_fr6, f32 pass_fr
             e->frame_fn = Unit_Draw;
             break;
         }
+        case 10: {
+            UnitExt *unit = ENTITY_UNIT(e);
+            UnitBodyK10 *body = ENTITY_BODY_K10(e);
+            GameWorld *world;
 
-        case ENTITY_KIND_UNIT_K10: {
-            RigidBody *body = e->body;
-            UnitExt *unit = e->ext.unit;
             e->state_flags |= ENTITY_STATE_FLAG_10000000;
             Entity_InitBodyPose(e);
-            *(u32 *)((u8 *)unit + 0x2c0) = 0;
-            Body_InitK10Dynamics((UnitBodyK10 *)body, unit, fr5, fr6);
+            UNIT_K10_BRAKING(unit) = 0;
+            Body_InitK10Dynamics(body, unit, carry_fr5, carry_fr6);
+
             world = g_world;
             *world->list_k10.tail = e;
-            *(u32 *)((u8 *)unit + 0x2e0) = 0;
+            ENTITY_EXT_NEXT_K10(unit) = NULL;
             world->list_k10.count++;
-            world->list_k10.tail = (struct Entity **)((u8 *)unit + 0x2e0);
+            world->list_k10.tail = &ENTITY_EXT_NEXT_K10(unit);
             e->kind_fn = (EntityFrameFn)Entity_FrameKind10;
             e->frame_fn = Unit_Draw;
             break;
         }
+        case 11: {
+            UnitExt *unit = ENTITY_UNIT(e);
+            UnitBodyK11 *body = ENTITY_BODY_K11(e);
+            GameWorld *world;
 
-        case ENTITY_KIND_UNIT_K11: {
-            RigidBody *body = e->body;
-            UnitExt *unit = e->ext.unit;
-            Body_InitK11Dynamics((UnitBodyK11 *)body, unit, fr6, fr7, fr8);
-            AimNode_Start(UNIT_ROLL_NODE(unit), 0, 0u, 0u);
+            Body_InitK11Dynamics(body, unit, carry_fr6, carry_fr7, carry_fr8);
+            AimNode_Start(UNIT_ROLL_NODE(unit), 0, 0, 0);
             if (unit->track_throttle == 0.0f) {
                 e->state_flags |= ENTITY_STATE_HOLD_TILT;
             }
+
             world = g_world;
             *world->list_k11.tail = e;
-            *(u32 *)((u8 *)unit + 0x2f0) = 0;
+            ENTITY_EXT_NEXT_K11(unit) = NULL;
             world->list_k11.count++;
-            world->list_k11.tail = (struct Entity **)((u8 *)unit + 0x2f0);
+            world->list_k11.tail = &ENTITY_EXT_NEXT_K11(unit);
             e->kind_fn = (EntityFrameFn)Entity_FrameKind11;
             e->frame_fn = Unit_Draw;
             break;
         }
+        case 12: {
+            UnitExt *unit = ENTITY_UNIT(e);
+            UnitBodyK12 *body = ENTITY_BODY_K12(e);
+            GameWorld *world;
 
-        case ENTITY_KIND_UNIT_K12: {
-            RigidBody *body = e->body;
-            UnitExt *unit = e->ext.unit;
-            Body_InitK12Dynamics((UnitBodyK12 *)body, unit, fr5, fr6);
-            AimNode_Start(UNIT_ROLL_NODE(unit), 0, 0u, 0u);
-            AimNode_Start(UNIT_TILT_NODE(unit), 0, 0u, 0u);
+            Body_InitK12Dynamics(body, unit, carry_fr5, carry_fr6);
+            AimNode_Start(UNIT_ROLL_NODE(unit), 0, 0, 0);
+            AimNode_Start(UNIT_TILT_NODE(unit), 0, 0, 0);
             if (unit->track_throttle == 0.0f) {
                 e->state_flags |= ENTITY_STATE_HOLD_TILT;
             }
+
             world = g_world;
             *world->list_k12.tail = e;
-            *(u32 *)((u8 *)unit + 0x2fc) = 0;
+            ENTITY_EXT_NEXT_K12(unit) = NULL;
             world->list_k12.count++;
-            world->list_k12.tail = (struct Entity **)((u8 *)unit + 0x2fc);
-            e->kind_fn = ENTITY_KIND_FN_K12;
+            world->list_k12.tail = &ENTITY_EXT_NEXT_K12(unit);
+            e->kind_fn = (EntityFrameFn)Entity_FrameKind12;
             e->frame_fn = Unit_Draw;
             break;
         }
-
         default:
             break;
         }
     }
-
     return mem;
 }
