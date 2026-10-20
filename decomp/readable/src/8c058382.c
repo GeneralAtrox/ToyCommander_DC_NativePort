@@ -1,25 +1,34 @@
 #include "game.h"
 
-/* Appends one line vertex to the vertex buffer at r14 and advances r14 past it. A vertex is 0x20 bytes: the
- * control word 0xe0000000, the screen x and y, the w word (the inverse depth bits), then the colour at 0x18. */
+/* Writes one vertex (position and colour) into the 32-byte store-queue block at r14 and advances r14 to the
+ * next block. The words the vertex does not write keep the queue's old contents: when the block is in the
+ * store-queue window, the words 0x10, 0x14 and 0x1c are copied from the block sent before it. */
 void Draw_PutLineVertex(const ScreenPoint *pt, u32 color)
 {
-    u32 bufferAddr;
+    u32 block;
     u32 *vertex;
-    u32 x_bits;
-    u32 y_bits;
-    u32 w_bits;
+    const u32 *previous;
+    const u32 *point;
+    u32 x;
+    u32 y;
+    u32 w;
 
-    bufferAddr = sh4_r(14);
-    sh4_set_r(14, bufferAddr + 0x20u);
-    vertex = (u32 *)(uintptr_t)bufferAddr;
-
+    block = sh4_r(14);
+    sh4_set_r(14, block + 0x20u);
+    vertex = (u32 *)(uintptr_t)block;
     vertex[6] = color;
-    x_bits = *(const u32 *)&pt->x;
-    y_bits = *(const u32 *)&pt->y;
-    w_bits = pt->w.bits;
-    vertex[3] = w_bits;
-    vertex[2] = y_bits;
-    vertex[1] = x_bits;
+    point = (const u32 *)pt;
+    x = point[1];
+    y = point[2];
+    w = point[3];
+    vertex[3] = w;
+    vertex[2] = y;
+    vertex[1] = x;
     vertex[0] = 0xe0000000u;
+    if ((block >> 26) == 0x38u) {
+        previous = (const u32 *)(uintptr_t)(block - 0x40u);
+        vertex[4] = previous[4];
+        vertex[5] = previous[5];
+        vertex[7] = previous[7];
+    }
 }

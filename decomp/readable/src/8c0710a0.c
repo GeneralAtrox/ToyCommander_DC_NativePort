@@ -11,55 +11,75 @@ static f32 f32_from_bits(u32 bits)
     return v.f;
 }
 
-/* Clips the segment pa..pb at the near plane, then writes a TA vertex at the
- * write pointer and lerps the vertex attributes from param_r5 to param_3. */
+/* The store queue (0xe0000000..0xe3ffffff) sends a 32-byte block once its words are written. Words
+ * first_word..7 of the block at addr were not written by this function, so the queue still holds the
+ * block sent 0x40 bytes earlier: copy them from there. Other addresses bypass the queue. */
+static void sq_restore_unwritten(u32 addr, u32 first_word)
+{
+    u32 *dst;
+    u32 *old;
+    u32 i;
+
+    if ((addr & 0xfc000000u) != 0xe0000000u) {
+        return;
+    }
+    dst = (u32 *)(uintptr_t)addr;
+    old = (u32 *)(uintptr_t)(addr - 0x40u);
+    for (i = first_word; i < 8u; i++) {
+        dst[i] = old[i];
+    }
+}
+
+/* Clips the edge from the point at param_1 to the point at param_2 against the near plane, writes the
+ * clipped vertex at the TA write pointer r14 with the attributes lerped between the two attribute sets,
+ * and advances r14 to the next vertex. */
 void fn_8c0710a0(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
 {
-    const f32 *pa = (const f32 *)(uintptr_t)param_1;
-    const f32 *pb = (const f32 *)(uintptr_t)param_2;
+    const Vec3 *from = (const Vec3 *)(uintptr_t)param_1;
+    const Vec3 *to = (const Vec3 *)(uintptr_t)param_2;
+    const LibClipTexAttr *attr_a = (const LibClipTexAttr *)(uintptr_t)param_r5;
+    const LibClipTexAttr *attr_b = (const LibClipTexAttr *)(uintptr_t)param_3;
     u32 vtx_addr = sh4_r(14);
-    LibPvrVertexTexF *out = (LibPvrVertexTexF *)(uintptr_t)vtx_addr;
+    LibPvrVertexTexF *vtx = (LibPvrVertexTexF *)(uintptr_t)vtx_addr;
     f32 eps = f32_from_bits(0x358637bdu);
     f32 near_z = g_nearZ;
     f32 inv_near_z = g_invNearZ;
-    f32 denom;
-    f32 denom_abs;
+    f32 vtx_alpha;
+    f32 dx;
+    f32 abs_dx;
     f32 s;
-    f32 proj_y;
-    f32 proj_z;
-    f32 y;
-    f32 z;
-    f32 out_x;
-    f32 out_y;
+    f32 y_to;
+    f32 y_lerp;
+    f32 z_to;
+    f32 z_lerp;
 
-    denom = pa[0] - pb[0];
-    denom_abs = (denom < 0.0f) ? -denom : denom;
-
-    if (denom_abs > eps) {
-        s = (pa[0] - near_z) / denom;
+    dx = from->x - to->x;
+    abs_dx = (dx < 0.0f) ? -dx : dx;
+    if (abs_dx > eps) {
+        s = (from->x - near_z) / dx;
     } else {
         s = 1.0f;
     }
 
-    proj_y = pb[1] * pb[0];
-    proj_z = pb[2] * pb[0];
-    y = s * (proj_y - pa[1]) + pa[1];
-    z = s * (proj_z - pa[2]) + pa[2];
-    out_x = y * inv_near_z;
-    out_y = z * inv_near_z;
+    y_to = to->y * to->x;
+    y_lerp = s * (y_to - from->y) + from->y;
+    z_to = to->z * to->x;
+    z_lerp = s * (z_to - from->z) + from->z;
 
-    /* The first word briefly holds nearZ's bits; the strip word replaces it after the call. */
-    *(f32 *)&out->pcw = near_z;
-    out->x = out_x;
-    out->y = out_y;
-    out->z = inv_near_z;
+    /* word 0 is written with nearZ here; the PCW below replaces it */
+    *(f32 *)&vtx->pcw = near_z;
+    vtx->x = y_lerp * inv_near_z;
+    vtx->y = z_lerp * inv_near_z;
+    vtx->z = inv_near_z;
 
-    Lib_VtxLerpTexAttr(out,
-                       (const LibClipTexAttr *)(uintptr_t)param_r5,
-                       (const LibClipTexAttr *)(uintptr_t)param_3,
-                       s);
+    Lib_VtxLerpTexAttr(vtx, attr_a, attr_b, s);
 
-    out->pcw = PVR_PCW_VERTEX;
-    out->base_a = g_vtxAlpha;
-    sh4_set_r(14, (u32)(uintptr_t)(out + 1));
+    vtx->pcw = PVR_PCW_VERTEX;
+    sq_restore_unwritten(vtx_addr, 4u);
+
+    vtx_alpha = g_vtxAlpha;
+    vtx->base_a = vtx_alpha;
+    sq_restore_unwritten(vtx_addr + 0x20u, 1u);
+
+    sh4_set_r(14, vtx_addr + 0x40u);
 }

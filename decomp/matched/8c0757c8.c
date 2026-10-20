@@ -75,6 +75,13 @@ void fn_8c0757c8(s32 param_2, u32 param_3)
     /* mov.l r1,@-r6 ; mov.l r0,@-r6 (r0 = 0xe0000000) */
     wr32(base + 4u, r1);
     wr32(base + 0u, 0xe0000000u);
+    /* rts ; pref @r6 with r6 = base sends the 32-byte slot base..base+0x1F. Its words 0x18 and 0x1C
+       were never stored to: in the store-queue window they still hold the block sent 0x40 bytes
+       earlier (base-0x40), so copy those two words from base-0x40 (word by word). */
+    if ((base & 0xFC000000u) == 0xE0000000u) {
+        wr32(base + 0x18u, rd32(base - 0x28u));
+        wr32(base + 0x1Cu, rd32(base - 0x24u));
+    }
     /* r14 holds the advanced pointer at exit */
     sh4_set_r(14, base + 0x40u);
 }

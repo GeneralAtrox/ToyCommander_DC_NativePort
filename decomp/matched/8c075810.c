@@ -5,6 +5,7 @@ void fn_8c075810(s32 param_2, u32 param_3)
     u32 p;
     u32 a;
     u32 e;
+    u32 q;
     u32 r1;
     f32 fr0;
     f32 fr1;
@@ -73,6 +74,15 @@ void fn_8c075810(s32 param_2, u32 param_3)
     /* mov.l r1,@-r6 ; mov.l r0,@-r6 */
     wr32(e - 60u, r1);
     wr32(e - 64u, 0xe0000000u);
+
+    /* final pref @r6 (r6 = e-64) sends the block at e-64. Words at e-40 and e-36
+       were never stored to, so the store queue still holds them from the block
+       sent 0x40 bytes earlier (e-64-0x40): copy them from there. */
+    q = e - 64u;
+    if (q >= 0xe0000000u && q < 0xe4000000u) {
+        wr32(q + 24u, rd32(q - 0x40u + 24u));
+        wr32(q + 28u, rd32(q - 0x40u + 28u));
+    }
 
     /* loaded FPU registers keep their new values at exit */
     sh4_set_fr(0, fr0);

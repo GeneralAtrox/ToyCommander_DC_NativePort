@@ -5,6 +5,7 @@ void fn_8c06fd38(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
     u32 r13_entry;
     u32 e;
     u32 e2;
+    u32 blk;
     f32 a0;
     f32 b0;
     f32 d;
@@ -95,6 +96,17 @@ void fn_8c06fd38(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
     e2 = e2 + 16;
     g3 = rdf32(0x8c0fc3b0);
     wrf32(e2, g3);
+
+    /* pref @r14 sends the 32-byte block at blk (only a store-queue address does anything). The slots this
+     * function did not store to (blk+20..blk+31) still hold the block sent 0x40 bytes earlier: copy them
+     * from blk-0x40 to blk, word by word. */
+    blk = e2 & 0xffffffe0u;
+    if ((blk & 0xfc000000u) == 0xe0000000u) {
+        wr32(blk + 20u, rd32(blk - 0x40u + 20u));
+        wr32(blk + 24u, rd32(blk - 0x40u + 24u));
+        wr32(blk + 28u, rd32(blk - 0x40u + 28u));
+    }
+
     e2 = e2 + 16;
     sh4_set_r(14, e2);
 }

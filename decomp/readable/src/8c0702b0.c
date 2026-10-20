@@ -1,60 +1,61 @@
 #include "game.h"
 
-/* Emits the vertex where a strip edge from a to b crosses the near plane: its position is the cut point
- * projected with the near-plane inverse, its attributes are lerped from attrA and attrB, and the vertex
- * is closed with the strip's sprite parameter. */
+/* Store-queue model: after the 32-byte block at addr is sent, the words from first_word on were not
+ * stored since the queue last sent this slot, so they still hold the block sent 0x40 bytes earlier.
+ * Only the store-queue window (0xe0000000..0xe3ffffff) sends blocks; elsewhere the pref does nothing. */
+static void sq_fill_rest(u32 addr, u32 first_word)
+{
+    u32 *dst;
+    const u32 *old;
+    u32 j;
+
+    if ((addr & 0xfc000000u) != 0xe0000000u) {
+        return;
+    }
+    dst = (u32 *)(uintptr_t)addr;
+    old = (const u32 *)(uintptr_t)(addr - 0x40u);
+    for (j = first_word; j < 8u; j++) {
+        dst[j] = old[j];
+    }
+}
+
+/* Emits the first of a strip's two new vertices where the edge a-b crosses the near plane:
+ * the crossing point is lerped between a and b, then written as a TA vertex at r14. */
 void Lib_ClipStripTexEmitNear(const LibClipPos *a, const LibClipTexAttr *attrA, const LibClipPos *b, const LibClipTexAttr *attrB)
 {
-    LibPvrVertexTexF *out;
-    LibClipPos *clip;
-    f32 nearZ;
-    f32 invNearZ;
-    f32 depthDelta;
-    f32 absDepthDelta;
-    f32 cut;
-    f32 bX;
-    f32 bY;
-    f32 bDepth;
-    f32 xDelta;
-    f32 yDelta;
-    f32 xLerp;
-    f32 yLerp;
+    u32 r14v = sh4_r(14);
+    LibClipPos *vertex = (LibClipPos *)(uintptr_t)r14v;
+    LibClipPos *nextVertex = (LibClipPos *)(uintptr_t)(r14v + 0x20u);
+    f32 nearZ = g_nearZ;
+    f32 invNearZ = g_invNearZ;
+    f32 depthDelta = a->depth - b->depth;
+    f32 t = 1.0f;
+    f32 bx;
+    f32 by;
+    f32 x;
+    f32 y;
 
-    out = (LibPvrVertexTexF *)(uintptr_t)sh4_r(14);
-    clip = (LibClipPos *)out;
-
-    nearZ = g_nearZ;
-    invNearZ = g_invNearZ;
-
-    depthDelta = a->depth - b->depth;
-    absDepthDelta = depthDelta;
-    if (absDepthDelta < 0.0f) {
-        absDepthDelta = -absDepthDelta;
-    }
-    if (absDepthDelta > 1e-06f) {
-        cut = (a->depth - nearZ) / depthDelta;
-    } else {
-        cut = 1.0f;
+    if (depthDelta > 1e-6f || depthDelta < -1e-6f) {
+        t = (a->depth - nearZ) / depthDelta;
     }
 
-    clip->depth = nearZ;
-    clip->inv_w = invNearZ;
+    vertex->depth = nearZ;
+    vertex->inv_w = invNearZ;
 
-    bX = b->x;
-    bY = b->y;
-    bDepth = b->depth;
+    bx = b->x * b->depth;
+    x = a->x + t * (bx - a->x);
+    by = b->y * b->depth;
+    y = a->y + t * (by - a->y);
+    vertex->x = x * invNearZ;
+    vertex->y = y * invNearZ;
 
-    xDelta = bX * bDepth - a->x;
-    xLerp = a->x + cut * xDelta;
-    clip->x = xLerp * invNearZ;
+    Lib_VtxLerpTexAttrAlpha((LibPvrVertexTexF *)vertex, attrA, attrB, t);
 
-    yDelta = bY * bDepth - a->y;
-    yLerp = a->y + cut * yDelta;
-    clip->y = yLerp * invNearZ;
+    ((LibPvrVertexTexF *)vertex)->pcw = PVR_PCW_VERTEX;
+    sq_fill_rest(r14v, 4u);
 
-    Lib_VtxLerpTexAttrAlpha(out, attrA, attrB, cut);
+    nextVertex->depth = g_vtxAlpha;
+    sq_fill_rest(r14v + 0x20u, 1u);
 
-    out->pcw = PVR_PCW_VERTEX;
-    out->base_a = g_vtxAlpha;
-    sh4_set_r(14, (u32)(uintptr_t)(out + 1));
+    sh4_set_r(14, r14v + 0x40u);
 }

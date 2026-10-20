@@ -1,5 +1,21 @@
 #include "tc_rt.h"
 
+/* Store-queue model for a pref @a that sends the 32-byte block at a (a is 0x20-aligned).
+ * Words first_word..7 were not stored by the original since the queue last sent this slot,
+ * so the queue still holds the block sent 0x40 bytes earlier: copy those words from a-0x40. */
+static void sq_fill_rest(u32 a, u32 first_word)
+{
+    u32 j;
+    /* pref only sends a block when it addresses the store-queue window (0xe0000000..0xe3ffffff);
+       for an ordinary RAM address it is a cache hint and does nothing. */
+    if ((a & 0xfc000000u) != 0xe0000000u) {
+        return;
+    }
+    for (j = first_word; j < 8u; j++) {
+        wr32(a + 4u * j, rd32(a - 0x40u + 4u * j));
+    }
+}
+
 void fn_8c0702b0(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
 {
     u32 r14v;
@@ -95,9 +111,13 @@ void fn_8c0702b0(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
 
     /* mov.l r2,@r14 with r2 = 0xe0000000 */
     wr32(r14v, 0xe0000000u);
+    /* pref @r14 (words 0..3 were stored above, word 0 just now): send block r14v */
+    sq_fill_rest(r14v, 4u);
     /* r14 += 0x20 ; r4 = r14 ; r14 += 0x20 ; fmov.s @r3,fr3 ; fmov.s fr3,@r4 */
     fr3 = rdf32(0x8c0fc3b0u);
     wrf32(r14v + 0x20u, fr3);
+    /* pref @r4 : send block r14v + 0x20 (word 0 stored just above) */
+    sq_fill_rest(r14v + 0x20u, 1u);
     sh4_set_r(14, r14v + 0x40u);
 
     /* add #8,r15 ; lds.l @r15+,PR ; rts ; mov.l @r15+,r13 (r13 restored: unchanged) */

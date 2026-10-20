@@ -1,72 +1,61 @@
 #include "game.h"
 
-/* Writes one 0x40-byte textured vertex with float colours at the vertex stream (r14) and advances the stream
- * past it. The position's x is copied as its raw bits. */
+/* Emits one textured strip point as two TA vertices (0x40 bytes) at the TA write pointer r14, then advances r14.
+   The second vertex's words 6 and 7 (its colour words) are never stored: they keep the store queue's old contents,
+   which in the store-queue window is the block sent before this one. */
 void Lib_VtxEmitTexF(const LibClipPos *pos, const LibClipTexAttr *attr, f32 offsetAlpha)
 {
-    u32 vertexAddr;
-    u8 *vertex;
-    u32 xBits;
-    f32 y;
-    f32 invW;
-    f32 texU;
-    f32 texV;
-    f32 baseAlpha;
-    f32 baseR;
-    f32 baseG;
-    f32 baseB;
-    f32 offsetR;
-    f32 offsetG;
-    f32 offsetB;
+    /* Every input is read before the block is written: the block may overlap the input structs. */
+    f32 posX = pos->x;
+    f32 posY = pos->y;
+    f32 posInvW = pos->inv_w;
+    f32 uv0 = attr->uv[0];
+    f32 uv1 = attr->uv[1];
+    f32 alpha = attr->alpha;
+    f32 baseRgb0 = attr->base_rgb[0];
+    f32 baseRgb1 = attr->base_rgb[1];
+    f32 baseRgb2 = attr->base_rgb[2];
+    f32 offsetRgb0 = attr->offset_rgb[0];
+    f32 offsetRgb1 = attr->offset_rgb[1];
+    f32 offsetRgb2 = attr->offset_rgb[2];
 
-    vertexAddr = sh4_r(14);
-    sh4_set_r(14, vertexAddr + 0x40u);
-    vertex = (u8 *)(uintptr_t)vertexAddr;
+    u32 blockAddr = sh4_r(14);
+    u32 *words = (u32 *)(uintptr_t)blockAddr;
+    f32 *floats = (f32 *)(uintptr_t)blockAddr;
 
-    xBits = *(const u32 *)&pos->x;
-    y = pos->y;
-    invW = pos->inv_w;
+    sh4_set_r(14, blockAddr + 2u * PVR_VERTEX_SIZE);
 
-    texU = attr->uv[0];
-    texV = attr->uv[1];
-    baseAlpha = attr->alpha;
-    baseR = attr->base_rgb[0];
-    baseG = attr->base_rgb[1];
-    baseB = attr->base_rgb[2];
-    offsetR = attr->offset_rgb[0];
-    offsetG = attr->offset_rgb[1];
-    offsetB = attr->offset_rgb[2];
+    words[0] = PVR_PCW_VERTEX;
+    floats[1] = posX;
+    floats[2] = posY;
+    floats[3] = posInvW;
+    floats[4] = uv0;
+    floats[5] = uv1;
+    floats[8] = alpha;
+    floats[9] = baseRgb0;
+    floats[10] = baseRgb1;
+    floats[11] = baseRgb2;
+    floats[12] = offsetAlpha;
+    floats[13] = offsetRgb0;
+    floats[14] = offsetRgb1;
+    floats[15] = offsetRgb2;
 
-    sh4_fschg();
+    if (blockAddr >= 0xe0000000u && blockAddr < 0xe4000000u) {
+        u32 *previousWords = (u32 *)(uintptr_t)(blockAddr - 0x40u);
 
-    *(f32 *)(vertex + 0x20) = baseAlpha;
-    *(f32 *)(vertex + 0x24) = baseR;
-    *(f32 *)(vertex + 0x28) = baseG;
-    *(f32 *)(vertex + 0x2c) = baseB;
-    *(f32 *)(vertex + 0x30) = offsetAlpha;
-    *(f32 *)(vertex + 0x34) = offsetR;
-    *(f32 *)(vertex + 0x38) = offsetG;
-    *(f32 *)(vertex + 0x3c) = offsetB;
+        words[6] = previousWords[6];
+        words[7] = previousWords[7];
+    }
 
-    *(f32 *)(vertex + 0x08) = y;
-    *(f32 *)(vertex + 0x0c) = invW;
-    *(f32 *)(vertex + 0x10) = texU;
-    *(f32 *)(vertex + 0x14) = texV;
-
-    sh4_fschg();
-
-    *(u32 *)(vertex + 0x04) = xBits;
-    *(u32 *)(vertex + 0x00) = PVR_PCW_VERTEX;
-
-    sh4_set_fr(0, baseAlpha);
-    sh4_set_fr(1, baseR);
-    sh4_set_fr(2, baseG);
-    sh4_set_fr(3, baseB);
-    sh4_set_fr(5, offsetR);
-    sh4_set_fr(6, offsetG);
-    sh4_set_fr(7, offsetB);
-    sh4_set_fr(8, y);
-    sh4_set_fr(9, invW);
-    sh4_set_fr(10, texU);
-    sh4_set_fr(11, texV);
+    sh4_set_fr(0, alpha);
+    sh4_set_fr(1, baseRgb0);
+    sh4_set_fr(2, baseRgb1);
+    sh4_set_fr(3, baseRgb2);
+    sh4_set_fr(5, offsetRgb0);
+    sh4_set_fr(6, offsetRgb1);
+    sh4_set_fr(7, offsetRgb2);
+    sh4_set_fr(8, posY);
+    sh4_set_fr(9, posInvW);
+    sh4_set_fr(10, uv0);
+    sh4_set_fr(11, uv1);
 }

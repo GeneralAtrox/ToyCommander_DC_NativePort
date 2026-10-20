@@ -91,6 +91,17 @@ void fn_8c070b30(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
         (void)tc_call(0x8c074e08u, &args);
     }
 
+    /* store-queue model: the 32-byte slot pref @(r14+0x10) sends keeps the
+       bytes the queue held from the slot sent 0x40 bytes earlier; only the
+       words stored below overwrite it. Only when r14 is in the SQ window. */
+    if ((r14 & 0xfc000000u) == 0xe0000000u) {
+        u32 sq_s = r14 + 16u;
+        u32 sq_i;
+        for (sq_i = 0u; sq_i < 16u; sq_i += 4u) {
+            wr32(sq_s + sq_i, rd32(sq_s - 0x40u + sq_i));
+        }
+    }
+
     wr32(r14, 0xe0000000u);
     fr3 = rdf32(0x8c0fc3b0u);
     wrf32(r14 + 16u, fr3);

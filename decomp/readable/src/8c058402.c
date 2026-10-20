@@ -1,35 +1,84 @@
 #include "game.h"
 
-/* Builds a clip parameter block in the guest stack frame below the caller's r14, then leaves r14 at the top of
- * the block for the next call. The block holds pcw, four zero words, the float constants, and the clip rectangle. */
+/* A store-queue block keeps the words it sent 0x40 bytes earlier; a RAM block is left alone. */
+static void copy_queue_word(int in_queue, u32 *block, s32 word)
+{
+    if (in_queue) {
+        block[word] = block[word - 16];
+    }
+}
+
+/* Writes one clip record (a 32-byte block at r14) for a clip rectangle. Only the words the
+ * original stores are written; the other words keep the store queue's old contents. */
 void Pvr_EmitListClip(u32 pcw, s32 x0, s32 y0, s32 x1, s32 y1)
 {
-    u8 *block = (u8 *)(uintptr_t)sh4_r(14);
+    u32 block_addr;
+    u32 *block;
+    f32 *block_f;
+    int in_queue;
+    u32 y1_word;
 
-    *(u32 *)(block + 0x00) = pcw;
-    *(u32 *)(block + 0x04) = 0;
-    *(u32 *)(block + 0x08) = 0;
-    *(u32 *)(block + 0x0c) = 0;
+    block_addr = sh4_r(14);
+    in_queue = (block_addr & 0xfc000000u) == 0xe0000000u;
+    block = (u32 *)(uintptr_t)block_addr;
+    block_f = (f32 *)(uintptr_t)block_addr;
 
-    *(u32 *)(block + 0x20) = 0xf0000000u;
-    *(f32 *)(block + 0x24) = -1.5f;
-    *(f32 *)(block + 0x28) = -1.0f;
-    *(f32 *)(block + 0x2c) = 0.099999994f;
-    *(f32 *)(block + 0x30) = -0.5f;
-    *(f32 *)(block + 0x34) = -1.0f;
-    *(f32 *)(block + 0x38) = 0.099999994f;
-    *(f32 *)(block + 0x3c) = -0.5f;
-    *(f32 *)(block + 0x40) = -0.5f;
-    *(f32 *)(block + 0x44) = 0.099999994f;
-    *(f32 *)(block + 0x48) = -1.5f;
-    *(f32 *)(block + 0x4c) = -0.5f;
+    block[3] = 0;
+    block[2] = 0;
+    block[1] = 0;
+    block[0] = pcw;
 
-    *(u32 *)(block + 0xa0) = 0x20000000u;
+    copy_queue_word(in_queue, block, 4);
+    copy_queue_word(in_queue, block, 5);
+    copy_queue_word(in_queue, block, 6);
+    copy_queue_word(in_queue, block, 7);
 
-    *(s32 *)(block + 0xb0) = x0;
-    *(s32 *)(block + 0xb4) = y0;
-    *(s32 *)(block + 0xb8) = x1;
-    *(s32 *)(block + 0xbc) = y1;
+    block_f[9] = -1.5f;
+    block_f[10] = -1.0f;
+    block_f[11] = 0.099999994f;
+    block_f[12] = -0.5f;
+    block_f[13] = -1.0f;
+    block_f[14] = 0.099999994f;
+    block_f[15] = -0.5f;
+    block_f[16] = -0.5f;
+    block_f[17] = 0.099999994f;
+    block_f[18] = -1.5f;
+    block_f[19] = -0.5f;
+    block[8] = 0xf0000000u;
 
-    sh4_set_r(14, (u32)(uintptr_t)(block + 0xc0));
+    copy_queue_word(in_queue, block + 16, 4);
+    copy_queue_word(in_queue, block + 16, 5);
+    copy_queue_word(in_queue, block + 16, 6);
+    copy_queue_word(in_queue, block + 16, 7);
+
+    copy_queue_word(in_queue, block + 24, 0);
+    copy_queue_word(in_queue, block + 24, 1);
+    copy_queue_word(in_queue, block + 24, 2);
+    copy_queue_word(in_queue, block + 24, 3);
+    copy_queue_word(in_queue, block + 24, 4);
+    copy_queue_word(in_queue, block + 24, 5);
+    copy_queue_word(in_queue, block + 24, 6);
+    copy_queue_word(in_queue, block + 24, 7);
+
+    copy_queue_word(in_queue, block + 32, 0);
+    copy_queue_word(in_queue, block + 32, 1);
+    copy_queue_word(in_queue, block + 32, 2);
+    copy_queue_word(in_queue, block + 32, 3);
+    copy_queue_word(in_queue, block + 32, 4);
+    copy_queue_word(in_queue, block + 32, 5);
+    copy_queue_word(in_queue, block + 32, 6);
+    copy_queue_word(in_queue, block + 32, 7);
+
+    block[40] = 0x20000000u;
+
+    y1_word = (u32)y1;
+    sh4_set_r(14, block_addr + 0xc0u);
+    block[47] = y1_word;
+    block[46] = (u32)x1;
+    block[45] = (u32)y0;
+    block[44] = (u32)x0;
+
+    copy_queue_word(in_queue, block + 40, 1);
+    copy_queue_word(in_queue, block + 40, 2);
+    copy_queue_word(in_queue, block + 40, 3);
 }

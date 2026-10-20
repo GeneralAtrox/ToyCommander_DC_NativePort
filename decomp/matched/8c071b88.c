@@ -6,6 +6,19 @@ static f32 absf_(f32 x)
     return (x < 0.0f) ? -x : x;
 }
 
+/* Store-queue slot sent by pref @a: the words from `first` on were never stored to, so they hold
+ * the block sent 0x40 bytes earlier (the same queue buffer). */
+static void sq_fill(u32 a, u32 first)
+{
+    u32 k;
+    if ((a & 0xfc000000u) != 0xe0000000u) {  /* pref does nothing outside the store-queue window */
+        return;
+    }
+    for (k = first; k < 8u; k++) {
+        wr32(a + 4u * k, rd32(a - 0x40u + 4u * k));
+    }
+}
+
 void fn_8c071b88(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
 {
     u32 e14 = sh4_r(14);
@@ -75,8 +88,10 @@ void fn_8c071b88(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
     (void)tc_call(0x8c074e84u, &args);    /* jsr @r3 : 8c074e84 */
 
     wr32(e14, 0xe0000000u);               /* mov.l r2,@r14 */
+    sq_fill(e14, 4u);                     /* pref @r14: words 0..3 stored above, 4..7 stale */
     fr3 = rdf32(0x8c0fc3b0u);             /* fmov.s @r3,fr3 (global 8c0fc3b0) */
     wrf32(e14 + 0x20u, fr3);              /* fmov.s fr3,@r4 with r4 = r14 + 0x20 */
+    sq_fill(e14 + 0x20u, 1u);             /* pref @r4: word 0 stored above, 1..7 stale */
     sh4_set_r(14, e14 + 0x40u);           /* r14 ends at entry r14 + 0x40 */
     (void)fr1;
     (void)fr7;

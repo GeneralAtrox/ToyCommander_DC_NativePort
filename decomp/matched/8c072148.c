@@ -1,5 +1,22 @@
 #include "tc_rt.h"
 
+/* Store-queue model for pref @blk: the 32-byte slot keeps the words of the block sent 0x40 bytes
+ * earlier (the same queue buffer). Words the original stored to are kept; the others, from
+ * from_off to the end of the slot, take the values at blk - 0x40. */
+static void sq_tail_from_prev(u32 blk, u32 from_off)
+{
+    u32 off;
+    u32 src;
+
+    if ((blk & 0xfc000000u) != 0xe0000000u) {
+        return;
+    }
+    for (off = from_off; off < 0x20u; off += 4u) {
+        src = ((blk - 0x40u + off) & 0x00ffffffu) | 0x8c000000u;
+        wr32(blk + off, rd32(src));
+    }
+}
+
 void fn_8c072148(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
 {
     TcArgs args = { {0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0} };
@@ -17,8 +34,8 @@ void fn_8c072148(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
 
     r14v = sh4_r(14);
 
-    /* mov.l r13,@-r15 : r13 is the entry r14 */
-    wr32(0x8cffdffcu, r14v);
+    /* mov.l r13,@-r15 : the caller's r13 (saved, restored at exit) */
+    wr32(0x8cffdffcu, sh4_r(13));
     /* sts.l PR,@-r15 : not modelled */
     /* mov.l r7,@(4,r15) */
     wr32(0x8cffdff4u, param_3);
@@ -81,8 +98,12 @@ void fn_8c072148(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
     (void)tc_call(0x8c074e84u, &args);
 
     wr32(r14v, 0xe0000000u);
+    /* pref @r14 : slot r14 sent; words 0x10..0x1c were never stored to */
+    sq_tail_from_prev(r14v, 0x10u);
     g3 = rdf32(0x8c0fc3b0u);
     wrf32(r14v + 0x20u, g3);
+    /* pref @r14+0x20 : slot sent; words 0x24..0x3c were never stored to */
+    sq_tail_from_prev(r14v + 0x20u, 0x4u);
 
     sh4_set_r(14, r14v + 0x40u);
 }

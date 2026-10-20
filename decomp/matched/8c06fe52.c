@@ -44,11 +44,20 @@ static void call_ga(u32 a0, u32 a1, u32 sp)
     (void)tc_call(0x8c07579cu, &t);
 }
 
-/* The original's `pref @r14; add #0x20,r14`: pref is only a cache hint and the original leaves the
- * slot's memory unchanged, so only the add is observable: advance the live r14 by 0x20. */
+/* The original's `pref @r14; add #0x20,r14`: the pref sends the 32-byte store-queue slot at a. The
+ * original never stored to that slot, so the queue still holds the block sent 0x40 bytes earlier:
+ * copy those 32 bytes from a - 0x40 to a, then advance the live r14 by 0x20. */
 static void sq_pref_advance(void)
 {
     u32 a = sh4_r(14);
+    u32 src = a - 0x40u;
+    u32 i;
+    /* pref only sends when the slot is in the store-queue window; elsewhere it does nothing. */
+    if (a >= 0xe0000000u && a < 0xe4000000u) {
+        for (i = 0u; i < 32u; i += 4u) {
+            wr32(a + i, rd32(src + i));
+        }
+    }
     sh4_set_r(14, a + 0x20u);
 }
 

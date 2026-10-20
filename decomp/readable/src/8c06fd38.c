@@ -1,64 +1,53 @@
 #include "game.h"
 
-/* Emits one vertex where the strip edge a->b crosses the near plane, with the colour lerped to the same
- * point, then a second vertex that carries the sprite parameter. */
+/* Writes the TA vertex where the strip edge a-b crosses the near plane, lerping its colour from colorA to
+ * colorB, then steps r14 past the vertex and the next slot. */
 void Lib_ClipStripColorEmitNear(const LibClipPos *a, const LibClipColor *colorA, const LibClipPos *b, const LibClipColor *colorB)
 {
-    u32 saved_r13;
-    u32 saved_colorB;
-    f32 saved_s;
     LibPvrVertexColorF *vertex;
-    LibPvrVertexColorF *end_vertex;
-    f32 depth_delta;
-    f32 abs_delta;
-    f32 near_z;
-    f32 inv_near_z;
-    f32 cut_t;
-    f32 b_view_x;
-    f32 x_delta;
-    f32 b_view_y;
-    f32 y_delta;
-    f32 cut_x;
-    f32 cut_y;
-
-    *(u32 *)&saved_r13 = sh4_r(13);
-    *(u32 *)&saved_colorB = (u32)(uintptr_t)colorB;
-
-    depth_delta = a->depth - b->depth;
-    near_z = g_nearZ;
-    inv_near_z = g_invNearZ;
-
-    /* Fraction along a->b where depth reaches the near plane; 1 when the edge is parallel to it. */
-    abs_delta = depth_delta;
-    if (depth_delta < 0.0f) {
-        abs_delta = -depth_delta;
-    }
-    if (abs_delta > 1e-06f) {
-        cut_t = (a->depth - near_z) / depth_delta;
-    } else {
-        cut_t = 1.0f;
-    }
+    LibPvrVertexColorF *block;
+    LibPvrVertexColorF *sent;
+    LibPvrVertexColorF *prev;
+    f32 depthDelta;
+    f32 absDelta;
+    f32 t;
+    u32 alphaAddr;
+    u32 blk;
 
     vertex = (LibPvrVertexColorF *)(uintptr_t)sh4_r(14);
-    *(f32 *)&vertex->pcw = near_z;
-    vertex->z = inv_near_z;
+    depthDelta = a->depth - b->depth;
+    absDelta = depthDelta;
+    if (depthDelta < 0.0f) {
+        absDelta = -depthDelta;
+    }
+    if (absDelta > 1e-6f) {
+        t = (a->depth - g_nearZ) / depthDelta;
+    } else {
+        t = 1.0f;
+    }
 
-    b_view_x = b->x * b->depth;
-    x_delta = b_view_x - a->x;
-    cut_x = a->x + cut_t * x_delta;
-    vertex->x = cut_x * inv_near_z;
+    *(f32 *)&vertex->pcw = g_nearZ;
+    vertex->z = g_invNearZ;
+    vertex->x = (a->x + t * (b->x * b->depth - a->x)) * g_invNearZ;
+    vertex->y = (a->y + t * (b->y * b->depth - a->y)) * g_invNearZ;
 
-    b_view_y = b->y * b->depth;
-    y_delta = b_view_y - a->y;
-    cut_y = a->y + cut_t * y_delta;
-    vertex->y = cut_y * inv_near_z;
+    Lib_VtxLerpColorF(vertex, colorA, colorB, t);
 
-    *(f32 *)&saved_s = cut_t;
+    block = (LibPvrVertexColorF *)(uintptr_t)sh4_r(14);
+    block->pcw = PVR_PCW_VERTEX;
+    alphaAddr = (u32)(uintptr_t)block + 16u;
+    block->a = g_vtxAlpha;
 
-    Lib_VtxLerpColorF(vertex, colorA, colorB, cut_t);
+    /* The 32-byte block at blk is sent by pref; its r, g, b words that were not written here
+     * keep the block sent 0x40 bytes earlier. */
+    blk = alphaAddr & 0xffffffe0u;
+    if ((blk & 0xfc000000u) == 0xe0000000u) {
+        sent = (LibPvrVertexColorF *)(uintptr_t)blk;
+        prev = (LibPvrVertexColorF *)(uintptr_t)(blk - 0x40u);
+        sent->r = prev->r;
+        sent->g = prev->g;
+        sent->b = prev->b;
+    }
 
-    end_vertex = (LibPvrVertexColorF *)(uintptr_t)sh4_r(14);
-    end_vertex->pcw = PVR_PCW_VERTEX;
-    end_vertex->a = g_vtxAlpha;
-    sh4_set_r(14, (u32)(uintptr_t)(end_vertex + 1));
+    sh4_set_r(14, alphaAddr + 16u);
 }

@@ -1,5 +1,26 @@
 #include "tc_rt.h"
 
+/* pref @a in the store-queue window (0xe0000000..0xe3ffffff) sends the 32-byte slot holding a.
+ * Words of that slot the original never stored to (stores at base+0..base+16 are the ones this
+ * function makes) still hold the block the queue sent 0x40 bytes earlier: copy them from slot-0x40. */
+static void sq_send_fill(u32 a, u32 base)
+{
+    u32 slot;
+    u32 i;
+    u32 w;
+
+    if ((a & 0xFC000000u) != 0xE0000000u) {
+        return;
+    }
+    slot = a & ~31u;
+    for (i = 0u; i < 8u; i++) {
+        w = slot + 4u * i;
+        if ((w - base) > 16u) {
+            wr32(w, rd32(w - 0x40u));
+        }
+    }
+}
+
 void fn_8c0716b4(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
 {
     const u32 sp = 0x8cffe000u;
@@ -105,5 +126,6 @@ void fn_8c0716b4(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
     wr32(r14e, 0xe0000000u);            /* mov.l r2,@r14 */
     fr3 = rdf32(0x8c0fc3b0u);           /* fmov.s @r3,fr3 */
     wrf32(r14e + 16u, fr3);             /* fmov.s fr3,@(16,r14) */
+    sq_send_fill(r14e + 16u, r14e);     /* pref @r14 (r14 = r14e + 16) */
     sh4_set_r(14, r14e + 32u);
 }

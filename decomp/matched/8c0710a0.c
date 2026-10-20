@@ -11,6 +11,22 @@ static f32 f32_from_bits(u32 bits)
     return v.f;
 }
 
+/* Store-queue model for `pref @a` (a 32-byte block of 8 words).
+ * Words first_word..7 of the block were never stored to by this function, so the
+ * store queue still holds the block sent 0x40 bytes earlier: copy them from a - 0x40. */
+static void sq_fill_unstored(u32 a, u32 first_word)
+{
+    u32 i;
+    /* pref only touches the store queue for addresses in 0xe0000000..0xe3ffffff */
+    if ((a & 0xfc000000u) != 0xe0000000u) {
+        return;
+    }
+    for (i = first_word; i < 8u; i++) {
+        u32 off = 4u * i;
+        wr32(a + off, rd32((a - 0x40u) + off));
+    }
+}
+
 void fn_8c0710a0(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
 {
     TcArgs a = {0};
@@ -86,8 +102,12 @@ void fn_8c0710a0(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
     a.fr[0] = s;
     (void)tc_call(0x8c074e84u, &a);
 
+    /* pref @r14: slot r14 was stored at words 0..3 only */
     wr32(r14, 0xe0000000u);
+    sq_fill_unstored(r14, 4u);
     gc = rdf32(0x8c0fc3b0u);
+    /* second slot = r14 + 0x20: only word 0 is stored, then pref @r4 */
     wrf32(r14 + 32u, gc);
+    sq_fill_unstored(r14 + 32u, 1u);
     sh4_set_r(14, r14 + 64u);
 }

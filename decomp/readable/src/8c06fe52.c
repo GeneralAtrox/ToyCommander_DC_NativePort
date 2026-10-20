@@ -1,68 +1,85 @@
 #include "game.h"
 
-/* Emit one strip vertex. The callee writes it at the live output pointer r14 and advances r14 itself. */
-static void emit_vertex(const LibClipPos *pos, const LibClipColor *color)
+/* Emits one vertex colour. r14 is live runtime state, so it is read right before the call. */
+static void emit_vertex_color(const LibClipPos *pos, const LibClipColor *color)
 {
     sh4_set_r(14, sh4_r(14));
     Lib_VtxEmitColorAF(pos, color);
 }
 
-/* Emit the near-plane edge between two strip vertices at the live output pointer r14. */
-static void emit_near(const LibClipPos *a, const LibClipColor *colorA,
-                      const LibClipPos *b, const LibClipColor *colorB)
+/* Emits the strip edge between two vertices. r14 is live runtime state, read before the call. */
+static void emit_near_edge(const LibClipPos *posA, const LibClipColor *colorA,
+                           const LibClipPos *posB, const LibClipColor *colorB)
 {
     sh4_set_r(14, sh4_r(14));
-    Lib_ClipStripColorEmitNear(a, colorA, b, colorB);
+    Lib_ClipStripColorEmitNear(posA, colorA, posB, colorB);
 }
 
-/* Skip one 32-byte output slot. The original's prefetch of that slot does not change memory. */
-static void advance_output(void)
+/* The original's `pref @r14; add #0x20,r14`: the pref sends the 32-byte store-queue slot at r14. The
+ * original never stored to that slot, so the queue still holds the block sent 0x40 bytes earlier:
+ * copy those 32 bytes forward, then advance the live r14 by 0x20. */
+static void store_queue_pref_advance(void)
 {
-    sh4_set_r(14, sh4_r(14) + 0x20u);
+    u32 slot = sh4_r(14);
+    u32 i;
+    /* pref only sends when the slot is in the store-queue window; elsewhere it does nothing. */
+    if (slot >= 0xe0000000u && slot < 0xe4000000u) {
+        u32 *dst = (u32 *)(uintptr_t)slot;
+        u32 *src = (u32 *)(uintptr_t)(slot - 0x40u);
+        for (i = 0u; i < 8u; i++) {
+            dst[i] = src[i];
+        }
+    }
+    sh4_set_r(14, slot + 0x20u);
 }
 
-/* Flush the clipped strip for the given behind-the-near-plane mask. The slots are oldest, previous, newest.
- * Returns `last`, except that the PREV|NEWEST mask returns 1. When `last` is 0, the output pointer
- * advances by one slot after the first edge. */
+/* Flushes the clip strip after the vertex with the given behind-near-plane mask: emits the
+ * vertices and edges that are still needed. Returns the stack word `last` the original passes back. */
 u32 Lib_ClipStripColorFlush(u32 behindMask, s32 last)
 {
     LibClipColorStrip *strip = &g_clipColorStrip;
+    LibClipPos *oldestPos = strip->pos[0];
+    LibClipColor *oldestColor = strip->colors[0];
+    LibClipPos *newestPos = strip->pos[2];
+    LibClipColor *newestColor = strip->colors[2];
+    u32 stored = (u32)last;
 
     if (behindMask == LIB_CLIP_BEHIND_PREV) {
-        emit_vertex(strip->pos[2], strip->colors[2]);
-        emit_near(strip->pos[1], strip->colors[1], strip->pos[2], strip->colors[2]);
-        if (last == 0) {
-            advance_output();
+        emit_vertex_color(newestPos, newestColor);
+        emit_near_edge(strip->pos[1], strip->colors[1], strip->pos[2], strip->colors[2]);
+        if (stored == 0u) {
+            store_queue_pref_advance();
         }
-        return (u32)last;
+        return stored;
     }
-    if (behindMask == (LIB_CLIP_BEHIND_OLDEST | LIB_CLIP_BEHIND_PREV)) {
-        emit_near(strip->pos[0], strip->colors[0], strip->pos[2], strip->colors[2]);
-        emit_near(strip->pos[1], strip->colors[1], strip->pos[2], strip->colors[2]);
-        emit_vertex(strip->pos[2], strip->colors[2]);
-        return (u32)last;
+    if (behindMask == (LIB_CLIP_BEHIND_PREV | LIB_CLIP_BEHIND_OLDEST)) {
+        emit_near_edge(oldestPos, oldestColor, strip->pos[2], strip->colors[2]);
+        emit_near_edge(strip->pos[1], strip->colors[1], strip->pos[2], strip->colors[2]);
+        emit_vertex_color(strip->pos[2], strip->colors[2]);
+        return stored;
     }
     if (behindMask == LIB_CLIP_BEHIND_NEWEST) {
-        emit_near(strip->pos[2], strip->colors[2], strip->pos[0], strip->colors[0]);
-        if (last == 0) {
-            advance_output();
+        emit_near_edge(newestPos, newestColor, oldestPos, oldestColor);
+        if (stored == 0u) {
+            store_queue_pref_advance();
         }
-        emit_near(strip->pos[2], strip->colors[2], strip->pos[1], strip->colors[1]);
-        return (u32)last;
+        emit_near_edge(strip->pos[2], strip->colors[2], strip->pos[1], strip->colors[1]);
+        return stored;
     }
     if (behindMask == (LIB_CLIP_BEHIND_OLDEST | LIB_CLIP_BEHIND_NEWEST)) {
-        emit_near(strip->pos[2], strip->colors[2], strip->pos[1], strip->colors[1]);
-        return (u32)last;
+        emit_near_edge(newestPos, newestColor, strip->pos[1], strip->colors[1]);
+        return stored;
     }
     if (behindMask == (LIB_CLIP_BEHIND_PREV | LIB_CLIP_BEHIND_NEWEST)) {
-        emit_near(strip->pos[2], strip->colors[2], strip->pos[0], strip->colors[0]);
+        emit_near_edge(newestPos, newestColor, oldestPos, oldestColor);
         return 1u;
     }
 
-    emit_near(strip->pos[0], strip->colors[0], strip->pos[2], strip->colors[2]);
-    if (last == 0) {
-        advance_output();
+    /* default: the strip's oldest-to-newest edge, then the newest vertex colour */
+    emit_near_edge(oldestPos, oldestColor, newestPos, newestColor);
+    if (stored == 0u) {
+        store_queue_pref_advance();
     }
-    emit_vertex(strip->pos[2], strip->colors[2]);
-    return (u32)last;
+    emit_vertex_color(strip->pos[2], strip->colors[2]);
+    return stored;
 }

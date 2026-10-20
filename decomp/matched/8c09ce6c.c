@@ -99,8 +99,13 @@ void fn_8c09ce6c(s32 param_1, s32 param_2)
         a = r14 & 0xffffffe0u;
         key = a & 0x00ffffe0u;
         sqon = 1u;
-        for (k = 0u; k < 32u; k++) {
-            eb[k] = rd8(a - 0x40u + k);
+        for (k = 0u; k < 8u; k++) {
+            u32 w = rd32(a - 0x40u + 4u * k);
+            wr32(a + 4u * k, w);
+            eb[4u * k + 0u] = (u8)(w & 0xffu);
+            eb[4u * k + 1u] = (u8)((w >> 8) & 0xffu);
+            eb[4u * k + 2u] = (u8)((w >> 16) & 0xffu);
+            eb[4u * k + 3u] = (u8)((w >> 24) & 0xffu);
         }
     }
     r14 = r14 - 8u;
