@@ -1,0 +1,21 @@
+# hints for fn_8c09cf44 (a display-list copy step, tail-jumps to the next handler), r15 (2026-10-20)
+# Only 48 of 119 vectors were valid: random record words sent r13 = r14 + off and the index read *(r14-4-idx*4)
+# outside RAM, a zero count made dt r5 wrap, and random handler words were jump targets outside RAM.
+# r4 = ctx: +4 the record stream (8 bytes each: s16 h, u8 count at +2, s32 off at +4), +8 the handler table
+# (h>>1 is a byte offset into it), +0xc a small index, +0x10 the next handler (written, then `jmp @r6` to it).
+# rec0: h bit 0 picks r13 = r14 + off (else the caller's r13), count 2..9 (r5 = sum of counts / 2 must not be 0).
+# Layered: each line sets 4 bytes, so +2 clears off's low half before +4 sets off.
+ptr r4+0x4
+genrange r4+0x4+0x0 0 1
+genrange r4+0x4+0x2 2 9
+genrange r4+0x4+0x4 -256 256
+# rec1: h 8/9 = table[1], bit 0 ends the merge; while it is clear, table[1] == r6 merges its count (0..9).
+genrange r4+0x4+0x8 8 9
+genrange r4+0x4+0xa 0 9
+# rec2: h 1, the end of the run of records (table[0]).
+genrange r4+0x4+0x10 1 1
+# The handlers: RAM targets outside the image (mocked calls); r6 equals table[1] in half the vectors.
+ptr r4+0x8+0x0
+genrange r4+0x8+0x4 0x8cc00ff0 0x8cc00ff1
+range r6 0x8cc00ff0 0x8cc00ff1
+genrange r4+0xc 0 4
