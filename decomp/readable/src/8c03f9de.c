@@ -1,25 +1,23 @@
 #include "game.h"
 
-/* Draws the team icon of the viewport's unit, at the viewport's icon position moved left and up. Does nothing
- * when the unit's team is not one of the four teams. */
+/* Draws the team icon of the unit that a viewport follows, offset from the HUD rectangle's (2, 3) corner. */
 void Hud_DrawTeamIcon(Viewport *vp)
 {
-    Entity *unit;
-    EntityExtBase *ext;
+    Entity *followed;
+    UnitExt *unit;
     s32 team;
     SpriteTexture *icon;
     f32 x;
     f32 y;
 
-    unit = *(Entity **)((u8 *)vp + 0x84);
-    ext = unit->ext.base;
-    team = *(s32 *)((u8 *)ext + 0x124);
+    followed = vp->followed;
+    unit = followed->ext.unit;
+    team = unit->team;
     if (team < 0 || team > 3) {
         return;
     }
-
-    icon = Texture_Get(0x40000005u + (u32)team);
-    x = *(f32 *)((u8 *)vp + 0x7c) - 32.0f;
-    y = *(f32 *)((u8 *)vp + 0x80) - 48.0f;
+    icon = Texture_Get(TEXTURE_ID_TEAM_ICON + (u32)team);
+    x = vp->hud_rect[2] - 32.0f;
+    y = vp->hud_rect[3] - 48.0f;
     Hud_DrawIconB(icon, x, y);
 }

@@ -1,20 +1,20 @@
 #include "game.h"
 
-/* Resolves the sample reference of each part in place. If one fails, on_fail undoes the parts resolved before it
- * and the result is 0. Otherwise the part volumes are scaled and the result is 1. */
+/* Resolves every part's sample reference in place. On the first part that fails to resolve, on_fail (if any) undoes
+ * the parts resolved before it and the result is 0; otherwise the volumes are scaled and the result is 1. */
 s32 SoundDef_ResolveSamples(SoundDef *def, SoundSampleResolveFn resolve, const void *ctx, SoundResolveFailFn on_fail)
 {
-    s32 index;
+    s32 i;
 
-    for (index = 0; index < def->count; index++) {
-        SoundPart *part = (SoundPart *)def->parts + index;
-        u32 *sample_ref = (u32 *)((u8 *)part + 0x04); /* not declared in SoundPart */
-        LibSoundSample *sample = resolve((s32)*sample_ref, ctx);
+    for (i = 0; i < def->count; i++) {
+        SoundPart *part = (SoundPart *)def->parts + i;
+        LibSoundSample *sample;
 
-        *sample_ref = (u32)(uintptr_t)sample;
+        sample = resolve((s32)(uintptr_t)part->sample, ctx);
+        part->sample = sample;
         if (sample == NULL) {
             if (on_fail != NULL) {
-                on_fail(index, def);
+                on_fail(i, def);
             }
             return 0;
         }

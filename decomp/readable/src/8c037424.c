@@ -1,22 +1,23 @@
 #include "game.h"
 
-/* Checks every active pickup on the world's pickup list for being taken. */
+/* Checks each pickup that is not halted and not waiting to respawn, walking the world's pickup list. */
 void World_UpdatePickups(void)
 {
-    GameWorld *world = g_world;
+    GameWorld *world;
     Entity *pickup;
+    PickupExt *ext;
 
+    world = g_world;
     if (world->pickup_count == 0) {
         return;
     }
 
     pickup = world->pickups;
     while (pickup != NULL) {
-        PickupExt *ext = (PickupExt *)pickup->ext.base;
-
-        if ((pickup->state_flags & ENTITY_STATE_HALTED) == 0 && *(u32 *)((u8 *)ext + 0xd0) == 0) {
+        ext = ENTITY_PICKUP_EXT(pickup);
+        if ((pickup->state_flags & ENTITY_STATE_HALTED) == 0 && ext->respawn_time == 0) {
             Pickup_CheckTaken(pickup);
         }
-        pickup = *(Entity **)((u8 *)ext + 0xd4);
+        pickup = ext->next;
     }
 }

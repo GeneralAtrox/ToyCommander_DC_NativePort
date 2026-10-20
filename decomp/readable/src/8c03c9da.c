@@ -1,26 +1,23 @@
 #include "game.h"
 
-/* Sets the thrust of a landed K11 body. A boost copies the boost thrust; otherwise the thrust is the
- * low thrust scaled by the throttle, reached over the first quarter of the throttle range. */
-static f32 *Body_K11ThrustField(UnitBodyK11 *body)
-{
-    return (f32 *)((u8 *)body + 0x140);
-}
-
+/* Sets a landed kind 11 unit's thrust: the boost thrust when boosting, else the thrust lerped from the low thrust
+ * by the throttle, capped at 0.25. */
 void Body_SetK11ThrustLanded(UnitBodyK11 *body, s32 boost, f32 throttle)
 {
-    f32 *thrust = Body_K11ThrustField(body);
-    f32 total = 0.25f;
-    f32 elapsed = throttle;
+    f32 limit;
+    f32 progress;
+    f32 thrust;
 
     if (boost != 0) {
-        *thrust = BODY_K11_THRUST_BOOST(body);
+        body->value_140 = body->thrust_boost;
         return;
     }
 
-    if (!(total > throttle)) {
-        elapsed = total;
+    limit = 0.25f;
+    progress = throttle;
+    if (!(limit > throttle)) {
+        progress = limit;
     }
-
-    *thrust = Math_LerpProgress(0.0f, BODY_K11_THRUST_LOW(body), total, elapsed);
+    thrust = Math_LerpProgress(0.0f, body->thrust_low, limit, progress);
+    body->value_140 = thrust;
 }

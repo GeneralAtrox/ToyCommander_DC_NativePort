@@ -1,20 +1,16 @@
 #include "game.h"
 
-/* Points the camera at an entity. Outside the level world only the camera entity is set. In the level world a
- * non-zero entity_id also sets the viewport's projection from the entity and records the entity and player on the
- * viewport; entity_id 0 undoes that for a viewport that is following a unit. */
+/* Points the camera at a callback entity (kind 4) and gives it the entity's projection. With entity_id 0 it
+ * resets the camera instead. Outside the level world, only the camera entity is set. */
 void Viewport_UseCameraEntity(s32 entity_id, s32 player)
 {
-    GameWorld *world = g_world;
     Entity *entity = NULL;
-    Viewport *viewport;
-    EntityExtBase *ext;
-    s32 fov;
+    Viewport *vp;
 
-    if (world != &g_levelWorld) {
-        if (entity_id != ENTITY_NONE) {
-            entity = world->entities[entity_id - 1];
-            if (entity->desc->kind != 4) {
+    if (g_world != &g_levelWorld) {
+        if (entity_id != 0) {
+            entity = g_world->entities[entity_id - 1];
+            if (entity->desc->kind != ENTITY_KIND_CALLBACK) {
                 return;
             }
         }
@@ -22,31 +18,27 @@ void Viewport_UseCameraEntity(s32 entity_id, s32 player)
         return;
     }
 
-    viewport = Viewport_ForPlayer(0, (Viewport *)(uintptr_t)player);
-    if (viewport == NULL) {
+    vp = Viewport_ForPlayer(0, (Viewport *)(uintptr_t)(u32)player);
+    if (vp == NULL) {
         return;
     }
 
-    world = g_world;
-    if (entity_id != ENTITY_NONE) {
-        entity = world->entities[entity_id - 1];
-        if (entity->desc->kind != 4) {
+    if (entity_id != 0) {
+        entity = g_world->entities[entity_id - 1];
+        if (entity->desc->kind != ENTITY_KIND_CALLBACK) {
             return;
         }
-        ext = entity->ext.base;
-        fov = *(s32 *)((u8 *)ext + 0x54);
-        Viewport_SetupProjections(viewport, fov);
-        /* The viewport's camera entity and player (not declared in Viewport). */
-        *(Entity **)((u8 *)viewport + 0x94) = entity;
-        *(s32 *)((u8 *)viewport + 0x98) = player;
+        Viewport_SetupProjections(vp, entity->ext.base->grid_on);
+        vp->hud_off = (u32)(uintptr_t)entity;
+        vp->unknown_98 = (u32)player;
         return;
     }
 
-    if (viewport->followed == NULL) {
+    if (vp->followed == NULL) {
         return;
     }
-    *(Entity **)((u8 *)viewport + 0x94) = NULL;
-    *(s32 *)((u8 *)viewport + 0x98) = 0;
-    Viewport_SetupProjections(viewport, PROJ_DEFAULT_FOV);
-    Viewport_SnapCameraToMount(viewport);
+    vp->hud_off = 0u;
+    vp->unknown_98 = 0u;
+    Viewport_SetupProjections(vp, PROJ_DEFAULT_FOV);
+    Viewport_SnapCameraToMount(vp);
 }

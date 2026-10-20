@@ -1,20 +1,20 @@
 #include "game.h"
 
-/* Sets the drive value of a kind 12 body: the boost value while boosting, else the throttle scaled by the
- * backward or forward scale, chosen by the sign of the throttle. */
+/* Sets the K12 boat's drive force: a boost replaces it with the lift value, otherwise the throttle
+ * is scaled by the reverse or forward speed. */
 void Body_SetK12Drive(UnitBodyK12 *body, s32 boost, f32 throttle)
 {
-    f32 scale;
+    f32 force;
 
     if (boost != 0) {
-        BODY_FWD_ACCEL(body) = *(f32 *)((u8 *)body + 0x130);
+        body->value_138 = body->value_130;
         return;
     }
 
-    if (throttle < 0.0f) {
-        scale = BODY_TILT_SCALE_BACK(body);
+    if (0.0f > throttle) {
+        force = body->speed_back;
     } else {
-        scale = BODY_TILT_SCALE_FWD(body);
+        force = body->speed_fwd;
     }
-    BODY_FWD_ACCEL(body) = throttle * scale;
+    body->value_138 = throttle * force;
 }

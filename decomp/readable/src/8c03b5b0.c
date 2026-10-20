@@ -1,7 +1,7 @@
 #include "game.h"
 
-/* Clears the sign bit of x. */
-static f32 fabs_f(f32 x)
+/* |x| by clearing the sign bit. */
+static f32 abs_f32(f32 x)
 {
     union {
         f32 f;
@@ -13,75 +13,68 @@ static f32 fabs_f(f32 x)
     return v.f;
 }
 
-/* While the player's unit drives forward fast enough, its guns follow the crosshair instead of the input.
- * Returns 1 when it set the gun's target. Otherwise returns 0, and *backward_target is the target that a
- * backward input uses. */
-static int aim_gun_at_crosshair(Entity *e, UnitExt *unit, AimNode *node, const UnitGunPitchDef *gun, f32 input,
-                                s32 *backward_target)
+/* While the entity is the player's unit moving forward fast enough, the gun pitch aims at the player's view: this sets
+ * the view's projection and camera, and returns the pitch angle to aim at (as the joint angle wants it, negated).
+ * Returns 0 when the unit does not aim from the view. */
+static s32 gun_pitch_view_target(Entity *e, s32 *target)
 {
-    Viewport *vp;
-    RigidBody *body;
+    UnitExt *unit = e->ext.unit;
+    RigidBody *body = e->body;
+    Viewport *player = unit->player;
+    f32 forward_speed;
     f32 threshold;
-    f32 along;
     f32 ratio;
-    f32 weapon_range;
+    f32 range;
     f32 slope;
-    s32 angle;
-    s32 neg_angle;
-    s32 current;
+    f32 angle;
+    s32 pitch_units;
 
-    if ((e->state_flags & ENTITY_STATE_PLAYER) == 0u) {
+    if ((e->state_flags & ENTITY_STATE_PLAYER) == 0) {
         return 0;
     }
-    if (e->desc->kind != ENTITY_KIND_UNIT_K10) {
+    if (e->desc->kind != UNIT_KIND_K10) {
         return 0;
     }
-    vp = (Viewport *)unit->player;
-    if (vp == NULL) {
+    if (player == NULL) {
         return 0;
     }
 
-    /* Speed along the body's forward axis (its third rotation column). */
-    body = e->body;
-    along = Vec3_DotXyz(&body->dyn.velocity, body->xform.rot.row[0].z, body->xform.rot.row[1].z,
-                        body->xform.rot.row[2].z);
-    if (along < 0.0f) {
+    forward_speed = Vec3_DotXyz(&body->dyn.velocity,
+                                body->xform.rot.row[0].z,
+                                body->xform.rot.row[1].z,
+                                body->xform.rot.row[2].z);
+    if (0.0f > forward_speed) {
         return 0;
     }
-    threshold = (g_sceneIsGroup9 != 0u) ? 0.59999996f : 0.25f;
-    ratio = along / unit->k10_speed_fwd;
+
+    if (g_sceneIsGroup9 == 0) {
+        threshold = 0.25f;
+    } else {
+        threshold = 0.59999996f;
+    }
+    ratio = forward_speed / unit->k10_speed_fwd;
     if (!(ratio > threshold)) {
         return 0;
     }
 
-    Projection_Apply((Projection *)((u8 *)vp + 0x0c));
-    Camera_SetTransform((const Transform *)((u8 *)vp + 0x184));
+    Projection_Apply(VIEWPORT_PROJ(player));
+    Camera_SetTransform(&player->cam_xf);
 
-    weapon_range = 0.0f;
+    range = 0.0f;
     if (unit->weapon == 1) {
-        weapon_range = sh4_fsqrt_rm(g_weaponRangeSq[unit->slots[1].level]);
+        range = sh4_fsqrt_rm(g_weaponRangeSq[unit->slots[1].level]);
     }
+    slope = (player->hud_rect[1] - (f32)player->screen_y) + range;
+    slope = slope / (f32)player->screen_h;
+    angle = Math_Atan2(g_frustumSlopeY - slope, 1.0f);
 
-    /* vp + 0x78 is a float the Viewport declaration does not name. */
-    slope = g_frustumSlopeY
-        - ((*(f32 *)((u8 *)vp + 0x78) - (f32)VIEWPORT_SCREEN_Y(vp)) + weapon_range) / (f32)VIEWPORT_SCREEN_H(vp);
-    angle = sh4_ftrc(Math_Atan2(slope, 1.0f) * 10430.378f);
-    neg_angle = sh4_ftrc(-(f32)angle);
-    *backward_target = neg_angle;
-
-    current = node->current;
-    if (current > 0x8000) {
-        current -= 0x10000;
-    }
-    if (current < neg_angle && !(input > 0.0f)) {
-        AimNode_SetTarget(node, gun->speed, (u32)neg_angle);
-        return 1;
-    }
-    return 0;
+    pitch_units = sh4_ftrc(angle * 10430.378f);
+    *target = sh4_ftrc(-(f32)pitch_units);
+    return 1;
 }
 
-/* Turns each gun pitch joint of a unit toward its gun's target: the input (-1..1) sets the angle, or the
- * player's crosshair does while the player's unit drives. */
+/* Sets the gun pitch joints of a unit from the input: each joint's angle is written into the pose, and its aim node
+ * is turned toward the view's pitch (player) or toward the input. */
 void Unit_UpdateGunPitch(Entity *e, f32 input)
 {
     UnitExt *unit = e->ext.unit;
@@ -89,7 +82,7 @@ void Unit_UpdateGunPitch(Entity *e, f32 input)
     UnitSlots *slots;
     JointPose *poses;
     AimNode *nodes;
-    const UnitGunPitchDef *guns;
+    const UnitGunPitchDef *joints;
     s32 count;
     s32 i;
 
@@ -100,27 +93,46 @@ void Unit_UpdateGunPitch(Entity *e, f32 input)
     if (count == 0) {
         return;
     }
+
     slots = unit->slots_info;
     poses = Entity_GetJointPoses(e);
     nodes = slots->gun_pitch;
-    guns = def->gun_pitch;
+    joints = def->gun_pitch;
 
     for (i = 0; i < count; i++) {
+        const UnitGunPitchDef *joint = &joints[i];
         AimNode *node = &nodes[i];
-        const UnitGunPitchDef *gun = &guns[i];
-        s32 backward_target = -gun->angle_neg;
+        u32 neg_angle;
+        s32 view_target;
 
-        poses[1 + gun->joint].rot_x = (s16)AimNode_Step(node);
-        if (aim_gun_at_crosshair(e, unit, node, gun, input, &backward_target)) {
-            continue;
+        poses[joint->joint + 1].rot_x = (s16)AimNode_Step(node);
+
+        neg_angle = (u32)joint->angle_neg;
+        if (gun_pitch_view_target(e, &view_target)) {
+            s32 current = node->current;
+
+            neg_angle = 0u - (u32)view_target;
+            if (current > 0x8000) {
+                current -= 0x10000;
+            }
+            if (current < view_target && !(input > 0.0f)) {
+                AimNode_SetTarget(node, joint->speed, (u32)view_target);
+                continue;
+            }
         }
-        if (input == 0.0f) {
-            AimNode_SetTarget(node, 0, 0);
-        } else {
-            s32 speed = sh4_ftrc((f32)gun->speed * fabs_f(input));
-            s32 target = (input > 0.0f) ? -gun->angle_pos : backward_target;
 
-            AimNode_SetTarget(node, speed, (u32)target);
+        if (input == 0.0f) {
+            AimNode_SetTarget(node, 0, 0u);
+        } else {
+            s32 rate = sh4_ftrc((f32)joint->speed * abs_f32(input));
+            u32 angle;
+
+            if (input > 0.0f) {
+                angle = (u32)joint->angle_pos;
+            } else {
+                angle = neg_angle;
+            }
+            AimNode_SetTarget(node, rate, 0u - angle);
         }
     }
 }

@@ -1,12 +1,10 @@
 #include "game.h"
 
-/* Starts the blend from the node's current motion to a new one (or changes the motion when one is already
- * running), then advances the node's animation by time. A null anim and blend clear the two motion words. */
+/* Switches a mesh node's animation controller to a new motion and blend motion. With no motion, it clears the
+ * controller's motion pointers instead. Then the node advances by time. */
 u32 Anim_ChangeBlend(MeshNode *node, void *anim, void *blend, u32 time)
 {
     LibAnimCtrl *ctrl;
-    u32 motion_word;
-    u32 blend_word;
 
     if (node == NULL) {
         return 0;
@@ -18,8 +16,8 @@ u32 Anim_ChangeBlend(MeshNode *node, void *anim, void *blend, u32 time)
 
     if (anim == NULL) {
         if (blend == NULL) {
-            *(u32 *)((u8 *)ctrl + 0x5c) = 0;
-            *(u32 *)((u8 *)ctrl + 0x930) = 0;
+            ctrl->motion = NULL;
+            ctrl->blend_motion = NULL;
         }
         return 0;
     }
@@ -27,9 +25,7 @@ u32 Anim_ChangeBlend(MeshNode *node, void *anim, void *blend, u32 time)
         return 0;
     }
 
-    motion_word = *(u32 *)((u8 *)ctrl + 0x5c);
-    blend_word = *(u32 *)((u8 *)ctrl + 0x930);
-    if ((motion_word == 0 || blend_word == 0) && ANIM_CTRL_START_TIME(ctrl) == 0) {
+    if ((ctrl->motion == NULL || ctrl->blend_motion == NULL) && ctrl->start_time == 0) {
         Lib_AnimCtrlInitBlend(ctrl, anim, blend, time);
     } else {
         Lib_AnimCtrlChangeMotionBlend(ctrl, anim, blend, time);

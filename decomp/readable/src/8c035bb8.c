@@ -1,201 +1,154 @@
 #include "game.h"
 
-/* The model's centre offset: a Vec3 at +0x0c of the BodyModel (not declared in BodyModel). */
-static Vec3 *Link_ModelOffset(BodyModel *model)
+/* Moves a body by its mesh offset (the model offset rotated by the body), subtracting it or adding it.
+ * scratch receives the rotated offset. */
+static void Body_MoveByMeshOffset(RigidBody *body, Vec3 *scratch, s32 subtract)
 {
-    return (Vec3 *)((u8 *)model + 0x0c);
+    Mat3_MulVec3(scratch, &body->xform.rot, &body->model->offset);
+    if (subtract) {
+        body->xform.pos.x = body->xform.pos.x - scratch->x;
+        body->xform.pos.y = body->xform.pos.y - scratch->y;
+        body->xform.pos.z = body->xform.pos.z - scratch->z;
+    } else {
+        body->xform.pos.x = body->xform.pos.x + scratch->x;
+        body->xform.pos.y = body->xform.pos.y + scratch->y;
+        body->xform.pos.z = body->xform.pos.z + scratch->z;
+    }
 }
 
-/* Puts the body's centre at centre. A body whose position carries the model offset (MESH_NODE_POS_SET) keeps
- * it: the rotated offset is taken off, the centre is set (overwriting that), and the offset is added back.
- * offset is a scratch Vec3 owned by the caller. */
-static void Link_SetBodyCentre(RigidBody *body, const Vec3 *centre, Vec3 *offset)
+/* Puts a body at a centre point. A mesh offset already applied is removed first and added back after. */
+static void Body_SetCentre(RigidBody *body, const Vec3 *centre, Vec3 *scratch)
 {
-    BodyModel *model = body->model;
-    s32 has_offset = ((body->node_flags & MESH_NODE_POS_SET) != 0) && (model != NULL);
+    s32 had_offset = (body->node_flags & MESH_NODE_POS_SET) != 0;
 
-    if (has_offset) {
-        Mat3_MulVec3(offset, &body->xform.rot, Link_ModelOffset(model));
-        body->xform.pos.x -= offset->x;
-        body->xform.pos.y -= offset->y;
-        body->xform.pos.z -= offset->z;
+    if (had_offset && body->model != NULL) {
+        Body_MoveByMeshOffset(body, scratch, 1);
         body->node_flags &= ~MESH_NODE_POS_SET;
     }
     body->xform.pos = *centre;
-    if (has_offset) {
-        Mat3_MulVec3(offset, &body->xform.rot, Link_ModelOffset(model));
-        body->xform.pos.x += offset->x;
-        body->xform.pos.y += offset->y;
-        body->xform.pos.z += offset->z;
+    if (had_offset && body->model != NULL) {
+        Body_MoveByMeshOffset(body, scratch, 0);
         body->node_flags |= MESH_NODE_POS_SET;
     }
 }
 
-/* Copies the angles of joint 0's pose (poses[1]; poses[0] is the whole model) from src to dst. */
-static void Link_CopyJointAngles(Entity *dst, Entity *src)
+/* Copies the joint angles of one pose (the position and scale are left alone). */
+static void JointPose_CopyAngles(JointPose *dst, const JointPose *src)
 {
-    JointPose *dst_poses = Entity_GetJointPoses(dst);
-    JointPose *src_poses;
-    JointPose *dst_pose;
-    JointPose *src_pose;
-
-    if (dst_poses == NULL) {
-        return;
-    }
-    src_poses = Entity_GetJointPoses(src);
-    dst_pose = dst_poses + 1;
-    src_pose = src_poses + 1;
-    dst_pose->rot_x = src_pose->rot_x;
-    dst_pose->rot_y = src_pose->rot_y;
-    dst_pose->rot_z = src_pose->rot_z;
-    dst_pose->unknown_12 = src_pose->unknown_12;
+    dst->rot_x = src->rot_x;
+    dst->rot_y = src->rot_y;
+    dst->rot_z = src->rot_z;
+    dst->unknown_12 = src->unknown_12;
 }
 
-/* Linked entity: the body's centre follows the centre of e->link. */
-static void Link_FollowCentre(Entity *e, Vec3 *centre, Vec3 *offset)
-{
-    Entity_GetCenter(centre, e->link);
-    Link_SetBodyCentre(e->body, centre, offset);
-    e->event_flags |= ENTITY_EVENT_LINK_MOVED;
-}
-
-/* Carried entity: the body takes its carrier's rotation; a steered carrier's joint angles are copied too. */
-static void Link_FollowCarrier(Entity *e)
-{
-    Entity *carrier;
-
-    e->body->xform.rot = e->carrier_body->xform.rot;
-    carrier = e->carrier;
-    if ((carrier->state_flags & ENTITY_STATE_STEERED) != 0) {
-        Link_CopyJointAngles(e, carrier);
-    }
-    e->event_flags |= ENTITY_EVENT_LINK_MOVED;
-}
-
-/* Snapped position (once): the body's centre moves to the centre of e->snap_pos_from. A steered source also
- * copies the body's position and the entity's accel into the unit's start words. */
-static void Link_SnapPosition(Entity *e, Vec3 *centre, Vec3 *offset)
-{
-    RigidBody *body = e->body;
-    Entity *source = e->snap_pos_from;
-    EntityExtBase *ext;
-    Transform *start_xf;
-    Transform *start_xf_b;
-    ZoneAccel *default_accel;
-
-    Entity_GetCenter(centre, source);
-    Link_SetBodyCentre(body, centre, offset);
-    if ((source->state_flags & ENTITY_STATE_STEERED) != 0) {
-        ext = e->ext.base;
-        start_xf = (Transform *)((u8 *)ext + 0x198);
-        start_xf_b = (Transform *)((u8 *)ext + 0x1c8);
-        default_accel = (ZoneAccel *)((u8 *)ext + 0x1f8);
-        Mem_Copy(&start_xf->pos, &body->xform.pos, 12);
-        Mem_Copy(&start_xf_b->pos, &body->xform.pos, 12);
-        Mem_Copy(&default_accel->dir, &ext->accel_dir, 12);
-        default_accel->scale = ext->accel_scale;
-    }
-    e->state_flags &= ~ENTITY_STATE_SNAP_POS;
-    e->event_flags |= ENTITY_EVENT_LINK_MOVED;
-}
-
-/* Snapped rotation (once): the body takes the rotation of e->snap_rot_from. A steered source also copies its
- * joint angles and sets the unit's two start rotations. */
-static void Link_SnapRotation(Entity *e)
-{
-    RigidBody *body = e->body;
-    Entity *source = e->snap_rot_from;
-    EntityExtBase *ext;
-    Transform *start_xf;
-    Transform *start_xf_b;
-
-    body->xform.rot = source->body->xform.rot;
-    if ((source->state_flags & ENTITY_STATE_STEERED) != 0) {
-        ext = e->ext.base;
-        start_xf = (Transform *)((u8 *)ext + 0x198);
-        start_xf_b = (Transform *)((u8 *)ext + 0x1c8);
-        Link_CopyJointAngles(e, source);
-        Mem_Copy(&start_xf->rot, &body->xform.rot, 0x24);
-        Mem_Copy(&start_xf_b->rot, &body->xform.rot, 0x24);
-    }
-    e->state_flags &= ~ENTITY_STATE_SNAP_ROT;
-    e->event_flags |= ENTITY_EVENT_ROT_SNAPPED;
-}
-
-/* Attached entity: aims the body at its target (ext->attach_id). A halted target detaches it. heading and
- * to_target are scratch Vec3s owned by the caller. */
-static void Link_UpdateAttached(Entity *e, Vec3 *heading, Vec3 *to_target)
-{
-    GameWorld *world = g_world;
-    EntityExtBase *ext = e->ext.base;
-    Entity *target = world->entities[ext->attach_id - 1];
-    RigidBody *body;
-    RigidBody *target_body;
-    Mat3 aim;
-    f32 blend;
-
-    if ((target->state_flags & ENTITY_STATE_HALTED) != 0) {
-        e->ext.b->value_15c = 0.0f;
-        e->ext.b->value_160 = 0.0f;
-        ext->attach_id = 0;
-        e->state_flags &= ~ENTITY_STATE_ATTACHED;
-        return;
-    }
-
-    body = e->body;
-    target_body = target->body;
-    /* heading: the body's third rotation column */
-    heading->x = body->xform.rot.row[0].z;
-    heading->y = body->xform.rot.row[1].z;
-    heading->z = body->xform.rot.row[2].z;
-    to_target->x = target_body->xform.pos.x - body->xform.pos.x;
-    to_target->y = target_body->xform.pos.y - body->xform.pos.y;
-    to_target->z = target_body->xform.pos.z - body->xform.pos.z;
-
-    if ((e->state_flags & ENTITY_STATE_STEERED) != 0) {
-        Unit_SteerToward(e, heading, to_target, e->desc->kind != UNIT_KIND_K10);
-        return;
-    }
-    if ((e->state_flags & 0x20u) != 0) {
-        s32 pitch;
-        s32 yaw;
-
-        CamAngles_Delta(&pitch, &yaw, heading, &ext->accel_dir, to_target,
-                        0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-        return;
-    }
-    blend = (ext->attach_mode != 0) ? 0.25f : 1.0f;
-    Mat3_FromForwardTransposed(&aim, to_target);
-    Mat3_Slerp(&body->xform.rot, &body->xform.rot, &aim, blend);
-}
-
-/* Runs the link, carry, snap and attach steps of an entity: moves its body and grid node, and aims an
- * attached body at its target. */
+/* Updates an entity that follows other entities: its link, carrier and snap sources set its body
+ * and unit data, then its grid node is updated. An attached entity is steered toward or turned to
+ * its target. */
 void Entity_UpdateLinks(Entity *e)
 {
-    /* Scratch vectors for GetCenter and Mat3_MulVec3. In this harness those callees do not write back into
-     * host locals, so they start at zero. */
-    Vec3 centre = { 0.0f, 0.0f, 0.0f };
-    Vec3 offset = { 0.0f, 0.0f, 0.0f };
+    /* Shared scratch vectors: offset holds the rotated mesh offset, then the vector to the target;
+     * point holds a centre, then the body's z axis. */
+    Vec3 offset;
+    Vec3 point;
 
-    if ((e->state_flags & (ENTITY_STATE_LINKED | ENTITY_STATE_CARRIED | ENTITY_STATE_SNAP_POS | ENTITY_STATE_SNAP_ROT)) != 0) {
-        if ((e->state_flags & ENTITY_STATE_LINKED) != 0) {
-            Link_FollowCentre(e, &centre, &offset);
+    if (e->state_flags & (ENTITY_STATE_LINKED | ENTITY_STATE_CARRIED | ENTITY_STATE_SNAP_POS | ENTITY_STATE_SNAP_ROT)) {
+        RigidBody *body = e->body;
+
+        if (e->state_flags & ENTITY_STATE_LINKED) {
+            Entity_GetCenter(&point, e->link);
+            Body_SetCentre(body, &point, &offset);
+            e->event_flags |= ENTITY_EVENT_LINK_MOVED;
         }
-        if ((e->state_flags & ENTITY_STATE_CARRIED) != 0) {
-            Link_FollowCarrier(e);
+
+        if (e->state_flags & ENTITY_STATE_CARRIED) {
+            body->xform.rot = e->carrier_body->xform.rot;
+            if (e->carrier->state_flags & ENTITY_STATE_HALTED_A) {
+                JointPose *poses = Entity_GetJointPoses(e);
+
+                if (poses != NULL) {
+                    JointPose_CopyAngles(poses + 1, Entity_GetJointPoses(e->carrier) + 1);
+                }
+            }
+            e->event_flags |= ENTITY_EVENT_LINK_MOVED;
         }
-        if ((e->state_flags & ENTITY_STATE_SNAP_POS) != 0) {
-            Link_SnapPosition(e, &centre, &offset);
+
+        if (e->state_flags & ENTITY_STATE_SNAP_POS) {
+            Entity_GetCenter(&point, e->snap_pos_from);
+            Body_SetCentre(body, &point, &offset);
+            if (e->snap_pos_from->state_flags & ENTITY_STATE_HALTED_A) {
+                UnitExt *unit = ENTITY_UNIT(e);
+
+                Mem_Copy(&unit->start_xf.pos, &body->xform.pos, sizeof(Vec3));
+                Mem_Copy(&unit->start_xf_b.pos, &body->xform.pos, sizeof(Vec3));
+                Mem_Copy(&unit->default_accel_dir, &e->ext.base->accel_dir, sizeof(Vec3));
+                unit->default_accel_scale = e->ext.base->accel_scale;
+            }
+            e->state_flags &= ~ENTITY_STATE_SNAP_POS;
+            e->event_flags |= ENTITY_EVENT_LINK_MOVED;
         }
-        if ((e->state_flags & ENTITY_STATE_SNAP_ROT) != 0) {
-            Link_SnapRotation(e);
+
+        if (e->state_flags & ENTITY_STATE_SNAP_ROT) {
+            Entity *from = e->snap_rot_from;
+
+            body->xform.rot = from->body->xform.rot;
+            if (from->state_flags & ENTITY_STATE_HALTED_A) {
+                JointPose *poses = Entity_GetJointPoses(e);
+                UnitExt *unit = ENTITY_UNIT(e);
+
+                if (poses != NULL) {
+                    JointPose_CopyAngles(poses + 1, Entity_GetJointPoses(from) + 1);
+                }
+                Mem_Copy(&unit->start_xf.rot, body, sizeof(Mat3));
+                Mem_Copy(&unit->start_xf_b.rot, body, sizeof(Mat3));
+            }
+            e->state_flags &= ~ENTITY_STATE_SNAP_ROT;
+            e->event_flags |= ENTITY_EVENT_ROT_SNAPPED;
         }
+
         if ((e->state_flags & ENTITY_STATE_NO_GRID) == 0) {
             GridNode_Update(&e->grid);
         }
     }
-    if ((e->state_flags & ENTITY_STATE_ATTACHED) != 0) {
-        Link_UpdateAttached(e, &centre, &offset);
+
+    if (e->state_flags & ENTITY_STATE_ATTACHED) {
+        Entity *target = g_world->entities[e->ext.base->attach_id - 1];
+        RigidBody *target_body = target->body;
+        RigidBody *body = e->body;
+
+        if (target->state_flags & ENTITY_STATE_HALTED) {
+            e->ext.b->value_15c = 0.0f;
+            e->ext.b->value_160 = 0.0f;
+            e->ext.base->attach_id = 0;
+            e->state_flags &= ~ENTITY_STATE_ATTACHED;
+            return;
+        }
+
+        /* The body's z axis (the third column of its rotation), and the vector from the body to its target. */
+        point.x = body->xform.rot.row[0].z;
+        point.y = body->xform.rot.row[1].z;
+        point.z = body->xform.rot.row[2].z;
+        offset.x = target_body->xform.pos.x - body->xform.pos.x;
+        offset.y = target_body->xform.pos.y - body->xform.pos.y;
+        offset.z = target_body->xform.pos.z - body->xform.pos.z;
+
+        if (e->state_flags & ENTITY_STATE_HALTED_A) {
+            Unit_SteerToward(e, &point, &offset, e->desc->kind != ENTITY_KIND_UNIT_K10);
+            return;
+        }
+        if (e->state_flags & 0x20u) {
+            s32 pitch;
+            s32 yaw;
+
+            CamAngles_Delta(&pitch, &yaw, &point, &e->ext.base->accel_dir, &offset,
+                            0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+            return;
+        }
+        {
+            Mat3 target_rot;
+            f32 blend = (e->ext.base->attach_mode != 0) ? 0.25f : 1.0f;
+
+            Mat3_FromForwardTransposed(&target_rot, &offset);
+            Mat3_Slerp(&body->xform.rot, &body->xform.rot, &target_rot, blend);
+        }
     }
 }

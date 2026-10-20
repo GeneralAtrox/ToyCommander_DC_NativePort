@@ -1,18 +1,19 @@
 #include "game.h"
 
-/* If the window has the background item, make it span the whole window grid (cell 0,0 to cols x rows).
- * LibWindow has no declared cols/rows fields, so they are read at +0x24 and +0x28. */
+/* Makes the file dialog's background item fill the window's whole grid when the window has that item. */
 void FileDlg_FitBackground(LibWindow *window)
 {
-    s32 itemId = 0x7000000a;
+    s32 itemId;
+    s32 hasItem;
     s32 cols;
     s32 rows;
 
-    if (Lib_WindowItemGetValue(window, itemId) == 0)
-    {
+    itemId = 0x7000000a;
+    hasItem = Lib_WindowItemGetValue(window, itemId);
+    if (hasItem == 0) {
         return;
     }
-    cols = *(s32 *)((u8 *)window + 0x24);
-    rows = *(s32 *)((u8 *)window + 0x28);
+    rows = window->rows;
+    cols = window->cols;
     Lib_WindowItemSetGridRect(window, itemId, 0, 0, cols, rows);
 }

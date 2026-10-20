@@ -1,7 +1,7 @@
 #include "game.h"
 
-/* Starts anim on the node's motion controller at time, then advances the node to time. A NULL anim only clears
- * the controller's motion. */
+/* Switches a mesh node's animation to anim (starting it, or changing motion if one is already playing),
+ * then advances the node by time. A NULL anim just detaches the motion. */
 u32 Anim_Change(MeshNode *node, void *anim, u32 time)
 {
     LibAnimCtrl *ctrl;
@@ -14,10 +14,10 @@ u32 Anim_Change(MeshNode *node, void *anim, u32 time)
         return 0;
     }
     if (anim == NULL) {
-        *(u32 *)((u8 *)ctrl + 0x5c) = 0;
+        ctrl->motion = NULL;
         return 0;
     }
-    if (*(u32 *)((u8 *)ctrl + 0x5c) == 0 && ANIM_CTRL_START_TIME(ctrl) == 0) {
+    if (ctrl->motion == NULL && ctrl->start_time == 0) {
         Lib_AnimCtrlInit(ctrl, anim, time);
     } else {
         Lib_AnimCtrlChangeMotion(ctrl, anim, time);

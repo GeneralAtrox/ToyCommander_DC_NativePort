@@ -1,28 +1,23 @@
 #include "game.h"
 
-/* Index of the list box entry under (x, y) in item, or a LIB_LISTBOX_HIT_* code. Entries run down the
- * columns of a list with the LIB_ITEM_STYLE_COLUMNS style, counting from the view's first entry. */
+/* Index of the list box entry under the point (x, y), or a negative LIB_LISTBOX_HIT_* result. Entries are
+ * laid out in rows, and in columns of rows when the item has LIB_ITEM_STYLE_COLUMNS. */
 s32 Lib_ListBoxHitTest(LibWinItem *item, f32 x, f32 y)
 {
-    /* box[0..1] = the item's top-left, box[2..3] = the point, box[4..5] = the bottom-right */
+    /* The item's rectangle: box[0] = x0, box[1] = y0, box[4] = x1, box[5] = y1 (filled by
+     * Lib_WindowItemGetRect). box[2] and box[3] hold the point. */
     f32 box[6];
     LibListView *list;
-    u32 column;
-    u32 row;
-    u32 index;
-    u32 firstIndex;
-    u32 endIndex;
-    u32 entryCount;
-    u32 rowsPerColumn;
-    u32 lastRow;
-    f32 cellWidth;
-    f32 cellHeight;
+    f32 row_height;
+    s32 column;
+    s32 row;
+    s32 last_row;
+    s32 index;
 
     box[2] = x;
     box[3] = y;
-
     list = (LibListView *)item->data;
-    if (list == 0) {
+    if (list == NULL) {
         return LIB_LISTBOX_HIT_NONE;
     }
 
@@ -41,32 +36,24 @@ s32 Lib_ListBoxHitTest(LibWinItem *item, f32 x, f32 y)
         return LIB_LISTBOX_HIT_BELOW;
     }
 
-    column = 0u;
-    if (item->style & LIB_ITEM_STYLE_COLUMNS) {
-        cellWidth = *(f32 *)((u8 *)list + 0x28);
-        column = (u32)sh4_ftrc(((box[2] - box[0]) + 2.0f) / cellWidth);
+    column = 0;
+    if ((item->style & LIB_ITEM_STYLE_COLUMNS) != 0) {
+        column = (s32)sh4_ftrc((box[2] - box[0] + 2.0f) / list->bar_width);
     }
 
-    cellHeight = g_defaultFont.glyph_h + 2.0f;
-    rowsPerColumn = *(u32 *)((u8 *)list + 0x24);
-    row = (u32)sh4_ftrc(((box[3] - box[1]) - 2.0f) / cellHeight);
-    lastRow = rowsPerColumn - 1u;
-    if ((s32)row > (s32)lastRow) {
-        row = lastRow;
+    row_height = g_defaultFont.glyph_h + 2.0f;
+    row = (s32)sh4_ftrc((box[3] - box[1] - 2.0f) / row_height);
+    last_row = list->rows - 1;
+    if (row > last_row) {
+        row = last_row;
     }
 
-    firstIndex = *(u32 *)((u8 *)list + 0x18);
-    index = row + column * rowsPerColumn + firstIndex;
-
-    entryCount = *(u32 *)((u8 *)list + 0x0c);
-    if ((s32)index >= (s32)entryCount) {
+    index = list->first_visible + column * list->rows + row;
+    if (index >= list->count) {
         return LIB_LISTBOX_HIT_NONE;
     }
-
-    endIndex = firstIndex + *(u32 *)((u8 *)list + 0x1c);
-    if ((s32)index >= (s32)endIndex) {
+    if (index >= list->first_visible + list->visible_count) {
         return LIB_LISTBOX_HIT_NONE;
     }
-
-    return (s32)index;
+    return index;
 }

@@ -1,14 +1,14 @@
 #include "game.h"
 
-/* Applies the preset to the input map of every viewport; viewport i is joy i. */
+/* Clears each viewport's trigger latch and applies the preset to its input map, as joypad i. */
 void Input_ApplyPresetAll(s32 preset)
 {
-    s32 joy;
+    s32 i;
 
-    for (joy = 0; joy < VIEWPORT_COUNT; joy++) {
-        Viewport *vp = &g_viewports[joy];
+    for (i = 0; i < VIEWPORT_COUNT; i++) {
+        Viewport *vp = &g_viewports[i];
 
-        *(u32 *)((u8 *)vp + 0x21c) = 0;
-        InputMap_ApplyPreset(VIEWPORT_INPUT_MAP(vp), joy, preset);
+        vp->trigger_latch = 0;
+        InputMap_ApplyPreset(vp->input_map, i, preset);
     }
 }

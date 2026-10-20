@@ -1,6 +1,6 @@
 #include "game.h"
 
-/* Makes the world's target the position of a locator. Locator 0 means none, so nothing changes. */
+/* Aims the current world's target position at a locator's position. Id 0 means none and does nothing. */
 void World_SetTargetLocator(s32 locator_id)
 {
     Transform *locator;
@@ -11,5 +11,5 @@ void World_SetTargetLocator(s32 locator_id)
     }
     locator = World_GetLocator(locator_id);
     world = g_world;
-    *(u32 *)((u8 *)world + 0x7c) = (u32)(uintptr_t)&locator->pos;
+    world->target_pos = &locator->pos;
 }

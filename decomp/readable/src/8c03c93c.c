@@ -1,10 +1,9 @@
 #include "game.h"
 
-/* Sets the kind 11 unit's yaw torque from the steering input, scaled by the body's yaw scale. */
+/* Sets the yaw torque (kind 11 body word 0x144) to the steering input scaled by the body's yaw scale. */
 void Body_SetK11Yaw(UnitBodyK11 *body, f32 steer)
 {
-    f32 yawScale = BODY_K11_YAW_SCALE(body);
+    f32 yaw_scale = body->yaw_scale;
 
-    /* 0x144: the yaw torque (no macro for it in context.md) */
-    *(f32 *)((u8 *)body + 0x144) = steer * yawScale;
+    *(f32 *)((u8 *)body + 0x144) = steer * yaw_scale;
 }

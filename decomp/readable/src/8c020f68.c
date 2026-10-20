@@ -1,14 +1,14 @@
 #include "game.h"
 
-/* Sets the attachment of an entity of list B (kinds 10 to 12). attach_id 0 detaches it; a detach also clears the
- * entity's two floats at EntityExtB + 0x15c and + 0x160 (not named in the headers). ENTITY_SELF means the current
- * entity. */
+/* Sets the attached entity id of a unit (kind 10..12). Attach 0 detaches it: the two f32 words are cleared and
+ * ENTITY_STATE_ATTACHED is dropped. A positive id sets the flag; other values only store the id. */
 void Entity_SetAttach(s32 entity_id, s32 attach_id)
 {
-    s32 id;
+    GameWorld *world;
     Entity *entity;
-    s32 kind;
-    EntityExtB *ext;
+    const EntityDesc *desc;
+    EntityExtBase *ext;
+    s32 id;
 
     if (entity_id == ENTITY_NONE) {
         return;
@@ -19,16 +19,17 @@ void Entity_SetAttach(s32 entity_id, s32 attach_id)
         id = entity_id;
     }
 
-    entity = g_world->entities[id - 1];
-    kind = entity->desc->kind;
-    if (kind != 10 && kind != 11 && kind != 12) {
+    world = g_world;
+    entity = world->entities[id - 1];
+    desc = entity->desc;
+    if (desc->kind != UNIT_KIND_K10 && desc->kind != UNIT_KIND_K11 && desc->kind != UNIT_KIND_K12) {
         return;
     }
 
-    ext = entity->ext.b;
+    ext = entity->ext.base;
     if ((entity->state_flags & ENTITY_STATE_ATTACHED) != 0 && attach_id == 0) {
-        *(f32 *)((u8 *)ext + 0x15c) = 0.0f;
-        *(f32 *)((u8 *)ext + 0x160) = 0.0f;
+        ENTITY_EXT_F15C(ext) = 0.0f;
+        ENTITY_EXT_F160(ext) = 0.0f;
         ext->attach_id = 0;
         entity->state_flags &= ~ENTITY_STATE_ATTACHED;
         return;

@@ -1,19 +1,21 @@
 #include "game.h"
 
-/* Sets the K11 thrust. A boost (bonus time) gives the boost thrust; otherwise the thrust is the low-to-high
- * range of the body, progressed by the throttle above 0.25. */
+/* Sets the thrust of a K11 unit. A nonzero boost selects the boosted thrust. Otherwise the throttle
+ * (from 0.25 up) is lerped between the low and high thrust. */
 void Body_SetK11Thrust(UnitBodyK11 *body, s32 boost, f32 throttle)
 {
-    f32 *thrust = (f32 *)((u8 *)body + 0x140);
+    f32 elapsed = throttle;
+    f32 thrust;
 
     if (boost != 0) {
-        *thrust = BODY_K11_THRUST_BOOST(body);
+        body->value_140 = body->thrust_boost;
         return;
     }
 
-    if (!(throttle < 0.25f)) {
-        throttle = throttle - 0.25f;
+    if (!(0.25f > throttle)) {
+        elapsed = throttle - 0.25f;
     }
 
-    *thrust = Math_LerpProgress(BODY_K11_THRUST_LOW(body), BODY_K11_THRUST_HIGH(body), 0.75f, throttle);
+    thrust = Math_LerpProgress(body->thrust_low, body->thrust_high, 0.75f, elapsed);
+    body->value_140 = thrust;
 }

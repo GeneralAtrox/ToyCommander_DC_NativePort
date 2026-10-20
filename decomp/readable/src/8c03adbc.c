@@ -1,92 +1,84 @@
 #include "game.h"
 
-/* The ARGB tint of one unit's icon. */
-static u32 Hud_UnitIconColor(Entity *unit, Entity *followed, u32 flag_08)
-{
-    u32 now;
-    u32 since_damage;
-    u32 level;
-    f32 fade;
-
-    now = g_gameTime;
-    if ((unit->state_flags & ENTITY_STATE_HALTED) != 0) {
-        return 0x80ff0000u;
-    }
-    if ((unit->state_flags & 0x4000u) != 0) {
-        /* Word 0x00 of the entity (not declared in the headers): g_gameTime when it was last damaged. */
-        since_damage = now - *(u32 *)unit;
-        fade = (f32)(s32)since_damage;
-        if ((s32)since_damage < 0) {
-            fade = fade + 4294967296.0f;
-        }
-        fade = fade * 1.0199999f;
-        level = 0xffu - (u32)sh4_ftrc(fade);
-        return 0xff000000u | ((level & 0xffu) << 16);
-    }
-    if (unit != followed) {
-        return 0xc8ffffffu;
-    }
-    if (flag_08 != 0) {
-        return 0xffffffffu;
-    }
-    /* The followed unit's icon pulses in alpha. */
-    fade = Math_Cos((s32)(now * 80u)) * 96.0f;
-    level = (u32)sh4_ftrc(fade) + 159u;
-    return ((level & 0xffu) << 24) | 0x00ffffffu;
-}
-
-/* Draws the icon of each unit in the viewport's unit list, right to left along the bottom of the HUD area. */
+/* Draws the icons of a viewport's units along the bottom-right corner of its HUD, one per unit whose definition
+ * has meters, moving left by 40 pixels after each such unit. The last unit in the list is drawn first. */
 void Hud_DrawUnitIcons(Viewport *vp)
 {
     HudRect *hud;
-    Entity **units;
-    u32 unit_count;
     Entity *followed;
-    u32 flag_08;
-    f32 icon_x;
-    f32 icon_y;
-    u32 i;
+    s32 index;
+    f32 x;
+    f32 y;
 
-    /* The unit count is at Viewport word 0x9c and the Entity * list from 0xa0 (neither is declared in the headers). */
-    unit_count = *(u32 *)((u8 *)vp + 0x9c);
-    if (unit_count == 0) {
+    if (vp->unit_count == 0) {
         return;
     }
 
+    followed = vp->followed;
     hud = VIEWPORT_HUD(vp);
-    units = (Entity **)((u8 *)vp + 0xa0);
-    followed = VIEWPORT_ENTITY(vp);
-    /* Viewport word 0x08 (not declared in the headers): when nonzero, icons only show while g_gameTime & 0x200. */
-    flag_08 = *(u32 *)((u8 *)vp + 0x08);
-    icon_x = hud->right - 32.0f;
-    icon_y = hud->bottom - 48.0f;
+    x = hud->right - 32.0f;
+    y = hud->bottom - 48.0f;
 
-    for (i = unit_count; (s32)i > 0; i--) {
-        Entity *unit = units[i - 1];
-        UnitExt *ext = ENTITY_UNIT(unit);
+    for (index = vp->unit_count - 1; index >= 0; index--) {
+        Entity *entity;
+        UnitExt *unit;
         UnitDef *def;
-        u32 tex_id;
+        HudMeterIcons *meters;
+        s32 icon_tex;
+        u32 now;
+        u32 color;
 
+        entity = vp->units[index];
+        unit = entity->ext.unit;
         PvrHeader_Submit(g_pvrHeaders);
 
-        /* UnitExt word 0x150 (not declared in the headers) must be 1. */
-        if (*(u32 *)((u8 *)ext + 0x150) != 1) {
+        if (unit->value_150 != 1) {
             continue;
         }
-        def = UNIT_DEF(ext);
-        if (!def || (def->flags & UNIT_DEF_METERS) == 0) {
+        def = unit->def;
+        if (def == 0 || (def->flags & UNIT_DEF_METERS) == 0) {
             continue;
         }
 
-        /* Word 0x14 of the meter icons (not declared in the headers): the icon texture, drawn when above 0. */
-        tex_id = *(u32 *)((u8 *)def->meters + 0x14);
-        if ((s32)tex_id > 0) {
-            u32 color = Hud_UnitIconColor(unit, followed, flag_08);
+        /* Word 0x14 lies past the fields HudMeterIcons declares: the texture id of the unit's icon. */
+        meters = def->meters;
+        icon_tex = *(s32 *)((u8 *)meters + 0x14);
+        if (icon_tex > 0) {
+            now = g_gameTime;
+            if ((entity->state_flags & ENTITY_STATE_HALTED) != 0) {
+                color = 0x80ff0000u;
+            } else if ((entity->state_flags & ENTITY_STATE_HIT) != 0) {
+                /* Green fades from full to none over about 0xff units of time after a hit. */
+                u32 elapsed = now - entity->hit_time;
+                f32 fade = (f32)(s32)elapsed;
+                s32 level;
+                u32 green;
 
-            if (flag_08 == 0 || (g_gameTime & 0x200u) != 0) {
-                Hud_DrawIconTinted(tex_id, color, icon_x, icon_y);
+                if ((s32)elapsed < 0) {
+                    fade = fade + 4294967296.0f;
+                }
+                fade = fade * 1.0199999f;
+                level = sh4_ftrc(fade);
+                green = (0xffu - (u32)level) & 0xffu;
+                color = 0xff000000u | (green << 16);
+            } else if (entity != followed) {
+                color = 0xc8ffffffu;
+            } else if (vp->value_08 != 0) {
+                color = COLOR_WHITE;
+            } else {
+                /* The followed unit's alpha pulses with a cosine of the game time. */
+                f32 wave = Math_Cos((s32)(now * 80u));
+                s32 alpha = sh4_ftrc(wave * 96.0f);
+
+                color = ((((u32)alpha + 159u) & 0xffu) << COLOR_ALPHA_SHIFT) | COLOR_RGB_MASK;
+            }
+
+            /* A viewport with value_08 set blinks its icons (drawn only while g_gameTime has bit 0x200). */
+            if (vp->value_08 == 0 || (g_gameTime & 0x200u) != 0) {
+                Hud_DrawIconTinted((u32)icon_tex, color, x, y);
             }
         }
-        icon_x = icon_x - 40.0f;
+
+        x = x - 40.0f;
     }
 }

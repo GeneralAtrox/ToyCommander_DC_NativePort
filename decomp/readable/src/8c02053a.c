@@ -1,7 +1,7 @@
 #include "game.h"
 
-/* Starts (param_1 > 0) or stops (param_1 == 0) the motion-weight flag of an entity of kind 2 or more, and sets
- * the two weight floats at EntityMotion + 0x24 and + 0x28 to param_1. Negative weights are ignored. */
+/* Sets the motion speed of an entity (both weights). A negative speed is ignored; a speed of 0 clears the
+ * 0x40 flag, any other speed sets it. */
 void Entity_SetMotionSpeed(f32 speed, s32 entity_id)
 {
     GameWorld *world;
@@ -19,16 +19,17 @@ void Entity_SetMotionSpeed(f32 speed, s32 entity_id)
     if (entity->desc->kind < ENTITY_KIND_MIN_ATTACH) {
         return;
     }
-    if (0.0f > speed) {
+    if (speed < 0.0f) {
         return;
     }
     motion = ENTITY_MOTION(entity);
     if (speed == 0.0f) {
-        motion->flags &= ~0x40u;
+        if ((motion->flags & 0x40u) != 0) {
+            motion->flags &= ~0x40u;
+        }
     } else {
         motion->flags |= 0x40u;
     }
-    /* EntityMotion has no declared fields for these two weights. */
-    *(f32 *)((u8 *)motion + 0x24) = speed;
-    *(f32 *)((u8 *)motion + 0x28) = speed;
+    motion->weight_a = speed;
+    motion->weight_b = speed;
 }
