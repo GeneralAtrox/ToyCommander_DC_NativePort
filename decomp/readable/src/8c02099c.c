@@ -1,21 +1,24 @@
 #include "game.h"
 
-/* Sets the value at +0x114 of an entity's list A kind data. Only entities of kind 7 and up have that data. */
+/* Stores value in the value_114 word of an entity. Nothing happens for ENTITY_NONE or for an entity whose kind
+ * is below ENTITY_KIND_MIN_ACCEL, since only the higher kinds have that word. */
 void Entity_SetValue114(s32 entity_id, u32 value)
 {
+    s32 id;
     Entity *entity;
-    EntityExtA *ext;
+    EntityExtBase *ext;
 
     if (entity_id == ENTITY_NONE) {
         return;
     }
-    if (entity_id == ENTITY_SELF) {
-        entity_id = g_currentEntityId;
+    id = entity_id;
+    if (id == ENTITY_SELF) {
+        id = g_currentEntityId;
     }
-    entity = g_world->entities[entity_id - 1];
+    entity = g_world->entities[id - 1];
     if (entity->desc->kind < ENTITY_KIND_MIN_ACCEL) {
         return;
     }
-    ext = entity->ext.a;
-    *(u32 *)((u8 *)ext + 0x114) = value;
+    ext = entity->ext.base;
+    ext->value_114 = value;
 }
