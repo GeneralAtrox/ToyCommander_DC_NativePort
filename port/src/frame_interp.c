@@ -7,8 +7,10 @@
  *   and its menus), g_frameEndFn. The menus animate from the game clock and advance their animations in the draw,
  *   so the clock is put ahead of the tick by alpha of its step (exact while the menu does not change), never
  *   behind it; what the menu draw consumes is put back first.
- * The kit undoes each one, so they change nothing the next tick sees. Group-9 scenes (each view its own render) get
- * none yet. Each one draws S(n-1) blended to S(n) by alpha (frame_blend.c). */
+ * The kit undoes each one, so they change nothing the next tick sees. In a group-9 scene (local multiplayer) each
+ * view is its own render: the views between end with Frame_Finish(0), which the kit draws into the frame without
+ * showing it (KM_RENDER_NOFLIP), and the frame ends with Frame_Finish(1), so an in-between frame draws every view and
+ * is shown once. Each one draws S(n-1) blended to S(n) by alpha (frame_blend.c). */
 #include "game.h"
 #include "platform.h"
 #include "frame_blend.h"
@@ -57,7 +59,7 @@ static int extra_ready(void)
 {
     int drawn = g_world_drawn;
     g_world_drawn = 0;
-    return drawn && g_frameGroup9 == 0;
+    return drawn;
 }
 
 /* As Game_RunFrame begins a frame that draws no world. */
@@ -92,7 +94,11 @@ static int extra_draw(f32 alpha)
     if ((g_gameFlags & GAME_FLAG_SHARED_WORLD) != 0) {
         World_UseShared();
     }
-    g_frameEndFn();
+    if (g_frameGroup9 != 0) {
+        Frame_Finish(1); /* as Game_RunFrame ends a group-9 frame (its first two also draw a spare view: kept) */
+    } else {
+        g_frameEndFn();
+    }
     return 1;
 }
 
