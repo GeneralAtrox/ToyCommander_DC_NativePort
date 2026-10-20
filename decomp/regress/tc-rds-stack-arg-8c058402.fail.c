@@ -1,45 +1,86 @@
 #include "game.h"
 
 /* Control: pushes x1 where y1 goes and y1 where x1 goes (y1 is still used: RR6 does not apply). */
+
+/* A store-queue block keeps the words it sent 0x40 bytes earlier; a RAM block is left alone. */
+static void copy_queue_word(int in_queue, u32 *block, s32 word)
+{
+    if (in_queue) {
+        block[word] = block[word - 16];
+    }
+}
+
+/* Writes one clip record (a 32-byte block at r14) for a clip rectangle. Only the words the
+ * original stores are written; the other words keep the store queue's old contents. */
 void Pvr_EmitListClip(u32 pcw, s32 x0, s32 y0, s32 x1, s32 y1)
 {
-    struct ClipFrame {
-        u32 pcw;            /* 0x00 */
-        u32 zero[3];        /* 0x04 */
-        u8 unknown_10[0x10];
-        u32 vertex_pcw;     /* 0x20 */
-        f32 corners[4][3];  /* 0x24: corner 3's z is not written */
-        u8 unknown_54[0x4c];
-        u32 clip_pcw;       /* 0xa0 */
-        u8 unknown_a4[0xc];
-        s32 arg_x0;         /* 0xb0 */
-        s32 arg_y0;         /* 0xb4 */
-        s32 arg_x1;         /* 0xb8 */
-        u32 arg_y1;         /* 0xbc */
-    };
-    u32 sp = sh4_r(14);
-    struct ClipFrame *frame = (struct ClipFrame *)(uintptr_t)sp;
+    u32 block_addr;
+    u32 *block;
+    f32 *block_f;
+    int in_queue;
+    u32 y1_word;
 
-    frame->pcw = pcw;
-    frame->zero[0] = 0;
-    frame->zero[1] = 0;
-    frame->zero[2] = 0;
-    frame->vertex_pcw = 0xf0000000u;
-    frame->corners[0][0] = -1.5f;
-    frame->corners[0][1] = -1.0f;
-    frame->corners[0][2] = 0.099999994f;
-    frame->corners[1][0] = -0.5f;
-    frame->corners[1][1] = -1.0f;
-    frame->corners[1][2] = 0.099999994f;
-    frame->corners[2][0] = -0.5f;
-    frame->corners[2][1] = -0.5f;
-    frame->corners[2][2] = 0.099999994f;
-    frame->corners[3][0] = -1.5f;
-    frame->corners[3][1] = -0.5f;
-    frame->clip_pcw = 0x20000000u;
-    sh4_set_r(14, sp + 0xc0u);
-    frame->arg_x0 = x0;
-    frame->arg_y0 = y0;
-    frame->arg_x1 = y1;
-    frame->arg_y1 = (u32)x1;
+    block_addr = sh4_r(14);
+    in_queue = (block_addr & 0xfc000000u) == 0xe0000000u;
+    block = (u32 *)(uintptr_t)block_addr;
+    block_f = (f32 *)(uintptr_t)block_addr;
+
+    block[3] = 0;
+    block[2] = 0;
+    block[1] = 0;
+    block[0] = pcw;
+
+    copy_queue_word(in_queue, block, 4);
+    copy_queue_word(in_queue, block, 5);
+    copy_queue_word(in_queue, block, 6);
+    copy_queue_word(in_queue, block, 7);
+
+    block_f[9] = -1.5f;
+    block_f[10] = -1.0f;
+    block_f[11] = 0.099999994f;
+    block_f[12] = -0.5f;
+    block_f[13] = -1.0f;
+    block_f[14] = 0.099999994f;
+    block_f[15] = -0.5f;
+    block_f[16] = -0.5f;
+    block_f[17] = 0.099999994f;
+    block_f[18] = -1.5f;
+    block_f[19] = -0.5f;
+    block[8] = 0xf0000000u;
+
+    copy_queue_word(in_queue, block + 16, 4);
+    copy_queue_word(in_queue, block + 16, 5);
+    copy_queue_word(in_queue, block + 16, 6);
+    copy_queue_word(in_queue, block + 16, 7);
+
+    copy_queue_word(in_queue, block + 24, 0);
+    copy_queue_word(in_queue, block + 24, 1);
+    copy_queue_word(in_queue, block + 24, 2);
+    copy_queue_word(in_queue, block + 24, 3);
+    copy_queue_word(in_queue, block + 24, 4);
+    copy_queue_word(in_queue, block + 24, 5);
+    copy_queue_word(in_queue, block + 24, 6);
+    copy_queue_word(in_queue, block + 24, 7);
+
+    copy_queue_word(in_queue, block + 32, 0);
+    copy_queue_word(in_queue, block + 32, 1);
+    copy_queue_word(in_queue, block + 32, 2);
+    copy_queue_word(in_queue, block + 32, 3);
+    copy_queue_word(in_queue, block + 32, 4);
+    copy_queue_word(in_queue, block + 32, 5);
+    copy_queue_word(in_queue, block + 32, 6);
+    copy_queue_word(in_queue, block + 32, 7);
+
+    block[40] = 0x20000000u;
+
+    y1_word = (u32)x1;
+    sh4_set_r(14, block_addr + 0xc0u);
+    block[47] = y1_word;
+    block[46] = (u32)y1;
+    block[45] = (u32)y0;
+    block[44] = (u32)x0;
+
+    copy_queue_word(in_queue, block + 40, 1);
+    copy_queue_word(in_queue, block + 40, 2);
+    copy_queue_word(in_queue, block + 40, 3);
 }
