@@ -1,0 +1,19 @@
+# hints for fn_8c09cebc (a display-list step that tail-jumps to the next handler, single floats from r13 to r14, shares fn_8c09ce6c's tail), re-check clean-up 2026-10-25
+# Re-stamped harness: dev 26/73, hidden 12/71 valid (old 48/48): unaligned record reads at 8c09cede (mov.l @(r0,r3)) left out, faults on random r13/r7.
+# r4 = ctx, the same record layout as fn_8c09cf44 (its hint): +4 the record stream (8 bytes each: s16 h, u8 count at +2,
+# s32 off at +4), +8 the handler table (h>>1 is a byte offset into it, mov.l @(r0,r3)), +0x10 the next handler
+# (written, then `jmp @r6` to it). rec0: h bit 0 picks r13 = r14 + off (else the caller's r13), count 2..9.
+# Layered: each line sets 4 bytes, so +2 clears off's low half before +4 sets off.
+ptr r4+0x4
+genrange r4+0x4+0x0 0 1
+genrange r4+0x4+0x2 2 9
+genrange r4+0x4+0x4 -256 256
+# rec1: h 8/9 = table[1], bit 0 ends the merge; while it is clear, table[1] == r6 merges its count (0..9).
+genrange r4+0x4+0x8 8 9
+genrange r4+0x4+0xa 0 9
+# rec2: h 1, the end of the run of records (table[0]).
+genrange r4+0x4+0x10 1 1
+# The handlers: RAM targets outside the image (mocked calls); r6 equals table[1] in half the vectors.
+ptr r4+0x8+0x0
+genrange r4+0x8+0x4 0x8cc00ff0 0x8cc00ff1
+range r6 0x8cc00ff0 0x8cc00ff1

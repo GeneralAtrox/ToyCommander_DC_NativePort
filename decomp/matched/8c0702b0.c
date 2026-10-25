@@ -1,124 +1,213 @@
 #include "tc_rt.h"
 
-/* Store-queue model for a pref @a that sends the 32-byte block at a (a is 0x20-aligned).
- * Words first_word..7 were not stored by the original since the queue last sent this slot,
- * so the queue still holds the block sent 0x40 bytes earlier: copy those words from a-0x40. */
-static void sq_fill_rest(u32 a, u32 first_word)
+/* The SH-4 store queues: a store in the window 0xe0000000..0xe3ffffff lands in RAM and fills its bytes of queue
+ * (address bit 5); pref @a sends a's queue to a's RAM block: the bytes stored since, the rest from the block the
+ * queue last held. */
+typedef struct { u32 from[2]; u32 marked[2]; u8 bytes[2][32]; } SqQueues;
+static u32 sq_in(u32 a) { return a - 0xe0000000u < 0x04000000u; }
+static void sq_held(SqQueues *q, u32 b)
 {
-    u32 j;
-    /* pref only sends a block when it addresses the store-queue window (0xe0000000..0xe3ffffff);
-       for an ordinary RAM address it is a cache hint and does nothing. */
-    if ((a & 0xfc000000u) != 0xe0000000u) {
-        return;
-    }
-    for (j = first_word; j < 8u; j++) {
-        wr32(a + 4u * j, rd32(a - 0x40u + 4u * j));
-    }
+    if (sq_in(b)) { q->from[(b >> 5) & 1u] = 0x8c000000u | (b & 0x00ffffe0u); q->marked[(b >> 5) & 1u] = 0; }
 }
+static void sq_start(SqQueues *q, u32 p)
+{
+    q->from[0] = 0; q->from[1] = 0; q->marked[0] = 0; q->marked[1] = 0;
+    p &= 0xffffffe0u;
+    if (sq_in(p)) { sq_held(q, p - 0x40u); sq_held(q, p - 0x20u); }
+}
+static void sq_put(SqQueues *q, u32 a, u32 n, u32 v)
+{
+    u32 i;
+    for (i = 0; i < n; i++)
+        if (sq_in(a + i)) {
+            q->marked[((a + i) >> 5) & 1u] |= 1u << ((a + i) & 31u);
+            q->bytes[((a + i) >> 5) & 1u][(a + i) & 31u] = (u8)(v >> (8u * i));
+        }
+}
+/* A store that also fills its bytes of queue. */
+static void sq_wr8(SqQueues *q, u32 a, u8 v) { wr8(a, v); sq_put(q, a, 1u, v); }
+static void sq_wr16(SqQueues *q, u32 a, u16 v) { wr16(a, v); sq_put(q, a, 2u, v); }
+static void sq_wr32(SqQueues *q, u32 a, u32 v) { wr32(a, v); sq_put(q, a, 4u, v); }
+static void sq_wrf32(SqQueues *q, u32 a, f32 v) { union { u32 u; f32 f; } b; b.f = v; wrf32(a, v); sq_put(q, a, 4u, b.u); }
+static void sq_pref(SqQueues *q, u32 a)
+{
+    u8 b[32];
+    u32 k, to, from, j;
+    if (!sq_in(a)) return;
+    k = (a >> 5) & 1u;
+    to = 0x8c000000u | (a & 0x00ffffe0u);
+    from = q->from[k] ? q->from[k] : to;
+    for (j = 0; j < 32u; j++)
+        b[j] = ((q->marked[k] >> j) & 1u) ? q->bytes[k][j] : from != to ? rd8(from + j) : 0;
+    for (j = 0; j < 32u; j++)
+        if (((q->marked[k] >> j) & 1u) || from != to) wr8(to + j, b[j]);   /* a's own bytes stay as they are */
+    q->from[k] = to;
+    q->marked[k] = 0;
+}
+static void sq_moved(SqQueues *q, u32 p, u32 r)
+{
+    u32 b;
+    if (!sq_in(p) || r <= p || r - p > 0x1000u) return;
+    for (b = p & 0xffffffe0u; b < r; b += 0x20u) sq_held(q, b);
+}
+/* The bits of a float as an integer and back (the SH-4's FPUL and register moves, fabs). */
+static f32 u2f(u32 x) { union { u32 u; f32 f; } v; v.u = x; return v.f; }
+static u32 f2u(f32 x) { union { u32 u; f32 f; } v; v.f = x; return v.u; }
+static f32 f_abs(f32 x) { return u2f(f2u(x) & 0x7fffffffu); }
 
 void fn_8c0702b0(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
 {
-    u32 r14v;
-    f32 fr0, fr1, fr2, fr3, fr4, fr5, fr6, fr7, fr8;
-    TcArgs args = {{0, 0, 0, 0},
-                   {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-                   {0, 0, 0, 0, 0, 0, 0, 0},
-                   {0, 0, 0, 0}};
-
-    r14v = sh4_r(14);
-
-    /* mov.l r13,@-r15 ; sts.l PR,@-r15 ; add #-8,r15
-       (the PR slot is not modelled: PR is not reachable from C) */
-    wr32(0x8cffdffcu, sh4_r(13));
-
-    /* mov.l r7,@(4,r15) */
-    wr32(0x8cffdff4u, param_3);
-
-    /* fmov.s @r6,fr3 ; fmov.s @r4,fr4 ; fmov.s @r3,fr5 ; fsub fr3,fr4 */
-    fr3 = rdf32(param_2);
-    fr4 = rdf32(param_1);
+    u32 r0 = 0, r2 = 0, r4 = 0, r6 = 0, r7 = 0, r13 = 0, r14 = 0, r15 = 0, t = 0, pr = 0;
+    f32 fr0 = 0.0f, fr1 = 0.0f, fr2 = 0.0f, fr3 = 0.0f, fr4 = 0.0f, fr5 = 0.0f, fr6 = 0.0f, fr7 = 0.0f, fr8 = 0.0f;
+    TcArgs a = {{0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}};
+    SqQueues sq;
+    u32 sq_p = 0;
+    sq_start(&sq, sh4_r(14));
+    r4 = (u32)param_1;
+    r6 = (u32)param_2;
+    r7 = (u32)param_3;
+    r13 = sh4_r(13);
+    r14 = sh4_r(14);
+    r15 = 0x8cffe000u;
+    pr = 0x8cfff000u;
+    (void)r0; (void)r2; (void)r4; (void)r6; (void)r7; (void)r13; (void)r14; (void)r15; (void)t; (void)pr; (void)fr0; (void)fr1; (void)fr2; (void)fr3; (void)fr4; (void)fr5; (void)fr6; (void)fr7; (void)fr8;
+    /* 8c0702b0  mov.l r13,@-r15 */
+    r15 -= 4u;
+    wr32(r15, r13);
+    /* 8c0702b2  sts.l pr,@-r15 */
+    r15 -= 4u;
+    wr32(r15, pr);
+    /* 8c0702b4  add #-8,r15 */
+    r15 -= 8u;
+    /* 8c0702b6  mova @(0x8c070500),r0 */
+    /* 8c0702b8  mov.l @(0x8c0704fc),r2 */
+    /* 8c0702ba  mov.l @(0x8c0704f8),r3 */
+    /* 8c0702bc  mov r14,r13 */
+    r13 = r14;
+    /* 8c0702be  mov.l r7,@(4,r15) */
+    wr32(r15 + 4u, r7);
+    /* 8c0702c0  fmov.s @r6,fr3 */
+    fr3 = rdf32(r6);
+    /* 8c0702c2  fmov.s @r4,fr4 */
+    fr4 = rdf32(r4);
+    /* 8c0702c4  fmov.s @r3,fr5 */
     fr5 = rdf32(0x8c0fd600u);
+    /* 8c0702c6  fsub fr3,fr4 */
     fr4 = fr4 - fr3;
-    /* fmov.s @r0,fr3 (r0 = 0x8c070500) */
+    /* 8c0702c8  fmov.s @r0,fr3 */
     fr3 = rdf32(0x8c070500u);
-    /* fmov.s @r2,fr6 */
+    /* 8c0702ca  fmov.s @r2,fr6 */
     fr6 = rdf32(0x8c0fd5fcu);
-    /* fmov fr4,fr2 ; fabs fr2 */
-    fr2 = fr4;
-    if (fr2 < 0.0f) {
-        fr2 = -fr2;
-    }
-    /* fcmp/gt fr3,fr2 ; bf/s ; delay slot: r7 = r14 */
-    if (fr2 > fr3) {
-        fr2 = rdf32(param_1);
+    /* 8c0702cc  fmov fr4,fr2 */
+    /* 8c0702ce  fabs fr2 */
+    /* 8c0702d0  fcmp/gt fr3,fr2 */
+    t = f_abs(fr4) > fr3;
+    /* 8c0702d2  bf/s 0x8c0702e2; 8c0702d4  mov r14,r7 */
+    r7 = r14;
+    if (t) {
+        /* 8c0702d6  fmov.s @r4,fr2 */
+        fr2 = rdf32(r4);
+        /* 8c0702d8  fmov fr4,fr1 */
         fr1 = fr4;
-        fr2 = fr2 - fr6;
-        fr4 = fr2;
-        fr4 = fr4 / fr1; /* delay slot of bra: fdiv fr1,fr4 */
+        /* 8c0702da  fsub fr6,fr2 */
+        /* 8c0702dc  fmov fr2,fr4 */
+        fr4 = (fr2 - fr6);
+        /* 8c0702de  bra 0x8c0702e4; 8c0702e0  fdiv fr1,fr4 */
+        fr4 = fr4 / fr1;
     } else {
-        fr4 = 1.0f; /* fldi1 fr4 */
+        /* 8c0702e2  fldi1 fr4 */
+        fr4 = 1.0f;
     }
-
-    /* fmov.s fr6,@r7 ; fmov fr5,@(r0,r7) with r0 = 12 */
-    wrf32(r14v, fr6);
-    wrf32(r14v + 12u, fr5);
-
-    /* fmov.s @(4,r6),fr3 ; fmov.s @r6,fr8 ; fmov.s @(4,r4),fr6 */
-    fr3 = rdf32(param_2 + 4u);
-    fr8 = rdf32(param_2);
-    fr6 = rdf32(param_1 + 4u);
-    /* fmul fr8,fr3 */
+    /* 8c0702e4  mov #12,r0 */
+    r0 = 0xcu;
+    /* 8c0702e6  fmov.s fr6,@r7 */
+    sq_wrf32(&sq, r7, fr6);
+    /* 8c0702e8  fmov.s fr5,@(r0,r7) */
+    sq_wrf32(&sq, r0 + r7, fr5);
+    /* 8c0702ea  mov #4,r0 */
+    /* 8c0702ec  fmov.s @(r0,r6),fr3 */
+    fr3 = rdf32(r6 + 0x4u);
+    /* 8c0702ee  fmov.s @r6,fr8 */
+    fr8 = rdf32(r6);
+    /* 8c0702f0  fmov.s @(r0,r4),fr6 */
+    fr6 = rdf32(r4 + 0x4u);
+    /* 8c0702f2  mov #8,r0 */
+    /* 8c0702f4  fmul fr8,fr3 */
     fr3 = fr3 * fr8;
-    /* fmov fr4,fr0 */
+    /* 8c0702f6  fmov fr4,fr0 */
     fr0 = fr4;
-    /* fmov.s @(8,r4),fr2 */
-    fr2 = rdf32(param_1 + 8u);
-    /* fmov fr3,fr7 ; fsub fr6,fr7 */
-    fr7 = fr3;
-    fr7 = fr7 - fr6;
-    /* fmov.s @(8,r6),fr3 ; fmul fr8,fr3 */
-    fr3 = rdf32(param_2 + 8u);
+    /* 8c0702f8  fmov.s @(r0,r4),fr2 */
+    fr2 = rdf32(r4 + 0x8u);
+    /* 8c0702fa  mov.l @(0x8c070504),r3 */
+    /* 8c0702fc  fmov fr3,fr7 */
+    /* 8c0702fe  fsub fr6,fr7 */
+    fr7 = fr3 - fr6;
+    /* 8c070300  fmov.s @(r0,r6),fr3 */
+    fr3 = rdf32(r6 + 0x8u);
+    /* 8c070302  mov #4,r0 */
+    r0 = 0x4u;
+    /* 8c070304  fmul fr8,fr3 */
     fr3 = fr3 * fr8;
-    /* fmac fr0,fr7,fr6 */
-    fr6 = fr6 + fr0 * fr7;
-    /* fmov fr3,fr8 ; fsub fr2,fr8 */
-    fr8 = fr3;
-    fr8 = fr8 - fr2;
-    /* fmov fr6,fr3 ; fmul fr5,fr3 ; fmov fr3,@(4,r7) */
-    fr3 = fr6;
+    /* 8c070306  fmac fr0,fr7,fr6 */
+    fr6 = sh4_fmac(fr0, fr7, fr6);
+    /* 8c070308  fmov fr3,fr8 */
+    /* 8c07030a  fsub fr2,fr8 */
+    fr8 = fr3 - fr2;
+    /* 8c07030c  fmov fr6,fr3 */
+    /* 8c07030e  fmul fr5,fr3 */
+    fr3 = fr6 * fr5;
+    /* 8c070310  fmov.s fr3,@(r0,r7) */
+    sq_wrf32(&sq, r0 + r7, fr3);
+    /* 8c070312  mov #8,r0 */
+    r0 = 0x8u;
+    /* 8c070314  fmov.s @(r0,r4),fr3 */
+    /* 8c070316  fmac fr0,fr8,fr3 */
+    fr3 = sh4_fmac(fr0, fr8, rdf32(r4 + 0x8u));
+    /* 8c070318  fmul fr5,fr3 */
     fr3 = fr3 * fr5;
-    wrf32(r14v + 4u, fr3);
-    /* fmov.s @(8,r4),fr3 ; fmac fr0,fr8,fr3 ; fmul fr5,fr3 ; fmov fr3,@(8,r7) */
-    fr3 = rdf32(param_1 + 8u);
-    fr3 = fr3 + fr0 * fr8;
-    fr3 = fr3 * fr5;
-    wrf32(r14v + 8u, fr3);
-
-    /* fmov.s fr4,@r15 */
-    wrf32(0x8cffdff0u, fr4);
-
-    /* mov.l @(4,r15),r6 (= param_3) ; jsr @r3 ; delay slot: r4 = r13 (= entry r14) */
-    args.r[0] = r14v;
-    args.r[1] = param_r5;
-    args.r[2] = param_3;
-    args.r[3] = r14v;
-    args.fr[0] = fr4;
-    args.fr[1] = fr5;
-    args.fr[2] = fr6;
-    args.fr[3] = fr7;
-    args.fr[4] = fr8;
-    (void)tc_callf(0x8c074f18u, &args);
-
-    /* mov.l r2,@r14 with r2 = 0xe0000000 */
-    wr32(r14v, 0xe0000000u);
-    /* pref @r14 (words 0..3 were stored above, word 0 just now): send block r14v */
-    sq_fill_rest(r14v, 4u);
-    /* r14 += 0x20 ; r4 = r14 ; r14 += 0x20 ; fmov.s @r3,fr3 ; fmov.s fr3,@r4 */
+    /* 8c07031a  fmov.s fr3,@(r0,r7) */
+    sq_wrf32(&sq, r0 + r7, fr3);
+    /* 8c07031c  fmov.s fr4,@r15 */
+    wrf32(r15, fr4);
+    /* 8c07031e  mov.l @(4,r15),r6 */
+    r6 = rd32(r15 + 4u);
+    /* 8c070320  jsr @r3; 8c070322  mov r13,r4 */
+    r4 = r13;
+    sh4_set_r(13, r13);
+    sq_p = sh4_r(14);
+    a.r[0] = r13;
+    a.r[1] = param_r5;
+    a.r[2] = r6;
+    a.fr[0] = fr4;
+    r0 = tc_call(0x8c074f18u, &a);
+    sq_moved(&sq, sq_p, sh4_r(14));
+    r14 = sh4_r(14);
+    /* 8c070324  mov.l @(0x8c070508),r2 */
+    r2 = 0xe0000000u;
+    /* 8c070326  mov.l r2,@r14 */
+    sq_wr32(&sq, r14, r2);
+    /* 8c070328  pref @r14 */
+    sq_pref(&sq, r14);
+    /* 8c07032a  mov.l @(0x8c07050c),r3 */
+    /* 8c07032c  add #32,r14 */
+    r14 += 32u;
+    /* 8c07032e  mov r14,r4 */
+    r4 = r14;
+    /* 8c070330  add #32,r14 */
+    r14 += 32u;
+    /* 8c070332  fmov.s @r3,fr3 */
     fr3 = rdf32(0x8c0fc3b0u);
-    wrf32(r14v + 0x20u, fr3);
-    /* pref @r4 : send block r14v + 0x20 (word 0 stored just above) */
-    sq_fill_rest(r14v + 0x20u, 1u);
-    sh4_set_r(14, r14v + 0x40u);
-
-    /* add #8,r15 ; lds.l @r15+,PR ; rts ; mov.l @r15+,r13 (r13 restored: unchanged) */
+    /* 8c070334  fmov.s fr3,@r4 */
+    sq_wrf32(&sq, r4, fr3);
+    /* 8c070336  pref @r4 */
+    sq_pref(&sq, r4);
+    /* 8c070338  add #8,r15 */
+    r15 += 8u;
+    /* 8c07033a  lds.l @r15+,pr */
+    pr = rd32(r15); r15 += 4u;
+    /* 8c07033c  rts; 8c07033e  mov.l @r15+,r13 */
+    r13 = rd32(r15);
+    r15 += 4u;
+    sh4_set_r(13, r13); sh4_set_r(14, r14);
+    return;
 }

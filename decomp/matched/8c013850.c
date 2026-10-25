@@ -1,777 +1,1147 @@
 #include "tc_rt.h"
 
-/* fabs: clears the sign bit, so -0.0 becomes +0.0 */
-static f32 f32_abs(f32 x)
-{
-    return (x < 0.0f) ? -x : ((x == 0.0f) ? 0.0f : x);
-}
-
-/* n consecutive 32-bit guest moves in ascending address order: dst[i] = src[i] */
-static void copy_words(u32 dst, u32 src, u32 n)
-{
-    u32 i;
-    for (i = 0; i < n; i++) {
-        wr32(dst + 4 * i, rd32(src + 4 * i));
-    }
-}
+/* The bits of a float as an integer and back (the SH-4's FPUL and register moves, fabs). */
+static f32 u2f(u32 x) { union { u32 u; f32 f; } v; v.u = x; return v.f; }
+static u32 f2u(f32 x) { union { u32 u; f32 f; } v; v.f = x; return v.u; }
+static f32 f_abs(f32 x) { return u2f(f2u(x) & 0x7fffffffu); }
 
 void fn_8c013850(s32 param_r4)
 {
-    TcArgs a = {0};
-    u32 f = 0, r0 = 0, r1 = 0, r3 = 0, r4 = 0, r6 = 0;
-    u32 r8 = 0, r9 = 0, r10 = 0, r12 = 0, r13 = 0;
-    f32 fr0 = 0.0f, fr1 = 0.0f, fr2 = 0.0f, fr3 = 0.0f, fr4 = 0.0f, fr5 = 0.0f;
-    f32 fr6 = 0.0f, fr7 = 0.0f, fr8 = 0.0f, fr9 = 0.0f, fr10 = 0.0f;
-
-    /* prologue: mov.l r13..r8,@-r15. The sts.l PR,@-r15 store at 0x8cffdfe4 is not modelled. */
-    wr32(0x8cffdffc, sh4_r(13));
-    wr32(0x8cffdff8, sh4_r(12));
-    wr32(0x8cffdff4, sh4_r(11));
-    wr32(0x8cffdff0, sh4_r(10));
-    wr32(0x8cffdfec, sh4_r(9));
-    wr32(0x8cffdfe8, sh4_r(8));
-    /* add -0x9c,r15 (after the -28 push): r15 = 0x8cffdf48 */
-    f = 0x8cffdf48;
-
-    /* bsr 0x8c01343c, r4 = param */
-    a.r[0] = (u32)param_r4;
-    tc_call(0x8c01343c, &a);
-
-    r13 = (u32)param_r4;
-    r9 = rd32(r13 + 268);
-    wr32(f + 8, r9);
-
-    /* count bits 0..3 of the word at [r9+532] into r12 */
-    r12 = 0;
-    if (rd32(r9 + 532) & 0x1) {
-        r12 += 1;
+    u32 r0 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0, r11 = 0, r12 = 0, r13 = 0, r15 = 0, t = 0, pr = 0, fpul = 0, fl_ = 0;
+    f32 fr0 = 0.0f, fr2 = 0.0f, fr3 = 0.0f, fr4 = 0.0f, fr5 = 0.0f, fr6 = 0.0f, fr7 = 0.0f, fr8 = 0.0f, fr9 = 0.0f, fr10 = 0.0f;
+    TcArgs a = {{0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}};
+    r4 = (u32)param_r4;
+    r8 = sh4_r(8);
+    r9 = sh4_r(9);
+    r10 = sh4_r(10);
+    r11 = sh4_r(11);
+    r12 = sh4_r(12);
+    r13 = sh4_r(13);
+    r15 = 0x8cffe000u;
+    pr = 0x8cfff000u;
+    (void)r0; (void)r1; (void)r2; (void)r3; (void)r4; (void)r5; (void)r6; (void)r7; (void)r8; (void)r9; (void)r10; (void)r11; (void)r12; (void)r13; (void)r15; (void)t; (void)pr; (void)fpul; (void)fl_; (void)fr0; (void)fr2; (void)fr3; (void)fr4; (void)fr5; (void)fr6; (void)fr7; (void)fr8; (void)fr9; (void)fr10;
+    r15 -= 4u;
+    wr32(r15, r13);
+    r15 -= 4u;
+    wr32(r15, r12);
+    r15 -= 4u;
+    wr32(r15, r11);
+    r15 -= 4u;
+    wr32(r15, r10);
+    r15 -= 4u;
+    wr32(r15, r9);
+    r15 -= 4u;
+    wr32(r15, r8);
+    r15 -= 4u;
+    wr32(r15, pr);
+    r15 += 0xffffff64u;
+    r13 = r4;
+    sh4_set_r(13, r13);
+    a.r[0] = r4;
+    a.r[1] = 0;
+    a.r[2] = 0;
+    a.fr[0] = 0;
+    r0 = tc_call(0x8c01343cu, &a);
+    r13 = sh4_r(13);
+    r2 = rd32(r13 + 0x10cu);
+    wr32(r15 + 8u, r2);
+    t = (rd32(r2 + 0x214u) & 0x01u) == 0;
+    r12 = 0x0u;
+    if (!t) {
+        r12 += 1u;
     }
-    if (rd32(r9 + 532) & 0x2) {
-        r12 += 1;
+    r0 = rd32(rd32(r15 + 8u) + 0x214u);
+    if ((r0 & 0x02u) != 0) {
+        r12 += 1u;
     }
-    if (rd32(r9 + 532) & 0x4) {
-        r12 += 1;
+    r0 = rd32(rd32(r15 + 8u) + 0x214u);
+    if ((r0 & 0x04u) != 0) {
+        r12 += 1u;
     }
-    if (rd32(r9 + 532) & 0x8) {
-        r12 += 1;
+    r0 = rd32(rd32(r15 + 8u) + 0x214u);
+    if ((r0 & 0x08u) != 0) {
+        r12 += 1u;
     }
-
-    r8 = rd32(r13 + 264);
-    r10 = 216 + r9;
-    wr32(f + 0, r8 + 0x54);
-    wr32(f + 4, r8);
-    fr3 = rdf32(r9 + 228);
-    wrf32(f + 16, fr3);
-
-    /* jsr @r11 = 0x8c062e1e, r4 = f+0x78, r5 = [f+4] */
-    a.r[0] = f + 0x78;
-    a.r[1] = rd32(f + 4);
-    tc_call(0x8c062e1e, &a);
-
-    if (rd32(r9 + 536) & 0x1f) {
-        goto L397a;
-    }
-    if (r12 != 4) {
-        goto L3970;
-    }
-    /* jsr 0x8c0612cc, r4 = f+0x84, r5 = r10 */
-    a.r[0] = f + 0x84;
-    a.r[1] = r10;
-    fr0 = tc_callf(0x8c0612cc, &a);
-    fr0 = f32_abs(fr0);
-    fr3 = rdf32(0x8c0139b8);
-    if (!(fr0 > fr3)) {
-        goto L3970;
-    }
-
-    /* copy 0x30 bytes of each [f+4]/r10 block into the object at [r13+268], then the float at [f+16] to +516 */
-    r4 = rd32(r13 + 268);
-    copy_words(r4 + 408, rd32(f + 4), 12);
-    copy_words(r4 + 456, rd32(f + 4), 12);
-    copy_words(r4 + 504, r10, 3);
-    wrf32(r4 + 516, rdf32(f + 16));
-
-L3970:
-    wr32(r13 + 100, rd32(r13 + 100) & 0xfffffeffu);
-
-L397a:
-    r4 = rd32(r13 + 100);
-    if (!(r4 & 0x10000000)) {
-        goto L3c0c;
-    }
-    if (!(r4 & 0x100)) {
-        goto L39d0;
-    }
-
-    /* L39c2 */
-    r3 = rd32(rd32(f + 8) + 540);
-    r1 = rd32(0x8c0a76c4);
-    if (r1 > r3) {
-        goto L39e2;
-    }
-
-L39d0:
-    r3 = rd32(r8 + 268);
-    if ((s32)r3 > 250) {
-        goto L39e2;
-    }
-    goto L3c0c;
-
-L39e2:
-    r12 = rd32(r13 + 268);
-    wr32(r13 + 100, rd32(r13 + 100) & 0xfffffeffu);
-    if ((s32)rd32(r8 + 268) < 250) {
-        goto L3a02;
-    }
-    goto L3b74;
-
-L3a02:
-    /* jsr 0x8c061378, r4 = [f+4]+0x24, r5 = 444+r12; bsr 0x8c013436 with fr4 = [0x8c013b44] */
-    a.r[0] = rd32(f + 4) + 0x24;
-    a.r[1] = 444 + r12;
-    fr0 = tc_callf(0x8c061378, &a);
-    wrf32(f - 4, fr0);
-    a.fr[0] = rdf32(0x8c013b44);
-    fr0 = tc_callf(0x8c013436, &a);
-    fr3 = rdf32(f - 4);
-    if (fr3 > fr0) {
-        goto L3a20;
-    }
-    goto L3b74;
-
-L3a20:
-    a.r[0] = rd32(f + 4) + 0x24;
-    a.r[1] = 492 + r12;
-    fr0 = tc_callf(0x8c061378, &a);
-    wrf32(f - 4, fr0);
-    a.fr[0] = rdf32(0x8c013b44);
-    fr0 = tc_callf(0x8c013436, &a);
-    fr3 = rdf32(f - 4);
-    if (fr3 > fr0) {
-        goto L3a3e;
-    }
-    goto L3b74;
-
-L3a3e:
-    copy_words(f + 132, r10, 3);
-    a.r[0] = f + 132;
-    a.r[1] = f + 144;
-    fr0 = tc_callf(0x8c0612cc, &a);
-    fr0 = f32_abs(fr0);
-    fr3 = rdf32(0x8c013b48);
-    if (!(fr0 > fr3)) {
-        goto L3a76;
-    }
-    copy_words(f + 0x90, f + 0x78, 3);
-
-L3a76:
-    /* first 3-component float block; r13 is reused as f+0x60 by the original, not needed after this */
-    fr7 = rdf32(f + 144);
-    fr10 = rdf32(f + 132);
-    fr6 = rdf32(f + 148);
-    fr9 = rdf32(f + 136);
-    fr4 = rdf32(f + 152);
-    fr5 = rdf32(f + 140);
-    fr3 = fr9;
-    fr9 = fr9 * fr7;
-    fr3 = fr3 * fr4;
-    fr2 = fr5;
-    fr5 = fr5 * fr7;
-    fr2 = fr2 * fr6;
-    fr8 = fr3;
-    fr3 = fr10;
-    fr10 = fr10 * fr6;
-    fr3 = fr3 * fr4;
-    fr8 = fr8 - fr2;
-    fr4 = fr10;
-    fr4 = fr4 - fr9;
-    fr5 = fr5 - fr3;
-    wrf32(f + 0x68, fr4);
-    wrf32(f + 0x64, fr5);
-    wrf32(f + 0x60, fr8);
-    a.r[0] = f + 0x78;
-    a.r[1] = f + 0x60;
-    tc_call(0x8c0612f4, &a);
-
-    /* second float block */
-    fr10 = rdf32(f + 0x78);
-    fr7 = rdf32(f + 132);
-    fr9 = rdf32(f + 0x7c);
-    fr6 = rdf32(f + 136);
-    fr4 = rdf32(f + 140);
-    fr5 = rdf32(f + 0x80);
-    fr3 = fr9;
-    fr9 = fr9 * fr7;
-    fr3 = fr3 * fr4;
-    fr2 = fr5;
-    fr5 = fr5 * fr7;
-    fr2 = fr2 * fr6;
-    fr8 = fr3;
-    fr3 = fr10;
-    fr10 = fr10 * fr6;
-    fr3 = fr3 * fr4;
-    fr8 = fr8 - fr2;
-    fr4 = fr10;
-    fr4 = fr4 - fr9;
-    fr5 = fr5 - fr3;
-    wrf32(f + 0x68, fr4);
-    wrf32(f + 0x64, fr5);
-    wrf32(f + 0x60, fr8);
-    a.r[0] = f + 0x90;
-    a.r[1] = f + 0x60;
-    tc_call(0x8c0612f4, &a);
-
-    a.r[0] = rd32(f + 4);
-    a.r[1] = f + 0x78;
-    tc_call(0x8c062e1e, &a);
-    copy_words(456 + r12, rd32(f + 4), 12);
-    goto L3bf8;
-
-L3b74:
-    copy_words(rd32(f + 4), 408 + r12, 12);
-    copy_words(r10, 504 + r12, 3);
-    copy_words(456 + r12, 408 + r12, 12);
-    wr32(r8 + 268, 0);
-
-L3bf8:
-    a.r[0] = rd32(f + 8) + 372;
-    tc_call(0x8c014788, &a);
-    a.r[0] = rd32(f);
-    tc_call(0x8c034768, &a);
-    goto L4204;
-
-L3c0c:
-    fr3 = rdf32(0x8c013c9c);
-    fr2 = rdf32(rd32(f) + 132);
-    fr2 = fr2 * fr3;
-    wrf32(f + 24, fr2);
-    a.r[0] = r13;
-    tc_call(0x8c013740, &a);
-    if (r12 < 3) {
-        goto L3c36;
-    }
-    a.r[0] = r10;
-    a.r[1] = f + 132;
-    fr0 = tc_callf(0x8c0612cc, &a);
-    fr3 = 0.0f;
-    if (!(fr3 > fr0)) {
-        goto L3d10;
-    }
-
-L3c36:
-    if (r12 != 0) {
-        goto L3ce0;
-    }
-    a.r[0] = r10;
-    a.r[1] = f + 132;
-    fr0 = tc_callf(0x8c0612cc, &a);
-    fr3 = rdf32(0x8c013ca4);
-    if (!(fr0 > fr3)) {
-        goto L3ce0;
-    }
-    fr3 = rdf32(0x8c013ca8);
-    a.r[1] = f + 144;
-    wrf32(f + 32, fr3);
-    fr3 = rdf32(0x8c013cac);
-    wrf32(f + 28, fr3);
-    fr3 = rdf32(0x8c013cb0);
-    wrf32(f + 44, fr3);
-    fr3 = rdf32(0x8c013cb4);
-    wrf32(f + 40, fr3);
-    a.r[0] = rd32(f) + 0x54;
-    fr0 = tc_callf(0x8c0612cc, &a);
-    fr4 = fr0;
-    fr3 = rdf32(f + 28);
-    if (!(fr4 > fr3)) {
-        goto L3cb8;
-    }
-    fr4 = fr3;
-    goto L3cc2;
-
-L3cb8:
-    fr2 = rdf32(f + 32);
-    if (!(fr2 > fr4)) {
-        goto L3cc2;
-    }
-    fr4 = fr2;
-
-L3cc2:
-    fr0 = fr4;
-    fr3 = rdf32(f + 40);
-    fr2 = rdf32(f + 44);
-    fr3 = fr0 * fr2 + fr3;
-    fr2 = rdf32(f + 16);
-    fr1 = rdf32(0x8c013d0c);
-    fr3 = fr3 * fr2;
-    fr3 = fr3 * fr1;
-    fr5 = fr3;
-    fr5 = -fr5;
-    goto L3ce4;
-
-L3ce0:
-    fr5 = rdf32(f + 16);
-
-L3ce4:
-    r6 = rd32(f) + 0x48;
-    fr10 = fr5;
-    fr8 = rdf32(r10);
-    fr5 = rdf32(r6);
-    fr9 = rdf32(r10 + 4);
-    fr7 = rdf32(r6 + 4);
-    fr4 = rdf32(r10 + 8);
-    fr6 = rdf32(r6 + 8);
-    fr0 = fr10;
-    fr7 = fr0 * fr9 + fr7;
-    fr6 = fr0 * fr4 + fr6;
-    fr5 = fr0 * fr8 + fr5;
-    wrf32(r6 + 8, fr6);
-    wrf32(r6 + 4, fr7);
-    wrf32(r6, fr5);
-    goto L3f98;
-
-L3d10:
-    a.r[0] = f + 132;
-    a.r[1] = r10;
-    fr0 = tc_callf(0x8c0612cc, &a);
-    wrf32(f + 12, fr0);
-    fr3 = rdf32(0x8c013e78);
-    if (!(fr0 > fr3)) {
-        goto L3dfc;
-    }
-    a.r[0] = rd32(f) + 0x6c;
-    fr0 = tc_callf(0x8c0612e4, &a);
-    fr3 = rdf32(0x8c013e80);
-    if (!(fr3 > fr0)) {
-        goto L3dfc;
-    }
-    a.r[0] = rd32(f) + 0x60;
-    fr0 = tc_callf(0x8c0612e4, &a);
-    fr3 = rdf32(0x8c013e84);
-    if (!(fr3 > fr0)) {
-        goto L3dfc;
-    }
-
-    copy_words(f + 132, r10, 3);
-    fr7 = rdf32(f + 144);
-    fr9 = rdf32(f + 132);
-    fr6 = rdf32(f + 148);
-    fr10 = rdf32(f + 136);
-    fr4 = rdf32(f + 152);
-    fr3 = fr10;
-    fr3 = fr3 * fr4;
-    fr5 = rdf32(f + 140);
-    fr2 = fr5;
-    fr2 = fr2 * fr6;
-    fr5 = fr5 * fr7;
-    fr8 = fr3;
-    fr3 = fr9;
-    fr3 = fr3 * fr4;
-    fr8 = fr8 - fr2;
-    fr5 = fr5 - fr3;
-    fr9 = fr9 * fr6;
-    fr10 = fr10 * fr7;
-    fr4 = fr9;
-    fr4 = fr4 - fr10;
-    wrf32(f + 0x68, fr4);
-    wrf32(f + 0x64, fr5);
-    wrf32(f + 0x60, fr8);
-    a.r[0] = f + 0x78;
-    a.r[1] = f + 0x60;
-    tc_call(0x8c0612f4, &a);
-
-    fr10 = rdf32(f + 0x78);
-    fr7 = rdf32(f + 132);
-    fr9 = rdf32(f + 0x7c);
-    fr6 = rdf32(f + 136);
-    fr4 = rdf32(f + 140);
-    fr5 = rdf32(f + 0x80);
-    fr3 = fr9;
-    fr9 = fr9 * fr7;
-    fr3 = fr3 * fr4;
-    fr2 = fr5;
-    fr5 = fr5 * fr7;
-    fr2 = fr2 * fr6;
-    fr8 = fr3;
-    fr3 = fr10;
-    fr10 = fr10 * fr6;
-    fr3 = fr3 * fr4;
-    fr8 = fr8 - fr2;
-    fr4 = fr10;
-    fr4 = fr4 - fr9;
-    fr5 = fr5 - fr3;
-    wrf32(f + 0x68, fr4);
-    wrf32(f + 0x64, fr5);
-    wrf32(f + 0x60, fr8);
-    a.r[0] = f + 0x90;
-    a.r[1] = f + 0x60;
-    tc_call(0x8c0612f4, &a);
-
-    a.r[0] = rd32(f + 4);
-    a.r[1] = f + 0x78;
-    tc_call(0x8c062e1e, &a);
-    a.r[0] = f + 132;
-    a.r[1] = r10;
-    fr0 = tc_callf(0x8c0612cc, &a);
-    wrf32(f + 12, fr0);
-
-L3dfc:
-    fr3 = 0.0f;
-    fr2 = rdf32(r8 + 320);
-    if (!(fr2 == fr3)) {
-        goto L3e40;
-    }
-    fr2 = rdf32(r8 + 312);
-    if (!(fr2 == fr3)) {
-        goto L3e40;
-    }
-    a.r[0] = rd32(f) + 0x54;
-    fr0 = tc_callf(0x8c0612e4, &a);
-    fr3 = rdf32(0x8c013e8c);
-    if (fr0 > fr3) {
-        goto L3e40;
-    }
-    a.r[0] = rd32(f) + 0x6c;
-    fr0 = tc_callf(0x8c0612e4, &a);
-    fr3 = rdf32(0x8c013e8c);
-    if (fr0 > fr3) {
-        goto L3e40;
-    }
-    a.r[0] = r8 + 232;
-    a.r[1] = rd32(f + 4) + 0x24;
-    fr0 = tc_callf(0x8c061378, &a);
-    fr3 = 1.0f;
-    if (!(fr0 > fr3)) {
-        goto L3e9c;
-    }
-
-L3e40:
-    r6 = rd32(f) + 0x48;
-    fr3 = rdf32(0x8c013e94);
-    fr10 = rdf32(f + 16);
-    fr10 = fr10 * fr3;
-    fr8 = rdf32(r10);
-    fr5 = rdf32(r6);
-    fr9 = rdf32(r10 + 4);
-    fr6 = rdf32(r6 + 4);
-    fr4 = rdf32(r10 + 8);
-    fr7 = rdf32(r6 + 8);
-    fr0 = fr10;
-    fr6 = fr0 * fr9 + fr6;
-    fr7 = fr0 * fr4 + fr7;
-    fr5 = fr0 * fr8 + fr5;
-    wrf32(r6 + 8, fr7);
-    wrf32(r6 + 4, fr6);
-    wrf32(r6, fr5);
-
-L3e9c:
-    fr3 = rdf32(0x8c013fc8);
-    fr2 = rdf32(f + 12);
-    if (!(fr3 > fr2)) {
-        goto L3f98;
-    }
-    fr1 = 0.0f;
-    if (fr1 > fr2) {
-        goto L3f98;
-    }
-
-    /* first 3-component float block on the object at r10, with the frame vectors at f+132/f+136/f+140 */
-    fr10 = rdf32(r10);
-    fr6 = rdf32(f + 132);
-    fr9 = rdf32(r10 + 4);
-    fr7 = rdf32(f + 136);
-    fr4 = rdf32(f + 140);
-    fr5 = rdf32(r10 + 8);
-    fr3 = fr9;
-    fr9 = fr9 * fr6;
-    fr3 = fr3 * fr4;
-    fr2 = fr5;
-    fr5 = fr5 * fr6;
-    fr2 = fr2 * fr7;
-    fr8 = fr3;
-    fr3 = fr10;
-    fr10 = fr10 * fr7;
-    fr3 = fr3 * fr4;
-    fr8 = fr8 - fr2;
-    fr4 = fr10;
-    fr4 = fr4 - fr9;
-    fr5 = fr5 - fr3;
-    wrf32(f + 0x68, fr4);
-    wrf32(f + 0x64, fr5);
-    wrf32(f + 0x60, fr8);
-
-    /* second 3-component float block, on the values just stored */
-    fr6 = rdf32(f + 0x60);
-    fr9 = rdf32(f + 132);
-    fr7 = rdf32(f + 0x64);
-    fr10 = rdf32(f + 136);
-    fr4 = rdf32(f + 0x68);
-    fr5 = rdf32(f + 140);
-    fr3 = fr10;
-    fr10 = fr10 * fr6;
-    fr3 = fr3 * fr4;
-    fr2 = fr5;
-    fr5 = fr5 * fr6;
-    fr2 = fr2 * fr7;
-    fr8 = fr3;
-    fr3 = fr9;
-    fr9 = fr9 * fr7;
-    fr3 = fr3 * fr4;
-    fr8 = fr8 - fr2;
-    fr4 = fr9;
-    fr4 = fr4 - fr10;
-    fr5 = fr5 - fr3;
-    wrf32(f + 0x5c, fr4);
-    wrf32(f + 0x58, fr5);
-    wrf32(f + 0x54, fr8);
-    a.r[0] = f + 0x48;
-    a.r[1] = f + 0x54;
-    tc_call(0x8c0612f4, &a);
-
-    /* 1.0 - [f+12] stored at f-4, then jsr 0x8c0612cc (r4 = f+0x48, r5 = f+144) */
-    fr2 = 1.0f;
-    fr3 = rdf32(f + 12);
-    fr2 = fr2 - fr3;
-    wrf32(f - 4, fr2);
-    a.r[0] = f + 0x48;
-    a.r[1] = f + 144;
-    fr0 = tc_callf(0x8c0612cc, &a);
-    fr3 = rdf32(f - 4);
-    fr0 = f32_abs(fr0);
-    fr3 = fr3 * fr0;
-    fr2 = rdf32(0x8c013fd0);
-    fr3 = fr3 * fr2;
-    wrf32(f + 0x14, fr3);
-    fr6 = rdf32(f + 0x48);
-    fr5 = rdf32(f + 0x4c);
-    fr6 = fr6 * fr3;
-    fr4 = rdf32(f + 0x50);
-    fr5 = fr5 * fr3;
-    fr4 = fr4 * fr3;
-    wrf32(f + 0x5c, fr4);
-    wrf32(f + 0x58, fr5);
-    wrf32(f + 0x54, fr6);
-    r6 = rd32(f) + 0x54;
-    fr8 = rdf32(f + 0x54);
-    fr6 = rdf32(r6);
-    fr5 = rdf32(r6 + 4);
-    fr7 = rdf32(r6 + 8);
-    fr9 = rdf32(f + 0x58);
-    fr4 = rdf32(f + 0x5c);
-    fr6 = fr6 - fr8;
-    fr5 = fr5 - fr9;
-    fr7 = fr7 - fr4;
-    wrf32(r6 + 8, fr7);
-    wrf32(r6 + 4, fr5);
-    wrf32(r6, fr6);
-
-L3f98:
-    if (r12 >= 3) {
-        goto L3fd8;
-    }
-    a.r[0] = r8 + 232;
-    a.r[1] = rd32(f + 4) + 0x24;
-    fr0 = tc_callf(0x8c061378, &a);
-    wrf32(f - 4, fr0);
-    a.fr[0] = 1.0f;
-    fr0 = tc_callf(0x8c013436, &a);
-    fr3 = rdf32(f - 4);
-    if (!(fr0 > fr3)) {
-        goto L3fd8;
-    }
-    wr32(r8 + 268, rd32(r8 + 268) + 1);
-    goto L3fea;
-
-L3fd8:
-    r3 = rd32(r8 + 268) - 1;
-    wr32(r8 + 268, r3);
-    if ((s32)r3 >= 0) {
-        goto L3fea;
-    }
-    wr32(r8 + 268, 0);
-
-L3fea:
-    copy_words(r8 + 232, rd32(f + 4) + 0x24, 3);
-    if (r12 >= 2) {
-        goto L4006;
-    }
-    goto L4146;
-
-L4006:
-    fr7 = rdf32(r8 + 316);
-    r6 = rd32(f) + 0x54;
-    fr6 = rdf32(r6);
-    fr5 = rdf32(r6 + 4);
-    fr4 = rdf32(r6 + 8);
-    fr6 = fr6 * fr7;
-    fr5 = fr5 * fr7;
-    fr4 = fr4 * fr7;
-    wrf32(r6 + 8, fr4);
-    wrf32(r6 + 4, fr5);
-    wrf32(r6, fr6);
-    fr3 = rdf32(0x8c014120);
-    fr2 = rdf32(r8 + 320);
-    fr2 = fr2 * fr3;
-    fr2 = -fr2;
-    r6 = (u32)sh4_ftrc(fr2);
-    a.r[0] = f + 0x30;
-    a.r[1] = f + 132;
-    a.r[2] = r6;
-    tc_call(0x8c0630ae, &a);
-    a.r[0] = f + 0x6c;
-    a.r[1] = f + 0x30;
-    a.r[2] = f + 0x90;
-    tc_call(0x8c062d38, &a);
-    fr5 = rdf32(f + 0x6c);
-    fr6 = rdf32(f + 0x70);
-    fr7 = rdf32(r8 + 312);
-    fr4 = rdf32(f + 0x74);
-    fr6 = fr6 * fr7;
-    fr4 = fr4 * fr7;
-    fr5 = fr5 * fr7;
-    wrf32(f + 0x68, fr4);
-    wrf32(f + 0x64, fr6);
-    wrf32(f + 0x60, fr5);
-    fr7 = rdf32(r8 + 284);
-    r4 = rd32(f) + 0x54;
-    fr6 = rdf32(r4);
-    fr5 = rdf32(r4 + 4);
-    fr4 = rdf32(r4 + 8);
-    fr6 = fr6 * fr7;
-    fr5 = fr5 * fr7;
-    fr4 = fr4 * fr7;
-    wrf32(f + 0x5c, fr4);
-    wrf32(f + 0x58, fr5);
-    wrf32(f + 0x54, fr6);
-    a.r[0] = f + 0x60;
-    a.r[1] = f + 0x54;
-    tc_call(0x8c0133c2, &a);
-    fr4 = 1.0f;
-    fr3 = rdf32(f + 24);
-    r13 = rd32(f);
-    a.r[1] = f + 0x60;
-    fr4 = fr4 / fr3;
-    a.r[0] = r13 + 0x48;
-    a.fr[0] = fr4;
-    tc_call(0x8c0133e0, &a);
-    fr4 = rdf32(0x8c01412c);
-    a.r[0] = r13 + 0x60;
-    a.r[1] = r13 + 0x78;
-    a.fr[0] = fr4;
-    tc_call(0x8c0133a8, &a);
-    r4 = rd32(rd32(f + 8) + 536);
-    if (!(r4 & 0x4)) {
-        fr3 = 0.0f;
-        fr2 = rdf32(r8 + 320);
-        if (fr3 > fr2) {
-            goto L40f2;
+    r4 = r15;
+    r8 = rd32(r13 + 0x108u);
+    r11 = 0x8c062e1eu;
+    wr32(r15, (r8 + 84u));
+    wr32(r15 + 4u, r8);
+    r9 = rd32(r15 + 8u);
+    fr3 = rdf32(r9 + 0xe4u);
+    r0 = 0x10u;
+    r10 = 0xd8u + r9;
+    wrf32(r0 + r15, fr3);
+    r5 = rd32(r15 + 4u);
+    r4 += 120u;
+    sh4_set_r(8, r8); sh4_set_r(9, r9); sh4_set_r(10, r10); sh4_set_r(11, r11); sh4_set_r(12, r12);
+    a.r[0] = r4;
+    a.r[1] = r5;
+    a.r[2] = 0;
+    a.fr[0] = 0;
+    r0 = tc_call(0x8c062e1eu, &a);
+    r8 = sh4_r(8); r9 = sh4_r(9); r10 = sh4_r(10); r12 = sh4_r(12); r13 = sh4_r(13);
+    if ((rd32(r9 + 0x218u) & 0x1fu) == 0) {
+        if (r12 == 0x4u) {
+            r5 = r10;
+            r4 = 0x84u;
+            r4 += r15;
+            a.r[0] = r4;
+            a.r[1] = r10;
+            a.r[2] = 0;
+            a.fr[0] = 0;
+            r0 = tc_call(0x8c0612ccu, &a);
+            fr0 = u2f(r0);
+            r8 = sh4_r(8); r10 = sh4_r(10); r13 = sh4_r(13);
+            if (f_abs(fr0) > rdf32(0x8c0139b8u)) {
+                r3 = rd32(r15 + 4u);
+                r4 = rd32(r13 + 0x10cu);
+                r0 = rd32(r3 + 4u);
+                r1 = rd32(r3);
+                r2 = 0x198u + r4;
+                wr32(r2, r1);
+                wr32(r2 + 4u, r0);
+                r0 = rd32(r3 + 12u);
+                wr32(r2 + 8u, rd32(r3 + 8u));
+                wr32(r2 + 12u, r0);
+                r0 = rd32(r3 + 20u);
+                wr32(r2 + 16u, rd32(r3 + 16u));
+                wr32(r2 + 20u, r0);
+                r0 = rd32(r3 + 28u);
+                wr32(r2 + 24u, rd32(r3 + 24u));
+                wr32(r2 + 28u, r0);
+                r0 = rd32(r3 + 36u);
+                wr32(r2 + 32u, rd32(r3 + 32u));
+                wr32(r2 + 36u, r0);
+                r0 = rd32(r3 + 44u);
+                wr32(r2 + 40u, rd32(r3 + 40u));
+                wr32(r2 + 44u, r0);
+                r3 = 0x1c8u + r4;
+                r2 = rd32(r15 + 4u);
+                r0 = rd32(r2 + 4u);
+                wr32(r3, rd32(r2));
+                wr32(r3 + 4u, r0);
+                r0 = rd32(r2 + 12u);
+                wr32(r3 + 8u, rd32(r2 + 8u));
+                wr32(r3 + 12u, r0);
+                r0 = rd32(r2 + 20u);
+                wr32(r3 + 16u, rd32(r2 + 16u));
+                wr32(r3 + 20u, r0);
+                r0 = rd32(r2 + 28u);
+                wr32(r3 + 24u, rd32(r2 + 24u));
+                wr32(r3 + 28u, r0);
+                r0 = rd32(r2 + 36u);
+                wr32(r3 + 32u, rd32(r2 + 32u));
+                wr32(r3 + 36u, r0);
+                r0 = rd32(r2 + 44u);
+                wr32(r3 + 40u, rd32(r2 + 40u));
+                wr32(r3 + 44u, r0);
+                r1 = rd32(r10);
+                r3 = 0x1f8u + r4;
+                r2 = rd32(r10 + 4u);
+                wr32(r3, r1);
+                wr32(r3 + 4u, r2);
+                wr32(r3 + 8u, rd32(r10 + 8u));
+                fr3 = rdf32(r15 + 0x10u);
+                r0 = 0x204u;
+                wrf32(r0 + r4, fr3);
+            }
         }
+        wr32(r13 + 0x64u, (rd32(r13 + 0x64u) & 0xfffffeffu));
     }
-    if (r4 & 0x8) {
-        goto L4204;
-    }
-    fr3 = 0.0f;
-    fr2 = rdf32(r8 + 320);
-    if (fr2 > fr3) {
-        goto L40f2;
-    }
-    goto L4204;
-
-L40f2:
-    a.r[0] = f + 0x60;
-    a.r[1] = f + 132;
-    a.fr[0] = rdf32(r8 + 320);
-    tc_call(0x8c0133a8, &a);
-    fr2 = rdf32(r8 + 312);
-    fr3 = 0.0f;
-    if (fr2 == fr3) {
-        goto L4134;
-    }
-    fr4 = rdf32(0x8c014130);
-    goto L4138;
-
-L4134:
-    fr4 = rdf32(0x8c014238);
-
-L4138:
-    a.r[0] = rd32(f) + 0x60;
-    a.r[1] = f + 0x60;
-    a.fr[0] = fr4;
-    tc_call(0x8c0133e0, &a);
-    goto L4204;
-
-L4146:
-    r0 = rd32(rd32(f + 8) + 536);
-    wr32(f + 0x24, r0);
-    if (r0 & 0x1c) {
-        goto L416c;
-    }
-    if (!(r0 & 0x3)) {
-        goto L41b6;
-    }
-    a.r[0] = f + 132;
-    a.r[1] = r10;
-    fr0 = tc_callf(0x8c0612cc, &a);
-    fr0 = f32_abs(fr0);
-    fr3 = rdf32(0x8c014240);
-    if (!(fr3 > fr0)) {
-        goto L41b6;
-    }
-
-L416c:
-    r12 = rd32(f);
-    fr3 = rdf32(r8 + 284);
-    fr2 = rdf32(f + 24);
-    fr3 = -fr3;
-    fr4 = fr3;
-    fr4 = fr4 / fr2;
-    a.r[0] = r12 + 0x48;
-    a.r[1] = r12 + 0x54;
-    a.fr[0] = fr4;
-    tc_call(0x8c0133e0, &a);
-    fr4 = rdf32(0x8c014244);
-    a.r[0] = r12 + 0x60;
-    a.r[1] = r12 + 0x78;
-    a.fr[0] = fr4;
-    tc_call(0x8c0133e0, &a);
-    if (rd32(r13 + 100) & 0x100) {
-        goto L4204;
-    }
-    wr32(rd32(f + 8) + 540, rd32(0x8c0a76c4) + 1000);
-    wr32(r13 + 100, rd32(r13 + 100) | 0x100);
-    goto L4204;
-
-L41b6:
-    a.r[0] = f + 0x60;
-    a.r[1] = f + 144;
-    a.r[2] = r10;
-    tc_call(0x8c013400, &a);
-    a.r[0] = f + 144;
-    a.r[1] = r10;
-    fr0 = tc_callf(0x8c0612cc, &a);
-    fr4 = fr0;
-    fr3 = rdf32(0x8c01424c);
-    if (!(fr3 > fr4)) {
-        goto L4204;
-    }
-    fr2 = rdf32(0x8c014250);
-    if (!(fr4 > fr2)) {
-        goto L4204;
-    }
-    fr3 = rdf32(0x8c014254);
-    fr2 = rdf32(0x8c0a76cc);
-    fr2 = fr2 * fr3;
-    fr2 = -fr2;
-    r6 = (u32)sh4_ftrc(fr2);
-    a.r[0] = f + 0x3c;
-    a.r[1] = f + 0x60;
-    a.r[2] = r6;
-    tc_call(0x8c0630ae, &a);
-    a.r[0] = rd32(f + 4);
-    a.r[1] = f + 0x3c;
-    a.r[2] = rd32(f + 4);
-    tc_call(0x8c06161c, &a);
-
-L4204:
-    wr32(r8 + 272, 0);
+    r4 = rd32(r13 + 0x64u);
+    r9 = 0x8c0612ccu;
+    do {
+        if ((0x10000000u & r4) != 0) {
+            t = (0x100u & r4) == 0;
+            if ((!t && rd32(0x8c0a76c4u) > rd32(rd32(r15 + 8u) + 0x21cu)) || (s32)rd32(r8 + 0x10cu) > (s32)0xfau) {
+                r12 = rd32(r13 + 0x10cu);
+                wr32(r13 + 0x64u, (rd32(r13 + 0x64u) & 0xfffffeffu));
+                do {
+                    if ((s32)rd32(r8 + 0x10cu) < (s32)0xfau) {
+                        r4 = rd32(r15 + 4u);
+                        r5 = 0x1bcu + r12;
+                        r4 += 36u;
+                        sh4_set_r(9, r9); sh4_set_r(12, r12);
+                        a.r[0] = r4;
+                        a.r[1] = r5;
+                        a.r[2] = 0;
+                        a.fr[0] = 0;
+                        r0 = tc_call(0x8c061378u, &a);
+                        fr0 = u2f(r0);
+                        r0 = 0x8c013b44u;
+                        r15 -= 4u;
+                        wrf32(r15, fr0);
+                        fr4 = rdf32(r0);
+                        a.r[0] = 0;
+                        a.r[1] = 0;
+                        a.r[2] = 0;
+                        a.fr[0] = fr4;
+                        r0 = tc_call(0x8c013436u, &a);
+                        fr0 = u2f(r0);
+                        r8 = sh4_r(8); r9 = sh4_r(9); r10 = sh4_r(10); r12 = sh4_r(12);
+                        fr3 = rdf32(r15);
+                        r15 += 4u;
+                        if (fr3 > fr0) {
+                            r4 = rd32(r15 + 4u);
+                            r5 = 0x1ecu + r12;
+                            r4 += 36u;
+                            a.r[0] = r4;
+                            a.r[1] = r5;
+                            a.r[2] = 0;
+                            a.fr[0] = 0;
+                            r0 = tc_call(0x8c061378u, &a);
+                            fr0 = u2f(r0);
+                            r0 = 0x8c013b44u;
+                            r15 -= 4u;
+                            wrf32(r15, fr0);
+                            fr4 = rdf32(r0);
+                            a.r[0] = 0;
+                            a.r[1] = 0;
+                            a.r[2] = 0;
+                            a.fr[0] = fr4;
+                            r0 = tc_call(0x8c013436u, &a);
+                            fr0 = u2f(r0);
+                            r8 = sh4_r(8); r9 = sh4_r(9); r10 = sh4_r(10); r12 = sh4_r(12);
+                            fr3 = rdf32(r15);
+                            r15 += 4u;
+                            if (fr3 > fr0) {
+                                r3 = rd32(r10);
+                                r2 = 0x84u + r15;
+                                r1 = rd32(r10 + 4u);
+                                wr32(r2, r3);
+                                r5 = 0x90u + r15;
+                                r4 = 0x84u;
+                                wr32(r2 + 4u, r1);
+                                wr32(r2 + 8u, rd32(r10 + 8u));
+                                r4 += r15;
+                                a.r[0] = r4;
+                                a.r[1] = r5;
+                                a.r[2] = r6;
+                                a.fr[0] = fr4;
+                                r0 = tc_call(r9, &a);
+                                fr0 = u2f(r0);
+                                if (f_abs(fr0) > rdf32(0x8c013b48u)) {
+                                    r2 = r15 + 120u;
+                                    r1 = rd32(r2);
+                                    r3 = 0x90u + r15;
+                                    r0 = rd32(r2 + 4u);
+                                    wr32(r3, r1);
+                                    wr32(r3 + 4u, r0);
+                                    wr32(r3 + 8u, rd32(r2 + 8u));
+                                }
+                                r13 = r15 + 96u;
+                                r5 = 0x90u + r15;
+                                fr7 = rdf32(r5);
+                                r5 += 4u;
+                                r4 = 0x84u + r15;
+                                fr10 = rdf32(r4);
+                                r4 += 4u;
+                                r6 = r13 + 8u;
+                                fr6 = rdf32(r5);
+                                r5 += 4u;
+                                fr9 = rdf32(r4);
+                                r4 += 4u;
+                                fr4 = rdf32(r5);
+                                fr3 = fr9;
+                                fr9 = fr9 * fr7;
+                                fr3 = fr3 * fr4;
+                                fr5 = rdf32(r4);
+                                fr2 = fr5;
+                                fr5 = fr5 * fr7;
+                                fr2 = fr2 * fr6;
+                                fr8 = fr3;
+                                fr3 = fr10;
+                                fr10 = fr10 * fr6;
+                                fr3 = fr3 * fr4;
+                                fr8 = fr8 - fr2;
+                                fr4 = fr10 - fr9;
+                                fr5 = fr5 - fr3;
+                                wrf32(r6, fr4);
+                                r6 -= 4u;
+                                wrf32(r6, fr5);
+                                wrf32(r13, fr8);
+                                r4 = r15;
+                                r4 += 120u;
+                                sh4_set_r(13, r13);
+                                a.r[0] = r4;
+                                a.r[1] = r13;
+                                a.r[2] = 0;
+                                a.fr[0] = 0;
+                                r0 = tc_call(0x8c0612f4u, &a);
+                                r4 = r15 + 120u;
+                                r5 = 0x84u + r15;
+                                fr10 = rdf32(r4);
+                                r4 += 4u;
+                                fr7 = rdf32(r5);
+                                r5 += 4u;
+                                r13 = r15 + 96u;
+                                fr9 = rdf32(r4);
+                                r4 += 4u;
+                                fr6 = rdf32(r5);
+                                r5 += 4u;
+                                r6 = r13 + 8u;
+                                fr3 = fr9;
+                                fr9 = fr9 * fr7;
+                                fr4 = rdf32(r5);
+                                fr5 = rdf32(r4);
+                                fr3 = fr3 * fr4;
+                                fr2 = fr5;
+                                fr5 = fr5 * fr7;
+                                fr2 = fr2 * fr6;
+                                fr8 = fr3;
+                                fr3 = fr10;
+                                fr10 = fr10 * fr6;
+                                fr3 = fr3 * fr4;
+                                fr8 = fr8 - fr2;
+                                fr4 = fr10 - fr9;
+                                fr5 = fr5 - fr3;
+                                wrf32(r6, fr4);
+                                r6 -= 4u;
+                                wrf32(r6, fr5);
+                                wrf32(r13, fr8);
+                                r4 = 0x90u;
+                                r4 += r15;
+                                sh4_set_r(13, r13);
+                                a.r[0] = r4;
+                                a.r[1] = r13;
+                                a.r[2] = 0;
+                                a.fr[0] = 0;
+                                r0 = tc_call(0x8c0612f4u, &a);
+                                r11 = sh4_r(11);
+                                r5 = r15 + 120u;
+                                r4 = rd32(r15 + 4u);
+                                a.r[0] = r4;
+                                a.r[1] = r5;
+                                a.r[2] = r6;
+                                a.fr[0] = fr4;
+                                r0 = tc_call(r11, &a);
+                                r9 = sh4_r(9); r12 = sh4_r(12);
+                                r3 = rd32(r15 + 4u);
+                                r1 = rd32(r3);
+                                r0 = rd32(r3 + 4u);
+                                r2 = 0x1c8u + r12;
+                                wr32(r2, r1);
+                                wr32(r2 + 4u, r0);
+                                r0 = rd32(r3 + 12u);
+                                wr32(r2 + 8u, rd32(r3 + 8u));
+                                wr32(r2 + 12u, r0);
+                                r0 = rd32(r3 + 20u);
+                                wr32(r2 + 16u, rd32(r3 + 16u));
+                                wr32(r2 + 20u, r0);
+                                r0 = rd32(r3 + 28u);
+                                wr32(r2 + 24u, rd32(r3 + 24u));
+                                wr32(r2 + 28u, r0);
+                                r0 = rd32(r3 + 36u);
+                                wr32(r2 + 32u, rd32(r3 + 32u));
+                                wr32(r2 + 36u, r0);
+                                r0 = rd32(r3 + 44u);
+                                wr32(r2 + 40u, rd32(r3 + 40u));
+                                wr32(r2 + 44u, r0);
+                                break;
+                            }
+                        }
+                    }
+                    r1 = rd32(r15 + 4u);
+                    r3 = 0x198u + r12;
+                    r0 = rd32(r3 + 4u);
+                    wr32(r1, rd32(r3));
+                    wr32(r1 + 4u, r0);
+                    r0 = rd32(r3 + 12u);
+                    wr32(r1 + 8u, rd32(r3 + 8u));
+                    wr32(r1 + 12u, r0);
+                    r0 = rd32(r3 + 20u);
+                    wr32(r1 + 16u, rd32(r3 + 16u));
+                    wr32(r1 + 20u, r0);
+                    r0 = rd32(r3 + 28u);
+                    wr32(r1 + 24u, rd32(r3 + 24u));
+                    wr32(r1 + 28u, r0);
+                    r0 = rd32(r3 + 36u);
+                    wr32(r1 + 32u, rd32(r3 + 32u));
+                    wr32(r1 + 36u, r0);
+                    r0 = rd32(r3 + 44u);
+                    wr32(r1 + 40u, rd32(r3 + 40u));
+                    r3 = 0x1f8u + r12;
+                    wr32(r1 + 44u, r0);
+                    r2 = rd32(r3);
+                    r1 = rd32(r3 + 4u);
+                    wr32(r10, r2);
+                    wr32(r10 + 4u, r1);
+                    r2 = rd32(r3 + 8u);
+                    r0 = 0x198u + r12;
+                    wr32(r10 + 8u, r2);
+                    r1 = rd32(r0 + 4u);
+                    r3 = 0x1c8u + r12;
+                    wr32(r3, rd32(r0));
+                    wr32(r3 + 4u, r1);
+                    r1 = rd32(r0 + 12u);
+                    wr32(r3 + 8u, rd32(r0 + 8u));
+                    wr32(r3 + 12u, r1);
+                    r1 = rd32(r0 + 20u);
+                    wr32(r3 + 16u, rd32(r0 + 16u));
+                    wr32(r3 + 20u, r1);
+                    r1 = rd32(r0 + 28u);
+                    wr32(r3 + 24u, rd32(r0 + 24u));
+                    wr32(r3 + 28u, r1);
+                    r1 = rd32(r0 + 36u);
+                    wr32(r3 + 32u, rd32(r0 + 32u));
+                    wr32(r3 + 36u, r1);
+                    r1 = rd32(r0 + 44u);
+                    wr32(r3 + 40u, rd32(r0 + 40u));
+                    wr32(r3 + 44u, r1);
+                    wr32(r8 + 0x10cu, 0x0u);
+                } while (0);
+                r3 = 0x174u;
+                r4 = rd32(r15 + 8u);
+                r4 += r3;
+                sh4_set_r(9, r9); sh4_set_r(12, r12);
+                a.r[0] = r4;
+                a.r[1] = r5;
+                a.r[2] = 0;
+                a.fr[0] = 0;
+                r0 = tc_call(0x8c014788u, &a);
+                r4 = rd32(r15);
+                a.r[0] = r4;
+                a.r[1] = r5;
+                a.r[2] = 0;
+                a.fr[0] = 0;
+                r0 = tc_call(0x8c034768u, &a);
+                r8 = sh4_r(8);
+                break;
+            }
+        }
+        r3 = rd32(r15);
+        fr3 = rdf32(0x8c013c9cu);
+        fr2 = rdf32(r3 + 0x84u);
+        r0 = 0x18u;
+        fr2 = fr2 * fr3;
+        wrf32(r0 + r15, fr2);
+        r4 = r13;
+        sh4_set_r(9, r9);
+        a.r[0] = r13;
+        a.r[1] = 0;
+        a.r[2] = 0;
+        a.fr[0] = 0;
+        r0 = tc_call(0x8c013740u, &a);
+        r8 = sh4_r(8); r10 = sh4_r(10); r12 = sh4_r(12);
+        do {
+            if (r12 >= 0x3u) {
+                r5 = 0x84u + r15;
+                r4 = r10;
+                a.r[0] = r10;
+                a.r[1] = r5;
+                a.r[2] = 0;
+                a.fr[0] = 0;
+                r0 = tc_call(0x8c0612ccu, &a);
+                fr0 = u2f(r0);
+                r8 = sh4_r(8); r9 = sh4_r(9); r10 = sh4_r(10); r12 = sh4_r(12);
+                if (!((0.0f) > fr0)) {
+                    r4 = 0x84u;
+                    r4 += r15;
+                    a.r[0] = r4;
+                    a.r[1] = r10;
+                    a.r[2] = r6;
+                    a.fr[0] = fr4;
+                    r0 = tc_call(r9, &a);
+                    fr0 = u2f(r0);
+                    r8 = sh4_r(8); r10 = sh4_r(10); r12 = sh4_r(12);
+                    r0 = 0xcu;
+                    wrf32(r0 + r15, fr0);
+                    if (fr0 > rdf32(0x8c013e78u)) {
+                        r4 = rd32(r15);
+                        r4 += 108u;
+                        a.r[0] = r4;
+                        a.r[1] = 0;
+                        a.r[2] = 0;
+                        a.fr[0] = 0;
+                        r0 = tc_call(0x8c0612e4u, &a);
+                        fr0 = u2f(r0);
+                        r8 = sh4_r(8); r10 = sh4_r(10); r12 = sh4_r(12);
+                        if (rdf32(0x8c013e80u) > fr0) {
+                            r4 = rd32(r15);
+                            r4 += 96u;
+                            a.r[0] = r4;
+                            a.r[1] = 0;
+                            a.r[2] = 0;
+                            a.fr[0] = 0;
+                            r0 = tc_call(0x8c0612e4u, &a);
+                            fr0 = u2f(r0);
+                            r8 = sh4_r(8); r10 = sh4_r(10); r12 = sh4_r(12);
+                            if (rdf32(0x8c013e84u) > fr0) {
+                                r7 = r15 + 96u;
+                                r5 = 0x90u + r15;
+                                r4 = 0x84u + r15;
+                                r3 = rd32(r10);
+                                r2 = 0x84u + r15;
+                                r1 = rd32(r10 + 4u);
+                                wr32(r2, r3);
+                                wr32(r2 + 4u, r1);
+                                r6 = r7 + 8u;
+                                wr32(r2 + 8u, rd32(r10 + 8u));
+                                fr7 = rdf32(r5);
+                                r5 += 4u;
+                                fr9 = rdf32(r4);
+                                r4 += 4u;
+                                fr6 = rdf32(r5);
+                                r5 += 4u;
+                                fr10 = rdf32(r4);
+                                r4 += 4u;
+                                fr4 = rdf32(r5);
+                                fr3 = fr10 * fr4;
+                                fr5 = rdf32(r4);
+                                fr2 = fr5 * fr6;
+                                fr5 = fr5 * fr7;
+                                fr8 = fr3;
+                                fr3 = fr9 * fr4;
+                                fr8 = fr8 - fr2;
+                                fr5 = fr5 - fr3;
+                                fr9 = fr9 * fr6;
+                                fr10 = fr10 * fr7;
+                                r4 = r15;
+                                r5 = r15 + 96u;
+                                fr4 = fr9 - fr10;
+                                wrf32(r6, fr4);
+                                r6 -= 4u;
+                                wrf32(r6, fr5);
+                                wrf32(r7, fr8);
+                                r4 += 120u;
+                                a.r[0] = r4;
+                                a.r[1] = r5;
+                                a.r[2] = 0;
+                                a.fr[0] = 0;
+                                r0 = tc_call(0x8c0612f4u, &a);
+                                r4 = r15 + 120u;
+                                r5 = 0x84u + r15;
+                                fr10 = rdf32(r4);
+                                r4 += 4u;
+                                fr7 = rdf32(r5);
+                                r5 += 4u;
+                                r7 = r15 + 96u;
+                                fr9 = rdf32(r4);
+                                r4 += 4u;
+                                fr6 = rdf32(r5);
+                                r5 += 4u;
+                                r6 = r7 + 8u;
+                                fr3 = fr9;
+                                fr9 = fr9 * fr7;
+                                fr4 = rdf32(r5);
+                                fr5 = rdf32(r4);
+                                fr3 = fr3 * fr4;
+                                fr2 = fr5;
+                                fr5 = fr5 * fr7;
+                                fr2 = fr2 * fr6;
+                                fr8 = fr3;
+                                fr3 = fr10;
+                                fr10 = fr10 * fr6;
+                                fr3 = fr3 * fr4;
+                                fr8 = fr8 - fr2;
+                                fr4 = fr10 - fr9;
+                                fr5 = fr5 - fr3;
+                                wrf32(r6, fr4);
+                                r6 -= 4u;
+                                wrf32(r6, fr5);
+                                wrf32(r7, fr8);
+                                r5 = r15 + 96u;
+                                r4 = 0x90u;
+                                r4 += r15;
+                                a.r[0] = r4;
+                                a.r[1] = r5;
+                                a.r[2] = 0;
+                                a.fr[0] = 0;
+                                r0 = tc_call(0x8c0612f4u, &a);
+                                r11 = sh4_r(11);
+                                r5 = r15 + 120u;
+                                r4 = rd32(r15 + 4u);
+                                a.r[0] = r4;
+                                a.r[1] = r5;
+                                a.r[2] = r6;
+                                a.fr[0] = fr4;
+                                r0 = tc_call(r11, &a);
+                                r9 = sh4_r(9); r10 = sh4_r(10);
+                                r4 = 0x84u;
+                                r4 += r15;
+                                a.r[0] = r4;
+                                a.r[1] = r10;
+                                a.r[2] = r6;
+                                a.fr[0] = fr4;
+                                r0 = tc_call(r9, &a);
+                                fr0 = u2f(r0);
+                                r8 = sh4_r(8); r10 = sh4_r(10); r12 = sh4_r(12);
+                                r0 = 0xcu;
+                                wrf32(r0 + r15, fr0);
+                            }
+                        }
+                    }
+                    fr3 = 0.0f;
+                    do {
+                        if (rdf32(r8 + 0x140u) == fr3 && rdf32(r8 + 0x138u) == fr3) {
+                            r4 = rd32(r15);
+                            r4 += 84u;
+                            a.r[0] = r4;
+                            a.r[1] = 0;
+                            a.r[2] = 0;
+                            a.fr[0] = 0;
+                            r0 = tc_call(0x8c0612e4u, &a);
+                            fr0 = u2f(r0);
+                            r8 = sh4_r(8); r10 = sh4_r(10); r12 = sh4_r(12);
+                            if (!(fr0 > rdf32(0x8c013e8cu))) {
+                                r4 = rd32(r15);
+                                r4 += 108u;
+                                a.r[0] = r4;
+                                a.r[1] = 0;
+                                a.r[2] = 0;
+                                a.fr[0] = 0;
+                                r0 = tc_call(0x8c0612e4u, &a);
+                                fr0 = u2f(r0);
+                                r8 = sh4_r(8); r10 = sh4_r(10); r12 = sh4_r(12);
+                                if (!(fr0 > rdf32(0x8c013e8cu))) {
+                                    r5 = rd32(r15 + 4u);
+                                    r4 = 0xe8u;
+                                    r5 += 36u;
+                                    r4 += r8;
+                                    a.r[0] = r4;
+                                    a.r[1] = r5;
+                                    a.r[2] = 0;
+                                    a.fr[0] = 0;
+                                    r0 = tc_call(0x8c061378u, &a);
+                                    fr0 = u2f(r0);
+                                    r8 = sh4_r(8); r10 = sh4_r(10); r12 = sh4_r(12);
+                                    if (!(fr0 > (1.0f))) break;
+                                }
+                            }
+                        }
+                        r6 = rd32(r15);
+                        fr3 = rdf32(0x8c013e94u);
+                        r6 += 72u;
+                        fr10 = rdf32(r15 + 0x10u);
+                        fr8 = rdf32(r10);
+                        r4 = r10 + 4u;
+                        fr10 = fr10 * fr3;
+                        fr5 = rdf32(r6);
+                        r5 = r6 + 4u;
+                        fr9 = rdf32(r4);
+                        r4 += 4u;
+                        fr6 = rdf32(r5);
+                        r5 += 4u;
+                        fr4 = rdf32(r4);
+                        fr7 = rdf32(r5);
+                        fr0 = fr10;
+                        fr6 = sh4_fmac(fr0, fr9, fr6);
+                        fr7 = sh4_fmac(fr0, fr4, fr7);
+                        fr5 = sh4_fmac(fr0, fr8, fr5);
+                        wrf32(r5, fr7);
+                        r5 -= 4u;
+                        wrf32(r5, fr6);
+                        wrf32(r6, fr5);
+                    } while (0);
+                    fr3 = rdf32(0x8c013fc8u);
+                    fr2 = rdf32(r15 + 0xcu);
+                    if (!(fr3 > fr2) || (0.0f) > fr2) break;
+                    fr10 = rdf32(r10);
+                    r4 = r10 + 4u;
+                    r5 = 0x84u + r15;
+                    fr6 = rdf32(r5);
+                    r5 += 4u;
+                    r7 = r15 + 96u;
+                    fr9 = rdf32(r4);
+                    r4 += 4u;
+                    fr7 = rdf32(r5);
+                    r5 += 4u;
+                    r6 = r7 + 8u;
+                    fr3 = fr9;
+                    fr9 = fr9 * fr6;
+                    fr4 = rdf32(r5);
+                    fr5 = rdf32(r4);
+                    r5 = r15 + 96u;
+                    fr3 = fr3 * fr4;
+                    fr2 = fr5;
+                    fr5 = fr5 * fr6;
+                    fr2 = fr2 * fr7;
+                    fr8 = fr3;
+                    fr3 = fr10;
+                    fr10 = fr10 * fr7;
+                    fr3 = fr3 * fr4;
+                    fr8 = fr8 - fr2;
+                    fr4 = fr10 - fr9;
+                    fr5 = fr5 - fr3;
+                    wrf32(r6, fr4);
+                    r6 -= 4u;
+                    wrf32(r6, fr5);
+                    wrf32(r7, fr8);
+                    fr6 = rdf32(r5);
+                    r5 += 4u;
+                    r7 = r15 + 84u;
+                    r4 = 0x84u + r15;
+                    fr9 = rdf32(r4);
+                    r4 += 4u;
+                    r6 = r7 + 8u;
+                    fr7 = rdf32(r5);
+                    r5 += 4u;
+                    fr10 = rdf32(r4);
+                    r4 += 4u;
+                    fr4 = rdf32(r5);
+                    fr3 = fr10;
+                    fr10 = fr10 * fr6;
+                    fr3 = fr3 * fr4;
+                    fr5 = rdf32(r4);
+                    r5 = r15 + 84u;
+                    r4 = r15;
+                    fr2 = fr5;
+                    fr5 = fr5 * fr6;
+                    fr2 = fr2 * fr7;
+                    fr8 = fr3;
+                    fr3 = fr9;
+                    fr9 = fr9 * fr7;
+                    fr3 = fr3 * fr4;
+                    fr8 = fr8 - fr2;
+                    fr4 = fr9 - fr10;
+                    fr5 = fr5 - fr3;
+                    wrf32(r6, fr4);
+                    r6 -= 4u;
+                    wrf32(r6, fr5);
+                    wrf32(r7, fr8);
+                    r4 += 72u;
+                    a.r[0] = r4;
+                    a.r[1] = r5;
+                    a.r[2] = r6;
+                    a.fr[0] = 0;
+                    r0 = tc_call(0x8c0612f4u, &a);
+                    r9 = sh4_r(9);
+                    fr2 = (1.0f) - rdf32(r15 + 0xcu);
+                    r15 -= 4u;
+                    wrf32(r15, fr2);
+                    r4 = r15;
+                    r5 = 0x94u + r15;
+                    r4 += 76u;
+                    a.r[0] = r4;
+                    a.r[1] = r5;
+                    a.r[2] = r6;
+                    a.fr[0] = fr4;
+                    r0 = tc_call(r9, &a);
+                    fr0 = u2f(r0);
+                    r8 = sh4_r(8); r10 = sh4_r(10); r12 = sh4_r(12);
+                    fr3 = rdf32(r15);
+                    r15 += 4u;
+                    fr3 = fr3 * f_abs(fr0);
+                    fr2 = rdf32(0x8c013fd0u);
+                    r4 = r15 + 72u;
+                    r6 = r15 + 84u;
+                    r5 = r6 + 8u;
+                    fr3 = fr3 * fr2;
+                    r0 = 0x14u;
+                    wrf32(r0 + r15, fr3);
+                    fr6 = rdf32(r4);
+                    r4 += 4u;
+                    fr5 = rdf32(r4);
+                    r4 += 4u;
+                    fr6 = fr6 * fr3;
+                    fr4 = rdf32(r4);
+                    fr5 = fr5 * fr3;
+                    r4 = r15 + 84u;
+                    fr4 = fr4 * fr3;
+                    wrf32(r5, fr4);
+                    r5 -= 4u;
+                    wrf32(r5, fr5);
+                    wrf32(r6, fr6);
+                    r6 = rd32(r15);
+                    fr8 = rdf32(r4);
+                    r4 += 4u;
+                    r6 += 84u;
+                    fr6 = rdf32(r6);
+                    r5 = r6 + 4u;
+                    fr5 = rdf32(r5);
+                    r5 += 4u;
+                    fr7 = rdf32(r5);
+                    fr9 = rdf32(r4);
+                    r4 += 4u;
+                    fr6 = fr6 - fr8;
+                    fr4 = rdf32(r4);
+                    fr5 = fr5 - fr9;
+                    fr7 = fr7 - fr4;
+                    wrf32(r5, fr7);
+                    r5 -= 4u;
+                    wrf32(r5, fr5);
+                    wrf32(r6, fr6);
+                    break;
+                }
+            }
+            if (r12 != 0) {
+                fr5 = rdf32(r15 + 0x10u);
+            } else {
+                r5 = 0x84u + r15;
+                r4 = r10;
+                a.r[0] = r10;
+                a.r[1] = r5;
+                a.r[2] = 0;
+                a.fr[0] = 0;
+                r0 = tc_call(0x8c0612ccu, &a);
+                fr0 = u2f(r0);
+                r8 = sh4_r(8); r9 = sh4_r(9); r10 = sh4_r(10); r12 = sh4_r(12);
+                if (!(fr0 > rdf32(0x8c013ca4u))) {
+                    fr5 = rdf32(r15 + 0x10u);
+                } else {
+                    fr3 = rdf32(0x8c013ca8u);
+                    r0 = 0x20u;
+                    r5 = 0x90u + r15;
+                    wrf32(r0 + r15, fr3);
+                    fr3 = rdf32(0x8c013cacu);
+                    r0 = 0x1cu;
+                    wrf32(r0 + r15, fr3);
+                    fr3 = rdf32(0x8c013cb0u);
+                    r0 = 0x2cu;
+                    wrf32(r0 + r15, fr3);
+                    fr3 = rdf32(0x8c013cb4u);
+                    r0 = 0x28u;
+                    wrf32(r0 + r15, fr3);
+                    r4 = rd32(r15);
+                    r4 += 84u;
+                    a.r[0] = r4;
+                    a.r[1] = r5;
+                    a.r[2] = r6;
+                    a.fr[0] = fr4;
+                    r0 = tc_call(r9, &a);
+                    fr0 = u2f(r0);
+                    r8 = sh4_r(8); r10 = sh4_r(10); r12 = sh4_r(12);
+                    fr4 = fr0;
+                    fr3 = rdf32(r15 + 0x1cu);
+                    if (!(fr4 > fr3)) {
+                        fr2 = rdf32(r15 + 0x20u);
+                        if (fr2 > fr4) {
+                            fr4 = fr2;
+                        }
+                    } else {
+                        fr4 = fr3;
+                    }
+                    fr3 = sh4_fmac(fr4, rdf32(r15 + 0x2cu), rdf32(r15 + 0x28u));
+                    fr5 = ((fr3 * rdf32(r15 + 0x10u)) * rdf32(0x8c013d0cu));
+                    fr5 = -fr5;
+                }
+            }
+            r6 = rd32(r15);
+            fr10 = fr5;
+            r6 += 72u;
+            fr8 = rdf32(r10);
+            r4 = r10 + 4u;
+            fr5 = rdf32(r6);
+            r5 = r6 + 4u;
+            fr9 = rdf32(r4);
+            r4 += 4u;
+            fr7 = rdf32(r5);
+            r5 += 4u;
+            fr4 = rdf32(r4);
+            fr6 = rdf32(r5);
+            fr0 = fr10;
+            fr7 = sh4_fmac(fr0, fr9, fr7);
+            fr6 = sh4_fmac(fr0, fr4, fr6);
+            fr5 = sh4_fmac(fr0, fr8, fr5);
+            wrf32(r5, fr6);
+            r5 -= 4u;
+            wrf32(r5, fr7);
+            wrf32(r6, fr5);
+        } while (0);
+        do {
+            if (r12 < 0x3u) {
+                r5 = rd32(r15 + 4u);
+                r4 = 0xe8u;
+                r5 += 36u;
+                r4 += r8;
+                a.r[0] = r4;
+                a.r[1] = r5;
+                a.r[2] = 0;
+                a.fr[0] = 0;
+                r0 = tc_call(0x8c061378u, &a);
+                fr0 = u2f(r0);
+                r15 -= 4u;
+                wrf32(r15, fr0);
+                fr4 = 1.0f;
+                a.r[0] = 0;
+                a.r[1] = 0;
+                a.r[2] = 0;
+                a.fr[0] = fr4;
+                r0 = tc_call(0x8c013436u, &a);
+                fr0 = u2f(r0);
+                r8 = sh4_r(8); r10 = sh4_r(10); r12 = sh4_r(12);
+                fr3 = rdf32(r15);
+                r15 += 4u;
+                if (fr0 > fr3) {
+                    r0 = 0x10cu;
+                    r2 = rd32(r8 + 0x10cu) + 1u;
+                    wr32(r0 + r8, r2);
+                    break;
+                }
+            }
+            r0 = 0x10cu;
+            wr32(r8 + 0x10cu, (rd32(r8 + 0x10cu) - 1u));
+            if ((s32)rd32(r8 + 0x10cu) < 0) {
+                wr32(r0 + r8, 0x0u);
+            }
+        } while (0);
+        r3 = rd32(r15 + 4u);
+        r1 = rd32(r3 + 36u);
+        r2 = 0xe8u + r8;
+        r0 = rd32(r3 + 40u);
+        wr32(r2, r1);
+        wr32(r2 + 4u, r0);
+        wr32(r2 + 8u, rd32(r3 + 44u));
+        if (r12 >= 0x2u) {
+            r4 = rd32(r15);
+            fr7 = rdf32(r8 + 0x13cu);
+            r4 += 84u;
+            r6 = rd32(r15);
+            fr6 = rdf32(r4);
+            r4 += 4u;
+            r6 += 84u;
+            fr5 = rdf32(r4);
+            r4 += 4u;
+            fr6 = fr6 * fr7;
+            r5 = r6 + 8u;
+            fr4 = rdf32(r4);
+            fr5 = fr5 * fr7;
+            r4 = r15;
+            fr4 = fr4 * fr7;
+            wrf32(r5, fr4);
+            r5 -= 4u;
+            wrf32(r5, fr5);
+            wrf32(r6, fr6);
+            fr3 = rdf32(0x8c014120u);
+            fr2 = rdf32(r8 + 0x140u);
+            r5 = 0x84u + r15;
+            fpul = (u32)sh4_ftrc((-(fr2 * fr3)));
+            r6 = fpul;
+            r4 += 48u;
+            a.r[0] = r4;
+            a.r[1] = r5;
+            a.r[2] = r6;
+            a.fr[0] = 0;
+            r0 = tc_call(0x8c0630aeu, &a);
+            r4 = r15;
+            r6 = 0x90u + r15;
+            r5 = r15 + 48u;
+            r4 += 108u;
+            a.r[0] = r4;
+            a.r[1] = r5;
+            a.r[2] = r6;
+            a.fr[0] = 0;
+            r0 = tc_call(0x8c062d38u, &a);
+            r8 = sh4_r(8);
+            r4 = r15 + 108u;
+            fr5 = rdf32(r4);
+            r4 += 4u;
+            r6 = r15 + 96u;
+            fr6 = rdf32(r4);
+            r4 += 4u;
+            fr7 = rdf32(r8 + 0x138u);
+            r5 = r6 + 8u;
+            fr4 = rdf32(r4);
+            fr6 = fr6 * fr7;
+            fr4 = fr4 * fr7;
+            fr5 = fr5 * fr7;
+            wrf32(r5, fr4);
+            r5 -= 4u;
+            wrf32(r5, fr6);
+            wrf32(r6, fr5);
+            r4 = rd32(r15);
+            r6 = r15 + 84u;
+            fr7 = rdf32(r8 + 0x11cu);
+            r4 += 84u;
+            fr6 = rdf32(r4);
+            r4 += 4u;
+            r5 = r6 + 8u;
+            fr5 = rdf32(r4);
+            r4 += 4u;
+            fr6 = fr6 * fr7;
+            fr4 = rdf32(r4);
+            fr5 = fr5 * fr7;
+            fr4 = fr4 * fr7;
+            wrf32(r5, fr4);
+            r5 -= 4u;
+            wrf32(r5, fr5);
+            r4 = r15;
+            r5 = r15 + 84u;
+            wrf32(r6, fr6);
+            r4 += 96u;
+            a.r[0] = r4;
+            a.r[1] = r5;
+            a.r[2] = 0;
+            a.fr[0] = 0;
+            r0 = tc_call(0x8c0133c2u, &a);
+            fr4 = 1.0f;
+            fr3 = rdf32(r15 + 0x18u);
+            r13 = rd32(r15);
+            r5 = r15 + 96u;
+            fr4 = fr4 / fr3;
+            r4 = r13;
+            r4 += 72u;
+            sh4_set_r(13, r13);
+            a.r[0] = r4;
+            a.r[1] = r5;
+            a.r[2] = 0;
+            a.fr[0] = fr4;
+            r0 = tc_call(0x8c0133e0u, &a);
+            r13 = sh4_r(13);
+            fr4 = rdf32(0x8c01412cu);
+            r4 = r13;
+            r5 = r13 + 120u;
+            r4 += 96u;
+            a.r[0] = r4;
+            a.r[1] = r5;
+            a.r[2] = 0;
+            a.fr[0] = fr4;
+            r0 = tc_call(0x8c0133a8u, &a);
+            r8 = sh4_r(8);
+            r4 = rd32(rd32(r15 + 8u) + 0x218u);
+            if ((0x4u & r4) != 0 || !((0.0f) > rdf32(r8 + 0x140u))) {
+                if ((0x8u & r4) != 0) break;
+                if (!(rdf32(r8 + 0x140u) > (0.0f))) break;
+            }
+            r4 = r15;
+            fr4 = rdf32(r8 + 0x140u);
+            r5 = 0x84u + r15;
+            r4 += 96u;
+            a.r[0] = r4;
+            a.r[1] = r5;
+            a.r[2] = 0;
+            a.fr[0] = fr4;
+            r0 = tc_call(0x8c0133a8u, &a);
+            r8 = sh4_r(8);
+            if (rdf32(r8 + 0x138u) == (0.0f)) {
+                fr4 = rdf32(0x8c014238u);
+            } else {
+                r0 = 0x8c014130u;
+                fr4 = rdf32(r0);
+            }
+            r4 = rd32(r15);
+            r5 = r15 + 96u;
+            r4 += 96u;
+            a.r[0] = r4;
+            a.r[1] = r5;
+            a.r[2] = 0;
+            a.fr[0] = fr4;
+            r0 = tc_call(0x8c0133e0u, &a);
+            r8 = sh4_r(8);
+        } else {
+            r0 = rd32(rd32(r15 + 8u) + 0x218u);
+            t = (r0 & 0x1cu) == 0;
+            wr32(r15 + 36u, r0);
+            do {
+                if (t) {
+                    if ((rd32(r15 + 36u) & 0x03u) != 0) {
+                        r4 = 0x84u;
+                        r4 += r15;
+                        a.r[0] = r4;
+                        a.r[1] = r10;
+                        a.r[2] = 0;
+                        a.fr[0] = 0;
+                        r0 = tc_call(0x8c0612ccu, &a);
+                        fr0 = u2f(r0);
+                        r8 = sh4_r(8); r10 = sh4_r(10);
+                        if (rdf32(0x8c014240u) > f_abs(fr0)) break;
+                    }
+                    r4 = r15;
+                    r6 = r10;
+                    r5 = 0x90u + r15;
+                    r4 += 96u;
+                    a.r[0] = r4;
+                    a.r[1] = r5;
+                    a.r[2] = r10;
+                    a.fr[0] = 0;
+                    r0 = tc_call(0x8c013400u, &a);
+                    r9 = sh4_r(9); r10 = sh4_r(10);
+                    r4 = 0x90u;
+                    r4 += r15;
+                    a.r[0] = r4;
+                    a.r[1] = r10;
+                    a.r[2] = r6;
+                    a.fr[0] = fr4;
+                    r0 = tc_call(r9, &a);
+                    fr0 = u2f(r0);
+                    r8 = sh4_r(8);
+                    fr4 = fr0;
+                    if (!(rdf32(0x8c01424cu) > fr4) || !(fr4 > rdf32(0x8c014250u))) {
+                        fl_ = 1u;
+                        break;
+                    }
+                    fr3 = rdf32(0x8c014254u);
+                    fr2 = rdf32(0x8c0a76ccu);
+                    r4 = r15;
+                    r5 = r15 + 96u;
+                    fpul = (u32)sh4_ftrc((-(fr2 * fr3)));
+                    r6 = fpul;
+                    r4 += 60u;
+                    a.r[0] = r4;
+                    a.r[1] = r5;
+                    a.r[2] = r6;
+                    a.fr[0] = 0;
+                    r0 = tc_call(0x8c0630aeu, &a);
+                    r6 = rd32(r15 + 4u);
+                    r5 = r15 + 60u;
+                    r4 = r6;
+                    a.r[0] = r6;
+                    a.r[1] = r5;
+                    a.r[2] = r6;
+                    a.fr[0] = 0;
+                    r0 = tc_call(0x8c06161cu, &a);
+                    r8 = sh4_r(8);
+                    fl_ = 1u;
+                    break;
+                }
+            } while (0);
+            if (fl_ == 1u) {
+                fl_ = 0u;
+            } else {
+                r12 = rd32(r15);
+                fr3 = rdf32(r8 + 0x11cu);
+                fr2 = rdf32(r15 + 0x18u);
+                fr3 = -fr3;
+                r4 = r12;
+                fr4 = fr3 / fr2;
+                r5 = r12 + 84u;
+                r4 += 72u;
+                sh4_set_r(12, r12);
+                a.r[0] = r4;
+                a.r[1] = r5;
+                a.r[2] = 0;
+                a.fr[0] = fr4;
+                r0 = tc_call(0x8c0133e0u, &a);
+                r12 = sh4_r(12);
+                fr4 = rdf32(0x8c014244u);
+                r4 = r12;
+                r5 = r12 + 120u;
+                r4 += 96u;
+                a.r[0] = r4;
+                a.r[1] = r5;
+                a.r[2] = 0;
+                a.fr[0] = fr4;
+                r0 = tc_call(0x8c0133e0u, &a);
+                r8 = sh4_r(8); r13 = sh4_r(13);
+                r4 = 0x100u;
+                if ((rd32(r13 + 0x64u) & 0x100u) == 0) {
+                    r2 = rd32(0x8c0a76c4u);
+                    r1 = rd32(r15 + 8u);
+                    r2 += 0x3e8u;
+                    wr32(r1 + 0x21cu, r2);
+                    r0 = 0x64u;
+                    r2 = rd32(r13 + 0x64u) | r4;
+                    wr32(r0 + r13, r2);
+                }
+            }
+        }
+    } while (0);
+    wr32(r8 + 0x110u, 0x0u);
+    r15 += 0x9cu;
+    pr = rd32(r15); r15 += 4u;
+    r8 = rd32(r15);
+    r15 += 4u;
+    r9 = rd32(r15);
+    r15 += 4u;
+    r10 = rd32(r15);
+    r15 += 4u;
+    r11 = rd32(r15);
+    r15 += 4u;
+    r12 = rd32(r15);
+    r15 += 4u;
+    r13 = rd32(r15);
+    r15 += 4u;
+    sh4_set_r(8, r8); sh4_set_r(9, r9); sh4_set_r(10, r10); sh4_set_r(11, r11); sh4_set_r(12, r12); sh4_set_r(13, r13);
     return;
 }

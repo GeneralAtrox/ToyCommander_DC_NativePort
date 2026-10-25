@@ -1,0 +1,6 @@
+# hints for fn_8c072fa8 (a strip of r6 vertex indices: calls 8c058562 once per triangle), re-check clean-up 2026-10-25
+# r9 = r6 - 2 (8c072fb4/8c072fb8) is the loop count: `dt r9` at 8c072fea ends it, so r6 = 2 wraps r9 to 0xffffffff and
+# r6 below 2 is ~4e9 calls. The re-stamped harness made 0 valid vectors (dev 0/222, hidden 0/145: "more than 4096
+# calls" 299 times, work budget out; the old harness kept 48+48). A strip has at least 3 vertices: r6 in 3..34 gives
+# 1..32 calls; r4 is the u16 index stream read every 4 bytes (8c072fbe..8c072ff6), inside one pointer-rich chunk.
+range r6 3 34
