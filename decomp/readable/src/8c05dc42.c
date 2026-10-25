@@ -1,29 +1,28 @@
 #include "game.h"
 
-/* Tests a ray (origin, dir) against a bounding sphere. *disc receives radius^2 - |center - origin|^2. When the
- * origin is outside the sphere, *t_closest gets the ray's closest approach along dir and *disc the same
- * test again at that point. Returns 1 when the ray can reach the sphere. */
 s32 Shape_RayNearBound(const Vec3 *origin, const Vec3 *dir, const ShapeBound *bound, f32 *t_closest, f32 *disc)
 {
-    Vec3 to_center;
-    f32 radius = bound->radius;
-    f32 dist_sq;
-    f32 dot;
-    f32 hit;
+    u32 n1;
+    Vec3 vec3;
+    f32 x1, x2, x3, x4;
 
-    CollVec_Sub(&to_center, &bound->center, origin);
-    dist_sq = Vec3_LengthSq(&to_center);
-    *disc = radius * radius - dist_sq;
-    if (0.0f > *disc) {
-        dot = Vec3_Dot(&to_center, dir);
-        *t_closest = dot;
-        if (dot > 0.0f) {
-            hit = dot * *t_closest + *disc;
-            *disc = hit;
-            return (hit > 0.0f) ? 1 : 0;
+    x1 = bound->radius;
+    CollVec_Sub(&vec3, (const Vec3 *)bound, origin);
+    *disc = x1 * x1 - Vec3_LengthSq(&vec3);
+    if (!(0.0f > *disc)) {
+        *t_closest = g_floatMax;
+        n1 = 1;
+    } else {
+        x2 = Vec3_Dot(&vec3, dir);
+        *t_closest = x2;
+        if (!(x2 > 0.0f)) {
+            n1 = 0;
+        } else {
+            x3 = *t_closest;
+            x4 = sh4_fmac(x3, x3, *disc);
+            *disc = x4;
+            n1 = x4 > 0.0f;
         }
-        return 0;
     }
-    *t_closest = g_floatMax;
-    return 1;
+    return (s32)n1;
 }

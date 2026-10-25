@@ -1,10 +1,13 @@
 #include "game.h"
 
-/* a += b * s, component-wise. Returns a. */
 Vec3 *K10Math_AddScaled(Vec3 *a, const Vec3 *b, f32 s)
 {
-    a->x = s * b->x + a->x;
-    a->y = s * b->y + a->y;
-    a->z = s * b->z + a->z;
+    f32 x1, x2;
+
+    x1 = sh4_fmac(s, b->y, a->y);
+    x2 = sh4_fmac(s, b->x, a->x);
+    a->z = sh4_fmac(s, b->z, a->z);
+    a->y = x1;
+    a->x = x2;
     return a;
 }

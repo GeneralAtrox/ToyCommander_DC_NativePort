@@ -1,19 +1,17 @@
 #include "game.h"
 
-/* Scales q to unit length into out. sh4_fsrra gives an approximate 1/sqrt, as on the SH-4 hardware. */
 Quat *Quat_Normalize(Quat *out, const Quat *q)
 {
-    f32 xyz_sq = Vec3_LengthSq((const Vec3 *)q);
-    f32 x = q->x;
-    f32 y = q->y;
-    f32 z = q->z;
-    f32 w = q->w;
-    f32 len_sq = w * w + xyz_sq;
-    f32 inv_len = sh4_fsrra(len_sq);
+    f32 x1, x2, x3, x4, x5;
 
-    out->x = x * inv_len;
-    out->y = y * inv_len;
-    out->z = z * inv_len;
-    out->w = inv_len * w;
+    x1 = Vec3_LengthSq((const Vec3 *)q);
+    x2 = q->w;
+    x3 = q->y;
+    x4 = sh4_fsrra(sh4_fmac(x2, x2, x1));
+    x5 = q->x * x4;
+    out->z = q->z * x4;
+    out->y = x3 * x4;
+    out->x = x5;
+    out->w = x4 * q->w;
     return out;
 }

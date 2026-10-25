@@ -1,17 +1,16 @@
 #include "game.h"
 
-/* out = from + (to - from) * t. All inputs are read before out is written, so out may alias from or to. */
 Vec3 *CamVec_Lerp(Vec3 *out, const Vec3 *from, const Vec3 *to, f32 t)
 {
-    f32 dx = to->x - from->x;
-    f32 dy = to->y - from->y;
-    f32 dz = to->z - from->z;
-    f32 x = t * dx + from->x;
-    f32 y = t * dy + from->y;
-    f32 z = t * dz + from->z;
+    f32 x1, x2, x3, x4, x5;
 
-    out->x = x;
-    out->y = y;
-    out->z = z;
+    x1 = from->x;
+    x2 = from->y;
+    x3 = from->z;
+    x4 = sh4_fmac(t, to->x - x1, x1);
+    x5 = sh4_fmac(t, to->y - x2, x2);
+    out->z = sh4_fmac(t, to->z - x3, x3);
+    out->y = x5;
+    out->x = x4;
     return out;
 }

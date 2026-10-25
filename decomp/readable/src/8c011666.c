@@ -1,10 +1,13 @@
 #include "game.h"
 
-/* v += add * scale, component by component. Returns v. */
 Vec3 *CamVec_AddScaled(Vec3 *v, const Vec3 *add, f32 scale)
 {
-    v->x = scale * add->x + v->x;
-    v->y = scale * add->y + v->y;
-    v->z = scale * add->z + v->z;
+    f32 x1, x2;
+
+    x1 = sh4_fmac(scale, add->y, v->y);
+    x2 = sh4_fmac(scale, add->x, v->x);
+    v->z = sh4_fmac(scale, add->z, v->z);
+    v->y = x1;
+    v->x = x2;
     return v;
 }

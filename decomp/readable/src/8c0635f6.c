@@ -1,20 +1,13 @@
 #include "game.h"
 
-/* Adds scale * *v into the vector accumulator (fr14 = x, fr13 = y, fr12 = z). Returns scale. */
 f32 VecAcc_AddScaled(const Vec3 *v, f32 scale)
 {
-    f32 accX = sh4_fr(VACC_X);
-    f32 accY = sh4_fr(VACC_Y);
-    f32 accZ = sh4_fr(VACC_Z);
+    f32 x1, x2;
 
-    accX = scale * v->x + accX;
-    sh4_set_fr(VACC_X, accX);
-
-    accY = scale * v->y + accY;
-    sh4_set_fr(VACC_Y, accY);
-
-    accZ = scale * v->z + accZ;
-    sh4_set_fr(VACC_Z, accZ);
-
+    x1 = sh4_fmac(scale, v->x, sh4_fr(VACC_X));
+    x2 = sh4_fmac(scale, v->y, sh4_fr(VACC_Y));
+    sh4_set_fr(VACC_Z, sh4_fmac(scale, v->z, sh4_fr(VACC_Z)));
+    sh4_set_fr(VACC_Y, x2);
+    sh4_set_fr(VACC_X, x1);
     return scale;
 }
