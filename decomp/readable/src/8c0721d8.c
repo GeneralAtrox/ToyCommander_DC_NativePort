@@ -1,15 +1,30 @@
 #include "game.h"
 
+/* One vertex's working slot (0x20 bytes): its position, its colour, and the light output at +0x18. */
+typedef struct StripSlot {
+    Vec3 pos;                /* 0x00: cleared at the start of the strip */
+    ColorRgbF color;         /* 0x0c: unpacked from the vertex colour word */
+    u8 unknown_18[0x8];      /* 0x18: the light output (ColorRgbF[2]) starts here and runs into the next slot */
+} StripSlot;
+
+/* This function's frame: the three slots start at 0x38. */
+typedef struct StripFrame {
+    u8 unknown_00[0x38];
+    StripSlot slots[3];
+} StripFrame;
+
 /* Calls a vertex function that returns a status word (0 = keep going). */
 static u32 call_vertex_fn(u32 fn, u32 a4, u32 a5, u32 a6, u32 a7)
 {
-    return ((u32 (*)(u32, u32, u32, u32))(uintptr_t)fn)(a4, a5, a6, a7);
+    return ((u32 (*)(u32, u32, u32, u32, f32, f32, f32, f32, f32, f32, f32, f32))(uintptr_t)fn)(
+        a4, a5, a6, a7, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
 }
 
 /* Calls the per-vertex light function (its result is not used). */
-static void call_color_fn(u32 a4, u32 a5, u32 a6, u32 a7)
+static void call_color_fn(ColorRgbF *light, u32 a5, u32 a6, u32 a7)
 {
-    ((void (*)(u32, u32, u32, u32))(uintptr_t)g_meshColorFn)(a4, a5, a6, a7);
+    ((void (*)(ColorRgbF *, u32, u32, u32, f32, f32, f32, f32, f32, f32, f32, f32))(uintptr_t)g_meshColorFn)(
+        light, a5, a6, a7, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
 }
 
 static int point_behind(u32 point)
@@ -38,19 +53,23 @@ static u32 normal_of(const u16 *rec)
     return (u32)(uintptr_t)(g_meshNormals + rec[1]);
 }
 
-static void clear_vec3(u32 addr)
+static u32 addr_of(const void *p)
 {
-    Vec3 *v = (Vec3 *)(uintptr_t)addr;
-    v->x = 0.0f;
-    v->y = 0.0f;
-    v->z = 0.0f;
+    return (u32)(uintptr_t)p;
 }
 
-/* Lights a vertex into slot (light output at +0x18), then unpacks its colour word to slot +0x0c. */
-static void shade_slot(u32 slot, u32 out, u32 normal, u32 point, const u32 *rgb_src)
+static void clear_slot_pos(StripSlot *slot)
 {
-    call_color_fn(slot + 0x18u, out, normal, point);
-    Color_UnpackRgb(*rgb_src, (ColorRgbF *)(uintptr_t)(slot + 0x0cu));
+    slot->pos.x = 0.0f;
+    slot->pos.y = 0.0f;
+    slot->pos.z = 0.0f;
+}
+
+/* Lights a vertex (its light output is at the slot's +0x18), then unpacks its colour word into the slot. */
+static void shade_slot(StripSlot *slot, u32 out, u32 normal, u32 point, const u32 *rgb_src)
+{
+    call_color_fn((ColorRgbF *)(void *)((u8 *)slot + 0x18), out, normal, point);
+    Color_UnpackRgb(*rgb_src, &slot->color);
 }
 
 /* Ends the current strip: the end marker goes to the vertex just written. The TA write
@@ -85,8 +104,10 @@ void fn_8c0721d8(u32 param_1, u32 param_2, u32 param_3)
         STEP_NEXT,
         STEP_EXIT
     };
-    u32 slots[0x1c];
-    const u32 slot_base = (u32)(uintptr_t)slots;
+    StripFrame frame;
+    StripSlot *slot_a = &frame.slots[0];
+    StripSlot *slot_b = &frame.slots[1];
+    StripSlot *slot_c = &frame.slots[2];
     const u16 *rec = (const u16 *)(uintptr_t)param_1;
     u32 *scratch = (u32 *)(g_meshScratchBase + 4);
     u32 normal_out = param_2 + 8u;
@@ -94,7 +115,7 @@ void fn_8c0721d8(u32 param_1, u32 param_2, u32 param_3)
     u32 parity = 1u;
     u32 skip = 0u;
     u32 clip = 0u;
-    u32 fourth_arg = 0u;
+    u32 arg_point = 0u;
     u32 tail_ok = 0u;
     u32 tail_code = 0u;
     u32 ends_strip = 0u;
@@ -102,14 +123,11 @@ void fn_8c0721d8(u32 param_1, u32 param_2, u32 param_3)
     u32 point_prev = 0u;
     u32 point_cur = 0u;
     u32 point_next = 0u;
-    u32 slot_a = slot_base;
-    u32 slot_b = slot_base + 0x20u;
-    u32 slot_c = slot_base + 0x40u;
     int step = STEP_LOOP_TEST;
 
-    clear_vec3(slot_a);
-    clear_vec3(slot_b);
-    clear_vec3(slot_c);
+    clear_slot_pos(slot_a);
+    clear_slot_pos(slot_b);
+    clear_slot_pos(slot_c);
 
     point_prev = point_of(rec);
     clip = point_behind(point_prev) ? 4u : 0u;
@@ -136,16 +154,16 @@ void fn_8c0721d8(u32 param_1, u32 param_2, u32 param_3)
             point_prev = point_cur;
             point_cur = point_of(rec);
             {
-                u32 swap = slot_a;
+                StripSlot *swap_slot = slot_a;
                 slot_a = slot_b;
-                slot_b = swap;
+                slot_b = swap_slot;
             }
             skip >>= 1;
             clip = clip_code_push(clip, point_cur);
             if (clip == 7u) {
                 step = STEP_NEXT;
             } else {
-                fourth_arg = point_cur;
+                arg_point = point_cur;
                 if (call_vertex_fn(g_meshVertexFns[clip != 0u ? 2 : 0], parity, point_older, point_prev, point_cur) == 0u) {
                     step = STEP_FIRST_HALF;
                 } else {
@@ -156,14 +174,14 @@ void fn_8c0721d8(u32 param_1, u32 param_2, u32 param_3)
 
         case STEP_FIRST_HALF:
             if ((skip & 1u) == 0u) {
-                shade_slot(slot_a, normal_out - 0x10u, normal_of(rec - 4), fourth_arg, scratch - 2);
+                shade_slot(slot_a, normal_out - 0x10u, normal_of(rec - 4), arg_point, scratch - 2);
             }
             step = STEP_SECOND_HALF;
             break;
 
         case STEP_SECOND_HALF:
             if ((skip & 2u) == 0u) {
-                shade_slot(slot_b, normal_out - 8u, normal_of(rec - 2), fourth_arg, scratch - 1);
+                shade_slot(slot_b, normal_out - 8u, normal_of(rec - 2), arg_point, scratch - 1);
             }
             step = STEP_EDGE;
             break;
@@ -187,8 +205,8 @@ void fn_8c0721d8(u32 param_1, u32 param_2, u32 param_3)
             break;
 
         case STEP_EDGE_0:
-            fn_8c0757c8((s32)point_older, slot_a);
-            fn_8c0757c8((s32)point_prev, slot_b);
+            fn_8c0757c8((s32)point_older, addr_of(slot_a));
+            fn_8c0757c8((s32)point_prev, addr_of(slot_b));
             if (clip != 0u) {
                 step = STEP_TAIL;
             } else {
@@ -197,22 +215,22 @@ void fn_8c0721d8(u32 param_1, u32 param_2, u32 param_3)
             break;
 
         case STEP_EDGE_1:
-            fourth_arg = slot_b;
-            fn_8c072148(point_older, point_prev, slot_b, slot_a);
-            fn_8c0757c8((s32)point_prev, slot_b);
+            arg_point = addr_of(slot_b);
+            fn_8c072148(point_older, point_prev, addr_of(slot_b), addr_of(slot_a));
+            fn_8c0757c8((s32)point_prev, addr_of(slot_b));
             step = STEP_TAIL;
             break;
 
         case STEP_EDGE_2:
-            fn_8c0757c8((s32)point_older, slot_a);
-            fourth_arg = slot_a;
-            fn_8c072148(point_prev, point_older, slot_a, slot_b);
+            fn_8c0757c8((s32)point_older, addr_of(slot_a));
+            arg_point = addr_of(slot_a);
+            fn_8c072148(point_prev, point_older, addr_of(slot_a), addr_of(slot_b));
             step = STEP_TAIL;
             break;
 
         case STEP_FRONT:
-            shade_slot(slot_a, normal_out, normal_of(rec), fourth_arg, scratch);
-            fn_8c0757c8((s32)point_cur, slot_a);
+            shade_slot(slot_a, normal_out, normal_of(rec), arg_point, scratch);
+            fn_8c0757c8((s32)point_cur, addr_of(slot_a));
             remaining -= 1;
             if (remaining == 0) {
                 step = STEP_END;
@@ -230,12 +248,12 @@ void fn_8c0721d8(u32 param_1, u32 param_2, u32 param_3)
             point_prev = point_cur;
             point_cur = point_of(rec);
             {
-                u32 swap = slot_a;
+                StripSlot *swap_slot = slot_a;
                 slot_a = slot_b;
-                slot_b = swap;
+                slot_b = swap_slot;
             }
             clip = clip_code_push(clip, point_cur);
-            fourth_arg = point_cur;
+            arg_point = point_cur;
             if (call_vertex_fn(g_meshVertexFns[clip != 0u ? 2 : 0], parity, point_older, point_prev, point_cur) == 0u) {
                 if (clip != 0u) {
                     step = STEP_TAIL;
@@ -251,12 +269,12 @@ void fn_8c0721d8(u32 param_1, u32 param_2, u32 param_3)
         case STEP_TAIL:
             tail_ok = 1u;
             tail_code = clip;
-            shade_slot(slot_c, normal_out, normal_of(rec), fourth_arg, scratch);
+            shade_slot(slot_c, normal_out, normal_of(rec), arg_point, scratch);
             if (remaining != 1) {
                 point_next = point_of(rec + 2);
                 clip = clip_code_push(clip, point_next);
                 if (clip != 7u) {
-                    fourth_arg = point_next;
+                    arg_point = point_next;
                     if (call_vertex_fn(g_meshVertexFns[clip != 0u ? 2 : 0], parity ^ 1u, point_prev, point_cur, point_next) == 0u) {
                         tail_ok = 0u;
                     }
@@ -269,44 +287,44 @@ void fn_8c0721d8(u32 param_1, u32 param_2, u32 param_3)
             ends_strip = tail_ok;
             switch (tail_code) {
             case 2u:
-                fn_8c0757c8((s32)point_cur, slot_c);
-                fn_8c072148(point_prev, point_cur, slot_c, slot_b);
-                fourth_arg = slot_c;
+                fn_8c0757c8((s32)point_cur, addr_of(slot_c));
+                fn_8c072148(point_prev, point_cur, addr_of(slot_c), addr_of(slot_b));
+                arg_point = addr_of(slot_c);
                 if (tail_ok == 0u) {
                     Lib_VtxRepeatPrevTex();
                 }
                 break;
             case 3u:
-                fn_8c072148(point_older, point_cur, slot_c, slot_a);
-                fn_8c072148(point_prev, point_cur, slot_c, slot_b);
-                fn_8c0757c8((s32)point_cur, slot_c);
-                fourth_arg = slot_c;
+                fn_8c072148(point_older, point_cur, addr_of(slot_c), addr_of(slot_a));
+                fn_8c072148(point_prev, point_cur, addr_of(slot_c), addr_of(slot_b));
+                fn_8c0757c8((s32)point_cur, addr_of(slot_c));
+                arg_point = addr_of(slot_c);
                 break;
             case 4u:
-                fn_8c072148(point_cur, point_older, slot_a, slot_c);
-                fourth_arg = slot_a;
+                fn_8c072148(point_cur, point_older, addr_of(slot_a), addr_of(slot_c));
+                arg_point = addr_of(slot_a);
                 if (tail_ok == 0u) {
                     Lib_VtxRepeatPrevTex();
                 }
-                fn_8c072148(point_cur, point_prev, slot_b, slot_c);
-                fourth_arg = slot_b;
+                fn_8c072148(point_cur, point_prev, addr_of(slot_b), addr_of(slot_c));
+                arg_point = addr_of(slot_b);
                 break;
             case 5u:
-                fn_8c072148(point_cur, point_prev, slot_b, slot_c);
-                fourth_arg = slot_b;
+                fn_8c072148(point_cur, point_prev, addr_of(slot_b), addr_of(slot_c));
+                arg_point = addr_of(slot_b);
                 break;
             case 6u:
-                fn_8c072148(point_cur, point_older, slot_a, slot_c);
-                fourth_arg = slot_a;
+                fn_8c072148(point_cur, point_older, addr_of(slot_a), addr_of(slot_c));
+                arg_point = addr_of(slot_a);
                 ends_strip = 1u;
                 break;
             default:
-                fn_8c072148(point_older, point_cur, slot_c, slot_a);
-                fourth_arg = slot_c;
+                fn_8c072148(point_older, point_cur, addr_of(slot_c), addr_of(slot_a));
+                arg_point = addr_of(slot_c);
                 if (tail_ok == 0u) {
                     Lib_VtxRepeatPrevTex();
                 }
-                fn_8c0757c8((s32)point_cur, slot_c);
+                fn_8c0757c8((s32)point_cur, addr_of(slot_c));
                 break;
             }
             step = STEP_CLOSE;
@@ -330,10 +348,10 @@ void fn_8c0721d8(u32 param_1, u32 param_2, u32 param_3)
             point_prev = point_cur;
             point_cur = point_next;
             {
-                u32 rotate = slot_a;
+                StripSlot *rotate_slot = slot_a;
                 slot_a = slot_b;
                 slot_b = slot_c;
-                slot_c = rotate;
+                slot_c = rotate_slot;
             }
             if (ends_strip == 0u) {
                 if (clip != 0u) {
