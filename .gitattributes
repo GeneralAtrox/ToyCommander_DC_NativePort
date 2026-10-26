@@ -1,0 +1,2 @@
+# Oracle inputs are hashed byte for byte into every harness stamp (DP core/oracle_stamp): never convert line endings
+decomp/**/oracle/** -text
