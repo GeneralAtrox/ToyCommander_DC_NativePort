@@ -1,18 +1,10 @@
 #include "game.h"
 
-/* Returns 1 when two bounding spheres overlap (or touch, within a small tolerance), else 0.
- * Compares the squared centre distance with the squared sum of the radii. */
 u32 Lib_SphereOverlap(const f32 *centerA, const f32 *centerB, f32 radiusA, f32 radiusB)
 {
-    f32 distSq;
-    f32 radiusSum;
-    f32 limitSq;
+    f32 x1, x2;
 
-    distSq = Vec3_DistanceSq((const Vec3 *)centerB, (const Vec3 *)centerA);
-    radiusSum = radiusA + radiusB;
-    limitSq = radiusSum * radiusSum + 0.0001f;
-    if (distSq > limitSq) {
-        return 0u;
-    }
-    return 1u;
+    x1 = Vec3_DistanceSq((const Vec3 *)centerB, (const Vec3 *)centerA);
+    x2 = radiusA + radiusB;
+    return (x1 > sh4_fmac(x2, x2, 0.0001f)) ^ 0x01u;
 }

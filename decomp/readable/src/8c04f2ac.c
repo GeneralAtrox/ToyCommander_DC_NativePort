@@ -1,19 +1,10 @@
 #include "game.h"
 
-/* Seeds the C random generator from the current RTC time:
- * seed = hour * 3600 + minute * 60 + second. */
 void Random_SeedFromRtc(void)
 {
-    SYS_RTC_DATE date = { 0 };
-    f32 secondsOfHour;
-    s32 seed;
+    SYS_RTC_DATE sYS_RTC_DATE;
 
     Sy_RtcUpdate();
-    syRtcGetDate(&date);
-
-    secondsOfHour = (f32)date.minute * 60.0f;
-    secondsOfHour = ((f32)date.hour * 3600.0f) + secondsOfHour;
-    seed = sh4_ftrc(secondsOfHour);
-
-    srand((u32)seed + date.second);
+    syRtcGetDate(&sYS_RTC_DATE);
+    srand((u32)sh4_ftrc(sh4_fmac(3600.0f, (f32)(s32)(u32)(u8)(u32)(s32)(s8)sYS_RTC_DATE.hour, (f32)(s32)(u32)(u8)(u32)(s32)(s8)sYS_RTC_DATE.minute * 60.0f)) + (u32)(u8)(u32)(s32)(s8)sYS_RTC_DATE.second);
 }

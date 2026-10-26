@@ -1,138 +1,171 @@
 #include "tc_rt.h"
 
-/* Bit pattern of a single-precision value, read through a union (no C pointers). */
-static u32 f32_bits(f32 x)
-{
-    union {
-        f32 f;
-        u32 u;
-    } v;
-    v.f = x;
-    return v.u;
-}
-
-static f32 bits_f32(u32 u)
-{
-    union {
-        f32 f;
-        u32 u;
-    } v;
-    v.u = u;
-    return v.f;
-}
-
-/* floor(sqrt(n)) for n < 2^52, bit-pair method. */
-static uint64_t isqrt_u64(uint64_t n)
-{
-    uint64_t res = 0;
-    uint64_t bit = (uint64_t)1 << 50;
-    while (bit > n) {
-        bit >>= 2;
-    }
-    while (bit != 0) {
-        if (n >= res + bit) {
-            n -= res + bit;
-            res = (res >> 1) + bit;
-        } else {
-            res >>= 1;
-        }
-        bit >>= 2;
-    }
-    return res;
-}
-
-/* fsqrt: correctly rounded single-precision square root (round to nearest even).
- * The input is always a sum of squares, so it is never negative. */
-static f32 fsqrt_f32(f32 x)
-{
-    u32 bits = f32_bits(x);
-    u32 be = (bits >> 23) & 0xffu;
-    u32 frac = bits & 0x7fffffu;
-    s32 e;
-    uint64_t m;
-    uint64_t n;
-    uint64_t r;
-    uint64_t rem;
-    u32 drop;
-    u32 q;
-    u32 guard;
-    int sticky;
-    s32 p;
-
-    /* inf, NaN, zero: returned unchanged. */
-    if (be == 0xffu || be == 0u) {
-        return x;
-    }
-
-    /* x = m * 2^e with a 24-bit m, made even in e. */
-    e = (s32)be - 150;
-    m = (uint64_t)(frac | 0x800000u);
-    if ((e & 1) != 0) {
-        m <<= 1;
-        e -= 1;
-    }
-
-    /* r = floor(sqrt(m * 2^26)), so sqrt(x) = r * 2^(e/2 - 13) plus a fraction. */
-    n = m << 26;
-    r = isqrt_u64(n);
-    rem = n - r * r;
-
-    drop = (r >> 25) != 0 ? 2u : 1u;
-    q = (u32)(r >> drop);
-    guard = (u32)((r >> (drop - 1)) & 1);
-    sticky = (r & (((uint64_t)1 << (drop - 1)) - 1)) != 0 || rem != 0;
-    if (guard != 0 && (sticky || (q & 1) != 0)) {
-        q += 1;
-    }
-
-    p = (s32)drop + e / 2 - 13;
-    if (q == 0x1000000u) {
-        q >>= 1;
-        p += 1;
-    }
-    return bits_f32(((u32)(p + 150) << 23) | (q & 0x7fffffu));
-}
+/* The bits of a float as an integer and back (the SH-4's FPUL and register moves, fabs). */
+static f32 u2f(u32 x) { union { u32 u; f32 f; } v; v.u = x; return v.f; }
 
 void fn_8c012664(u32 param_1, u32 param_2, u32 param_3, s32 param_4)
 {
-    /* Scratch frame base: the original keeps its locals at r15. */
-    const u32 sp = 0x8cffdfd0u;
-    TcArgs args;
-    f32 a;
-    f32 b;
-    f32 c;
-    f32 t;
-    f32 d;
-    u32 r;
-
-    wr32(sp + 0x8u, param_1);
-    wr32(sp + 0xcu, param_2);
-
-    args.r[0] = param_3;
-    args.r[1] = (u32)param_4;
-    a = tc_callf(0x8c0612ccu, &args);
-    wrf32(sp + 0x4u, a);
-
-    args.r[1] = (u32)param_4 + 0x18u;
-    b = tc_callf(0x8c0612ccu, &args);
-    wrf32(sp + 0x10u, b);
-
-    args.r[1] = (u32)param_4 + 0xcu;
-    c = tc_callf(0x8c0612ccu, &args);
-    wrf32(sp, c);
-
-    t = c * c;
-    t = t + a * a;
-    d = fsqrt_f32(t);
-    wrf32(sp + 0x18u, d);
-    wrf32(sp + 0x14u, -b);
-    args.r[0] = sp + 0x14u;
-    r = tc_call(0x8c0115e4u, &args);
-    wr32(param_1, r);
-
-    wrf32(sp + 0x18u, c);
-    wrf32(sp + 0x14u, -a);
-    args.r[0] = sp + 0x14u;
-    r = tc_call(0x8c0115e4u, &args);
-    wr32(param_2, r);
+    u32 r0 = 0, r4 = 0, r5 = 0, r8 = 0, r11 = 0, r12 = 0, r13 = 0, r15 = 0, pr = 0;
+    f32 fr0 = 0.0f, fr3 = 0.0f;
+    TcArgs a = {{0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}};
+    r4 = (u32)param_1;
+    r5 = (u32)param_2;
+    r8 = sh4_r(8);
+    r11 = sh4_r(11);
+    r12 = sh4_r(12);
+    r13 = sh4_r(13);
+    r15 = 0x8cffe000u;
+    pr = 0x8cfff000u;
+    (void)r0; (void)r4; (void)r5; (void)r8; (void)r11; (void)r12; (void)r13; (void)r15; (void)pr; (void)fr0; (void)fr3;
+    /* 8c012664  mov.l r13,@-r15 */
+    r15 -= 4u;
+    wr32(r15, r13);
+    /* 8c012666  mov.l r12,@-r15 */
+    r15 -= 4u;
+    wr32(r15, r12);
+    /* 8c012668  mov.l r11,@-r15 */
+    r15 -= 4u;
+    wr32(r15, r11);
+    /* 8c01266a  mov.l r8,@-r15 */
+    r15 -= 4u;
+    wr32(r15, r8);
+    /* 8c01266c  sts.l pr,@-r15 */
+    r15 -= 4u;
+    wr32(r15, pr);
+    /* 8c01266e  add #-28,r15 */
+    r15 -= 28u;
+    /* 8c012670  mov.l @(0x8c012784),r11 */
+    r11 = 0x8c0612ccu;
+    /* 8c012672  mov r7,r13 */
+    r13 = (u32)param_4;
+    /* 8c012674  mov.l r4,@(8,r15) */
+    wr32(r15 + 8u, r4);
+    /* 8c012676  mov r6,r12 */
+    r12 = param_3;
+    /* 8c012678  mov.l r5,@(12,r15) */
+    wr32(r15 + 12u, r5);
+    /* 8c01267a  mov r7,r5 */
+    /* 8c01267c  jsr @r11; 8c01267e  mov r6,r4 */
+    r4 = param_3;
+    sh4_set_r(11, r11); sh4_set_r(12, r12); sh4_set_r(13, r13);
+    a.r[0] = param_3;
+    a.r[1] = (u32)param_4;
+    r0 = tc_call(0x8c0612ccu, &a);
+    fr0 = u2f(r0);
+    r11 = sh4_r(11); r12 = sh4_r(12); r13 = sh4_r(13);
+    /* 8c012680  mov r13,r5 */
+    /* 8c012682  mov #4,r0 */
+    r0 = 0x4u;
+    /* 8c012684  add #24,r5 */
+    r5 = r13 + 24u;
+    /* 8c012686  fmov.s fr0,@(r0,r15) */
+    wrf32(r0 + r15, fr0);
+    /* 8c012688  jsr @r11; 8c01268a  mov r12,r4 */
+    r4 = r12;
+    a.r[0] = r12;
+    a.r[1] = r5;
+    r0 = tc_call(r11, &a);
+    fr0 = u2f(r0);
+    r11 = sh4_r(11); r12 = sh4_r(12); r13 = sh4_r(13);
+    /* 8c01268c  mov r13,r5 */
+    /* 8c01268e  mov #16,r0 */
+    r0 = 0x10u;
+    /* 8c012690  add #12,r5 */
+    r5 = r13 + 12u;
+    /* 8c012692  fmov.s fr0,@(r0,r15) */
+    wrf32(r0 + r15, fr0);
+    /* 8c012694  jsr @r11; 8c012696  mov r12,r4 */
+    r4 = r12;
+    a.r[0] = r12;
+    a.r[1] = r5;
+    r0 = tc_call(r11, &a);
+    fr0 = u2f(r0);
+    /* 8c012698  fmov.s fr0,@r15 */
+    wrf32(r15, fr0);
+    /* 8c01269a  fmul fr0,fr0 */
+    fr0 = fr0 * fr0;
+    /* 8c01269c  mov #4,r0 */
+    /* 8c01269e  mov.l @(0x8c012788),r3 */
+    /* 8c0126a0  mov r15,r4 */
+    r4 = r15;
+    /* 8c0126a2  fmov fr0,fr3 */
+    fr3 = fr0;
+    /* 8c0126a4  fmov.s @(r0,r15),fr0 */
+    fr0 = rdf32(r15 + 0x4u);
+    /* 8c0126a6  mov #24,r0 */
+    r0 = 0x18u;
+    /* 8c0126a8  fmov fr0,fr2 */
+    /* 8c0126aa  fmac fr0,fr2,fr3 */
+    fr3 = sh4_fmac(fr0, fr0, fr3);
+    /* 8c0126ac  fsqrt fr3 */
+    fr3 = sh4_fsqrt_rm(fr3);
+    /* 8c0126ae  fmov.s fr3,@(r0,r15) */
+    wrf32(r0 + r15, fr3);
+    /* 8c0126b0  mov #16,r0 */
+    /* 8c0126b2  fmov.s @(r0,r15),fr3 */
+    fr3 = rdf32(r15 + 0x10u);
+    /* 8c0126b4  mov #20,r0 */
+    r0 = 0x14u;
+    /* 8c0126b6  fneg fr3 */
+    fr3 = -fr3;
+    /* 8c0126b8  fmov.s fr3,@(r0,r15) */
+    wrf32(r0 + r15, fr3);
+    /* 8c0126ba  mov.l @(8,r15),r8 */
+    r8 = rd32(r15 + 8u);
+    /* 8c0126bc  jsr @r3; 8c0126be  add #20,r4 */
+    r4 += 20u;
+    sh4_set_r(8, r8);
+    a.r[0] = r4;
+    a.r[1] = 0;
+    r0 = tc_call(0x8c0115e4u, &a);
+    r8 = sh4_r(8);
+    /* 8c0126c0  mov.l r0,@r8 */
+    wr32(r8, r0);
+    /* 8c0126c2  mov #24,r0 */
+    r0 = 0x18u;
+    /* 8c0126c4  fmov.s @r15,fr3 */
+    fr3 = rdf32(r15);
+    /* 8c0126c6  mov r15,r4 */
+    r4 = r15;
+    /* 8c0126c8  mov.l @(0x8c012788),r3 */
+    /* 8c0126ca  fmov.s fr3,@(r0,r15) */
+    wrf32(r0 + r15, fr3);
+    /* 8c0126cc  mov #4,r0 */
+    /* 8c0126ce  fmov.s @(r0,r15),fr3 */
+    fr3 = rdf32(r15 + 0x4u);
+    /* 8c0126d0  mov #20,r0 */
+    r0 = 0x14u;
+    /* 8c0126d2  fneg fr3 */
+    fr3 = -fr3;
+    /* 8c0126d4  fmov.s fr3,@(r0,r15) */
+    wrf32(r0 + r15, fr3);
+    /* 8c0126d6  mov.l @(12,r15),r8 */
+    r8 = rd32(r15 + 12u);
+    /* 8c0126d8  jsr @r3; 8c0126da  add #20,r4 */
+    r4 += 20u;
+    sh4_set_r(8, r8);
+    a.r[0] = r4;
+    a.r[1] = 0;
+    r0 = tc_call(0x8c0115e4u, &a);
+    r8 = sh4_r(8);
+    /* 8c0126dc  mov.l r0,@r8 */
+    wr32(r8, r0);
+    /* 8c0126de  add #28,r15 */
+    r15 += 28u;
+    /* 8c0126e0  lds.l @r15+,pr */
+    pr = rd32(r15); r15 += 4u;
+    /* 8c0126e2  mov.l @r15+,r8 */
+    r8 = rd32(r15);
+    r15 += 4u;
+    /* 8c0126e4  mov.l @r15+,r11 */
+    r11 = rd32(r15);
+    r15 += 4u;
+    /* 8c0126e6  mov.l @r15+,r12 */
+    r12 = rd32(r15);
+    r15 += 4u;
+    /* 8c0126e8  rts; 8c0126ea  mov.l @r15+,r13 */
+    r13 = rd32(r15);
+    r15 += 4u;
+    sh4_set_r(8, r8); sh4_set_r(11, r11); sh4_set_r(12, r12); sh4_set_r(13, r13);
+    return;
 }

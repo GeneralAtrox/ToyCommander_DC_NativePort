@@ -1,42 +1,50 @@
 #include "game.h"
 
-/* Fits the bounding sphere of a cylinder to its two ends. The centre moves from end_a toward end_b by a weight
- * that is 0 at end_a and 1 at end_b (the weight is found from the two radii); the radius is the tapered
- * capsule's radius at that point. Outside the ends the sphere is the end's own. */
 void Shape_FitCylinderBound(CylinderBody *cylinder)
 {
-    Vec3 axis;
-    f32 axis_len_sq;
-    f32 radius_a_sq;
-    f32 radius_b_sq;
-    f32 ratio;
-    f32 weight;
-    f32 along;
-    f32 radius_sq;
+    u32 n1, n2;
+    Vec3 vec3;
+    f32 x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15;
 
-    axis.x = cylinder->end_b.x - cylinder->end_a.x;
-    axis.y = cylinder->end_b.y - cylinder->end_a.y;
-    axis.z = cylinder->end_b.z - cylinder->end_a.z;
-    axis_len_sq = Vec3_LengthSq(&axis);
-
-    radius_a_sq = cylinder->radius_a * cylinder->radius_a;
-    radius_b_sq = cylinder->radius_b * cylinder->radius_b;
-    ratio = (radius_b_sq - radius_a_sq) / axis_len_sq;
-    weight = (ratio + 1.0f) * 0.5f;
-
-    if (weight >= 1.0f) {
-        cylinder->bound.center = cylinder->end_b;
-        cylinder->bound.radius = cylinder->radius_b;
-    } else if (weight > 0.0f) {
-        cylinder->bound.center.x = cylinder->end_a.x + axis.x * weight;
-        cylinder->bound.center.y = cylinder->end_a.y + axis.y * weight;
-        cylinder->bound.center.z = cylinder->end_a.z + axis.z * weight;
-
-        along = axis_len_sq * weight;
-        radius_sq = weight * along + radius_a_sq;
-        cylinder->bound.radius = sh4_fsqrt_rm(radius_sq);
-    } else {
-        cylinder->bound.center = cylinder->end_a;
+    x1 = cylinder->end_a.x;
+    x2 = cylinder->end_b.x;
+    x3 = cylinder->end_a.y;
+    x4 = cylinder->end_b.y;
+    vec3.z = cylinder->end_b.z - cylinder->end_a.z;
+    vec3.y = x4 - x3;
+    (&vec3)->x = x2 - x1;
+    x5 = Vec3_LengthSq(&vec3);
+    x6 = cylinder->radius_a;
+    x7 = x6 * x6;
+    x8 = cylinder->radius_b;
+    x9 = ((x8 * x8 - x7) / x5 + 1.0f) * 0.5f;
+    if (!(x9 > 0.0f)) {
+        n1 = *(u32 *)&cylinder->end_a.y;
+        *(u32 *)cylinder = *(u32 *)&cylinder->end_a;
+        *(u32 *)&cylinder->bound.center.y = n1;
+        *(u32 *)&cylinder->bound.center.z = *(u32 *)&cylinder->end_a.z;
         cylinder->bound.radius = cylinder->radius_a;
+    } else {
+        if (!(1.0f > x9)) {
+            n2 = *(u32 *)&cylinder->end_b.y;
+            *(u32 *)cylinder = *(u32 *)&cylinder->end_b;
+            *(u32 *)&cylinder->bound.center.y = n2;
+            *(u32 *)&cylinder->bound.center.z = *(u32 *)&cylinder->end_b.z;
+            x10 = cylinder->radius_b;
+        } else {
+            x11 = vec3.y;
+            x12 = (&vec3)->x * x9;
+            vec3.z = vec3.z * x9;
+            vec3.y = x11 * x9;
+            (&vec3)->x = x12;
+            x13 = cylinder->end_a.y;
+            x14 = vec3.y;
+            x15 = cylinder->end_a.x + (&vec3)->x;
+            cylinder->bound.center.z = cylinder->end_a.z + vec3.z;
+            cylinder->bound.center.y = x13 + x14;
+            cylinder->bound.center.x = x15;
+            x10 = sh4_fsqrt_rm(sh4_fmac(x9, x5 * x9, x7));
+        }
+        cylinder->bound.radius = x10;
     }
 }
