@@ -74,9 +74,15 @@ typedef struct ShapeRef {
 
 /* Nonzero when the two shapes touch (g_shapeOverlapFns). */
 typedef u32 (*ShapeOverlapFn)(const ShapeRef *a, const ShapeRef *b);
+/* How Shape_OverlapsBody calls a g_shapeOverlapFns entry: body is still in r6. No entry reads it; the judge
+ * compares it (decision 8). */
+typedef u32 (*ShapeOverlapBodyFn)(const ShapeRef *a, const ShapeRef *b, const RigidBody *body_r6);
 
 /* Nonzero when the two shapes touch; fills out (normal from b towards a, depth) (g_shapeContactFns). */
 typedef u32 (*ShapeContactFn)(LibContact *out, const ShapeRef *a, const ShapeRef *b);
+/* How Shape_ContactBody calls a g_shapeContactFns entry: body is still in r7. No entry reads it; the judge
+ * compares it (decision 8). */
+typedef u32 (*ShapeContactBodyFn)(LibContact *out, const ShapeRef *a, const ShapeRef *b, const RigidBody *body_r7);
 
 /* ---- Bodies ----
  * RigidBody word 0x3c and model word 0x38 (S29 has not declared them; S28 calls them RIGIDBODY_RAY_SHAPE and

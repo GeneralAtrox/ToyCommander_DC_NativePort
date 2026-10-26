@@ -16,6 +16,9 @@ typedef struct ScriptCtx {
 } ScriptCtx;
 
 typedef s32 (*ScriptIntOp)(ScriptCtx *ctx);
+/* How Script_EvalInt tail-calls a g_scriptIntOps entry: ctx in r4 and its own copy of ctx still in r5. No entry
+ * reads r5; the judge compares it (decision 8). */
+typedef s32 (*ScriptIntOpTail)(ScriptCtx *ctx, ScriptCtx *ctx_r5);
 typedef f32 (*ScriptFloatOp)(ScriptCtx *ctx);
 #define SCRIPT_FLOAT_OP_COUNT 31  /* g_scriptFloatOps entries (0x8c0a5598..0x8c0a5614) */
 #define SCRIPT_INT_OP_COUNT 100   /* g_scriptIntOps entries (0x8c0a5614..0x8c0a57a4; the case comparators follow) */

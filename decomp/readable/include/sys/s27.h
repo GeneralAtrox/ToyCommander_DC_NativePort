@@ -24,6 +24,9 @@
  * Xmtrx_LoadRotYXZ runs Xmtrx_LoadRotY and then the tail of Xmtrx_RotateYXZ (8c061aa0): these are code
  * addresses, not globals. */
 typedef void (*XmtrxLoadFn)(const void *arg);
+/* Where a shared tail (Xmtrx_MulLoadedTail, Xmtrx_RotateMat3Tail) jumps: its caller's return address, in r2.
+ * The caller pushed fr12, fr13, fr14 and then (other bank) fr15; the tail pops them back as its stack words. */
+typedef void (*XmtrxReturnFn)(void);
 
 /* ---- Matrix stack ----
  * Xmtrx_Push stores XMTRX below g_xmtrxStack (fmov with FPSCR.SZ = 1: 8-byte pairs) and moves it down one

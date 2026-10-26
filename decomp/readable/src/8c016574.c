@@ -8,64 +8,78 @@ void Ballistic_Simulate(Vec3 *pos, BallisticState *state)
     Vec3 *velocity = &state->velocity;
     Vec3 *accel = &state->accel;
     Vec3 scaled_accel;
-    const f32 step = (f32)BALLISTIC_STEP;
+    const f32 step = 16.0f;
     f32 speed;
     s32 elapsed;
 
     *pos = state->xf.pos;
 
     for (elapsed = 0; elapsed < BALLISTIC_TICKS; elapsed += BALLISTIC_STEP) {
-        accel->x = state->gravity.x * state->gravity_scale;
-        accel->y = state->gravity.y * state->gravity_scale;
-        accel->z = state->gravity.z * state->gravity_scale;
+        Vec3 g = state->gravity;
+        f32 gscale = state->gravity_scale;
+        Vec3 v;
+        Vec3 a;
+        Vec3 p;
+
+        g.x = g.x * gscale;
+        g.y = g.y * gscale;
+        g.z = g.z * gscale;
+        accel->z = g.z;
+        accel->y = g.y;
+        accel->x = g.x;
 
         speed = sh4_fsqrt_rm(Vec3_LengthSq(velocity));
         if (speed > BALLISTIC_MAX_SPEED) {
             f32 cap = BALLISTIC_MAX_SPEED / speed;
 
-            velocity->x = velocity->x * cap;
-            velocity->y = velocity->y * cap;
-            velocity->z = velocity->z * cap;
+            v = *velocity;
+            v.x = v.x * cap;
+            v.y = v.y * cap;
+            v.z = v.z * cap;
+            velocity->z = v.z;
+            velocity->y = v.y;
+            velocity->x = v.x;
         }
 
         if (speed > 0.0f) {
-            /* The drag constant is the float one ulp below -0.0006f (the bits the original stores). */
-            const f32 drag = -0.0005999999703f;
-            f32 drag_x = drag * velocity->x;
-            f32 drag_y = drag * velocity->y;
-            f32 drag_z = drag * velocity->z;
-
-            accel->x = accel->x + drag_x;
-            accel->y = accel->y + drag_y;
-            accel->z = accel->z + drag_z;
+            a = *accel;
+            v = *velocity;
+            a.x = sh4_fmac(-0.00059999997f, v.x, a.x);
+            a.y = sh4_fmac(-0.00059999997f, v.y, a.y);
+            a.z = sh4_fmac(-0.00059999997f, v.z, a.z);
+            accel->z = a.z;
+            accel->y = a.y;
+            accel->x = a.x;
         }
 
-        scaled_accel.x = accel->x * step;
-        scaled_accel.y = accel->y * step;
-        scaled_accel.z = accel->z * step;
+        a = *accel;
+        scaled_accel.x = a.x * step;
+        scaled_accel.y = a.y * step;
+        scaled_accel.z = a.z * step;
 
-        {
-            f32 move_x = velocity->x * step;
-            f32 move_y = velocity->y * step;
-            f32 move_z = velocity->z * step;
+        p = *pos;
+        v = *velocity;
+        p.x = sh4_fmac(step, v.x, p.x);
+        p.y = sh4_fmac(step, v.y, p.y);
+        p.z = sh4_fmac(step, v.z, p.z);
+        pos->z = p.z;
+        pos->y = p.y;
+        pos->x = p.x;
 
-            pos->x = pos->x + move_x;
-            pos->y = pos->y + move_y;
-            pos->z = pos->z + move_z;
-        }
+        p = *pos;
+        p.x = sh4_fmac(8.5f, scaled_accel.x, p.x);
+        p.y = sh4_fmac(8.5f, scaled_accel.y, p.y);
+        p.z = sh4_fmac(8.5f, scaled_accel.z, p.z);
+        pos->z = p.z;
+        pos->y = p.y;
+        pos->x = p.x;
 
-        {
-            f32 kick_x = 8.5f * scaled_accel.x;
-            f32 kick_y = 8.5f * scaled_accel.y;
-            f32 kick_z = 8.5f * scaled_accel.z;
-
-            pos->x = pos->x + kick_x;
-            pos->y = pos->y + kick_y;
-            pos->z = pos->z + kick_z;
-        }
-
-        velocity->x = velocity->x + scaled_accel.x;
-        velocity->y = velocity->y + scaled_accel.y;
-        velocity->z = velocity->z + scaled_accel.z;
+        v = *velocity;
+        v.x = v.x + scaled_accel.x;
+        v.y = v.y + scaled_accel.y;
+        v.z = v.z + scaled_accel.z;
+        velocity->z = v.z;
+        velocity->y = v.y;
+        velocity->x = v.x;
     }
 }
