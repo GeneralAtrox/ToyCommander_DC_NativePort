@@ -21,14 +21,15 @@ u32 Bench_Run(s32 frames, u32 text_argb)
     s32 scene_on;
     f32 total_seconds;
     f32 fps;
+    f32 last_line_y;
 
     mouse_cursor_saved = g_mouseCursorOn;
-    frame_open = g_frameIsOpenFn();
+    frame_open = ((s32 (*)(s32, u32, f32, f32))g_frameIsOpenFn)(frames, text_argb, 0.0f, 0.0f);
     if (g_renderMode == RENDER_MODE_PVR) {
         Pvr_RecordLists();
     }
     if (frame_open != 0) {
-        g_frameEndFn();
+        ((void (*)(s32, u32, f32, f32))g_frameEndFn)(frames, 0, 0.0f, 0.0f);
     }
 
     g_mouseCursorOn = 1;
@@ -58,20 +59,22 @@ u32 Bench_Run(s32 frames, u32 text_argb)
         if (scene_on != 0) {
             /* Lines are stacked one glyph height apart, starting 30 units down. */
             if (g_blinkOn != 0) {
-                Text_Printf(10.0f, 30.0f, g_strBenchTitle, float_bits(10.0f));
+                Text_Printf(10.0f, 30.0f, g_strBenchTitle);
             }
             Text_Printf(10.0f, g_defaultFont.glyph_h + 30.0f, g_strBenchSystem, g_benchSystemTicks);
-            Text_Printf(10.0f, 2.0f * g_defaultFont.glyph_h + 30.0f, g_strBenchScene, g_benchSceneTicks);
+            Text_Printf(10.0f, sh4_fmac(2.0f, g_defaultFont.glyph_h, 30.0f), g_strBenchScene,
+                        g_benchSceneTicks);
 
             total_seconds = Timer_TicksToSeconds(g_benchTotalTicks);
-            Text_Printf(10.0f, 3.0f * g_defaultFont.glyph_h + 30.0f, g_strBenchTotal, g_benchTotalTicks,
-                        float_bits(total_seconds));
+            last_line_y = sh4_fmac(3.0f, g_defaultFont.glyph_h, 30.0f);
+            Text_Printf(10.0f, last_line_y, g_strBenchTotal, g_benchTotalTicks, float_bits(total_seconds));
             if (g_benchTotalTicks != 0) {
                 fps = 1.0f / Timer_TicksToSeconds(g_benchTotalTicks);
-                Text_Printf(10.0f, 4.0f * g_defaultFont.glyph_h + 30.0f, g_strBenchFps, float_bits(fps));
+                last_line_y = sh4_fmac(4.0f, g_defaultFont.glyph_h, 30.0f);
+                Text_Printf(10.0f, last_line_y, g_strBenchFps, float_bits(fps));
             }
 
-            g_frameEndFn();
+            ((void (*)(s32, u32, f32, f32))g_frameEndFn)(g_benchTotalTicks, 0, 10.0f, last_line_y);
         }
 
         g_benchSceneTicks = Timer_Lap(&g_benchTimer);

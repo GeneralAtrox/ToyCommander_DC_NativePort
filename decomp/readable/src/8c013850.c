@@ -14,12 +14,12 @@ static void cross_product(Vec3 *out, const Vec3 *a, const Vec3 *b)
     out->z = a->x * b->y - a->y * b->x;
 }
 
-/* out += b * s, term by term */
+/* out += b * s, term by term (fused multiply-add, as the SH-4 FMAC does it) */
 static void vec3_add_scaled(Vec3 *out, const Vec3 *b, f32 s)
 {
-    out->x = b->x * s + out->x;
-    out->y = b->y * s + out->y;
-    out->z = b->z * s + out->z;
+    out->x = sh4_fmac(s, b->x, out->x);
+    out->y = sh4_fmac(s, b->y, out->y);
+    out->z = sh4_fmac(s, b->z, out->z);
 }
 
 /* With row 1 set: row 0 = normalize(row 1 x row 2), then row 2 = normalize(row 0 x row 1).
@@ -269,7 +269,7 @@ void Unit_StepK10Physics(Entity *e)
             } else if (0.19999999f > pose_dot) {
                 pose_dot = 0.19999999f;
             }
-            scale = -(((pose_dot * 0.19999997f) + -0.23999998f) * accel_scale * 5.0f);
+            scale = -(sh4_fmac(pose_dot, 0.19999997f, -0.23999998f) * accel_scale * 5.0f);
         }
         vec3_add_scaled(&dyn->accel, dir, scale);
     }

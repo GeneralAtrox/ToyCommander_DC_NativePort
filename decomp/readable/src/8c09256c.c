@@ -17,12 +17,12 @@ static void VecSub(Vec3 *out, const Vec3 *a, const Vec3 *b)
     out->z = a->z - b->z;
 }
 
-/* out = start + t * dir */
+/* out = start + t * dir (fused multiply-add, as the FPU's fmac does it) */
 static void VecAlong(Vec3 *out, const Vec3 *start, const Vec3 *dir, f32 t)
 {
-    out->x = start->x + t * dir->x;
-    out->y = start->y + t * dir->y;
-    out->z = start->z + t * dir->z;
+    out->x = sh4_fmac(t, dir->x, start->x);
+    out->y = sh4_fmac(t, dir->y, start->y);
+    out->z = sh4_fmac(t, dir->z, start->z);
 }
 
 /* Signed distance of p from the plane through planePoint, along normal. */
@@ -130,10 +130,10 @@ void Lib_EdgeTaperedCapsuleDepth(f32 *point, f32 *minDepth, const f32 *planePoin
         a1 = Vec3_Dot(&scratch, &frame.row[1]);
         a2 = Vec3_Dot(&scratch, &frame.row[2]);
 
-        radiusAtA2 = radiusA + a2 * slope;
+        radiusAtA2 = sh4_fmac(a2, slope, radiusA);
 
         qa = e0 * e0 + e1 * e1 - (slope * e2) * (slope * e2);
-        qb = e0 * a0 - (radiusAtA2 * slope) * e2 + a1 * e1;
+        qb = sh4_fmac(a1, e1, e0 * a0 - (radiusAtA2 * slope) * e2);
         cc = (a0 * a0 + a1 * a1) - radiusAtA2 * radiusAtA2;
 
         disc = qb * qb - qa * cc;

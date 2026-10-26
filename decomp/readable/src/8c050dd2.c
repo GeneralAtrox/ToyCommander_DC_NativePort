@@ -21,5 +21,5 @@ void JointPose_Blend(JointPose *out, const JointPose *a, const JointPose *b, f32
     out->rot_x = blend_angle(a->rot_x, weight_a, b->rot_x, weight_b);
     out->rot_y = blend_angle(a->rot_y, weight_a, b->rot_y, weight_b);
     out->rot_z = blend_angle(a->rot_z, weight_a, b->rot_z, weight_b);
-    out->scale = b->scale * weight_b + weight_a * a->scale;
+    out->scale = sh4_fmac(weight_a, a->scale, b->scale * weight_b);
 }

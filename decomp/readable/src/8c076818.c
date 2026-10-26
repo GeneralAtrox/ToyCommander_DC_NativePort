@@ -30,7 +30,9 @@ void Lib_WindowDrawFocus(LibWindow *window)
     g_clipMinY = 0.0f;
     g_clipMaxX = clip_max_x;
     g_clipMaxY = clip_max_y;
-    g_clipRectFn(sh4_ftrc(g_clipMinX), sh4_ftrc(g_clipMinY), sh4_ftrc(clip_max_x), sh4_ftrc(clip_max_y));
+    ((void (*)(s32, s32, s32, s32, f32, f32, f32, f32))g_clipRectFn)(
+        sh4_ftrc(g_clipMinX), sh4_ftrc(g_clipMinY), sh4_ftrc(clip_max_x), sh4_ftrc(clip_max_y),
+        0.0f, clip_max_x, clip_max_y, 0.0f);
 
     Lib_DrawRectFrame(0xff000000u, item->rect[0], item->rect[1], item->rect[2], item->rect[3], 0.9999999f);
 

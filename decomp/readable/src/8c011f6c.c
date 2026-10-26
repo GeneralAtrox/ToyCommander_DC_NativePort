@@ -63,7 +63,7 @@ void Camera_UpdateKind11(s32 view, f32 cam_r0x, f32 cam_r0y, f32 cam_r0z, f32 ca
     /* The tilt eases towards the target, unless it was reset. */
     tilt = roll_target;
     if (vp->cam_tilt != CAM_LAG_RESET) {
-        tilt = sh4_ftrc(0.79999995f * (f32)vp->cam_tilt + (f32)roll_target * 0.19999999f);
+        tilt = sh4_ftrc(sh4_fmac(0.79999995f, (f32)vp->cam_tilt, (f32)roll_target * 0.19999999f));
     }
     vp->cam_tilt = tilt;
 
@@ -95,9 +95,9 @@ void Camera_UpdateKind11(s32 view, f32 cam_r0x, f32 cam_r0y, f32 cam_r0z, f32 ca
 
     /* Lean: the body's angular momentum drives the pitch and yaw targets, which the lag values ease towards. */
     pitch_target = -Vec3_DotXyz(&body->dyn.ang_momentum, body->xform.rot.row[0].x, body->xform.rot.row[1].x, body->xform.rot.row[2].x) / (BODY_K11_PITCH_SCALE(body) * 1100.0f) * 3000.0f;
-    vp->cam_pitch_lag = sh4_ftrc(0.9f * ((f32)vp->cam_pitch_lag - pitch_target) + pitch_target);
+    vp->cam_pitch_lag = sh4_ftrc(sh4_fmac(0.9f, (f32)vp->cam_pitch_lag - pitch_target, pitch_target));
     yaw_target = -Vec3_DotXyz(&body->dyn.ang_momentum, body->xform.rot.row[0].y, body->xform.rot.row[1].y, body->xform.rot.row[2].y) / (BODY_K11_YAW_SCALE(body) * 1100.0f) * 3000.0f;
-    vp->cam_yaw_lag = sh4_ftrc(0.9f * ((f32)vp->cam_yaw_lag - yaw_target) + yaw_target);
+    vp->cam_yaw_lag = sh4_ftrc(sh4_fmac(0.9f, (f32)vp->cam_yaw_lag - yaw_target, yaw_target));
 
     pitch += vp->cam_pitch_lag;
     yaw += vp->cam_yaw_lag;

@@ -80,7 +80,7 @@ void Camera_UpdateDefault(s32 view, f32 cam_r0x, f32 cam_r0y, f32 cam_r0z, f32 c
     }
     steer = (-spin / (*(f32 *)((u8 *)body + 0x120) * scale)) * 3000.0f;
 
-    smoothed = steer + 0.9f * ((f32)vp->cam_yaw_lag - steer);
+    smoothed = sh4_fmac(0.9f, (f32)vp->cam_yaw_lag - steer, steer);
     vp->cam_yaw_lag = sh4_ftrc(smoothed);
     yaw = yaw + vp->cam_yaw_lag;
 

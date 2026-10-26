@@ -47,7 +47,7 @@ void Menu_DrawOverlay(void)
             if ((s32)elapsed < 0) {
                 fade = fade + 4294967296.0f;
             }
-            fade = fade * 0.001f;
+            fade = fade * 0.0009999999f;
             if (fade > 1.0f) {
                 g_overlayClockStart = 0u;
                 fade = 1.0f;
@@ -70,7 +70,7 @@ void Menu_DrawOverlay(void)
     if (g_overlayDrawDiscA != 0u) {
         center = g_overlayDiscCenterA;
         g_overlayDrawDiscA = 0u;
-        radius = 200.0f + 100.0f * Math_Cos((s32)(g_gameTime * 50u));
+        radius = sh4_fmac(100.0f, Math_Cos((s32)(g_gameTime * 50u)), 200.0f);
         Draw_DiscOpaque(&center, 0xffb9bcdcu, 0xff1031c9u, 0xff04192eu, radius, 400.0f);
     }
 
@@ -105,8 +105,8 @@ void Menu_DrawOverlay(void)
         if (visible == 0) {
             continue;
         }
-        x1 = anim_x + anim_scale * image->width;
-        y1 = anim_y + anim_scale * image->height;
+        x1 = sh4_fmac(anim_scale, image->width, anim_x);
+        y1 = sh4_fmac(anim_scale, image->height, anim_y);
         Menu_DrawSprite(&image->sprite, image->sprite.texture, image->tint, (s32)anim_angle,
                         anim_x, anim_y, x1, y1, anim_depth);
     }
@@ -125,8 +125,8 @@ void Menu_DrawOverlay(void)
             if (visible == 0) {
                 continue;
             }
-            x1 = anim_x + anim_scale * button->width;
-            y1 = anim_y + anim_scale * button->height;
+            x1 = sh4_fmac(anim_scale, button->width, anim_x);
+            y1 = sh4_fmac(anim_scale, button->height, anim_y);
             if (g_overlaySelectedButton != index) {
                 Menu_DrawSprite(&button->sprite, button->sprite.texture, OVERLAY_WHITE, (s32)anim_angle,
                                 anim_x, anim_y, x1, y1, anim_depth);
@@ -138,8 +138,8 @@ void Menu_DrawOverlay(void)
                 shrink = (button->width * button->base_scale - button->width * button->scale) * 0.5f;
                 anim_x = anim_x - shrink;
                 anim_y = anim_y - shrink;
-                x1 = anim_x + button->base_scale * button->width;
-                y1 = anim_y + button->base_scale * button->height;
+                x1 = sh4_fmac(button->base_scale, button->width, anim_x);
+                y1 = sh4_fmac(button->base_scale, button->height, anim_y);
                 Menu_DrawSprite(&button->sprite, button->sprite.texture, OVERLAY_WHITE, 0,
                                 anim_x, anim_y, x1, y1, anim_depth + 0.0009999999f);
             }
@@ -186,7 +186,7 @@ void Menu_DrawOverlay(void)
             continue;
         }
 
-        Shc_StrCpyUnaligned(line, text_str, (u32)text->anim);
+        Shc_StrCpyUnaligned(line, text_str, 0u);
         line_start = line;
         for (;;) {
             line_end = strchr(line_start, '\r');
@@ -195,7 +195,7 @@ void Menu_DrawOverlay(void)
             }
             Menu_DrawShadowText(line_start, (s32)anim_angle, text->flags, text->color, text->color_b,
                                 (s32)anim_done, anim_scale, anim_x, pen_y, anim_depth);
-            pen_y = pen_y + 38.0f * anim_scale;
+            pen_y = sh4_fmac(38.0f, anim_scale, pen_y);
             if (line_end == 0) {
                 break;
             }

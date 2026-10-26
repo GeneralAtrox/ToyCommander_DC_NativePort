@@ -17,9 +17,13 @@ static int GridNode_CellsEqual(const s32 *cells, const GridNode *node)
  * Nothing is done when the node is already there. */
 void GridNode_Move(const s32 *cells, GridNode *node)
 {
+    void (*remove)(GridNode *node, GridNode *second);
+
     if (GridNode_CellsEqual(cells, node)) {
         return;
     }
-    node->remove(node);
+    /* remove receives the node in r4 and again in r5 */
+    remove = (void (*)(GridNode *, GridNode *))node->remove;
+    remove(node, node);
     node->insert(cells, node);
 }

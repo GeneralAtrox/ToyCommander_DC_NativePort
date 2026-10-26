@@ -4,12 +4,9 @@
 f32 Quat_Dot(const Quat *a, const Quat *b)
 {
     f32 xyz_dot;
-    f32 w_product;
 
     xyz_dot = Vec3_Dot((const Vec3 *)a, (const Vec3 *)b);
 
-    /* Kept in a local: adding the product inline gives -0 on x86 where SH-4 gives +0. */
-    w_product = a->w * b->w;
-
-    return xyz_dot + w_product;
+    /* One fused multiply-add with a single rounding, as the SH-4 fmac does it. */
+    return sh4_fmac(b->w, a->w, xyz_dot);
 }

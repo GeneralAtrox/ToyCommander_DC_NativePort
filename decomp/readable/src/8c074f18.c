@@ -11,5 +11,5 @@ void Lib_VtxLerpTexAttrAlpha(LibPvrVertexTexF *out, const LibClipTexAttr *a, con
 
     aAlpha = a->alpha;
     alphaDelta = b->alpha - aAlpha;
-    out->base_a = aAlpha + t * alphaDelta;
+    out->base_a = sh4_fmac(t, alphaDelta, aAlpha);
 }

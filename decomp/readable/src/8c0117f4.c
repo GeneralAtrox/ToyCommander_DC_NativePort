@@ -45,7 +45,6 @@ void Camera_UpdateKind10(s32 view, f32 cam_r0x, f32 cam_r0y, f32 cam_r0z, f32 ca
     f32 aim_up;
     f32 slope;
     f32 slope_angle;
-    f32 step;
     s32 tilt;
     s32 limit;
     s32 target;
@@ -116,7 +115,7 @@ void Camera_UpdateKind10(s32 view, f32 cam_r0x, f32 cam_r0y, f32 cam_r0z, f32 ca
     turn = -yaw_spin / (BODY_SPIN_RADIUS(body) * accel_limit);
     turn = turn * 3000.0f;
     lag = (f32)vp->cam_yaw_lag - turn;
-    smoothed = turn + 0.9f * lag;
+    smoothed = sh4_fmac(0.9f, lag, turn);
     vp->cam_yaw_lag = sh4_ftrc(smoothed);
     yaw_a = yaw_a + vp->cam_yaw_lag;
     Mat3_FromFrameAngles(&cam.rot, &up, pitch_a, yaw_a, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
@@ -171,9 +170,9 @@ void Camera_UpdateKind10(s32 view, f32 cam_r0x, f32 cam_r0y, f32 cam_r0z, f32 ca
             offset.y = body->xform.rot.row[1].y;
             offset.z = body->xform.rot.row[2].y;
             scale = Vec3_Dot(&offset, eye) * blend;
-            cam.pos.x = cam.pos.x + scale * offset.x;
-            cam.pos.y = cam.pos.y + scale * offset.y;
-            cam.pos.z = cam.pos.z + scale * offset.z;
+            cam.pos.x = sh4_fmac(scale, offset.x, cam.pos.x);
+            cam.pos.y = sh4_fmac(scale, offset.y, cam.pos.y);
+            cam.pos.z = sh4_fmac(scale, offset.z, cam.pos.z);
         }
 
         /* Offset from the camera to the aim point, turned into the tilt angle. */
@@ -186,9 +185,9 @@ void Camera_UpdateKind10(s32 view, f32 cam_r0x, f32 cam_r0y, f32 cam_r0z, f32 ca
         eye->z = cam.rot.row[2].x;
         aim_depth = Vec3_Dot(&offset, eye);
         neg_depth = -aim_depth;
-        offset.x = offset.x + neg_depth * eye->x;
-        offset.y = offset.y + neg_depth * eye->y;
-        offset.z = offset.z + neg_depth * eye->z;
+        offset.x = sh4_fmac(neg_depth, eye->x, offset.x);
+        offset.y = sh4_fmac(neg_depth, eye->y, offset.y);
+        offset.z = sh4_fmac(neg_depth, eye->z, offset.z);
         Vec3_Normalize(&offset, &offset);
         aim_fwd = Vec3_DotXyz(&offset, cam.rot.row[0].z, cam.rot.row[1].z, cam.rot.row[2].z);
         tilt = sh4_ftrc(Math_Acos(aim_fwd) * 10430.378f);
@@ -218,8 +217,7 @@ void Camera_UpdateKind10(s32 view, f32 cam_r0x, f32 cam_r0y, f32 cam_r0z, f32 ca
             if (vp->cam_tilt == CAM_LAG_RESET) {
                 vp->cam_tilt = target;
             } else {
-                step = 0.25f * (f32)(target - vp->cam_tilt);
-                vp->cam_tilt = sh4_ftrc((f32)vp->cam_tilt + step);
+                vp->cam_tilt = sh4_ftrc(sh4_fmac(0.25f, (f32)(target - vp->cam_tilt), (f32)vp->cam_tilt));
             }
         } else {
             if (vp->cam_tilt == CAM_LAG_RESET) {

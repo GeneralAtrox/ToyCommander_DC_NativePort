@@ -21,11 +21,6 @@ static f32 MulDn(f32 a, f32 b)
     return FlushDenormal(a * b);
 }
 
-static f32 AddDn(f32 a, f32 b)
-{
-    return FlushDenormal(a + b);
-}
-
 static f32 SubDn(f32 a, f32 b)
 {
     return FlushDenormal(a - b);
@@ -61,9 +56,9 @@ static void AddScaledRow(Vec3 *acc, const Vec3 *v, f32 scale)
     Vec3 old = ReadRow(acc);
     Vec3 result;
 
-    result.x = AddDn(MulDn(src.x, scale), old.x);
-    result.y = AddDn(MulDn(src.y, scale), old.y);
-    result.z = AddDn(MulDn(src.z, scale), old.z);
+    result.x = sh4_fmac(scale, src.x, old.x);
+    result.y = sh4_fmac(scale, src.y, old.y);
+    result.z = sh4_fmac(scale, src.z, old.z);
     *acc = result;
 }
 
@@ -92,6 +87,7 @@ void Mat3_FromFrameAngles(Mat3 *out, const Mat3 *frame, s32 angle_a, s32 angle_b
     f32 coef_row0;
     f32 coef_row1;
     f32 coef_row2;
+    u32 entry_r13;
 
     (void)unused_fr4;
     (void)unused_fr5;
@@ -100,7 +96,8 @@ void Mat3_FromFrameAngles(Mat3 *out, const Mat3 *frame, s32 angle_a, s32 angle_b
     (void)unused_fr8;
     (void)unused_fr9;
     (void)unused_fr10;
-    (void)pass_fr11;
+
+    entry_r13 = sh4_r(13);
 
     sh4_fsca(angle_a, &sin_a, &cos_a);
     sh4_fsca(angle_b, &sin_b, &cos_b);
@@ -116,10 +113,14 @@ void Mat3_FromFrameAngles(Mat3 *out, const Mat3 *frame, s32 angle_a, s32 angle_b
     out->row[1] = frame->row[2];
 
     CrossRows(&out->row[0], &out->row[1], &out->row[2]);
+    sh4_set_r(13, (u32)(uintptr_t)out);
+    sh4_set_fr(11, pass_fr11);
     Vec3_Normalize(&out->row[0], &out->row[0]);
 
     CrossRows(&out->row[1], &out->row[2], &out->row[0]);
+    sh4_set_fr(11, pass_fr11);
     Vec3_Normalize(&out->row[1], &out->row[1]);
 
     Mat3_Transpose(out, out);
+    sh4_set_r(13, entry_r13);
 }

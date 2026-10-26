@@ -1,5 +1,9 @@
 #include "game.h"
 
+/* An EffectPosFn as the original calls it: the four integer arguments (r4..r7) and four float arguments (fr4..fr7). */
+typedef s32 (*PosCallFn)(Transform *out, const void *user, const Transform *origin, const void *user_a,
+                         f32 f4, f32 f5, f32 f6, f32 f7);
+
 /* The VecAcc_* accumulator: fr14 = x, fr13 = y, fr12 = z. */
 static void vacc_load(Vec3 *acc)
 {
@@ -49,7 +53,7 @@ static f32 jitter_term(f32 base, f32 jitter)
 {
     f32 r = (f32)rand();
 
-    return base + 3.0518509e-05f * (jitter * r);
+    return sh4_fmac(3.0518509e-05f, jitter * r, base);
 }
 
 /* Scales each component of v by its own random factor, x first. */
@@ -266,8 +270,9 @@ static void non_beam_segment(FxParticle *particle, const FxEmitterDesc *desc, co
         const Transform *xf = (const Transform *)((const u8 *)emitter + 0x20);
 
         particle->to = xf->pos;
-        Xmtrx_LoadMat3(&xf->rot);
         vacc_store(acc);
+        Xmtrx_LoadMat3(&xf->rot);
+        vacc_load(acc);
         VecAcc_TransformDir();
         vacc_load(acc);
     }
@@ -377,7 +382,9 @@ FxEmitter *Effect_SpawnEmitter(const FxEmitterDesc *desc, u32 unused_r5, const T
         } else if ((flags & 0x00800000u) != 0u) {
             mode = 5u;
         } else {
-            pos_fn((Transform *)((u8 *)emitter + 0x20), (const void *)((u8 *)emitter + 0x50));
+            /* the callee also reads the origin (r6), user_a (r7) and fr4..fr7 (zero here) */
+            ((PosCallFn)pos_fn)((Transform *)((u8 *)emitter + 0x20), (const void *)((u8 *)emitter + 0x50),
+                                origin, user_a, 0.0f, 0.0f, 0.0f, 0.0f);
             *(EffectPosFn *)((u8 *)emitter + 0x5c) = NULL;
         }
     }

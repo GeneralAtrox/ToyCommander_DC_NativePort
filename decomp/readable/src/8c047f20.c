@@ -122,7 +122,7 @@ static int TextBox_LayoutPass(const char *text, u32 length, f32 x0, f32 y0, f32 
         words[count].color = color;
         count = count + 1;
         pen_x = pen_x + width;
-        pen_x = 10.0f * scale + pen_x;
+        pen_x = sh4_fmac(10.0f, scale, pen_x);
     }
 
     *word_count = count;
@@ -146,7 +146,7 @@ void TextBox_Layout(const char *text, f32 x0, f32 y0, f32 x1, f32 y1, f32 scale)
     if ((s32)length >= TEXT_BUFFER_MAX) {
         length = TEXT_BUFFER_MAX;
     }
-    indent_x = 0.099999994f * (x1 - x0) + x0;
+    indent_x = sh4_fmac(0.099999994f, x1 - x0, x0);
 
     while (!TextBox_LayoutPass(text, length, x0, y0, x1, y1, indent_x, scale, &word_count)) {
         scale = scale - 0.049999997f * scale;

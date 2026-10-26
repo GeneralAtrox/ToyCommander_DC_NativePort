@@ -59,8 +59,8 @@ void Unit_AnimateTreads(Entity *e, f32 step)
 
     if (fabs_bits(forward_speed) > 0.0001f) {
         advance = forward_speed * g_timeStep;
-        tread_uv[0] = wrap_tread_uv(tread_rates[0] * advance + tread_uv[0]);
-        tread_uv[1] = wrap_tread_uv(tread_rates[1] * advance + tread_uv[1]);
+        tread_uv[0] = wrap_tread_uv(sh4_fmac(tread_rates[0], advance, tread_uv[0]));
+        tread_uv[1] = wrap_tread_uv(sh4_fmac(tread_rates[1], advance, tread_uv[1]));
         return;
     }
 

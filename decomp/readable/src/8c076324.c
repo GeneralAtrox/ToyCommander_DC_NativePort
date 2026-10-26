@@ -15,7 +15,7 @@ static const char *FileBrowser_EntryName(LibFileBrowser *browser, s32 index)
  * when the browser was refilled, 0 when nothing was opened. */
 s32 Lib_FileBrowserOpenSelected(LibFileBrowser *browser)
 {
-    char path[0x100];
+    char path[0x104];
     LibListView *list;
     LibWindow *window;
     const char *name;
@@ -45,8 +45,11 @@ s32 Lib_FileBrowserOpenSelected(LibFileBrowser *browser)
         name = FileBrowser_EntryName(browser, selected) + 1;
         Shc_StrCpyUnaligned(path, name, (u32)(uintptr_t)&browser->entries);
 
+        /* Drops the closing '>'; an empty name has none. */
         length = strlen(path);
-        path[length - 1u] = '\0';
+        if (length > 0u) {
+            path[length - 1u] = '\0';
+        }
 
         Fs_ChangeDir(path);
 

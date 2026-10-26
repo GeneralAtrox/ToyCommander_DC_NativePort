@@ -19,7 +19,7 @@ void Unit_SelectNextItem(Entity *carrier)
 {
     UnitExt *unit = ENTITY_UNIT(carrier);
     UnitSlots *slots = unit->slots_info;
-    s32 slotCount = unit->def->slot_icons->count;
+    s32 slotCount;
     s32 next;
     s32 found;
 
@@ -27,6 +27,7 @@ void Unit_SelectNextItem(Entity *carrier)
         return;
     }
 
+    slotCount = unit->def->slot_icons->count;
     if (slots->selected == slotCount - 1) {
         next = 0;
     } else {

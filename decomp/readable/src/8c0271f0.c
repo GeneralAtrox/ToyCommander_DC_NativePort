@@ -1,5 +1,11 @@
 #include "game.h"
 
+/* Calls a frame hook; the original passes one word in r4 (the hooks read it, so it is not a plain FrameHookFn). */
+static s32 call_frame_hook(FrameHookFn hook, u32 arg)
+{
+    return ((s32 (*)(u32))hook)(arg);
+}
+
 /* Runs one game frame: input and cheats, quit requests, the pause state, the scene start and end requests,
  * the running scene's update, then the frame's drawing. Returns 1 to quit, the result of the level record when
  * the scene ends, else 0. r8 holds the caller's value again on every exit. */
@@ -136,13 +142,13 @@ s32 Game_RunFrame(f32 step, u32 passthrough)
             }
             g_frameGroup9 = 1;
             if (g_group9ExtraFrames != 0) {
-                g_frameBeginFn();
+                call_frame_hook(g_frameBeginFn, g_gameFlags);
                 Frame_Finish(0);
             }
         } else {
             g_frameGroup9 = 0;
         }
-        frame_begun = g_frameBeginFn();
+        frame_begun = call_frame_hook(g_frameBeginFn, g_gameFlags);
     } else {
         g_frameDrawsWorld = 0;
         g_frameGroup9 = 0;
@@ -150,7 +156,7 @@ s32 Game_RunFrame(f32 step, u32 passthrough)
             == (GAME_FLAG_SCENE_STARTED | GAME_FLAG_PAUSE_SNAPSHOT)) {
             frame_begun = Frame_BeginWithSnapshot();
         } else {
-            frame_begun = g_frameBeginFn();
+            frame_begun = call_frame_hook(g_frameBeginFn, 0x220u);
         }
     }
 
@@ -166,14 +172,14 @@ s32 Game_RunFrame(f32 step, u32 passthrough)
             if (g_group9ExtraFrames != 0) {
                 if (g_viewCount == 3) {
                     Frame_Finish(0);
-                    g_frameBeginFn();
+                    call_frame_hook(g_frameBeginFn, (u32)frame_begun);
                     Hud_DrawSpareViewport();
                 }
                 g_group9ExtraFrames -= 1;
             }
             Frame_Finish(1);
         } else {
-            g_frameEndFn();
+            call_frame_hook(g_frameEndFn, (u32)frame_begun);
         }
     }
 

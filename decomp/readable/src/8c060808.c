@@ -38,6 +38,8 @@ void Grid_WalkRayCells(const Vec3 *grid_min, const Vec3 *cells_per_unit, s32 dim
     f32 t_max[3];
     s32 rank;
     f32 floor_value;
+    f32 visit_a;
+    f32 visit_b;
 
     origin.x = origin_x;
     origin.y = origin_y;
@@ -128,13 +130,18 @@ void Grid_WalkRayCells(const Vec3 *grid_min, const Vec3 *cells_per_unit, s32 dim
         }
     }
 
+    /* the callback also receives two floats: the first call gets dist[0] and dist[2], later ones t_delta[2] and t_delta[1] */
+    visit_a = dist[0];
+    visit_b = dist[2];
     while (cell_in_grid(cell, dim_x, dim_y, dim_z)) {
-        if (visit(cell[0], cell[1], cell[2], q) == 0) {
+        if (((s32 (*)(s32, s32, s32, GridQuery *, f32, f32))visit)(cell[0], cell[1], cell[2], q, visit_a, visit_b) == 0) {
             return;
         }
         if (cell[0] == end_cell[0] && cell[1] == end_cell[1] && cell[2] == end_cell[2]) {
             return;
         }
+        visit_a = t_delta[2];
+        visit_b = t_delta[1];
 
         /* the next boundary: a minor axis if one comes before the major axis's */
         if (t_max[1] < 0.0f || t_max[2] < 0.0f) {

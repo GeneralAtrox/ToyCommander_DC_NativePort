@@ -1,86 +1,188 @@
 #include "game.h"
 
-/* Writes a modifier volume header (four words) to the TA block at dst_addr. A textured header takes its TSP size
- * bits and its TCW from the texture; an untextured header writes only three words. */
-static void ModVol_WriteHeader(u32 dst_addr, const PvrPolyHeader *src)
-{
-    u32 *dst;
-    u32 pcw;
-    u32 tsp;
-    const SpriteTexture *texture;
+/* Store-queue model: a store into the 0xe0000000.. window lands in RAM and marks its bytes in the queue; a pref
+ * sends the queue to its RAM block, the marked bytes from the queue and the rest from the block it last held. */
+typedef struct SqQueues {
+    u32 from[2];             /* RAM block each queue last held (0: none) */
+    u32 marked[2];           /* bytes stored into each queue since its last pref */
+    u8 bytes[2][32];
+} SqQueues;
 
-    dst = (u32 *)(uintptr_t)dst_addr;
-    pcw = src->pcw;
-    dst[0] = pcw;
-    dst[1] = src->isp;
-    tsp = src->tsp;
-    if ((pcw & PVR_PCW_TEXTURE) == 0u) {
-        dst[2] = tsp;
-        return;
-    }
-    texture = src->texture;
-    dst[2] = (tsp & ~LIB_PVR_TSP_SIZE_MASK) | texture->tsp_size;
-    dst[3] = texture->tcw;
+static int sq_in(u32 a)
+{
+    return a - 0xe0000000u < 0x04000000u;
 }
 
-/* Ends the modifier volume being written at r14: moves its last two triangles up one block and writes the volume
- * header before them as the last polygon. With the translucent modifier list in use, the volume is also copied
- * into the opaque modifier list. */
+/* The RAM block a store-queue address maps to (0x8c000000 = 0xe0000000 ^ MEM_COPY_SQ_XOR). */
+static u32 sq_block_of(u32 a)
+{
+    return (a & 0x00ffffe0u) | (0xe0000000u ^ MEM_COPY_SQ_XOR);
+}
+
+static void sq_held(SqQueues *q, u32 b)
+{
+    u32 k;
+    if (!sq_in(b))
+        return;
+    k = (b >> 5) & 1u;
+    q->from[k] = sq_block_of(b);
+    q->marked[k] = 0;
+}
+
+static void sq_start(SqQueues *q, u32 p)
+{
+    q->from[0] = 0;
+    q->from[1] = 0;
+    q->marked[0] = 0;
+    q->marked[1] = 0;
+    p &= 0xffffffe0u;
+    if (sq_in(p)) {
+        sq_held(q, p - 0x40u);
+        sq_held(q, p - 0x20u);
+    }
+}
+
+static void sq_put(SqQueues *q, u32 a, u32 n, u32 v)
+{
+    u32 i;
+    for (i = 0; i < n; i++) {
+        u32 b = a + i;
+        u32 k = (b >> 5) & 1u;
+        if (sq_in(b)) {
+            q->marked[k] |= 1u << (b & 31u);
+            q->bytes[k][b & 31u] = (u8)(v >> (8u * i));
+        }
+    }
+}
+
+static void sq_store32(SqQueues *q, u32 a, u32 v)
+{
+    *(u32 *)(uintptr_t)a = v;
+    sq_put(q, a, 4u, v);
+}
+
+static void sq_pref(SqQueues *q, u32 a)
+{
+    u8 block[32];
+    u32 k, to, from, j;
+    if (!sq_in(a))
+        return;
+    k = (a >> 5) & 1u;
+    to = sq_block_of(a);
+    from = q->from[k] ? q->from[k] : to;
+    for (j = 0; j < 32u; j++) {
+        if ((q->marked[k] >> j) & 1u)
+            block[j] = q->bytes[k][j];
+        else if (from != to)
+            block[j] = *(u8 *)(uintptr_t)(from + j);
+        else
+            block[j] = 0;
+    }
+    for (j = 0; j < 32u; j++) {
+        /* bytes neither stored nor copied from another block stay as they are */
+        if (((q->marked[k] >> j) & 1u) || from != to)
+            *(u8 *)(uintptr_t)(to + j) = block[j];
+    }
+    q->from[k] = to;
+    q->marked[k] = 0;
+}
+
+/* The stores a call made through the window moved the write address from start to end: those blocks are held. */
+static void sq_moved(SqQueues *q, u32 start, u32 end)
+{
+    u32 b;
+    if (!sq_in(start) || end <= start || end - start > 0x1000u)
+        return;
+    for (b = start & 0xffffffe0u; b < end; b += 0x20u)
+        sq_held(q, b);
+}
+
+/* Mem_CopyBlocks32 with the store-queue bookkeeping around it. */
+static void copy_blocks(SqQueues *q, u32 dst, u32 src, u32 count)
+{
+    u32 before = sh4_r(14);
+    Mem_CopyBlocks32((void *)(uintptr_t)dst, (const void *)(uintptr_t)src, count);
+    sq_moved(q, before, sh4_r(14));
+}
+
+/* Writes the volume header (g_libModVolHeader) as one polygon at dst: its control words, then the texture words
+ * (the texture's TSP size and TCW) when the texture bit is set. */
+static void sq_store_header(SqQueues *q, u32 dst)
+{
+    sq_store32(q, dst, g_libModVolHeader.pcw);
+    sq_store32(q, dst + 4u, g_libModVolHeader.isp);
+    if (g_libModVolHeader.pcw & PVR_PCW_TEXTURE) {
+        sq_store32(q, dst + 8u, (g_libModVolHeader.tsp & ~LIB_PVR_TSP_SIZE_MASK) | g_libModVolHeader.texture->tsp_size);
+        sq_store32(q, dst + 12u, g_libModVolHeader.texture->tcw);
+    } else {
+        sq_store32(q, dst + 8u, g_libModVolHeader.tsp);
+    }
+}
+
+/* Ends a modifier volume: its last two triangles move up one block, the header goes in front of them as the last
+ * polygon and, when the translucent modifier list is in use, the volume is also copied into the opaque list. */
 void Lib_ModVolEnd(void)
 {
-    PvrPolyHeader *header;
-    u32 list_end;
-    u32 header_addr;
-    u32 volume_end;
-    u32 trans_mod;
-    u32 trans_start;
-    u32 body_blocks;
+    SqQueues sq;
+    u32 saved_r10 = sh4_r(10);
+    u32 saved_r11 = sh4_r(11);
+    u32 saved_r12 = sh4_r(12);
+    u32 saved_r13 = sh4_r(13);
+    u32 cursor;
+    u32 blocks;
     u32 body_bytes;
-    u32 opaque_start;
-    u32 opaque_end;
+    u32 *list_field;
 
-    header = &g_libModVolHeader;
-    list_end = sh4_r(14);
+    sq_start(&sq, sh4_r(14));
+    cursor = sh4_r(14);
 
-    Mem_CopyBlocks32((void *)(uintptr_t)list_end, (const void *)(uintptr_t)(list_end - 0x20u), 1u);
-    Mem_CopyBlocks32((void *)(uintptr_t)(list_end - 0x20u), (const void *)(uintptr_t)(list_end - 0x40u), 1u);
+    sh4_set_r(10, (u32)(uintptr_t)Mem_CopyBlocks32);
+    copy_blocks(&sq, cursor, cursor - 32u, 1u);
+    copy_blocks(&sq, cursor - 32u, cursor - 64u, 1u);
+    cursor = sh4_r(14) - 64u;
 
-    header_addr = list_end - 0x40u;
-    sh4_set_r(14, header_addr);
+    g_libModVolHeader.pcw |= LIB_MODVOL_PCW_LAST;
+    g_libModVolHeader.isp = (g_libModVolHeader.isp & ~LIB_MODVOL_ISP_MODE_MASK) | LIB_MODVOL_ISP_INSIDE_LAST;
+    sq_store_header(&sq, cursor);
+    sq_pref(&sq, cursor);
+    cursor += 96u;
 
-    header->pcw |= LIB_MODVOL_PCW_LAST;
-    header->isp = (header->isp & ~LIB_MODVOL_ISP_MODE_MASK) | LIB_MODVOL_ISP_INSIDE_LAST;
-    ModVol_WriteHeader(header_addr, header);
+    if (g_listPtrs.trans_mod != 0) {
+        blocks = cursor - g_libModVolTransStart;
+        if ((s32)blocks < 0)
+            blocks += 31u;
+        blocks = (u32)((s32)blocks >> 5);
+        blocks -= LIB_MODVOL_TAIL_BLOCKS;
 
-    trans_mod = g_listPtrs.trans_mod;
-    volume_end = header_addr + 0x60u;
-    sh4_set_r(14, volume_end);
-    if (trans_mod == 0u) {
-        return;
+        list_field = g_curListPtr;
+        sq_store32(&sq, (u32)(uintptr_t)list_field, cursor);
+        cursor = g_listPtrs.opaque_mod;
+        g_curListPtr = &g_listPtrs.opaque_mod;
+
+        sh4_set_r(11, (u32)(uintptr_t)&g_libModVolHeader);
+        sh4_set_r(12, (u32)(uintptr_t)&g_libModVolTransStart);
+        sh4_set_r(13, blocks);
+        sh4_set_r(14, cursor);
+        copy_blocks(&sq, cursor, g_libModVolTransStart, blocks);
+        cursor = sh4_r(14);
+
+        body_bytes = blocks << 5;
+        cursor += body_bytes;
+
+        g_libModVolHeader.pcw &= ~PVR_PCW_LIST_TRANSLUCENT;
+        sq_store_header(&sq, cursor);
+        sq_pref(&sq, cursor);
+
+        cursor += 32u;
+        sh4_set_r(13, body_bytes);
+        sh4_set_r(14, cursor);
+        copy_blocks(&sq, cursor, g_libModVolTransStart + body_bytes + 32u, 2u);
+        cursor = sh4_r(14) + 64u;
     }
 
-    /* Blocks of the volume body, from the translucent list start up to the header, excluding the tail blocks. */
-    trans_start = g_libModVolTransStart;
-    body_blocks = (u32)((s32)(volume_end - trans_start) / 32) - LIB_MODVOL_TAIL_BLOCKS;
-
-    *g_curListPtr = volume_end;
-    opaque_start = g_listPtrs.opaque_mod;
-    sh4_set_r(14, opaque_start);
-    g_curListPtr = &g_listPtrs.opaque_mod;
-
-    trans_start = g_libModVolTransStart;
-    Mem_CopyBlocks32((void *)(uintptr_t)opaque_start, (const void *)(uintptr_t)trans_start, body_blocks);
-
-    body_bytes = body_blocks << 5;
-    opaque_end = opaque_start + body_bytes;
-    sh4_set_r(14, opaque_end);
-
-    header->pcw &= ~PVR_PCW_LIST_TRANSLUCENT;
-    ModVol_WriteHeader(opaque_end, header);
-
-    trans_start = g_libModVolTransStart;
-    sh4_set_r(14, opaque_end + 0x20u);
-    Mem_CopyBlocks32((void *)(uintptr_t)(opaque_end + 0x20u),
-                     (const void *)(uintptr_t)(trans_start + body_bytes + 0x20u), 2u);
-    sh4_set_r(14, opaque_end + 0x60u);
+    sh4_set_r(10, saved_r10);
+    sh4_set_r(11, saved_r11);
+    sh4_set_r(12, saved_r12);
+    sh4_set_r(13, saved_r13);
+    sh4_set_r(14, cursor);
 }

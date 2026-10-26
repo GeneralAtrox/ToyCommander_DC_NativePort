@@ -6,9 +6,8 @@ static int is_line_break(char c)
     return c == 0x0a || c == 0x0d;
 }
 
-/* Loads a text file into *buf and indexes its records in table. A record is a 0xa3 byte, a 3-digit index, ':' and
- * the text; the next 0xa3 ends it, and 0xa3 0xa3 ends the file. Returns 1 when the whole file was indexed. */
-u32 TextTable_Load(const char *path, char **buf, const char **table, u32 buf_size, s32 max_entries)
+/* The loader proper; TextTable_Load wraps it and keeps the caller's registers r8..r13. */
+static u32 text_table_load_body(const char *path, char **buf, const char **table, u32 buf_size, s32 max_entries)
 {
     char *text;
     char *cur;
@@ -17,26 +16,33 @@ u32 TextTable_Load(const char *path, char **buf, const char **table, u32 buf_siz
     u32 file_size;
     s32 index;
 
-    if (!path || path[0] == 0 || !buf || !table || buf_size == 0 || max_entries == 0)
+    if (path == 0 || path[0] == 0 || buf == 0 || table == 0 || buf_size == 0 || max_entries == 0)
         return 0;
 
     text = *buf;
     if (text == 0) {
+        sh4_set_r(8, buf_size);
+        sh4_set_r(10, (u32)(uintptr_t)buf);
+        sh4_set_r(12, (u32)(uintptr_t)path);
         text = Mem_AllocAligned(buf_size);
         if (text == 0)
             return 0;
         *buf = text;
     }
 
+    sh4_set_r(8, buf_size);
+    sh4_set_r(10, (u32)(uintptr_t)buf);
+    sh4_set_r(11, (u32)(uintptr_t)text);
+    sh4_set_r(12, (u32)(uintptr_t)path);
+    sh4_set_r(13, (u32)(uintptr_t)text);
     Mem_Zero(text, buf_size);
     Mem_Zero(table, (u32)max_entries << 2);
 
-    sh4_set_r(8, buf_size);
     file_size = File_GetSize(path);
     if (file_size == 0 || file_size > buf_size)
         return 0;
 
-    sh4_set_r(8, buf_size);
+    sh4_set_r(10, file_size);
     if (File_Load(path, text) != file_size)
         return 0;
 
@@ -60,6 +66,10 @@ u32 TextTable_Load(const char *path, char **buf, const char **table, u32 buf_siz
             }
 
             cur[4] = 0;
+            sh4_set_r(9, 0xa3);
+            sh4_set_r(10, (u32)(uintptr_t)&g_textTableLastIndex);
+            sh4_set_r(12, 0);
+            sh4_set_r(13, (u32)(uintptr_t)next);
             index = atoi(next);
             g_textTableLastIndex = index;
             if (index < 0 || index >= max_entries)
@@ -71,4 +81,20 @@ u32 TextTable_Load(const char *path, char **buf, const char **table, u32 buf_siz
         if ((u32)(cur - text) >= buf_size)
             return 1;
     }
+}
+
+/* Loads a text file into *buf and indexes its records in table. A record is a 0xa3 byte, a 3-digit index, ':' and
+ * the text; the next 0xa3 ends it, and 0xa3 0xa3 ends the file. Returns 1 when the whole file was indexed. */
+u32 TextTable_Load(const char *path, char **buf, const char **table, u32 buf_size, s32 max_entries)
+{
+    u32 saved[6];
+    u32 i;
+    u32 result;
+
+    for (i = 0; i < 6; i++)
+        saved[i] = sh4_r(8 + i);
+    result = text_table_load_body(path, buf, table, buf_size, max_entries);
+    for (i = 0; i < 6; i++)
+        sh4_set_r(8 + i, saved[i]);
+    return result;
 }

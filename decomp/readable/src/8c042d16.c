@@ -36,7 +36,7 @@ s32 Spline_Advance(Vec3 *out_pos, Mat3 *out_rot, Spline *s)
         seg_len = traveled - prev_traveled;
         frac = need / seg_len;
         frac = frac - 1.0f;
-        t = 0.04f * frac + t;
+        t = sh4_fmac(0.04f, frac, t);
 
         SplineVec_MulAdd(out_pos, &s->c2, &s->c3, t);
         SplineVec_MulAdd(out_pos, &s->c1, out_pos, t);

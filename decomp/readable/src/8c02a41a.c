@@ -4,12 +4,14 @@
  * button changes, the new item's animation starts and the menu angle turns toward the new item. */
 void Menu_DrawMainMenu(void)
 {
+    LibAnimCtrl *ctrl;
     Vec3 look_at;
     s32 button_limit;
     s32 index;
     void *anim;
     RigidBody *body;
     const char *text;
+    f32 cos_value;
     f32 scaled_angle;
 
     g_levelSelectHint = 0u;
@@ -18,6 +20,8 @@ void Menu_DrawMainMenu(void)
     Vec3_SetAll(&look_at, 0.0f);
     Camera_SetOrbit(&look_at, 4000, 0x8000, 0, 600.0f);
     Menu_SetupLight(0x5555);
+
+    ctrl = (LibAnimCtrl *)g_mainMenuCtrl;
 
     if (g_overlaySelectedButton != g_mainMenuLast) {
         button_limit = 8;
@@ -73,15 +77,15 @@ void Menu_DrawMainMenu(void)
         if ((g_progressMask & (1u << (index - 1))) != 0u && g_menuItems[index].anim != 0) {
             text = g_textStrings[g_menuItems[index].text_id];
             Anim_Advance((MeshNode *)body, g_gameTime);
-            MeshNode_DrawShared((MeshNode *)body,
-                                (JointPose *)(uintptr_t)(*(u32 *)(g_mainMenuCtrl + 0x44) + 8u));
+            MeshNode_DrawShared((MeshNode *)body, (JointPose *)ctrl->out->poses);
         } else {
             Mem_Zero(&g_sequenceFlashMaterial, 0x34u);
             g_sequenceFlashMaterial.flags = MATERIAL_COLOR0 | MATERIAL_COLOR1 | MATERIAL_VALUE30;
             Vec3_SetXyz((Vec3 *)&g_sequenceFlashMaterial.color0, 0.5f, 0.0f, 0.0f);
             Vec3_SetXyz((Vec3 *)&g_sequenceFlashMaterial.color1, 0.7f, 0.0f, 0.0f);
             g_materialOverride = &g_sequenceFlashMaterial;
-            g_materialOverrideWeight = 0.35f * Math_Cos((s32)(100u * g_gameTime)) + 0.35f;
+            cos_value = Math_Cos((s32)(100u * g_gameTime));
+            g_materialOverrideWeight = sh4_fmac(0.35f, cos_value, 0.35f);
             MeshNode_DrawShared((MeshNode *)body, 0);
             g_materialOverride = 0;
             text = g_textStrings[426];

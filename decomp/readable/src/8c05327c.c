@@ -1,11 +1,11 @@
 #include "game.h"
 
-/* Moves each channel of dst towards src by weight. */
+/* Moves each channel of dst towards src by weight (fused multiply-add, as the original's fmac). */
 static void Material_BlendColor(ColorRgbF *dst, const ColorRgbF *src, f32 weight)
 {
-    dst->r = dst->r + weight * (src->r - dst->r);
-    dst->g = dst->g + weight * (src->g - dst->g);
-    dst->b = dst->b + weight * (src->b - dst->b);
+    dst->r = sh4_fmac(weight, src->r - dst->r, dst->r);
+    dst->g = sh4_fmac(weight, src->g - dst->g, dst->g);
+    dst->b = sh4_fmac(weight, src->b - dst->b, dst->b);
 }
 
 /* Sets the material, alpha and light functions for drawing a mesh group and returns its texture.
@@ -57,8 +57,8 @@ SpriteTexture *Mesh_BeginGroup(const MeshGroup *group)
                 blend->color2_power = material_override->color2_power;
             } else {
                 Material_BlendColor(&blend->color2, &material_override->color2, weight);
-                blend->color2_power = material_override->color2_power * weight
-                                    + one_minus_weight * blend->color2_power;
+                blend->color2_power = sh4_fmac(one_minus_weight, blend->color2_power,
+                                               material_override->color2_power * weight);
             }
         }
 
@@ -66,14 +66,16 @@ SpriteTexture *Mesh_BeginGroup(const MeshGroup *group)
             if ((blend->flags & MATERIAL_ALPHA) == 0) {
                 blend->alpha = 1.0f;
             }
-            blend->alpha = material_override->alpha * weight + one_minus_weight * blend->alpha;
+            blend->alpha = sh4_fmac(one_minus_weight, blend->alpha,
+                                    material_override->alpha * weight);
         }
 
         if ((material_override->flags & MATERIAL_VALUE30) != 0) {
             if ((blend->flags & MATERIAL_VALUE30) == 0) {
                 blend->value30 = 1.0f;
             }
-            blend->value30 = material_override->value30 * weight + one_minus_weight * blend->value30;
+            blend->value30 = sh4_fmac(one_minus_weight, blend->value30,
+                                      material_override->value30 * weight);
         }
 
         blend->flags = blend->flags | material_override->flags;

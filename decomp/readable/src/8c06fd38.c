@@ -6,15 +6,24 @@ void Lib_ClipStripColorEmitNear(const LibClipPos *a, const LibClipColor *colorA,
 {
     LibPvrVertexColorF *vertex;
     LibPvrVertexColorF *block;
-    LibPvrVertexColorF *sent;
-    LibPvrVertexColorF *prev;
     f32 depthDelta;
     f32 absDelta;
     f32 t;
+    f32 xDelta;
+    f32 yDelta;
+    u32 savedR13;
+    u32 vertexAddr;
     u32 alphaAddr;
-    u32 blk;
+    u32 sentAddr;
+    u32 prevAddr;
+    u8 *dst;
+    const u8 *src;
+    u32 j;
 
-    vertex = (LibPvrVertexColorF *)(uintptr_t)sh4_r(14);
+    vertexAddr = sh4_r(14);
+    vertex = (LibPvrVertexColorF *)(uintptr_t)vertexAddr;
+    savedR13 = sh4_r(13);
+
     depthDelta = a->depth - b->depth;
     absDelta = depthDelta;
     if (depthDelta < 0.0f) {
@@ -28,9 +37,12 @@ void Lib_ClipStripColorEmitNear(const LibClipPos *a, const LibClipColor *colorA,
 
     *(f32 *)&vertex->pcw = g_nearZ;
     vertex->z = g_invNearZ;
-    vertex->x = (a->x + t * (b->x * b->depth - a->x)) * g_invNearZ;
-    vertex->y = (a->y + t * (b->y * b->depth - a->y)) * g_invNearZ;
+    xDelta = b->x * b->depth - a->x;
+    vertex->x = sh4_fmac(t, xDelta, a->x) * g_invNearZ;
+    yDelta = b->y * b->depth - a->y;
+    vertex->y = sh4_fmac(t, yDelta, a->y) * g_invNearZ;
 
+    sh4_set_r(13, vertexAddr);
     Lib_VtxLerpColorF(vertex, colorA, colorB, t);
 
     block = (LibPvrVertexColorF *)(uintptr_t)sh4_r(14);
@@ -38,16 +50,21 @@ void Lib_ClipStripColorEmitNear(const LibClipPos *a, const LibClipColor *colorA,
     alphaAddr = (u32)(uintptr_t)block + 16u;
     block->a = g_vtxAlpha;
 
-    /* The 32-byte block at blk is sent by pref; its r, g, b words that were not written here
-     * keep the block sent 0x40 bytes earlier. */
-    blk = alphaAddr & 0xffffffe0u;
-    if ((blk & 0xfc000000u) == 0xe0000000u) {
-        sent = (LibPvrVertexColorF *)(uintptr_t)blk;
-        prev = (LibPvrVertexColorF *)(uintptr_t)(blk - 0x40u);
-        sent->r = prev->r;
-        sent->g = prev->g;
-        sent->b = prev->b;
+    /* The 32-byte block that the pref at the alpha word sends. Its bytes that this function did not store
+     * (the colour words the lerp wrote) take the block sent 0x40 bytes earlier. */
+    sentAddr = alphaAddr & 0xffffffe0u;
+    prevAddr = sentAddr - 0x40u;
+    if ((prevAddr & 0xfc000000u) == 0xe0000000u) {
+        dst = (u8 *)(uintptr_t)sentAddr;
+        src = (const u8 *)(uintptr_t)prevAddr;
+        for (j = 0; j < 32u; j++) {
+            /* the 20 bytes from the vertex's pcw to its alpha are stored here: they stay */
+            if (sentAddr + j - vertexAddr >= 20u) {
+                dst[j] = src[j];
+            }
+        }
     }
 
     sh4_set_r(14, alphaAddr + 16u);
+    sh4_set_r(13, savedR13);
 }

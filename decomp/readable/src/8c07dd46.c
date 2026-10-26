@@ -27,6 +27,15 @@ s32 Lib_ClipPolygonToPlane(f32 *verts, f32 *out, s32 count, const f32 *planePoin
 
     prev = &inVerts[0];
     for (i = 0; i < count; i++) {
+        f32 dx;
+        f32 dy;
+        f32 dz;
+        f32 t;
+        f32 hitX;
+        f32 hitY;
+        f32 hitZ;
+        Vec3 *hit;
+
         next = &inVerts[i + 1];
         nextDot = Vec3_Dot(next, normal);
         nextInside = !(nextDot > planeDist);
@@ -37,14 +46,10 @@ s32 Lib_ClipPolygonToPlane(f32 *verts, f32 *out, s32 count, const f32 *planePoin
         }
 
         if (prevInside != nextInside) {
-            Vec3 *hit = &outVerts[outCount];
-            f32 dx = next->x - prev->x;
-            f32 dy = next->y - prev->y;
-            f32 dz = next->z - prev->z;
-            f32 t;
-            f32 hitX;
-            f32 hitY;
-            f32 hitZ;
+            hit = &outVerts[outCount];
+            dx = next->x - prev->x;
+            dy = next->y - prev->y;
+            dz = next->z - prev->z;
 
             /* the edge vector is parked in the output slot first; out may overlap verts, and prev is read again */
             hit->x = dx;
@@ -52,9 +57,9 @@ s32 Lib_ClipPolygonToPlane(f32 *verts, f32 *out, s32 count, const f32 *planePoin
             hit->z = dz;
 
             t = (prevDot - planeDist) / (prevDot - nextDot);
-            hitX = prev->x + t * dx;
-            hitY = prev->y + t * dy;
-            hitZ = prev->z + t * dz;
+            hitX = sh4_fmac(t, dx, prev->x);
+            hitY = sh4_fmac(t, dy, prev->y);
+            hitZ = sh4_fmac(t, dz, prev->z);
             hit->z = hitZ;
             hit->y = hitY;
             hit->x = hitX;

@@ -38,9 +38,13 @@ s32 FileDlg_Build(LibWindow *window, u32 dlg_id, u32 col, s32 row, u32 cols, u32
     u32 list_style;
     s32 has_ext;
     s32 value_col;
+    u32 saved_r8;
+
+    saved_r8 = sh4_r(8);
 
     dlg = FileDlg_Create();
     if (dlg == NULL) {
+        sh4_set_r(8, saved_r8);
         return 0;
     }
 
@@ -50,7 +54,7 @@ s32 FileDlg_Build(LibWindow *window, u32 dlg_id, u32 col, s32 row, u32 cols, u32
     strncpy(dlg->full_path, (const char *)(uintptr_t)path, 0xffu);
     Path_Split(dlg->full_path, g_fileDlgDrive, dlg->dir, NULL, NULL);
     name = Path_GetFileName(dlg->full_path);
-    Shc_StrCpyUnaligned(dlg->name, name, (u32)(uintptr_t)dlg);
+    Shc_StrCpyUnaligned(dlg->name, name, 0);
     dlg->id = (s32)dlg_id;
 
     /* A directory longer than 2 characters loses a trailing backslash. */
@@ -64,7 +68,7 @@ s32 FileDlg_Build(LibWindow *window, u32 dlg_id, u32 col, s32 row, u32 cols, u32
         Path_Make(dlg->dir, g_fileDlgDrive, dlg->dir, NULL, NULL);
     }
     FileDlg_BuildPath(dlg);
-    Shc_StrCpyUnaligned(dlg->ext_list, (const char *)(uintptr_t)dir, (u32)(uintptr_t)dlg);
+    Shc_StrCpyUnaligned(dlg->ext_list, (const char *)(uintptr_t)dir, 0);
 
     dlg->window = window;
     dlg->flags = dlg_flags;
@@ -98,6 +102,7 @@ s32 FileDlg_Build(LibWindow *window, u32 dlg_id, u32 col, s32 row, u32 cols, u32
     dlg->browser = browser;
     if (browser == NULL) {
         FileDlg_Discard(dlg);
+        sh4_set_r(8, saved_r8);
         return 0;
     }
 
@@ -113,7 +118,7 @@ s32 FileDlg_Build(LibWindow *window, u32 dlg_id, u32 col, s32 row, u32 cols, u32
     if (browser->list->selected == -1) {
         Lib_FileBrowserSetSelection(browser, 0);
         name = Lib_FileBrowserGetSelectedName(browser);
-        Shc_StrCpyUnaligned(dlg->name, name, (u32)(uintptr_t)dlg);
+        Shc_StrCpyUnaligned(dlg->name, name, 0);
         FileDlg_BuildPath(dlg);
     }
 
@@ -128,6 +133,7 @@ s32 FileDlg_Build(LibWindow *window, u32 dlg_id, u32 col, s32 row, u32 cols, u32
         dlg->browser2 = browser2;
         if (browser2 == NULL) {
             FileDlg_Discard(dlg);
+            sh4_set_r(8, saved_r8);
             return 0;
         }
     }
@@ -166,6 +172,7 @@ s32 FileDlg_Build(LibWindow *window, u32 dlg_id, u32 col, s32 row, u32 cols, u32
         dlg->list = list;
         if (list == NULL) {
             FileDlg_Discard(dlg);
+            sh4_set_r(8, saved_r8);
             return 0;
         }
 
@@ -174,6 +181,7 @@ s32 FileDlg_Build(LibWindow *window, u32 dlg_id, u32 col, s32 row, u32 cols, u32
         dlg->list_item = item;
         if (item == NULL) {
             FileDlg_Discard(dlg);
+            sh4_set_r(8, saved_r8);
             return 0;
         }
 
@@ -195,5 +203,6 @@ s32 FileDlg_Build(LibWindow *window, u32 dlg_id, u32 col, s32 row, u32 cols, u32
     FileDlg_LayoutGrid(window, (s32)col, row, (s32)cols, (s32)rows);
     Lib_WindowSetFocus(window, 0x70000008);
     window->state |= 1u;
+    sh4_set_r(8, saved_r8);
     return (s32)(uintptr_t)dlg;
 }

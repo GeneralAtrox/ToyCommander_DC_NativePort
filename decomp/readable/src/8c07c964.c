@@ -42,6 +42,6 @@ void Lib_WindowMoveTo(LibWindow *window, f32 x, f32 y)
     if (window->move_fn == NULL) {
         return;
     }
-    /* Tail call: the hook gets window, x, y in its own registers and the item count, 1, 0 in r5..r7. */
-    ((void (*)(LibWindow *, f32, f32, s32, u32, u32))window->move_fn)(window, x, y, remaining, 1u, 0u);
+    /* The hook gets the window, the leftover item count, 1 and 0 in r4..r7, then x and y in fr4 and fr5. */
+    ((void (*)(LibWindow *, s32, u32, u32, f32, f32))window->move_fn)(window, remaining, 1u, 0u, x, y);
 }

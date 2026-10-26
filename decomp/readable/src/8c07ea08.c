@@ -42,7 +42,7 @@ void Lib_SphereSphereContact(LibContact *out, const f32 *centerA, const f32 *cen
     baseX = centerA[0];
     baseY = centerA[1];
     baseZ = centerA[2];
-    out->point[0] = baseX + depth * out->normal[0];
-    out->point[1] = baseY + depth * out->normal[1];
-    out->point[2] = baseZ + depth * out->normal[2];
+    out->point[0] = sh4_fmac(depth, out->normal[0], baseX);
+    out->point[1] = sh4_fmac(depth, out->normal[1], baseY);
+    out->point[2] = sh4_fmac(depth, out->normal[2], baseZ);
 }

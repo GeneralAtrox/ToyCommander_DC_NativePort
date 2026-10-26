@@ -23,7 +23,7 @@ static void blend_from_target(f32 *value, f32 target, f32 t)
     f32 current = *value;
     f32 diff = current - target;
 
-    *value = target + t * diff;
+    *value = sh4_fmac(t, diff, target);
 }
 
 /* *value goes from its current value (t = 0) to target (t = 1). */
@@ -32,7 +32,7 @@ static void blend_to_target(f32 *value, f32 target, f32 t)
     f32 current = *value;
     f32 diff = target - current;
 
-    *value = current + t * diff;
+    *value = sh4_fmac(t, diff, current);
 }
 
 /* The colour goes from the animation's colour (t = 0) to the current colour (t = 1), truncated. */
@@ -41,7 +41,7 @@ static void blend_color_from_target(u32 *color, const OverlayAnim *anim, f32 t)
     f32 start = (f32)(s32)anim->color;
     f32 diff = (f32)(s32)(*color - anim->color);
 
-    start = start + t * diff;
+    start = sh4_fmac(t, diff, start);
     *color = (u32)sh4_ftrc(start);
 }
 

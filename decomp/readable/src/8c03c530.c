@@ -5,9 +5,9 @@ static void Vec3_RemoveAlong(Vec3 *v, const Vec3 *axis, f32 dot)
 {
     f32 neg = -dot;
 
-    v->x = neg * axis->x + v->x;
-    v->y = neg * axis->y + v->y;
-    v->z = neg * axis->z + v->z;
+    v->x = sh4_fmac(neg, axis->x, v->x);
+    v->y = sh4_fmac(neg, axis->y, v->y);
+    v->z = sh4_fmac(neg, axis->z, v->z);
 }
 
 /* Applies a K11 unit's thrust and torques to its body for one step. With fewer than 2 wheels down the unit
@@ -16,6 +16,7 @@ void Unit_ApplyK11Thrust(Entity *e, u32 wheels_down)
 {
     UnitExt *unit = e->ext.unit;
     RigidBody *body = e->body;
+    UnitBodyK11 *k11 = (UnitBodyK11 *)body;
     RigidDynamics *dyn = &body->dyn;
     Vec3 *accel_dir = &e->ext.base->accel_dir;
     Mat3 inv_rot = { { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } } };
@@ -46,9 +47,6 @@ void Unit_ApplyK11Thrust(Entity *e, u32 wheels_down)
     body->rest_pos = body->xform.pos;
 
     if (wheels_down >= 2) {
-        /* UnitBodyK11 words past RigidBody (not declared in types.h). */
-        f32 thrust_gain = *(f32 *)((u8 *)body + 0x140);
-        f32 yaw_gain = *(f32 *)((u8 *)body + 0x144);
         Vec3 dir = inv_rot.row[2];
         Vec3 thrust;
         Vec3 scaled_vel;
@@ -60,13 +58,13 @@ void Unit_ApplyK11Thrust(Entity *e, u32 wheels_down)
         Vec3_RemoveAlong(&dir, accel_dir, along);
         Vec3_Normalize(&dir, &dir);
 
-        thrust.x = dir.x * thrust_gain;
-        thrust.y = dir.y * thrust_gain;
-        thrust.z = dir.z * thrust_gain;
+        thrust.x = dir.x * k11->value_140;
+        thrust.y = dir.y * k11->value_140;
+        thrust.z = dir.z * k11->value_140;
 
-        scaled_vel.x = dyn->velocity.x * BODY_K11_MASS_SCALE(body);
-        scaled_vel.y = dyn->velocity.y * BODY_K11_MASS_SCALE(body);
-        scaled_vel.z = dyn->velocity.z * BODY_K11_MASS_SCALE(body);
+        scaled_vel.x = dyn->velocity.x * k11->mass_scale;
+        scaled_vel.y = dyn->velocity.y * k11->mass_scale;
+        scaled_vel.z = dyn->velocity.z * k11->mass_scale;
 
         thrust.x = thrust.x - scaled_vel.x;
         thrust.y = thrust.y - scaled_vel.y;
@@ -80,8 +78,8 @@ void Unit_ApplyK11Thrust(Entity *e, u32 wheels_down)
         dyn->torque.z = dyn->ang_momentum.z * -0.01f;
 
         /* The thrust buffer is free again: it holds the yaw torque from here on. */
-        K11Math_Scale(&thrust, accel_dir, yaw_gain);
-        if (thrust_gain == 0.0f) {
+        K11Math_Scale(&thrust, accel_dir, k11->value_144);
+        if (k11->value_140 == 0.0f) {
             torque_gain = -5.5f;
         } else {
             torque_gain = -8.25f;
@@ -99,7 +97,7 @@ void Unit_ApplyK11Thrust(Entity *e, u32 wheels_down)
             if (side < 0.0f) {
                 side = -side;
             }
-            if (1.0f > side) {
+            if (0.5f > side) {
                 needs_righting = 1;
             }
         }

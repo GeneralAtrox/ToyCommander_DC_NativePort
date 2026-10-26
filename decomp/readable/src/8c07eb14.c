@@ -17,6 +17,16 @@ static void SetFaceContact(LibContact *out, const f32 *center, f32 radius, f32 d
     out->depth = radius + depth;
 }
 
+/* Copies a Vec3 word by word, as bits (a denormal component is kept as it is). */
+static void CopyVec3Bits(f32 *dst, const f32 *src)
+{
+    u32 i;
+
+    for (i = 0u; i < 3u; i++) {
+        *(u32 *)&dst[i] = *(const u32 *)&src[i];
+    }
+}
+
 /* Sphere against a box: a centre inside the box is pushed out through its nearest face; outside, the first
  * face whose quad holds the centre gives the contact; otherwise the nearest box edge does. */
 void Lib_SphereBoxContact(LibContact *out, const f32 *center, const f32 *corners, const f32 *normals, f32 radius)
@@ -53,12 +63,25 @@ void Lib_SphereBoxContact(LibContact *out, const f32 *center, const f32 *corners
                 bestNormal = &faceNormals[face];
             }
         }
-        out->point[0] = center[0] + bestDepth * bestNormal->x;
-        out->point[1] = center[1] + bestDepth * bestNormal->y;
-        out->point[2] = center[2] + bestDepth * bestNormal->z;
-        out->normal[0] = -bestNormal->x;
-        out->normal[1] = -bestNormal->y;
-        out->normal[2] = -bestNormal->z;
+        /* out may overlap the normals: read the point's inputs before writing it. */
+        f32 pointX = sh4_fmac(bestDepth, bestNormal->x, center[0]);
+        f32 pointY = sh4_fmac(bestDepth, bestNormal->y, center[1]);
+        f32 pointZ = sh4_fmac(bestDepth, bestNormal->z, center[2]);
+        f32 normalX;
+        f32 normalY;
+        f32 normalZ;
+
+        out->point[0] = pointX;
+        out->point[1] = pointY;
+        out->point[2] = pointZ;
+
+        /* The normal is read in full before it is written, as it may share memory with out. */
+        normalX = bestNormal->x;
+        normalY = bestNormal->y;
+        normalZ = bestNormal->z;
+        out->normal[2] = -normalZ;
+        out->normal[1] = -normalY;
+        out->normal[0] = -normalX;
         out->depth = radius + bestDepth;
         return;
     }
@@ -97,9 +120,7 @@ void Lib_SphereBoxContact(LibContact *out, const f32 *center, const f32 *corners
         edgeDist = Vec3_DistanceSq((const Vec3 *)tmp, (const Vec3 *)center);
         if (bestDist > edgeDist) {
             bestDist = edgeDist;
-            out->point[0] = tmp[0];
-            out->point[1] = tmp[1];
-            out->point[2] = tmp[2];
+            CopyVec3Bits(out->point, tmp);
         }
     }
 

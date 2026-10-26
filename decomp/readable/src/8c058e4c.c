@@ -17,6 +17,14 @@ s32 FileDlg_Run(const char *title, const char *dir, char *path, u32 flags, const
     f32 cell_h;
     u32 event;
     u32 mode;
+    /* The four integer arguments and two float arguments the frame hooks are called with: whatever the
+     * dispatch left in the argument registers when it calls them. */
+    u32 hook_arg0 = 0;
+    u32 hook_arg1 = 0;
+    u32 hook_arg2 = 0;
+    u32 hook_arg3 = 0;
+    f32 hook_fr4 = -32768.0f;
+    f32 hook_fr5 = -32768.0f;
 
     Lib_WindowStackPush();
     Lib_WindowReleaseCapture();
@@ -61,41 +69,63 @@ s32 FileDlg_Run(const char *title, const char *dir, char *path, u32 flags, const
             return 0;
         }
 
+        hook_arg0 = 0;
+        hook_arg1 = mode;
+        hook_arg2 = (u32)(uintptr_t)&g_exitRequest;
+        hook_arg3 = event;
+
         if (event == 2u || (event == 1u && (mode & 0x2000u) != 0)) {
+            hook_arg0 = (u32)(uintptr_t)window;
             dialog = FileDlg_Get(window);
             if (dialog != NULL) {
                 FileDlg_ReleasePreview(window);
                 if ((flags & FILEDLG_MUST_EXIST) != 0) {
+                    hook_arg0 = (u32)(uintptr_t)dialog;
                     if (File_GetSize(dialog->full_path) != 0) {
                         Shc_StrCpyUnaligned(path, dialog->full_path, 0);
                         result = 1;
                     } else {
                         Shc_StrCpyUnaligned(message, dialog->full_path, 0);
+                        hook_arg0 = (u32)(uintptr_t)message;
                         strcat(message, g_strNotExist);
+                        hook_arg1 = (u32)(uintptr_t)g_strNotExist;
                         Lib_MsgBoxShow(message);
                     }
                 } else if ((flags & FILEDLG_CONFIRM_OVERWRITE) == 0) {
+                    hook_arg0 = 4u;
                     Shc_StrCpyUnaligned(path, dialog->full_path, 0);
                     result = 1;
                 } else if (File_GetSize(dialog->full_path) == 0) {
+                    hook_arg0 = (u32)(uintptr_t)dialog;
                     Shc_StrCpyUnaligned(path, dialog->full_path, 0);
                     result = 1;
                 } else {
+                    s32 ask_result;
+
                     Shc_StrCpyUnaligned(message, dialog->full_path, 0);
+                    hook_arg0 = (u32)(uintptr_t)message;
                     strcat(message, g_strAlreadyExists);
-                    if (Lib_MsgBoxAsk(message, g_strOverwrite, g_strOops, 0u) == 1) {
+                    hook_arg1 = (u32)(uintptr_t)g_strOverwrite;
+                    hook_arg2 = (u32)(uintptr_t)g_strOops;
+                    ask_result = Lib_MsgBoxAsk(message, g_strOverwrite, g_strOops, 0u);
+                    hook_arg3 = (u32)ask_result;
+                    if (ask_result == 1) {
                         Shc_StrCpyUnaligned(path, dialog->full_path, 0);
                         result = 1;
                     }
                 }
             }
+        } else if (event == 1u) {
+            hook_arg0 = 0x2000u;
         } else if (event == 3u || event == 0x70000000u) {
             result = 0;
         }
 
-        if (g_frameBeginFn() != 0) {
+        if (((s32 (*)(u32, u32, u32, u32, f32, f32))g_frameBeginFn)(hook_arg0, hook_arg1, hook_arg2, hook_arg3,
+                                                                     hook_fr4, hook_fr5) != 0) {
             Lib_WindowDrawAll();
-            g_frameEndFn();
+            ((s32 (*)(u32, u32, u32, u32, f32, f32))g_frameEndFn)(hook_arg0, hook_arg1, hook_arg2, hook_arg3,
+                                                                   hook_fr4, hook_fr5);
         }
     }
 

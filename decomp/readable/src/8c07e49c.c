@@ -11,8 +11,8 @@ f32 *Lib_Vec3AddScaled(f32 *out, const f32 *a, const f32 *b, f32 scale)
     f32 b_y = b[1];
     f32 b_z = b[2];
 
-    out[0] = scale * b_x + a_x;
-    out[1] = scale * b_y + a_y;
-    out[2] = scale * b_z + a_z;
+    out[0] = sh4_fmac(scale, b_x, a_x);
+    out[1] = sh4_fmac(scale, b_y, a_y);
+    out[2] = sh4_fmac(scale, b_z, a_z);
     return out;
 }

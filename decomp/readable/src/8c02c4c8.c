@@ -18,7 +18,6 @@ void Menu_DrawOptionSelector(s32 *value, s32 count, const char **labels, s32 but
 
     panel_texture = g_menuPanelSprite.texture;
     pad = scale * 32.0f;
-    sh4_set_r(14, sh4_r(14));
     Menu_DrawSprite(&g_menuPanelSprite, panel_texture, 0xffffffffu, 0, x, y, x - pad, y + pad, 0.98999995f);
 
     right = x - pad;
@@ -35,11 +34,10 @@ void Menu_DrawOptionSelector(s32 *value, s32 count, const char **labels, s32 but
     }
 
     box_left = right - scale * 20.0f - max_width;
-    sh4_set_r(14, sh4_r(14));
     Menu_DrawSprite(&g_menuPanelSprite, panel_texture, 0xffffffffu, 0, box_left - pad, y, box_left, y + pad, 0.98999995f);
 
-    text_x = box_left + scale * 10.0f;
-    text_center_x = text_x + 0.5f * (right - text_x);
+    text_x = sh4_fmac(10.0f, scale, box_left);
+    text_center_x = sh4_fmac(0.5f, right - text_x, text_x);
     text_y = y + 3.0f;
 
     Font_SetColor(font, 0xffff6600u);

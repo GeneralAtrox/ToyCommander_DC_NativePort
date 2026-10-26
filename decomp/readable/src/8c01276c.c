@@ -20,9 +20,9 @@ void CamAngles_Lerp(s32 *out_pitch, s32 *out_yaw, s32 from_pitch, s32 from_yaw, 
     f32 pitch;
     f32 yaw;
 
-    pitch = (f32)from_pitch + t * (f32)AngleDelta(from_pitch, to_pitch);
+    pitch = sh4_fmac(t, (f32)AngleDelta(from_pitch, to_pitch), (f32)from_pitch);
     *out_pitch = sh4_ftrc(pitch);
 
-    yaw = (f32)from_yaw + t * (f32)AngleDelta(from_yaw, to_yaw);
+    yaw = sh4_fmac(t, (f32)AngleDelta(from_yaw, to_yaw), (f32)from_yaw);
     *out_yaw = sh4_ftrc(yaw);
 }

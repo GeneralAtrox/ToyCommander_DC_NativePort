@@ -6,7 +6,7 @@ void Menu_DrawSlider(s32 *value, s32 range, s32 button, f32 x_a, f32 x_b, f32 y,
 {
     f32 x_max = x_a > x_b ? x_a : x_b;
     f32 x_min = x_b > x_a ? x_a : x_b;
-    f32 cap = floorf(0.5f + 32.0f * size);
+    f32 cap = floorf(sh4_fmac(32.0f, size, 0.5f));
     f32 knob_w;
     f32 knob_x;
     f32 knob_inset;
@@ -26,10 +26,10 @@ void Menu_DrawSlider(s32 *value, s32 range, s32 button, f32 x_a, f32 x_b, f32 y,
         return;
     }
 
-    knob_w = floorf(0.5f + 16.0f * size);
+    knob_w = floorf(sh4_fmac(16.0f, size, 0.5f));
     knob_x = x_min + (x_max - x_min - knob_w) * (f32)*value / (f32)range - 1.0f;
 
-    knob_inset = floorf(0.5f + 10.0f * size);
+    knob_inset = floorf(sh4_fmac(10.0f, size, 0.5f));
     Menu_DrawSprite(&g_menuSliderSprite, g_menuSliderSprite.texture, 0xffffffffu, 0,
                     knob_x - knob_inset, y, knob_x + cap, y + cap, 0.10002f);
 

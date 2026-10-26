@@ -9,12 +9,13 @@ static void sq_tail_from_prev(u32 blk, u32 from_off)
     const u32 *prev;
     u32 off;
 
-    if ((blk & 0xfc000000u) != 0xe0000000u) {
+    /* Only a block whose previous slot is also in the window has an old queue block to copy. */
+    if ((blk & 0xfc000000u) != 0xe0000000u || ((blk - 0x40u) & 0xfc000000u) != 0xe0000000u) {
         return;
     }
     slot = (u32 *)(uintptr_t)blk;
     for (off = from_off; off < PVR_VERTEX_SIZE; off += 4u) {
-        prev = (const u32 *)(uintptr_t)((blk & 0xff000000u) | ((blk - 0x40u + off) & 0x00ffffffu));
+        prev = (const u32 *)(uintptr_t)(((blk - 0x40u) & 0xff000000u) | ((blk - 0x40u + off) & 0x00ffffffu));
         slot[off / 4u] = *prev;
     }
 }
@@ -25,6 +26,7 @@ void fn_8c072148(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
 {
     const Vec3 *a = (const Vec3 *)(uintptr_t)param_1;
     const Vec3 *b = (const Vec3 *)(uintptr_t)param_2;
+    u32 saved_r13;
     u32 r14v;
     LibPvrVertexTexF *vtx;
     f32 dx;
@@ -40,6 +42,7 @@ void fn_8c072148(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
     f32 y_lerp;
     f32 z_lerp;
 
+    saved_r13 = sh4_r(13);
     r14v = sh4_r(14);
     vtx = (LibPvrVertexTexF *)(uintptr_t)r14v;
 
@@ -62,22 +65,28 @@ void fn_8c072148(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
     a_z = a->z;
     b_z = b->z;
     b_yx = b_y * b_x;
-    y_lerp = a_y + t * (b_yx - a_y);
+    y_lerp = sh4_fmac(t, b_yx - a_y, a_y);
     vtx->x = y_lerp * g_invNearZ;
 
+    /* a.z is read again after the x store (the segment may overlap the vertex's x word). */
     b_zx = b_z * b_x;
-    z_lerp = a->z + t * (b_zx - a_z);
+    z_lerp = sh4_fmac(t, b_zx - a_z, a->z);
     vtx->y = z_lerp * g_invNearZ;
 
+    /* The callee reads r13 as the vertex pointer (the original's r13 = r14 copy). */
+    sh4_set_r(13, r14v);
     Lib_VtxLerpTexAttr(vtx,
                        (const LibClipTexAttr *)(uintptr_t)param_r5,
                        (const LibClipTexAttr *)(uintptr_t)param_3,
                        t);
 
+    r14v = sh4_r(14);
+    vtx = (LibPvrVertexTexF *)(uintptr_t)r14v;
     vtx->pcw = PVR_PCW_VERTEX;
     sq_tail_from_prev(r14v, 0x10u);
     vtx->base_a = g_vtxAlpha;
     sq_tail_from_prev(r14v + PVR_VERTEX_SIZE, 0x4u);
 
+    sh4_set_r(13, saved_r13);
     sh4_set_r(14, r14v + 0x40u);
 }

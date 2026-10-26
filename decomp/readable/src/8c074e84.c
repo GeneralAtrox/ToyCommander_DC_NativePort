@@ -5,7 +5,7 @@ static f32 lerp_f32(f32 from, f32 to, f32 t)
 {
     f32 delta = to - from;
 
-    return t * delta + from;
+    return sh4_fmac(t, delta, from);
 }
 
 /* Interpolates the texture coordinates, the base colour and the offset colour of two strip vertex attributes

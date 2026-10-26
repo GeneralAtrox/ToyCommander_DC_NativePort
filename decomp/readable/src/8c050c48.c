@@ -25,7 +25,7 @@ void JointPose_Lerp(JointPose *out, const JointPose *from, const JointPose *to, 
         out->rot_x = lerp_angle(from->rot_x, to->rot_x, t);
         out->rot_y = lerp_angle(from->rot_y, to->rot_y, t);
         out->rot_z = lerp_angle(from->rot_z, to->rot_z, t);
-        out->scale = from->scale + (to->scale - from->scale) * t;
+        out->scale = sh4_fmac(t, to->scale - from->scale, from->scale);
         return;
     }
 
@@ -35,6 +35,5 @@ void JointPose_Lerp(JointPose *out, const JointPose *from, const JointPose *to, 
     out->rot_x = scale_angle(to->rot_x, t);
     out->rot_y = scale_angle(to->rot_y, t);
     out->rot_z = scale_angle(to->rot_z, t);
-    /* 0.0f + keeps a zero result positive, as the original does. */
-    out->scale = 0.0f + t * to->scale;
+    out->scale = sh4_fmac(t, to->scale, 0.0f);
 }

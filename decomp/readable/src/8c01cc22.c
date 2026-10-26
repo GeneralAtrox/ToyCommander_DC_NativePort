@@ -12,6 +12,16 @@ static const u8 *Script_AlignUp4(const u8 *pc)
     return (const u8 *)(((uintptr_t)pc + 3) & ~(uintptr_t)3);
 }
 
+/* Calls the case test at table index. The original call also sets r5, r6 and r7 (-2, the case tag, 0), so the
+ * test is called through a type that takes them. */
+static s32 Script_CallCaseTest(s32 index, ScriptCtx *ctx, f32 value)
+{
+    s32 (*test)(ScriptCtx *, u32, u32, f32, u32) =
+        (s32 (*)(ScriptCtx *, u32, u32, f32, u32))g_scriptCaseFloatOps[index];
+
+    return test(ctx, 0xFFFFFFFEU, SCRIPT_TAG_CASE, value, 0U);
+}
+
 /* Runs a float switch. The script has a case tag, then a 4-byte aligned word holding the offset past the case
  * body, then the case opcode. The handler for that opcode tests value: when it fails, the script jumps past the
  * body; when it passes, the body runs as a script and a result of 1 ends the switch. */
@@ -34,7 +44,7 @@ s32 Script_SwitchFloat(ScriptCtx *ctx, f32 value, s32 slot)
         caseOp = *(const s16 *)caseOpPc;
         ctx->pc = caseOpPc + 2;
 
-        if (g_scriptCaseFloatOps[caseOp - SCRIPT_CASE_OP_BASE](ctx, value) == 0) {
+        if (Script_CallCaseTest(caseOp - SCRIPT_CASE_OP_BASE, ctx, value) == 0) {
             ctx->pc = skipWord + *(const s32 *)skipWord;
             continue;
         }

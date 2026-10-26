@@ -10,8 +10,8 @@ f32 Mat3_Determinant(const Mat3 *m)
     f32 det;
 
     det = row1->x * row2->y * row0->z;
-    det = det + row2->z * (row0->x * row1->y);
-    det = det + row1->z * (row2->x * row0->y);
+    det = sh4_fmac(row2->z, row0->x * row1->y, det);
+    det = sh4_fmac(row1->z, row2->x * row0->y, det);
     det = det - row2->x * row1->y * row0->z;
     det = det - row0->y * row1->x * row2->z;
     det = det - row1->z * row2->y * row0->x;

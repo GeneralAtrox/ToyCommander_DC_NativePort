@@ -13,6 +13,11 @@ s32 Lib_WindowPollEvent(LibWindow *window)
     s32 eventId;
     f32 fx;
     f32 fy;
+    /* The event handler is called with the argument registers the code above leaves set. */
+    u32 handlerArg2;
+    u32 handlerArg3 = 0u;
+    f32 handlerFloat0 = 0.0f;
+    f32 handlerFloat1 = 0.0f;
 
     if (list == 0) {
         list = g_libWindowList;
@@ -56,6 +61,7 @@ s32 Lib_WindowPollEvent(LibWindow *window)
     prevCursorMode = g_libWindowCursorMode;
     active = g_libActiveWindow;
     resizeWindow = g_libResizeWindow;
+    handlerArg2 = (u32)(uintptr_t)resizeWindow;
 
     if (eventId == LIB_WINDOW_ID_TITLE) {
         LibWinItem *item = Lib_WindowFindItem(active, LIB_WINDOW_ID_TITLE);
@@ -129,6 +135,7 @@ s32 Lib_WindowPollEvent(LibWindow *window)
                 u8 yEdge = (u8)((dy > threshold) ? 0u : 2u);
                 u8 edgeMode = (u8)(xEdge | yEdge);
 
+                handlerFloat0 = threshold;
                 if (edgeMode != prevCursorMode) {
                     if (prevCursorMode == 0u) {
                         StripHead_GetCurrent(&g_libWindowCursorHead);
@@ -157,7 +164,12 @@ s32 Lib_WindowPollEvent(LibWindow *window)
     fy = g_mouseY;
     if (dragWindow != 0) {
         if ((g_mouseButtons & (MOUSE_LEFT | MOUSE_RIGHT)) != 0u) {
-            Lib_WindowMoveTo(dragWindow, fx - g_libDragOffsetX, fy - g_libDragOffsetY);
+            f32 moveX = fx - g_libDragOffsetX;
+            f32 moveY = fy - g_libDragOffsetY;
+
+            handlerFloat0 = moveX;
+            handlerFloat1 = moveY;
+            Lib_WindowMoveTo(dragWindow, moveX, moveY);
         } else {
             g_libDragWindow = 0;
         }
@@ -177,6 +189,8 @@ s32 Lib_WindowPollEvent(LibWindow *window)
                 s32 cols;
                 s32 rows;
 
+                handlerFloat0 = resizeBias;
+                handlerFloat1 = cellH;
                 if (mode == 1u) {
                     f32 t = fx - resizeWindow->rect[0];
 
@@ -202,7 +216,9 @@ s32 Lib_WindowPollEvent(LibWindow *window)
                     cols = sh4_ftrc(tx) + 1;
                     rows = sh4_ftrc(ty) + 1;
                 }
+                handlerArg2 = (u32)rows;
                 if (cols != resizeWindow->cols || rows != resizeWindow->rows) {
+                    handlerArg3 = 1u;
                     Lib_WindowResize(resizeWindow, cols, rows, 1);
                 }
             }
@@ -211,7 +227,8 @@ s32 Lib_WindowPollEvent(LibWindow *window)
 
     active = g_libActiveWindow;
     if (active != 0 && active->event_fn != 0) {
-        active->event_fn(active, g_libPressedItemId);
+        ((void (*)(LibWindow *, s32, u32, u32, f32, f32))active->event_fn)(
+            active, g_libPressedItemId, handlerArg2, handlerArg3, handlerFloat0, handlerFloat1);
     }
 
     g_libWindowPolling = 0;

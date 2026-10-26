@@ -33,8 +33,8 @@ void Body_InitK11Dynamics(UnitBodyK11 *body, const UnitExt *unit, f32 extent_x, 
     }
 
     size_sq = size_x * size_x;
-    sum_xy = size_y * size_y + size_sq;
-    sum_xz = size_z * size_z + size_sq;
+    sum_xy = sh4_fmac(size_y, size_y, size_sq);
+    sum_xz = sh4_fmac(size_z, size_z, size_sq);
 
     BODY_K11_YAW_SCALE(body) = UNIT_K11_YAW(unit) * sum_xy * impulse_scale;
     BODY_K11_PITCH_SCALE(body) = UNIT_K11_PITCH(unit) * sum_xz * impulse_scale;

@@ -1,15 +1,15 @@
 #include "game.h"
 
-/* Store-queue model: after the 32-byte block at addr is sent, the words from first_word on were not
- * stored since the queue last sent this slot, so they still hold the block sent 0x40 bytes earlier.
- * Only the store-queue window (0xe0000000..0xe3ffffff) sends blocks; elsewhere the pref does nothing. */
+/* Store-queue fill: the pref of the 32-byte block at addr sends the words the C code did not store since the
+ * queue last sent this slot. Those words keep the block the queue held before, the one 0x40 bytes earlier.
+ * Only the store-queue window sends blocks, and only when that earlier block is in the window too. */
 static void sq_fill_rest(u32 addr, u32 first_word)
 {
     u32 *dst;
     const u32 *old;
     u32 j;
 
-    if ((addr & 0xfc000000u) != 0xe0000000u) {
+    if ((addr & 0xfc000000u) != 0xe0000000u || ((addr - 0x40u) & 0xfc000000u) != 0xe0000000u) {
         return;
     }
     dst = (u32 *)(uintptr_t)addr;
@@ -23,9 +23,10 @@ static void sq_fill_rest(u32 addr, u32 first_word)
  * the crossing point is lerped between a and b, then written as a TA vertex at r14. */
 void Lib_ClipStripTexEmitNear(const LibClipPos *a, const LibClipTexAttr *attrA, const LibClipPos *b, const LibClipTexAttr *attrB)
 {
-    u32 r14v = sh4_r(14);
-    LibClipPos *vertex = (LibClipPos *)(uintptr_t)r14v;
-    LibClipPos *nextVertex = (LibClipPos *)(uintptr_t)(r14v + 0x20u);
+    u32 callerR13 = sh4_r(13);
+    u32 vertexAddr = sh4_r(14);
+    LibClipPos *vertex = (LibClipPos *)(uintptr_t)vertexAddr;
+    LibClipPos *nextVertex;
     f32 nearZ = g_nearZ;
     f32 invNearZ = g_invNearZ;
     f32 depthDelta = a->depth - b->depth;
@@ -43,19 +44,24 @@ void Lib_ClipStripTexEmitNear(const LibClipPos *a, const LibClipTexAttr *attrA, 
     vertex->inv_w = invNearZ;
 
     bx = b->x * b->depth;
-    x = a->x + t * (bx - a->x);
+    x = sh4_fmac(t, bx - a->x, a->x);
     by = b->y * b->depth;
-    y = a->y + t * (by - a->y);
+    y = sh4_fmac(t, by - a->y, a->y);
     vertex->x = x * invNearZ;
     vertex->y = y * invNearZ;
 
+    sh4_set_r(13, vertexAddr);
     Lib_VtxLerpTexAttrAlpha((LibPvrVertexTexF *)vertex, attrA, attrB, t);
 
+    vertexAddr = sh4_r(14);
+    vertex = (LibClipPos *)(uintptr_t)vertexAddr;
     ((LibPvrVertexTexF *)vertex)->pcw = PVR_PCW_VERTEX;
-    sq_fill_rest(r14v, 4u);
+    sq_fill_rest(vertexAddr, 4u);
 
+    nextVertex = (LibClipPos *)(uintptr_t)(vertexAddr + PVR_VERTEX_SIZE);
     nextVertex->depth = g_vtxAlpha;
-    sq_fill_rest(r14v + 0x20u, 1u);
+    sq_fill_rest(vertexAddr + PVR_VERTEX_SIZE, 1u);
 
-    sh4_set_r(14, r14v + 0x40u);
+    sh4_set_r(13, callerR13);
+    sh4_set_r(14, vertexAddr + 2u * PVR_VERTEX_SIZE);
 }

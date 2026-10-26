@@ -12,7 +12,7 @@ void Hud_DrawMeterBar(f32 x, f32 y, f32 fill)
     f32 width = 64.0f;
     f32 height = 10.0f;
     f32 depth = 0.9999999f;
-    f32 fillEnd = x + width * fill;
+    f32 fillEnd = sh4_fmac(width, fill, x);
     f32 barEnd = x + width;
     f32 bottom = y + height;
     f32 fillWidth;

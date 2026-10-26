@@ -50,6 +50,7 @@ s32 FileDlg_WindowProc(LibWindow *window, s32 item_id)
     char path_copy[PATH_MAX_LEN];
     u32 events;
     u32 saved_arg;
+    u32 entry_r8 = sh4_r(8);
     s32 result = item_id;
 
     if (window != NULL) {
@@ -195,5 +196,6 @@ s32 FileDlg_WindowProc(LibWindow *window, s32 item_id)
     }
 
     window->events = events;
+    sh4_set_r(8, entry_r8);
     return result;
 }

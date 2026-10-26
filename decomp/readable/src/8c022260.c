@@ -44,7 +44,7 @@ void Entity_SetDistanceFrom(s32 id, s32 other_id, f32 distance)
     dir.z = pos->z - other_pos->z;
     Vec3_Normalize(&dir, &dir);
 
-    pos->x = other_pos->x + distance * dir.x;
-    pos->y = other_pos->y + distance * dir.y;
-    pos->z = other_pos->z + distance * dir.z;
+    pos->x = sh4_fmac(distance, dir.x, other_pos->x);
+    pos->y = sh4_fmac(distance, dir.y, other_pos->y);
+    pos->z = sh4_fmac(distance, dir.z, other_pos->z);
 }

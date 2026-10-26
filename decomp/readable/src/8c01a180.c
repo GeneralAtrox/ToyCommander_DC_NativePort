@@ -16,16 +16,12 @@ static Transform aim_model_point_world(const RigidBody *body, s32 point)
 }
 
 /* The muzzle point and the target, as vectors in the frame of the axis's pivot point. */
-static void aim_axis_vectors(const RigidBody *body, const RigidBody *target_body, s32 pivot_point, s32 muzzle_point,
-                             Vec3 *muzzle_local, Vec3 *target_local)
+static void aim_axis_vectors(const RigidBody *body, const RigidBody *target_body, const Transform *pivot,
+                             s32 muzzle_point, Transform *muzzle, Vec3 *muzzle_local, Vec3 *target_local)
 {
-    Transform pivot;
-    Transform muzzle;
-
-    pivot = aim_model_point_world(body, pivot_point);
-    Transform_InvTransformPoint(target_local, &pivot, &target_body->xform.pos);
-    (void)RigidBody_GetPointTransform(&muzzle, body, muzzle_point);
-    Transform_InvTransformPoint(muzzle_local, &pivot, &muzzle.pos);
+    Transform_InvTransformPoint(target_local, pivot, &target_body->xform.pos);
+    (void)RigidBody_GetPointTransform(muzzle, body, muzzle_point);
+    Transform_InvTransformPoint(muzzle_local, pivot, &muzzle->pos);
 }
 
 /* An angle as a signed 16-bit binary angle. */
@@ -57,6 +53,9 @@ void Aim_UpdateJoint(Entity *ent, AimJoint *joint, f32 unused_fr4, f32 unused_fr
 {
     RigidBody *body;
     RigidBody *target_body;
+    Transform yaw_pivot;
+    Transform scratch_b;    /* the yaw muzzle transform, then the pitch pivot (the same frame slot) */
+    Transform pitch_muzzle;
     Vec3 muzzle_local;
     Vec3 target_local;
     f32 turn;
@@ -83,7 +82,14 @@ void Aim_UpdateJoint(Entity *ent, AimJoint *joint, f32 unused_fr4, f32 unused_fr
     target_body = joint->target->body;
 
     if ((joint->flags & AIM_YAW) != 0u) {
-        aim_axis_vectors(body, target_body, joint->yaw.pivot_point, joint->yaw.muzzle_point, &muzzle_local,
+        yaw_pivot = aim_model_point_world(body, joint->yaw.pivot_point);
+        sh4_set_fr(4, body->xform.pos.z);
+        sh4_set_fr(5, yaw_pivot.pos.y);
+        sh4_set_fr(6, yaw_pivot.pos.z);
+        sh4_set_fr(7, yaw_pivot.pos.x);
+        sh4_set_fr(8, body->xform.pos.x);
+        sh4_set_fr(9, body->xform.pos.y);
+        aim_axis_vectors(body, target_body, &yaw_pivot, joint->yaw.muzzle_point, &scratch_b, &muzzle_local,
                          &target_local);
         turn = Aim_YawAngle(&muzzle_local, &target_local);
         turn = turn * 10430.378f;
@@ -93,12 +99,20 @@ void Aim_UpdateJoint(Entity *ent, AimJoint *joint, f32 unused_fr4, f32 unused_fr
             /* the yaw target is the negated, clamped angle */
             clamped = aim_clamp(aim_signed_angle16(0u - angle), joint->yaw.min, joint->yaw.max);
             angle = 0u - (u32)clamped;
+            sh4_set_r(7, (u32)joint->yaw.max);
         }
         AimNode_SetTarget(&joint->yaw.node, (s32)joint->yaw.node_arg, angle);
     }
 
     if ((joint->flags & AIM_PITCH) != 0u) {
-        aim_axis_vectors(body, target_body, joint->pitch.pivot_point, joint->pitch.muzzle_point, &muzzle_local,
+        scratch_b = aim_model_point_world(body, joint->pitch.pivot_point);
+        sh4_set_fr(4, body->xform.pos.z);
+        sh4_set_fr(5, scratch_b.pos.y);
+        sh4_set_fr(6, scratch_b.pos.x);
+        sh4_set_fr(7, scratch_b.pos.z);
+        sh4_set_fr(8, body->xform.pos.y);
+        sh4_set_fr(9, body->xform.pos.x);
+        aim_axis_vectors(body, target_body, &scratch_b, joint->pitch.muzzle_point, &pitch_muzzle, &muzzle_local,
                          &target_local);
         turn = Aim_PitchAngle(&muzzle_local, &target_local);
         turn = turn * 10430.378f;
@@ -107,6 +121,7 @@ void Aim_UpdateJoint(Entity *ent, AimJoint *joint, f32 unused_fr4, f32 unused_fr
         if ((joint->flags & AIM_CLAMP_PITCH) != 0u) {
             clamped = aim_clamp(aim_signed_angle16(angle), joint->pitch.min, joint->pitch.max);
             angle = (u32)clamped;
+            sh4_set_r(7, (u32)joint->pitch.max);
         }
         AimNode_SetTarget(&joint->pitch.node, (s32)joint->pitch.node_arg, angle);
     }

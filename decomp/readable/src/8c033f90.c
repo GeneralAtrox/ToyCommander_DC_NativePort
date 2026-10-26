@@ -1,7 +1,5 @@
 #include "game.h"
 
-f32 sqrtf(f32 x);
-
 /* Binary angle (0x10000 is a full turn) of atan2(y, x). 10430.378 = 65536 / (2 * pi). */
 static s32 binary_atan2(f32 y, f32 x)
 {
@@ -13,7 +11,7 @@ static s32 binary_atan2(f32 y, f32 x)
 /* Pitch and yaw (binary angles) of the direction (x, y, z). */
 static void direction_angles(f32 x, f32 y, f32 z, s32 *pitch, s32 *yaw)
 {
-    f32 horizontal = sqrtf(x * x + z * z);
+    f32 horizontal = sh4_fsqrt_rm(sh4_fmac(x, x, z * z));
 
     *pitch = binary_atan2(-y, horizontal);
     *yaw = binary_atan2(-x, z);
@@ -111,7 +109,7 @@ void Transform_TurnToward(Transform *xf, Vec3 *vel, const Vec3 *target, s32 max_
     vec3_cross(up, forward, side);
     Vec3_Normalize(up, up);
 
-    speed = sqrtf(Vec3_LengthSq(vel));
+    speed = sh4_fsqrt_rm(Vec3_LengthSq(vel));
     vel->x = forward->x * speed;
     vel->y = forward->y * speed;
     vel->z = forward->z * speed;
