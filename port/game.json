@@ -25,6 +25,8 @@
   "arrows": "stick",
   "widescreen": true,
   "lockstep_sample_pcs": ["8c06cc48", "8c06c090"],
+  "lockstep_rtc_pcs": ["8c0b42a6"],
+  "lockstep_scene_pcs": ["8c06c278"],
   "translator_c": {"dir": "../decomp/translated_port", "mode": "mix"},
   "boot_sha256": ["cb9bdedd499c43d288a35fbd5d272e4ac05ff7d535172595d4eff47799d8f59b"]
 }
