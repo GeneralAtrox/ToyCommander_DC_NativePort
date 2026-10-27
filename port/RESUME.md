@@ -336,7 +336,7 @@ bounded and kills the process tree with taskkill /T. The maple-watch build has n
 
 - No FMV (Sdk_Movie* are stubs). Sound has no DSP effects or envelopes (see above).
 - No VMU LCD (the card has no screen).
-- The near-clip spikes.
+- The near-clip spikes (cause found 2026-10-27, next action 4).
 - Modifier volumes: exclusion, translucent and two-parameter volumes (cheap-shadow inclusion volumes work).
 
 ## Next actions
@@ -345,11 +345,21 @@ bounded and kills the process tree with taskkill /T. The maple-watch build has n
    monitor session.
 2. Sound: done (above). A possible follow-up is to check the Audio64 0xad loop rule against the driver's ARM code.
 3. Modifier-volume shadows: done (above).
-4. The near-clip spike task.
+4. The near-clip spikes: cause found (2026-10-27, `coord\s\cli\near-clip.result.md`). The clipped corner's position
+   matches Flycast, but its u,v and colours are the previous corner's. The helper 8c074f18 (via 8c074e84) writes
+   them into the store queue through a pointer argument. The judge's store-queue model (DP TcSq) counts that as no
+   store, so every judged C of Lib_ClipStripTexEmitNear (8c0702b0) and Lib_ClipStripColorEmitNear (8c06fd38)
+   copies the old block over them. Waits for the user's decision on that judge change; then the pipeline redoes the
+   two functions (redo notes in the result).
 5. The Lodoss host layout (PHASE_D.md section 11): steps 1 to 4 are done (above). Left for phase E: the release
    launcher (disc picker, `runtime/` layout). The frame-rate cap dialog goes with D7.
 6. D7: interpolated rendering at 144 fps+, with the simulation at the original tick.
-7. aire6Boss (house 6, level 7) hangs in Camera_CollideAndAttach (7 runs in 9). Lib_PoseMixerInit copies pose
+7. **aire6Boss: no longer hangs (2026-10-27, `coord\s\cli\aire6-hang.result.md`).** On DP 469c64d with TC 4554690
+   there were 0 hangs in 9 runs, and 0 in 3 with PORT_STACK_ZERO. The camera loop ran 196 times in the mission, and
+   every run of it finished. The likely fix is TC 5632d6e, the 10-20 redo of 8c012a6e. Input:
+   `coord\agents\aire6-hang\h6n7.input`. Side finding: `--start-scene G,N` no longer reaches a level, because the
+   game selects scene (10,1) at boot. The history follows.
+   Was: aire6Boss (house 6, level 7) hangs in Camera_CollideAndAttach (7 runs in 9). Lib_PoseMixerInit copies pose
    joints that the motion leaves unset, so they hold host stack leftovers. Anim_ReadFrame matches the original;
    on the console those joints hold old SH4 stack bytes.
    - DP 64e224b adds PORT_STACK_ZERO (off). With it, every run is the same and lockstep still matches, but zero
