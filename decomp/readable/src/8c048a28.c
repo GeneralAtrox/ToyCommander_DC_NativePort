@@ -1,39 +1,39 @@
 #include "game.h"
 
-/* Walks path path_id's script and returns the byte offset of the first TRACK_OP_LABEL whose
- * int operand equals label; -1 at TRACK_OP_END or at an opcode the walker does not know. */
+/* Scans path_id's track script for a TRACK_OP_LABEL whose int operand is label. Returns the label's byte offset from
+ * the script start, or -1 when the track ends or an unknown opcode is reached. One ScriptCtx carries the position
+ * through the scan: each operand read moves it past the operand. */
 s32 Track_FindLabel(s32 path_id, s32 label)
 {
-    GameWorld *world = g_world;
-    const u16 **scripts = world->scripts;
-    const u8 *script = (const u8 *)scripts[path_id - 1];
-    const u8 *pc = script;
     ScriptCtx ctx;
+    const u8 *script;
+    const u8 *op_pc;
+    const u8 *op_addr;
+    u16 opcode;
 
+    script = (const u8 *)g_world->scripts[path_id - 1];
+    ctx.pc = script;
     for (;;) {
-        const u8 *opcode_pc = pc;
-        const u16 *opcode = (const u16 *)(((uintptr_t)pc + 1u) & ~(uintptr_t)1u);
-        s32 op = (s16)*opcode;
+        op_pc = ctx.pc;
+        op_addr = op_pc + ((uintptr_t)op_pc & 1u); /* opcodes are 2-byte aligned */
+        opcode = *(const u16 *)op_addr;
+        ctx.pc = op_addr + 2;
 
-        pc = (const u8 *)(opcode + 1);
-        if (op == TRACK_OP_END) {
+        if (opcode == TRACK_OP_END) {
             return -1;
         }
-        if (op == TRACK_OP_LABEL) {
-            ctx.pc = pc;
+        if (opcode == TRACK_OP_LABEL) {
             if (Script_ReadIntConst(&ctx) == label) {
-                return (s32)(opcode_pc - script);
+                return (s32)(op_pc - script);
             }
             continue;
         }
-        if (op == TRACK_OP_SPEED) {
-            ctx.pc = pc;
-            (void)Script_ReadFloatConst(&ctx);
+        if (opcode == TRACK_OP_SPEED) {
+            Script_ReadFloatConst(&ctx);
             continue;
         }
-        if (op == TRACK_OP_LOCATOR || op == TRACK_OP_JUMP) {
-            ctx.pc = pc;
-            (void)Script_ReadIntConst(&ctx);
+        if (opcode == TRACK_OP_LOCATOR || opcode == TRACK_OP_JUMP) {
+            Script_ReadIntConst(&ctx);
             continue;
         }
         return -1;

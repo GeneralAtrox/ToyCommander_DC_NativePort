@@ -1,14 +1,14 @@
 #include "game.h"
 
-/* Squared length of v. Each square and each partial sum is stored in an f32 local so the
- * rounding matches the SH-4 fipr result. */
+/* Squared length of v: the inner product of v with itself, rounded once as the SH-4 fipr does. The fourth
+ * component is zero, as the hardware inner product takes four lanes. */
 f32 Vec3_LengthSq(const Vec3 *v)
 {
-    f32 xx = v->x * v->x;
-    f32 yy = v->y * v->y;
-    f32 zz = v->z * v->z;
-    f32 xxyy = xx + yy;
-    f32 lengthSq = xxyy + zz;
+    f32 components[4];
 
-    return lengthSq;
+    components[0] = v->x;
+    components[1] = v->y;
+    components[2] = v->z;
+    components[3] = 0.0f;
+    return sh4_fipr(components, components);
 }
