@@ -553,5 +553,55 @@
     "waive": {
       "8c0611d8 enable": "Fpu_EnableExceptions sets or clears FPSCR bits 9-11 (the O, Z, V exception enables) only; RM, DN, PR, SZ and FR are untouched. The readable runtime has no FPSCR write and the port has no host equivalent."
     }
+  },
+  "mock_write_facts": {
+    "8c04b328": {
+      "r5": 4,
+      "r6": 4,
+      "why": "SoundPart_Evaluate stores 4 bytes through r5 and r6 on every path: fmov.s fr3,@r5 (8c04b378) and fmov.s fr2,@r6 (8c04b37e, delay slot) past the last key; else fmov.s fr5,@r5 (8c04b3e2) and fmov.s fr3,@r6 (8c04b3e8). Its caller 8c04b56a passes r5 = r15, r6 = r15 + 4 (8c04b624..8c04b62a) and reads @r15 (8c04b632) and @(4,r15) (8c04b688)."
+    },
+    "8c048914": {
+      "r4": {
+        "advance": {
+          "align": 2,
+          "op": 2,
+          "operands": {
+            "c2": [
+              1,
+              1
+            ],
+            "c3": [
+              2,
+              2
+            ],
+            "c4": [
+              4,
+              4
+            ]
+          }
+        }
+      },
+      "why": "Script_ReadIntConst moves the cursor word at @r4: (pc + 1) & -2 and a 2-byte op (8c048918..8c048930: stores the aligned pc, mov.w, add #2); then op 0xc2 +1 (8c048954..8c04895c), 0xc3 align 2 +2 (8c048962..8c04897a), 0xc4 align 4 +4 (8c048982..8c04899a); any other op (0xa3 included) adds nothing more (8c0489a2). Callers 8c048a28 (8c048a9a, 8c048ab6) and 8c048ad8 pass r4 = r15, their ScriptCtx."
+    },
+    "8c0489a8": {
+      "r4": {
+        "advance": {
+          "align": 2,
+          "op": 2,
+          "operands": {
+            "b6": [
+              4,
+              4
+            ]
+          }
+        }
+      },
+      "why": "Script_ReadFloatConst moves the cursor word at @r4: (pc + 1) & -2 and a 2-byte op (8c0489ac..8c0489c4); then op 0xb6 align 4 +4 (8c0489e2..8c0489fe); 0xa3, 0xa6 and any other op add nothing more (8c048a06, 8c048a0e). Callers 8c048a28 (8c048aae) and 8c048ad8 pass r4 = r15."
+    },
+    "8c01b1b6": {
+      "r5": 4,
+      "r6": 4,
+      "why": "stores 4 bytes at @r5 and @r6 on every path: bit 1 of @8c0a5544 set: @r5 at 8c01b1e6 or 8c01b1e8, @r6 at 8c01b1f0 or 8c01b1f4; clear: @r6 at 8c01b206 or 8c01b208, @r5 at 8c01b214 or 8c01b216 (fmov.s)"
+    }
   }
 }
