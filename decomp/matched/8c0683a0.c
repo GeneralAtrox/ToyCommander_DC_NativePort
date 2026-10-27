@@ -1,0 +1,62 @@
+#include "tc_rt.h"
+
+/* The bits of a float as an integer and back (the SH-4's FPUL and register moves, fabs). */
+static f32 u2f(u32 x) { union { u32 u; f32 f; } v; v.u = x; return v.f; }
+
+f32 fn_8c0683a0(f32 param_fr4)
+{
+    u32 r0 = 0, r2 = 0, r15 = 0, pr = 0;
+    f32 fr0 = 0.0f, fr4 = 0.0f;
+    TcArgs a = {{0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}};
+    r15 = 0x8cffe000u;
+    fr4 = param_fr4;
+    pr = 0x8cfff000u;
+    (void)r0; (void)r2; (void)r15; (void)pr; (void)fr0; (void)fr4;
+    /* 8c0683a0  sts.l pr,@-r15 */
+    r15 -= 4u;
+    wr32(r15, pr);
+    /* 8c0683a2  add #-4,r15 */
+    r15 -= 4u;
+    /* 8c0683a4  mov.l @(0x8c0683e0),r3 */
+    /* 8c0683a6  jsr @r3; 8c0683a8  nop */
+    a.fr[0] = fr4;
+    r0 = tc_call(0x8c082954u, &a);
+    fr0 = u2f(r0);
+    /* 8c0683aa  mov r15,r3 */
+    /* 8c0683ac  mov.l @(0x8c0683e4),r4 */
+    /* 8c0683ae  fmov.s fr0,@r15 */
+    wrf32(r15, fr0);
+    /* 8c0683b0  mov.l @r3,r2 */
+    /* 8c0683b2  and r4,r2 */
+    r2 = rd32(r15) & 0x7f800000u;
+    /* 8c0683b4  cmp/eq r4,r2 */
+    /* 8c0683b6  bf 0x8c0683d0 */
+    if (r2 == 0x7f800000u) {
+        /* 8c0683b8  mov r15,r2 */
+        /* 8c0683ba  mov.l @r2,r1 */
+        /* 8c0683bc  mov.l @(0x8c0683e8),r3 */
+        /* 8c0683be  tst r3,r1 */
+        /* 8c0683c0  bt 0x8c0683ca */
+        if ((rd32(r15) & 0x007fffffu) != 0) {
+            /* 8c0683c2  mov.l @(0x8c0683ec),r2 */
+            r2 = 0x8c1129f4u;
+            /* 8c0683c4  mov.w @(0x8c0683da),r0 */
+            r0 = 0x44du;
+            /* 8c0683c6  bra 0x8c0683d0; 8c0683c8  mov.l r0,@r2 */
+            wr32(r2, r0);
+        } else {
+            /* 8c0683ca  mov.l @(0x8c0683ec),r1 */
+            /* 8c0683cc  mov.w @(0x8c0683dc),r2 */
+            /* 8c0683ce  mov.l r2,@r1 */
+            wr32(0x8c1129f4u, 0x44cu);
+        }
+    }
+    /* 8c0683d0  fmov.s @r15,fr0 */
+    fr0 = rdf32(r15);
+    /* 8c0683d2  add #4,r15 */
+    r15 += 4u;
+    /* 8c0683d4  lds.l @r15+,pr */
+    pr = rd32(r15); r15 += 4u;
+    /* 8c0683d6  rts; 8c0683d8  nop */
+    return fr0;
+}
