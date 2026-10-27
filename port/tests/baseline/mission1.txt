@@ -1,5 +1,4 @@
 TODO pvr: a vertex with 1/w <= 0 or not finite (list 2)
-TODO pvr: translucent modifier volumes
 ta: list 0: polygon vertex type 0
 ta: list 0: polygon vertex type 1
 ta: list 0: polygon vertex type 3
