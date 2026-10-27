@@ -3,15 +3,17 @@
 /* The SH-4 store queues: a store in the window 0xe0000000..0xe3ffffff lands in RAM and fills its bytes of queue
  * (address bit 5); pref @a sends a's queue to a's RAM block: the bytes stored since, the rest from the block the
  * queue last held. */
-typedef struct { u32 from[2]; u32 marked[2]; u8 bytes[2][32]; } SqQueues;
+typedef struct { u32 from[2]; u32 marked[2]; u8 bytes[2][32]; u32 src[2][32]; } SqQueues;
+static void sq_clr(u32 *s, u32 n) { while (n) s[--n] = 0; }
 static u32 sq_in(u32 a) { return a - 0xe0000000u < 0x04000000u; }
 static void sq_held(SqQueues *q, u32 b)
 {
-    if (sq_in(b)) { q->from[(b >> 5) & 1u] = 0x8c000000u | (b & 0x00ffffe0u); q->marked[(b >> 5) & 1u] = 0; }
+    if (sq_in(b)) { q->from[(b >> 5) & 1u] = 0x8c000000u | (b & 0x00ffffe0u); q->marked[(b >> 5) & 1u] = 0;
+                    sq_clr(q->src[(b >> 5) & 1u], 32u); }
 }
 static void sq_start(SqQueues *q, u32 p)
 {
-    q->from[0] = 0; q->from[1] = 0; q->marked[0] = 0; q->marked[1] = 0;
+    q->from[0] = 0; q->from[1] = 0; q->marked[0] = 0; q->marked[1] = 0; sq_clr(q->src[0], 64u);
     p &= 0xffffffe0u;
     if (sq_in(p)) { sq_held(q, p - 0x40u); sq_held(q, p - 0x20u); }
 }
@@ -22,6 +24,7 @@ static void sq_put(SqQueues *q, u32 a, u32 n, u32 v)
         if (sq_in(a + i)) {
             q->marked[((a + i) >> 5) & 1u] |= 1u << ((a + i) & 31u);
             q->bytes[((a + i) >> 5) & 1u][(a + i) & 31u] = (u8)(v >> (8u * i));
+            q->src[((a + i) >> 5) & 1u][(a + i) & 31u] = 0;
         }
 }
 /* A store that also fills its bytes of queue. */
@@ -38,17 +41,31 @@ static void sq_pref(SqQueues *q, u32 a)
     to = 0x8c000000u | (a & 0x00ffffe0u);
     from = q->from[k] ? q->from[k] : to;
     for (j = 0; j < 32u; j++)
-        b[j] = ((q->marked[k] >> j) & 1u) ? q->bytes[k][j] : from != to ? rd8(from + j) : 0;
+        b[j] = ((q->marked[k] >> j) & 1u) ? q->bytes[k][j] : q->src[k][j] ? (q->src[k][j] != to + j ? rd8(q->src[k][j]) : 0)
+             : from != to ? rd8(from + j) : 0;
     for (j = 0; j < 32u; j++)
-        if (((q->marked[k] >> j) & 1u) || from != to) wr8(to + j, b[j]);   /* a's own bytes stay as they are */
+        if (((q->marked[k] >> j) & 1u) || (q->src[k][j] ? q->src[k][j] != to + j : from != to))
+            wr8(to + j, b[j]);   /* a's own bytes stay as they are */
     q->from[k] = to;
     q->marked[k] = 0;
+    sq_clr(q->src[k], 32u);
 }
 static void sq_moved(SqQueues *q, u32 p, u32 r)
 {
     u32 b;
     if (!sq_in(p) || r <= p || r - p > 0x1000u) return;
     for (b = p & 0xffffffe0u; b < r; b += 0x20u) sq_held(q, b);
+}
+/* A mocked callee stored the bytes lo/hi mark (offsets 0..127) through a: those in the window are its own. */
+static void sq_mark(SqQueues *q, u32 a, unsigned long long lo, unsigned long long hi)
+{
+    u32 j, b;
+    for (j = 0; j < 128u; j++) {
+        b = a + j;
+        if (!(((j < 64u ? lo >> j : hi >> (j - 64u)) & 1u) && sq_in(b))) continue;
+        q->marked[(b >> 5) & 1u] &= ~(1u << (b & 31u));
+        q->src[(b >> 5) & 1u][b & 31u] = 0x8c000000u | (b & 0x00ffffffu);
+    }
 }
 /* The bits of a float as an integer and back (the SH-4's FPUL and register moves, fabs). */
 static f32 u2f(u32 x) { union { u32 u; f32 f; } v; v.u = x; return v.f; }
@@ -177,6 +194,7 @@ void fn_8c06fd38(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
     r4 = r13;
     sh4_set_r(13, r13);
     sq_p = sh4_r(14);
+    sq_mark(&sq, r4, 0x00000000ffff0000ull, 0x0000000000000000ull);
     a.r[0] = r13;
     a.r[1] = param_r5;
     a.r[2] = r6;
