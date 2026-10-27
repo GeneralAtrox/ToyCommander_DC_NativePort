@@ -1,9 +1,9 @@
 #include "game.h"
 
-/* Store-queue fill: the pref of the 32-byte block at addr sends the words the C code did not store since the
- * queue last sent this slot. Those words keep the block the queue held before, the one 0x40 bytes earlier.
- * Only the store-queue window sends blocks, and only when that earlier block is in the window too. */
-static void sq_fill_rest(u32 addr, u32 first_word)
+/* Store-queue fill for the pref of the 32-byte block at addr: the words in wordMask (bit j = word j) that no store
+ * and no callee write filled take the block the queue held before, the one 0x40 bytes earlier. Nothing happens
+ * unless both blocks are in the store-queue window. */
+static void sq_fill_old_words(u32 addr, u32 wordMask)
 {
     u32 *dst;
     const u32 *old;
@@ -14,8 +14,10 @@ static void sq_fill_rest(u32 addr, u32 first_word)
     }
     dst = (u32 *)(uintptr_t)addr;
     old = (const u32 *)(uintptr_t)(addr - 0x40u);
-    for (j = first_word; j < 8u; j++) {
-        dst[j] = old[j];
+    for (j = 0; j < 8u; j++) {
+        if (wordMask & (1u << j)) {
+            dst[j] = old[j];
+        }
     }
 }
 
@@ -46,8 +48,8 @@ void Lib_ClipStripTexEmitNear(const LibClipPos *a, const LibClipTexAttr *attrA, 
     bx = b->x * b->depth;
     x = sh4_fmac(t, bx - a->x, a->x);
     by = b->y * b->depth;
-    y = sh4_fmac(t, by - a->y, a->y);
     vertex->x = x * invNearZ;
+    y = sh4_fmac(t, by - a->y, a->y);
     vertex->y = y * invNearZ;
 
     sh4_set_r(13, vertexAddr);
@@ -56,11 +58,13 @@ void Lib_ClipStripTexEmitNear(const LibClipPos *a, const LibClipTexAttr *attrA, 
     vertexAddr = sh4_r(14);
     vertex = (LibClipPos *)(uintptr_t)vertexAddr;
     ((LibPvrVertexTexF *)vertex)->pcw = PVR_PCW_VERTEX;
-    sq_fill_rest(vertexAddr, 4u);
+    /* the callee wrote words 4 and 5; words 6 and 7 are the queue's old contents */
+    sq_fill_old_words(vertexAddr, 0xc0u);
 
     nextVertex = (LibClipPos *)(uintptr_t)(vertexAddr + PVR_VERTEX_SIZE);
     nextVertex->depth = g_vtxAlpha;
-    sq_fill_rest(vertexAddr + PVR_VERTEX_SIZE, 1u);
+    /* the callee wrote words 1..3 and 5..7 of this vertex; word 4 is the queue's old contents */
+    sq_fill_old_words(vertexAddr + PVR_VERTEX_SIZE, 0x10u);
 
     sh4_set_r(13, callerR13);
     sh4_set_r(14, vertexAddr + 2u * PVR_VERTEX_SIZE);

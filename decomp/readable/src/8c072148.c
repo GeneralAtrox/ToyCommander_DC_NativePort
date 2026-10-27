@@ -1,23 +1,18 @@
 #include "game.h"
 
-/* Store-queue slot model: when blk is in the 0xe0000000 window, the words from from_off to the end of the
- * 32-byte slot take the values of the block sent 0x40 bytes earlier (the queue's old contents). The earlier
- * block keeps the window bits and wraps only inside the window's low 24 bits. */
-static void sq_tail_from_prev(u32 blk, u32 from_off)
+/* Store-queue slot model: a word of a TA slot that nothing stores takes the value of the same word in the slot
+ * sent 0x40 bytes earlier (the queue's old contents). Only a slot in the 0xe0000000 window has such a slot. */
+static void sq_word_from_prev(u32 blk, u32 off)
 {
     u32 *slot;
     const u32 *prev;
-    u32 off;
 
-    /* Only a block whose previous slot is also in the window has an old queue block to copy. */
     if ((blk & 0xfc000000u) != 0xe0000000u || ((blk - 0x40u) & 0xfc000000u) != 0xe0000000u) {
         return;
     }
-    slot = (u32 *)(uintptr_t)blk;
-    for (off = from_off; off < PVR_VERTEX_SIZE; off += 4u) {
-        prev = (const u32 *)(uintptr_t)(((blk - 0x40u) & 0xff000000u) | ((blk - 0x40u + off) & 0x00ffffffu));
-        slot[off / 4u] = *prev;
-    }
+    slot = (u32 *)(uintptr_t)(blk + off);
+    prev = (const u32 *)(uintptr_t)(((blk - 0x40u) & 0xff000000u) | ((blk - 0x40u + off) & 0x00ffffffu));
+    *slot = *prev;
 }
 
 /* Writes one near-plane TA vertex at r14 from the segment a..b, then lerps the attributes of
@@ -83,9 +78,11 @@ void fn_8c072148(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
     r14v = sh4_r(14);
     vtx = (LibPvrVertexTexF *)(uintptr_t)r14v;
     vtx->pcw = PVR_PCW_VERTEX;
-    sq_tail_from_prev(r14v, 0x10u);
+    /* The first slot's unused words, then the second slot's offset_a word, are never stored: old queue contents. */
+    sq_word_from_prev(r14v, 0x18u);
+    sq_word_from_prev(r14v, 0x1cu);
     vtx->base_a = g_vtxAlpha;
-    sq_tail_from_prev(r14v + PVR_VERTEX_SIZE, 0x4u);
+    sq_word_from_prev(r14v + PVR_VERTEX_SIZE, 0x10u);
 
     sh4_set_r(13, saved_r13);
     sh4_set_r(14, r14v + 0x40u);

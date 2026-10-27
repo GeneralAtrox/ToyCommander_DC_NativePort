@@ -1,5 +1,11 @@
 #include "game.h"
 
+/* Whether an address lies in the store-queue window 0xe0000000..0xe3ffffff. */
+static int Lib_IsStoreQueueAddr(u32 addr)
+{
+    return (addr & 0xfc000000u) == 0xe0000000u;
+}
+
 /* Writes the TA vertex where the strip edge a-b crosses the near plane, lerping its colour from colorA to
  * colorB, then steps r14 past the vertex and the next slot. */
 void Lib_ClipStripColorEmitNear(const LibClipPos *a, const LibClipColor *colorA, const LibClipPos *b, const LibClipColor *colorB)
@@ -50,16 +56,15 @@ void Lib_ClipStripColorEmitNear(const LibClipPos *a, const LibClipColor *colorA,
     alphaAddr = (u32)(uintptr_t)block + 16u;
     block->a = g_vtxAlpha;
 
-    /* The 32-byte block that the pref at the alpha word sends. Its bytes that this function did not store
-     * (the colour words the lerp wrote) take the block sent 0x40 bytes earlier. */
+    /* The pref at the alpha word sends its 32-byte block. Bytes of that block outside the vertex's own 32 bytes
+     * (pcw..b) were not stored here, so they take the block sent 0x40 bytes earlier. */
     sentAddr = alphaAddr & 0xffffffe0u;
     prevAddr = sentAddr - 0x40u;
-    if ((prevAddr & 0xfc000000u) == 0xe0000000u) {
+    if (Lib_IsStoreQueueAddr(alphaAddr) && Lib_IsStoreQueueAddr(prevAddr)) {
         dst = (u8 *)(uintptr_t)sentAddr;
         src = (const u8 *)(uintptr_t)prevAddr;
         for (j = 0; j < 32u; j++) {
-            /* the 20 bytes from the vertex's pcw to its alpha are stored here: they stay */
-            if (sentAddr + j - vertexAddr >= 20u) {
+            if (sentAddr + j - vertexAddr >= 32u) {
                 dst[j] = src[j];
             }
         }
