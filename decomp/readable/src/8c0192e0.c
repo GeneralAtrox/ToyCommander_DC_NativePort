@@ -53,9 +53,9 @@ void World_UpdateFrame(f32 arg)
                     step = dist * 0.29999998f;
                     remaining = dist - step;
                     progress = Math_LerpProgress(0.0f, remaining, 2000.0f, (f32)rand() * 0.06103702f);
-                    item->pos.x = item->pos.x + progress * item->rot.row[0].z;
-                    item->pos.y = item->pos.y + progress * item->rot.row[1].z;
-                    item->pos.z = item->pos.z + progress * item->rot.row[2].z;
+                    item->pos.x = sh4_fmac(progress, item->rot.row[0].z, item->pos.x);
+                    item->pos.y = sh4_fmac(progress, item->rot.row[1].z, item->pos.y);
+                    item->pos.z = sh4_fmac(progress, item->rot.row[2].z, item->pos.z);
                     dist = step;
                 }
 

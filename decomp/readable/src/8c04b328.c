@@ -1,14 +1,14 @@
 #include "game.h"
 
-/* Sets the volume and pitch of a sound part at intensity x. Without an envelope the part's own volume and pitch
- * offset (fields at +0x30 and +0x34, not declared in SoundPart) apply. With one, the volume and pitch offset are
- * interpolated between the two envelope points around x; x outside the envelope silences the part. */
+/* Sets the volume and pitch of a sound part at intensity x. Without an envelope the first point's volume and
+ * pitch offset apply. With one, they are interpolated between the two envelope points around x; x outside the
+ * envelope silences the part. */
 void SoundPart_Evaluate(const SoundPart *part, f32 *volume, f32 *pitch, f32 x)
 {
     const SoundEnvPoint *points = SOUND_PART_POINTS(part);
     u32 count = SOUND_PART_POINT_COUNT(part);
-    f32 volume_out = *(const f32 *)((const u8 *)part + 0x30);
-    f32 pitch_offset = *(const f32 *)((const u8 *)part + 0x34);
+    f32 volume_out = points[0].volume;
+    f32 pitch_offset = points[0].pitch;
     u32 i;
 
     if ((part->flags & SOUND_PART_ENVELOPE) != 0 && count > 1) {
@@ -36,8 +36,8 @@ void SoundPart_Evaluate(const SoundPart *part, f32 *volume, f32 *pitch, f32 x)
             }
 
             t = (x - lo->x) / span;
-            volume_out = t * (hi->volume - lo->volume) + lo->volume;
-            pitch_offset = t * (hi->pitch - lo->pitch) + lo->pitch;
+            volume_out = sh4_fmac(t, hi->volume - lo->volume, lo->volume);
+            pitch_offset = sh4_fmac(t, hi->pitch - lo->pitch, lo->pitch);
             break;
         }
     }

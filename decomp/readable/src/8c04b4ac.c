@@ -1,11 +1,16 @@
 #include "game.h"
 
+/* fabs: clears the sign bit only, so a NaN or -0.0 keeps its other bits. */
 static f32 abs_f32(f32 x)
 {
-    if (x < 0.0f) {
-        return -x;
-    }
-    return x;
+    union {
+        u32 bits;
+        f32 value;
+    } v;
+
+    v.value = x;
+    v.bits &= 0x7fffffffu;
+    return v.value;
 }
 
 /* Doppler pitch shift, in semitones, of a voice heard by the listener: 12 * log2 of the frequency ratio, with the
@@ -38,7 +43,7 @@ f32 SoundVoice_DopplerShift(const SoundVoice *v)
     }
 
     listener_speed = VecAcc_Dot(&g_listenerVel);
-    ratio = (SOUND_SPEED + scale * listener_speed) / denom;
+    ratio = sh4_fmac(scale, listener_speed, SOUND_SPEED) / denom;
     ratio = abs_f32(ratio);
     if (ratio < 0.25f) {
         ratio = 0.25f;

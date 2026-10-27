@@ -39,9 +39,9 @@ void GridNode_PruneEntityCells(GridNode *node)
     f32 y_origin;
     Vec3 corner;
 
-    x_origin = grid->min.x + grid->cell_len.x * (f32)range->min_x;
-    y_origin = grid->min.y + grid->cell_len.y * (f32)range->min_y;
-    corner.z = grid->min.z + grid->cell_len.z * (f32)range->min_z;
+    x_origin = sh4_fmac(grid->cell_len.x, (f32)range->min_x, grid->min.x);
+    y_origin = sh4_fmac(grid->cell_len.y, (f32)range->min_y, grid->min.y);
+    corner.z = sh4_fmac(grid->cell_len.z, (f32)range->min_z, grid->min.z);
 
     layer_index = layer_size * range->min_z;
     for (z = range->min_z; z < range->max_z; z++) {

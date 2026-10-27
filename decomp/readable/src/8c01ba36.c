@@ -44,9 +44,9 @@ static void Players_UpdateViewportControls(s32 index)
         /* Velocity without its component along the gravity direction. */
         along = Vec3_Dot(&ext->accel_dir, &body->dyn.velocity);
         neg_along = -along;
-        horiz.x = neg_along * ext->accel_dir.x + body->dyn.velocity.x;
-        horiz.y = neg_along * ext->accel_dir.y + body->dyn.velocity.y;
-        horiz.z = neg_along * ext->accel_dir.z + body->dyn.velocity.z;
+        horiz.x = sh4_fmac(neg_along, ext->accel_dir.x, body->dyn.velocity.x);
+        horiz.y = sh4_fmac(neg_along, ext->accel_dir.y, body->dyn.velocity.y);
+        horiz.z = sh4_fmac(neg_along, ext->accel_dir.z, body->dyn.velocity.z);
         speed_sq = Vec3_LengthSq(&horiz);
         upright = Mat3_ColumnYWithinAngle(&ext->accel_dir, &body->xform.rot, UNIT_UPRIGHT_ANGLE_K11);
         break;

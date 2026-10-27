@@ -32,7 +32,7 @@ void Draw_LineProjected(const ScreenPoint *a, const ScreenPoint *b, u32 color)
         offset_x = 0.0f;
         offset_y = line_width;
     } else {
-        len_sq = dx * dx + dy * dy;
+        len_sq = sh4_fmac(dx, dx, dy * dy);
         scale = line_width * sh4_fsrra(len_sq);
         offset_x = dy * scale;
         offset_y = dx * scale;

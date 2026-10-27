@@ -22,6 +22,6 @@ void Mesh_UvAtlasAnim(f32 *out_uv, const f32 *uv)
     row = frame >> 2;
 
     cell_size = 0.25f;
-    out_uv[0] = cell_size * uv[0] + (f32)column * cell_size;
-    out_uv[1] = cell_size * uv[1] + (f32)row * cell_size;
+    out_uv[0] = sh4_fmac(cell_size, uv[0], (f32)column * cell_size);
+    out_uv[1] = sh4_fmac(cell_size, uv[1], (f32)row * cell_size);
 }

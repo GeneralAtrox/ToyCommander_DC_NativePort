@@ -153,8 +153,8 @@ void Lib_DrawBevelDiamond(u32 style, u32 argb, f32 x0, f32 y0, f32 x1, f32 y1)
         bottom_right_argb = dark_argb;
     }
 
-    mid_x = 0.5f * (x1 - x0) + x0;
-    mid_y = 0.5f * (y1 - y0) + y0;
+    mid_x = sh4_fmac(0.5f, x1 - x0, x0);
+    mid_y = sh4_fmac(0.5f, y1 - y0, y0);
     frame.mid_x = mid_x;
     frame.mid_y = mid_y;
 

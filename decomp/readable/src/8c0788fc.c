@@ -1,8 +1,13 @@
 #include "game.h"
 
-static f32 sh_fabs(f32 x)
+/* |x| by clearing the sign bit (fabs only touches bits, so a NaN keeps its payload). */
+static f32 bar_abs(f32 x)
 {
-    return (x < 0.0f) ? -x : x;
+    union { u32 u; f32 f; } v;
+
+    v.f = x;
+    v.u &= 0x7fffffffu;
+    return v.f;
 }
 
 /* Pixels per step of the fill: the extent (width, or height for a vertical bar) over the divisor, and at
@@ -101,7 +106,7 @@ void Lib_WindowDrawItemBar(LibWinItem *item, f32 *rect)
         f32 rangeMax = *(f32 *)((u8 *)item + 0xdc);
         f32 span = rangeMax - rangeMin;
         f32 current = *(f32 *)(uintptr_t)item->unknown_30;
-        f32 magnitude = sh_fabs(span + 1.0f);
+        f32 magnitude = bar_abs(span + 1.0f);
         f32 step = bar_step_size(style, width, height, magnitude);
         f32 elapsed = current - rangeMin;
 
@@ -111,8 +116,8 @@ void Lib_WindowDrawItemBar(LibWinItem *item, f32 *rect)
 
     style = item->style;
     if ((style & LIB_ITEM_STYLE_BAR_BOX) != 0u) {
-        f32 centerX = left + 0.5f * (right - left);
-        f32 centerY = top + 0.5f * (bottom - top);
+        f32 centerX = sh4_fmac(0.5f, right - left, left);
+        f32 centerY = sh4_fmac(0.5f, bottom - top, top);
         f32 x0 = centerX - 2.0f;
         f32 y0 = centerY - 2.0f;
         f32 x1 = centerX + 2.0f;

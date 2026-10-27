@@ -10,8 +10,8 @@ void Lib_WindowPlace(LibWindow *window, f32 x, f32 y)
     f32 screenHeight = *(f32 *)((u8 *)&g_screenWidth + 4);
     u32 style;
 
-    window->width = (f32)LIB_WINDOW_CELL_SCALE * ((f32)window->cols * g_defaultFont.glyph_w) + 6.0f;
-    window->height = (f32)LIB_WINDOW_CELL_SCALE * ((f32)window->rows * g_defaultFont.glyph_h) + 6.0f;
+    window->width = sh4_fmac((f32)LIB_WINDOW_CELL_SCALE, (f32)window->cols * g_defaultFont.glyph_w, 6.0f);
+    window->height = sh4_fmac((f32)LIB_WINDOW_CELL_SCALE, (f32)window->rows * g_defaultFont.glyph_h, 6.0f);
 
     if (posX == LIB_WINDOW_POS_CENTER) {
         posX = g_screenWidth * half - window->width * half;

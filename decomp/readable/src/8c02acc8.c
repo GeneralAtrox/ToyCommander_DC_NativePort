@@ -25,7 +25,7 @@ void NameEntry_DrawKeyboard(u32 argb, u32 hilite_argb, f32 x, f32 depth)
     label[1] = '\0';
 
     for (row = 0; row < 5; row++) {
-        key_y = x + 40.0f * (f32)row;
+        key_y = sh4_fmac(40.0f, (f32)row, x);
         key_y = key_y + 120.0f;
         for (col = 0; col < 7; col++) {
             key_x = (f32)col * 40.0f;
@@ -40,7 +40,7 @@ void NameEntry_DrawKeyboard(u32 argb, u32 hilite_argb, f32 x, f32 depth)
     }
 
     /* row is 5 here: the special keys sit on the line below the grid. */
-    special_y = x + 40.0f * (f32)row;
+    special_y = sh4_fmac(40.0f, (f32)row, x);
     special_y = special_y + 120.0f;
     special_x = 200.0f - x;
 

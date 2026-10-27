@@ -37,9 +37,9 @@ f32 Zone_GetFlowDepth(const Vec3 *p, const Zone *zone)
 
     /* The ray starts ten shape radii behind p, then is taken relative to the zone origin. */
     start_back = -(shape->radius * 10.0f);
-    origin.x = start_back * dir.x + p->x;
-    origin.y = start_back * dir.y + p->y;
-    origin.z = start_back * dir.z + p->z;
+    origin.x = sh4_fmac(start_back, dir.x, p->x);
+    origin.y = sh4_fmac(start_back, dir.y, p->y);
+    origin.z = sh4_fmac(start_back, dir.z, p->z);
     origin.x = origin.x - zone->origin.x;
     origin.y = origin.y - zone->origin.y;
     origin.z = origin.z - zone->origin.z;

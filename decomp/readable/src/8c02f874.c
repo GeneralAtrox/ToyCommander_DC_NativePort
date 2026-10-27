@@ -40,7 +40,7 @@ void Menu_DrawChoiceIcons(void)
             text_y = 160.0f;
         }
         viewport_x = 200 * column + 140;
-        text_x = 200.0f * (f32)column + 230.0f;
+        text_x = sh4_fmac(200.0f, (f32)column, 230.0f);
         if (g_overlaySelectedButton == index) {
             color = 0xffff6600u;
         } else {

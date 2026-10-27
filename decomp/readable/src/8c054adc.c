@@ -33,7 +33,7 @@ void Draw_Line2D(u32 color, f32 x0, f32 y0, f32 x1, f32 y1)
         offset_x = 0.0f;
         offset_y = g_lineWidth;
     } else {
-        length_sq = normal_x * normal_x + normal_y * normal_y;
+        length_sq = sh4_fmac(normal_x, normal_x, normal_y * normal_y);
         scale = g_lineWidth * sh4_fsrra(length_sq);
         offset_x = normal_x * scale;
         offset_y = normal_y * scale;

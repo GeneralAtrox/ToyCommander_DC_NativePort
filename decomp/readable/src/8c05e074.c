@@ -79,13 +79,13 @@ f32 Shape_RayHitCylinder(Vec3 *hit, const Vec3 *origin, const Vec3 *dir, const C
 
     inv_axis_len = CollVec_InvLength(&axis);
     radius_slope = (cylinder->radius_b - cylinder->radius_a) * inv_axis_len;
-    radius_at_origin = local_origin.z * radius_slope + cylinder->radius_a;
+    radius_at_origin = sh4_fmac(local_origin.z, radius_slope, cylinder->radius_a);
     dir_z_scaled = local_dir.z * radius_slope;
 
     /* Quadratic in the ray distance: quad_a t^2 - 2 quad_half_b t + quad_c = 0. */
-    quad_a = dir_z_scaled * dir_z_scaled + (local_dir.x * local_dir.x + local_dir.y * local_dir.y);
+    quad_a = sh4_fmac(dir_z_scaled, dir_z_scaled, sh4_fmac(local_dir.x, local_dir.x, local_dir.y * local_dir.y));
     quad_half_b = radius_at_origin * dir_z_scaled - local_origin.x * local_dir.x - local_origin.y * local_dir.y;
-    quad_c = local_origin.x * local_origin.x + local_origin.y * local_origin.y - radius_at_origin * radius_at_origin;
+    quad_c = sh4_fmac(local_origin.x, local_origin.x, local_origin.y * local_origin.y) - radius_at_origin * radius_at_origin;
     disc = quad_half_b * quad_half_b - quad_a * quad_c;
     if (!(disc > 0.0f)) {
         return g_floatMax;

@@ -34,7 +34,6 @@ s32 Lib_MsgBoxAsk(const char *text, ...)
     f32 glyph_w;
     f32 cell_w;
     f32 fit;
-    f32 text_w;
     f32 cols_f;
     f32 max_len_f;
 
@@ -45,8 +44,7 @@ s32 Lib_MsgBoxAsk(const char *text, ...)
     fit = g_screenWidth / cell_w;
     fit = fit + (-2.0f);
     fit = fit * glyph_w;
-    fit = 2.0f * fit;
-    fit = (-6.0f) + fit;
+    fit = sh4_fmac(2.0f, fit, -6.0f);
     fit = fit / glyph_w;
     max_tokens = sh4_ftrc(fit);
 
@@ -67,8 +65,7 @@ s32 Lib_MsgBoxAsk(const char *text, ...)
     va_end(ap);
 
     max_len_f = u32_to_f32(list->max_len);
-    text_w = glyph_w * max_len_f;
-    cols_f = text_w + 6.0f;
+    cols_f = sh4_fmac(glyph_w, max_len_f, 6.0f);
     cols_f = cols_f / (glyph_w * 2.0f);
     cols = sh4_ftrc(cols_f) + 2;
 

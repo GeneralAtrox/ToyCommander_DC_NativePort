@@ -50,7 +50,7 @@ void Lib_AnimCtrlChangeMotionBlend(LibAnimCtrl *ctrl, void *motion, void *blendM
 
     motionDuration = WordToFloat(motionFrame.duration);
     blendDuration = WordToFloat(blendFrame.duration);
-    duration = motionDuration * ctrl->blend_weight + (1.0f - ctrl->blend_weight) * blendDuration;
+    duration = sh4_fmac(motionDuration, ctrl->blend_weight, (1.0f - ctrl->blend_weight) * blendDuration);
     if (duration > 2147483648.0f) {
         duration = duration - 4294967296.0f;
     }

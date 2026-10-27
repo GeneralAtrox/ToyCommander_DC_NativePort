@@ -3,11 +3,9 @@
 /* Moves a point that is behind the near plane onto the near plane, along the segment toward the front point. */
 static void Clip_BehindPointToNearPlane(ScreenPoint *behind, const ScreenPoint *front)
 {
-    /* The float after g_nearZ (0x8c0fd600) has no name in game.h; it is 1 / nearZ, the w value of a point on the near plane. */
     f32 nearZ = g_nearZ;
-    f32 invNearZ = *(f32 *)((u8 *)&g_nearZ + 4);
+    f32 invNearZ = g_invNearZ;
     f32 depthDelta = behind->depth - front->depth;
-    f32 minDelta = 1e-6f;
     f32 s = 1.0f;
     f32 frontXDepth;
     f32 frontYDepth;
@@ -16,7 +14,7 @@ static void Clip_BehindPointToNearPlane(ScreenPoint *behind, const ScreenPoint *
     f32 newX;
     f32 newY;
 
-    if ((depthDelta < 0.0f ? -depthDelta : depthDelta) > minDelta) {
+    if ((depthDelta < 0.0f ? -depthDelta : depthDelta) > 1e-6f) {
         s = (behind->depth - nearZ) / depthDelta;
     }
 
@@ -24,8 +22,8 @@ static void Clip_BehindPointToNearPlane(ScreenPoint *behind, const ScreenPoint *
     frontYDepth = front->y * front->depth;
     xStep = frontXDepth - behind->x;
     yStep = frontYDepth - behind->y;
-    newX = behind->x + s * xStep;
-    newY = behind->y + s * yStep;
+    newX = sh4_fmac(s, xStep, behind->x);
+    newY = sh4_fmac(s, yStep, behind->y);
 
     behind->depth = nearZ;
     behind->w.inv_depth = invNearZ;

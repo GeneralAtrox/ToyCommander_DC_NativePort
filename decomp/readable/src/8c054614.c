@@ -23,9 +23,9 @@ static void Light_FadeColor(ColorRgbF *color, const Vec3 *from, const Vec3 *to, 
     dx = to->x - from->x;
     dy = to->y - from->y;
     dz = to->z - from->z;
-    color->r = from->x + t * dx;
-    color->g = from->y + t * dy;
-    color->b = from->z + t * dz;
+    color->r = sh4_fmac(t, dx, from->x);
+    color->g = sh4_fmac(t, dy, from->y);
+    color->b = sh4_fmac(t, dz, from->z);
 }
 
 /* Starts the next run of an emitter, if any runs are left. */

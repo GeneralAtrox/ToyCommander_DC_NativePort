@@ -89,7 +89,7 @@ void Lib_AnimCtrlUpdate(LibAnimCtrl *ctrl, u32 time)
                 blend_weight = ctrl->blend_weight;
                 motion_duration_f = u32_to_f32(motion_frame.duration);
                 blend_duration_f = u32_to_f32(blend_frame.duration);
-                blended = motion_duration_f * blend_weight + (1.0f - blend_weight) * blend_duration_f;
+                blended = sh4_fmac(motion_duration_f, blend_weight, (1.0f - blend_weight) * blend_duration_f);
                 if (blended > 2147483648.0f) {
                     blended = blended - 4294967296.0f;
                 }

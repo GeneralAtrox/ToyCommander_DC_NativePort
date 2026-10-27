@@ -41,7 +41,7 @@ s32 Anim_GetLength(MeshNode *node)
     }
     end_value = Anim_SumInfoA((const AnimFile *)(uintptr_t)end_addr);
     blend = *(f32 *)(anim + 0x934);
-    length = blend * u32_to_f32(start_value) + u32_to_f32(end_value) * (1.0f - blend);
+    length = sh4_fmac(blend, u32_to_f32(start_value), u32_to_f32(end_value) * (1.0f - blend));
     if (length > 2147483648.0f) {
         length = length - 4294967296.0f;
     }

@@ -20,10 +20,10 @@ LibWinItem *Lib_WindowAddItem(LibWindow *window, s32 col, s32 row, s32 cols, s32
     LibWinItem *items;
     LibWinItem *item;
 
-    left = window->rect[0] + 2.0f * ((f32)col * glyph_w) + 3.0f;
-    top = window->rect[1] + 2.0f * ((f32)row * glyph_h) + 3.0f;
-    right = left + 2.0f * ((f32)span_cols * glyph_w);
-    bottom = top + 2.0f * ((f32)span_rows * glyph_h);
+    left = sh4_fmac(2.0f, (f32)col * glyph_w, window->rect[0]) + 3.0f;
+    top = sh4_fmac(2.0f, (f32)row * glyph_h, window->rect[1]) + 3.0f;
+    right = sh4_fmac(2.0f, (f32)span_cols * glyph_w, left);
+    bottom = sh4_fmac(2.0f, (f32)span_rows * glyph_h, top);
 
     count = (u32)window->item_count + 1u;
     window->item_count = (s32)count;

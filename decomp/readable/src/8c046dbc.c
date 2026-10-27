@@ -38,9 +38,9 @@ s32 Entity_CastAimRay(Entity *ent, s32 point, Vec3 *out_origin, Vec3 *out_end, f
         return 1;
     }
 
-    end.x = point_xform.pos.x + query.max_dist * query.dir.x;
-    end.y = point_xform.pos.y + query.max_dist * query.dir.y;
-    end.z = point_xform.pos.z + query.max_dist * query.dir.z;
+    end.x = sh4_fmac(query.max_dist, query.dir.x, point_xform.pos.x);
+    end.y = sh4_fmac(query.max_dist, query.dir.y, point_xform.pos.y);
+    end.z = sh4_fmac(query.max_dist, query.dir.z, point_xform.pos.z);
     *out_end = end;
     return 0;
 }

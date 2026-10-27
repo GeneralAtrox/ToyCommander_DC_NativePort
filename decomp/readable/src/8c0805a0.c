@@ -107,12 +107,12 @@ u32 Lib_SegmentHitsTaperedCapsule(const f32 *p0, const f32 *p1, const f32 *capA,
 
     /* The side of the tapered capsule: radius grows linearly along the axis. */
     radiusSlope = (radiusB - radiusA) * invAxisLen;
-    radiusAtP0 = radiusSlope * p0Local.z + radiusA;
+    radiusAtP0 = sh4_fmac(radiusSlope, p0Local.z, radiusA);
     segRadiusDelta = segLocal.z * radiusSlope;
 
-    quadA = (segLocal.x * segLocal.x + segLocal.y * segLocal.y) - segRadiusDelta * segRadiusDelta;
-    quadB = (segLocal.x * p0Local.x + p0Local.y * segLocal.y) - radiusAtP0 * segRadiusDelta;
-    quadC = (p0Local.x * p0Local.x + p0Local.y * p0Local.y) - radiusAtP0 * radiusAtP0;
+    quadA = sh4_fmac(segLocal.x, segLocal.x, segLocal.y * segLocal.y) - segRadiusDelta * segRadiusDelta;
+    quadB = sh4_fmac(segLocal.x, p0Local.x, p0Local.y * segLocal.y) - radiusAtP0 * segRadiusDelta;
+    quadC = sh4_fmac(p0Local.x, p0Local.x, p0Local.y * p0Local.y) - radiusAtP0 * radiusAtP0;
     disc = quadB * quadB - quadA * quadC;
     if (!(disc > 0.0f)) {
         return 0;
@@ -125,7 +125,7 @@ u32 Lib_SegmentHitsTaperedCapsule(const f32 *p0, const f32 *p1, const f32 *capA,
     tNear = (sqrtDisc - quadB) * invQuadA;
     if (param_in_unit_range(tNear)) {
         axialOffset = Vec3_Dot(&relP0, &axisDir);
-        axial = tNear * segAxis + axialOffset;
+        axial = sh4_fmac(tNear, segAxis, axialOffset);
         if (axial > 0.0f && axisLen > axial) {
             return 1;
         }
@@ -137,7 +137,7 @@ u32 Lib_SegmentHitsTaperedCapsule(const f32 *p0, const f32 *p1, const f32 *capA,
         return 0;
     }
     axialOffset = Vec3_Dot(&relP0, &axisDir);
-    axial = tFar * segAxis + axialOffset;
+    axial = sh4_fmac(tFar, segAxis, axialOffset);
     if (!(axial > 0.0f)) {
         return 0;
     }

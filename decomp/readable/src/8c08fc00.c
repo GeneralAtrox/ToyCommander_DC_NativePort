@@ -28,8 +28,8 @@ void Lib_DrawDiamond(u32 argb, f32 x0, f32 y0, f32 x1, f32 y1)
     frame.saved_r11 = sh4_r(11);
     frame.saved_r10 = sh4_r(10);
 
-    midX = x0 + 0.5f * (x1 - x0);
-    midY = y0 + 0.5f * (y1 - y0);
+    midX = sh4_fmac(0.5f, x1 - x0, x0);
+    midY = sh4_fmac(0.5f, y1 - y0, y0);
 
     WriteDiamondVertex(&frame.vertex, argb, x0 + 3.0f, midY, PVR_PCW_VERTEX);
     WriteDiamondVertex(&frame.vertex, argb, midX, y0 + 3.0f, PVR_PCW_VERTEX);

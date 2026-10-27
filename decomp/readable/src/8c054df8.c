@@ -1,15 +1,19 @@
 #include "game.h"
 
-/* A stick is pushed when it is off centre; denormals and NaN count as centred. */
-static s32 Mouse_IsDeflected(f32 value)
+/* A stick moves the cursor only past a dead zone of 0.01, at half its deflection. */
+static f32 Mouse_StickMove(f32 stick)
 {
-    return (value > 0.0f) || (value < 0.0f);
+    if ((stick > 0.01f) || (stick < -0.01f)) {
+        return stick * 0.5f;
+    }
+    return 0.0f;
 }
 
 /* Moves the mouse cursor from the pad each frame: the d-pad and the sticks move it, it is kept on screen and
  * snapped to whole pixels, and the pad buttons set the mouse button bits in g_mouseButtons. */
 void Mouse_Update(void)
 {
+    InputHookFn inputHook;
     PadSlot *pad;
     s32 slot;
     u32 held;
@@ -26,8 +30,9 @@ void Mouse_Update(void)
     }
     g_mousePad = -1;
 
-    if (g_inputHookFn != NULL) {
-        g_inputHookFn((void *)&g_defaultFont);
+    inputHook = g_inputHookFn;
+    if (inputHook != NULL) {
+        inputHook(NULL);
     }
     Pad_PollAll();
 
@@ -56,17 +61,11 @@ void Mouse_Update(void)
         g_mouseY = g_mouseY + 1.0f;
     }
 
-    stick_x = 0.0f;
-    if (Mouse_IsDeflected(pad->stick_x)) {
-        stick_x = pad->stick_x;
-    }
-    stick_y = 0.0f;
-    if (Mouse_IsDeflected(pad->stick_y)) {
-        stick_y = pad->stick_y;
-    }
+    stick_x = Mouse_StickMove(pad->stick_x);
+    stick_y = Mouse_StickMove(pad->stick_y);
 
     /* Horizontal: the stick moves the cursor, and the movement is tracked for this frame. */
-    g_mouseX = g_mouseX + stick_x * g_timeStep;
+    g_mouseX = sh4_fmac(stick_x, g_timeStep, g_mouseX);
     move_x = g_mouseX - g_mouseLastX;
     g_mouseMoveX = g_mouseMoveX + move_x;
     if (g_mouseX < 0.0f) {

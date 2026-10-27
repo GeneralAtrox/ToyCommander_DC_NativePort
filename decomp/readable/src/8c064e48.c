@@ -261,10 +261,10 @@ void Effects_Draw(u32 time, f32 unused_fr4)
                         f32 spin_term;
 
                         fr4_last = step_f;
-                        vert_offset.x = vert_offset.x + step_f * rot_vel.x;
+                        vert_offset.x = sh4_fmac(step_f, rot_vel.x, vert_offset.x);
                         spin_term = rot_vel.y * step_f - load_f32(node, 0x28) * step_f * step_f * 0.00390625f;
                         vert_offset.y = vert_offset.y + spin_term;
-                        vert_offset.z = vert_offset.z + step_f * rot_vel.z;
+                        vert_offset.z = sh4_fmac(step_f, rot_vel.z, vert_offset.z);
 
                         if (flags & 0x200000u) {
                             /* the offset in x/z turns about y by an angle from the time and the spin */
@@ -283,8 +283,8 @@ void Effects_Draw(u32 time, f32 unused_fr4)
                             store_f32(mesh, 0x34, a);
                             store_f32(mesh, 0x38, b);
                             store_f32(mesh, 0x44, cos_v * a - sin_v * b);
-                            store_f32(mesh, 0x48, sin_v * a + b * cos_v);
-                            fr4_last = sin_v * a + b * cos_v;
+                            fr4_last = sh4_fmac(b, cos_v, sin_v * a);
+                            store_f32(mesh, 0x48, fr4_last);
                         }
                     }
 
@@ -314,9 +314,9 @@ void Effects_Draw(u32 time, f32 unused_fr4)
                                     f32 dy = to.y - from.y;
                                     f32 dz = to.z - from.z;
 
-                                    scale_vec.x = from.x + t * dx;
-                                    scale_vec.y = from.y + t * dy;
-                                    scale_vec.z = from.z + t * dz;
+                                    scale_vec.x = sh4_fmac(t, dx, from.x);
+                                    scale_vec.y = sh4_fmac(t, dy, from.y);
+                                    scale_vec.z = sh4_fmac(t, dz, from.z);
                                     fr4_last = dz;
                                 } else {
                                     scale_vec = *(const Vec3 *)(node + 0x40);
@@ -411,9 +411,9 @@ void Effects_Draw(u32 time, f32 unused_fr4)
 
                                     uv_rect = g_spriteUvRect;
                                     mod_val = (s32)(u32)Shc_ModS32(frame_w, (s32)frame_index);
-                                    uv_rect->u0 = uv_u0 + inv_frame_w * (f32)mod_val;
+                                    uv_rect->u0 = sh4_fmac(inv_frame_w, (f32)mod_val, uv_u0);
                                     div_val = Shc_DivS32(frame_h, (s32)frame_index);
-                                    uv_rect->v0 = uv_v0 + inv_frame_h * (f32)div_val;
+                                    uv_rect->v0 = sh4_fmac(inv_frame_h, (f32)div_val, uv_v0);
                                     uv_rect->u1 = uv_rect->u0 + inv_frame_w - inv_tex_w;
                                     uv_rect->v1 = uv_rect->v0 + inv_frame_h - inv_tex_h;
 

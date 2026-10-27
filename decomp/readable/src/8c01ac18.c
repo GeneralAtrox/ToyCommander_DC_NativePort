@@ -13,7 +13,7 @@ void Input_SquareStick(f32 *x, f32 *y)
 
     ax = (*x < 0.0f) ? -*x : *x;
     ay = (*y < 0.0f) ? -*y : *y;
-    length = sh4_fsqrt_rm(ay * ay + ax * ax);
+    length = sh4_fsqrt_rm(sh4_fmac(ay, ay, ax * ax));
     if (min_length > length) {
         return;
     }
@@ -22,7 +22,7 @@ void Input_SquareStick(f32 *x, f32 *y)
     }
 
     ratio = (ax > ay) ? (ay / ax) : (ax / ay);
-    scale = sh4_fsqrt_rm(ratio * ratio + 1.0f);
+    scale = sh4_fsqrt_rm(sh4_fmac(ratio, ratio, 1.0f));
     *x = *x * scale;
     *y = *y * scale;
 }

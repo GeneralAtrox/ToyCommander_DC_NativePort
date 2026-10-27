@@ -4,6 +4,7 @@
  * millimetres); the drive values come from the unit's track speeds, scaled by the body's mass. */
 void Body_InitK10Dynamics(UnitBodyK10 *body, const UnitExt *unit, f32 extent_a, f32 extent_b)
 {
+    /* Millimetres to metres; this literal is the float the original constant holds (not 0.001f). */
     const f32 extent_scale = 0.0009999999f;
     BodyModel *model = body->rigid.model;
     const BodyShape *shape = (const BodyShape *)((const u8 *)model + model->shape_offset);
@@ -21,8 +22,7 @@ void Body_InitK10Dynamics(UnitBodyK10 *body, const UnitExt *unit, f32 extent_a, 
         ext_b = ext_a;
     }
 
-    sum_sq = ext_a * ext_a;
-    sum_sq = ext_b * ext_b + sum_sq;
+    sum_sq = sh4_fmac(ext_b, ext_b, ext_a * ext_a);
     body->spin_inertia = UNIT_K10_SPIN(unit) * sum_sq * mass * 0.5f;
 
     drive = UNIT_K10_DRIVE(unit);

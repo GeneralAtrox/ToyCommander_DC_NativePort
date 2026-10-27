@@ -9,7 +9,7 @@ void Mat3_ToEuler(const Mat3 *m, s32 *out_x, s32 *out_y, s32 *out_z)
     const Vec3 *row2 = &m->row[2];
     f32 xy_len;
 
-    xy_len = sh4_fsqrt_rm(row1->y * row1->y + row1->x * row1->x);
+    xy_len = sh4_fsqrt_rm(sh4_fmac(row1->y, row1->y, row1->x * row1->x));
 
     if (out_x != 0) {
         *out_x = sh4_ftrc(Math_Atan2(xy_len, -row1->z) * 10430.378f);

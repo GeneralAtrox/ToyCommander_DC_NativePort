@@ -21,14 +21,14 @@ void Lib_SpriteSetPivot(LibSprite *sprite, u32 alignFlags, f32 x, f32 y)
 
     /* Only the exact flag counts: centre alone shifts by half the width, right alone mirrors x. */
     if ((alignFlags & 0xdu) == LIB_SPRITE_ALIGN_CENTER_X) {
-        x = x + 0.5f * width;
+        x = sh4_fmac(0.5f, width, x);
     } else if ((alignFlags & 0xdu) == LIB_SPRITE_ALIGN_RIGHT) {
         x = width - x;
     }
 
     /* Likewise centre-y shifts by half the height, bottom mirrors y. */
     if ((alignFlags & 0x32u) == LIB_SPRITE_ALIGN_CENTER_Y) {
-        y = y + 0.5f * height;
+        y = sh4_fmac(0.5f, height, y);
     } else if ((alignFlags & 0x32u) == LIB_SPRITE_ALIGN_BOTTOM) {
         y = height - y;
     }

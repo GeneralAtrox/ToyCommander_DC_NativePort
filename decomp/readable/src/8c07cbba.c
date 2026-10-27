@@ -3,7 +3,7 @@
 /* Far edge of a run of count grid cells that starts at start; a cell is 2 glyph sizes wide. */
 static f32 grid_extent(f32 start, s32 count, f32 cell)
 {
-    return start + 2.0f * ((f32)count * cell);
+    return sh4_fmac(2.0f, (f32)count * cell, start);
 }
 
 /* Places an item on the window's grid: its top-left corner is offset from the window's top-left by col and row

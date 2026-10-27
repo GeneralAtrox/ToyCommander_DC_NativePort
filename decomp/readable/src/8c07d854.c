@@ -64,25 +64,25 @@ u32 Lib_ObbSeparatingAxis(const f32 *rotA, const f32 *halfA, const f32 *posA, co
 
     /* axes of B: the columns of abs_rel project A's extents */
     extent = f_abs(diff_b.x) + slack;
-    limit = abs_rel.row[0].x * ext_a->x + ext_b->x;
-    limit = abs_rel.row[1].x * ext_a->y + limit;
-    limit = abs_rel.row[2].x * ext_a->z + limit;
+    limit = sh4_fmac(abs_rel.row[0].x, ext_a->x, ext_b->x);
+    limit = sh4_fmac(abs_rel.row[1].x, ext_a->y, limit);
+    limit = sh4_fmac(abs_rel.row[2].x, ext_a->z, limit);
     if (extent > limit) {
         return 4u;
     }
 
     extent = f_abs(diff_b.y) + slack;
-    limit = abs_rel.row[0].y * ext_a->x + ext_b->y;
-    limit = abs_rel.row[1].y * ext_a->y + limit;
-    limit = abs_rel.row[2].y * ext_a->z + limit;
+    limit = sh4_fmac(abs_rel.row[0].y, ext_a->x, ext_b->y);
+    limit = sh4_fmac(abs_rel.row[1].y, ext_a->y, limit);
+    limit = sh4_fmac(abs_rel.row[2].y, ext_a->z, limit);
     if (extent > limit) {
         return 5u;
     }
 
     extent = f_abs(diff_b.z) + slack;
-    limit = abs_rel.row[0].z * ext_a->x + ext_b->z;
-    limit = abs_rel.row[1].z * ext_a->y + limit;
-    limit = abs_rel.row[2].z * ext_a->z + limit;
+    limit = sh4_fmac(abs_rel.row[0].z, ext_a->x, ext_b->z);
+    limit = sh4_fmac(abs_rel.row[1].z, ext_a->y, limit);
+    limit = sh4_fmac(abs_rel.row[2].z, ext_a->z, limit);
     if (extent > limit) {
         return 6u;
     }
@@ -90,81 +90,81 @@ u32 Lib_ObbSeparatingAxis(const f32 *rotA, const f32 *halfA, const f32 *posA, co
     /* cross-product axes: A's axis i crossed with B's axis j */
     extent = f_abs(diff_a.z * rot_rel.row[1].x - diff_a.y * rot_rel.row[2].x) + slack;
     limit = ext_a->z * abs_rel.row[1].x;
-    limit = abs_rel.row[2].x * ext_a->y + limit;
-    limit = abs_rel.row[0].z * ext_b->y + limit;
-    limit = abs_rel.row[0].y * ext_b->z + limit;
+    limit = sh4_fmac(abs_rel.row[2].x, ext_a->y, limit);
+    limit = sh4_fmac(abs_rel.row[0].z, ext_b->y, limit);
+    limit = sh4_fmac(abs_rel.row[0].y, ext_b->z, limit);
     if (extent > limit) {
         return 7u;
     }
 
     extent = f_abs(diff_a.x * rot_rel.row[2].x - diff_a.z * rot_rel.row[0].x) + slack;
     limit = ext_a->z * abs_rel.row[0].x;
-    limit = abs_rel.row[2].x * ext_a->x + limit;
-    limit = abs_rel.row[1].z * ext_b->y + limit;
-    limit = abs_rel.row[1].y * ext_b->z + limit;
+    limit = sh4_fmac(abs_rel.row[2].x, ext_a->x, limit);
+    limit = sh4_fmac(abs_rel.row[1].z, ext_b->y, limit);
+    limit = sh4_fmac(abs_rel.row[1].y, ext_b->z, limit);
     if (extent > limit) {
         return 8u;
     }
 
     extent = f_abs(diff_a.y * rot_rel.row[0].x - diff_a.x * rot_rel.row[1].x) + slack;
     limit = ext_a->y * abs_rel.row[0].x;
-    limit = abs_rel.row[1].x * ext_a->x + limit;
-    limit = abs_rel.row[2].z * ext_b->y + limit;
-    limit = abs_rel.row[2].y * ext_b->z + limit;
+    limit = sh4_fmac(abs_rel.row[1].x, ext_a->x, limit);
+    limit = sh4_fmac(abs_rel.row[2].z, ext_b->y, limit);
+    limit = sh4_fmac(abs_rel.row[2].y, ext_b->z, limit);
     if (extent > limit) {
         return 9u;
     }
 
     extent = f_abs(diff_a.z * rot_rel.row[1].y - diff_a.y * rot_rel.row[2].y) + slack;
     limit = ext_a->z * abs_rel.row[1].y;
-    limit = abs_rel.row[2].y * ext_a->y + limit;
-    limit = abs_rel.row[0].z * ext_b->x + limit;
-    limit = abs_rel.row[0].x * ext_b->z + limit;
+    limit = sh4_fmac(abs_rel.row[2].y, ext_a->y, limit);
+    limit = sh4_fmac(abs_rel.row[0].z, ext_b->x, limit);
+    limit = sh4_fmac(abs_rel.row[0].x, ext_b->z, limit);
     if (extent > limit) {
         return 10u;
     }
 
     extent = f_abs(diff_a.x * rot_rel.row[2].y - diff_a.z * rot_rel.row[0].y) + slack;
     limit = ext_a->z * abs_rel.row[0].y;
-    limit = abs_rel.row[2].y * ext_a->x + limit;
-    limit = abs_rel.row[1].z * ext_b->x + limit;
-    limit = abs_rel.row[1].x * ext_b->z + limit;
+    limit = sh4_fmac(abs_rel.row[2].y, ext_a->x, limit);
+    limit = sh4_fmac(abs_rel.row[1].z, ext_b->x, limit);
+    limit = sh4_fmac(abs_rel.row[1].x, ext_b->z, limit);
     if (extent > limit) {
         return 11u;
     }
 
     extent = f_abs(diff_a.y * rot_rel.row[0].y - diff_a.x * rot_rel.row[1].y) + slack;
     limit = ext_a->y * abs_rel.row[0].y;
-    limit = abs_rel.row[1].y * ext_a->x + limit;
-    limit = abs_rel.row[2].z * ext_b->x + limit;
-    limit = abs_rel.row[2].x * ext_b->z + limit;
+    limit = sh4_fmac(abs_rel.row[1].y, ext_a->x, limit);
+    limit = sh4_fmac(abs_rel.row[2].z, ext_b->x, limit);
+    limit = sh4_fmac(abs_rel.row[2].x, ext_b->z, limit);
     if (extent > limit) {
         return 12u;
     }
 
     extent = f_abs(diff_a.z * rot_rel.row[1].z - diff_a.y * rot_rel.row[2].z) + slack;
     limit = ext_a->z * abs_rel.row[1].z;
-    limit = abs_rel.row[2].z * ext_a->y + limit;
-    limit = abs_rel.row[0].y * ext_b->x + limit;
-    limit = abs_rel.row[0].x * ext_b->y + limit;
+    limit = sh4_fmac(abs_rel.row[2].z, ext_a->y, limit);
+    limit = sh4_fmac(abs_rel.row[0].y, ext_b->x, limit);
+    limit = sh4_fmac(abs_rel.row[0].x, ext_b->y, limit);
     if (extent > limit) {
         return 13u;
     }
 
     extent = f_abs(diff_a.x * rot_rel.row[2].z - diff_a.z * rot_rel.row[0].z) + slack;
     limit = ext_a->z * abs_rel.row[0].z;
-    limit = abs_rel.row[2].z * ext_a->x + limit;
-    limit = abs_rel.row[1].y * ext_b->x + limit;
-    limit = abs_rel.row[1].x * ext_b->y + limit;
+    limit = sh4_fmac(abs_rel.row[2].z, ext_a->x, limit);
+    limit = sh4_fmac(abs_rel.row[1].y, ext_b->x, limit);
+    limit = sh4_fmac(abs_rel.row[1].x, ext_b->y, limit);
     if (extent > limit) {
         return 14u;
     }
 
     extent = f_abs(diff_a.y * rot_rel.row[0].z - diff_a.x * rot_rel.row[1].z) + slack;
     limit = ext_a->y * abs_rel.row[0].z;
-    limit = abs_rel.row[1].z * ext_a->x + limit;
-    limit = abs_rel.row[2].y * ext_b->x + limit;
-    limit = abs_rel.row[2].x * ext_b->y + limit;
+    limit = sh4_fmac(abs_rel.row[1].z, ext_a->x, limit);
+    limit = sh4_fmac(abs_rel.row[2].y, ext_b->x, limit);
+    limit = sh4_fmac(abs_rel.row[2].x, ext_b->y, limit);
     if (extent > limit) {
         return 15u;
     }

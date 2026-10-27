@@ -47,9 +47,9 @@ u32 Lib_SegmentHitsBoxFace(const f32 *a, const f32 *b, const f32 *corners, const
         return 0u;
     }
 
-    hit.x = ratio * hit.x + start->x;
-    hit.y = ratio * hit.y + start->y;
-    hit.z = ratio * hit.z + start->z;
+    hit.x = sh4_fmac(ratio, hit.x, start->x);
+    hit.y = sh4_fmac(ratio, hit.y, start->y);
+    hit.z = sh4_fmac(ratio, hit.z, start->z);
 
     return Lib_QuadContainsPoint(&hit.x, &quad[0].x, &faceNormal->x);
 }

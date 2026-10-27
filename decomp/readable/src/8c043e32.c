@@ -73,9 +73,9 @@ void GridNode_PruneLightCells(GridNode *node)
     range = GRID_NODE_RANGE(node);
     cell_shape.shape = &grid->cell_box;
 
-    origin.x = grid->cell_len.x * (f32)range->min_x + grid->min.x;
-    origin.y = grid->cell_len.y * (f32)range->min_y + grid->min.y;
-    origin.z = grid->cell_len.z * (f32)range->min_z + grid->min.z;
+    origin.x = sh4_fmac(grid->cell_len.x, (f32)range->min_x, grid->min.x);
+    origin.y = sh4_fmac(grid->cell_len.y, (f32)range->min_y, grid->min.y);
+    origin.z = sh4_fmac(grid->cell_len.z, (f32)range->min_z, grid->min.z);
     slab = grid->dim_x * grid->dim_y;
 
     corner.z = origin.z;

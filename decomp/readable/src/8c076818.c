@@ -18,8 +18,7 @@ void Lib_WindowDrawFocus(LibWindow *window)
         return;
     }
 
-    depth_offset = 0.5f * g_libWindowDepthStep;
-    g_spriteDepthNoAlpha = depth_offset + g_spriteDepthNoAlpha;
+    g_spriteDepthNoAlpha = sh4_fmac(0.5f, g_libWindowDepthStep, g_spriteDepthNoAlpha);
     PvrHeader_Submit(&g_pvrHeaders[4]);
 
     /* g_screenWidth is followed by g_screenHeight. */

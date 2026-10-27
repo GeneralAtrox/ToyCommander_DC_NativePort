@@ -60,7 +60,7 @@ s32 Sound_PosVehicle(void *arg, Vec3 *pos, Vec3 *vel, f32 *pitch, s32 *positiona
     if ((entity->state_flags & (ENTITY_STATE_PLAYER | ENTITY_STATE_FUEL_EMPTY)) ==
         (ENTITY_STATE_PLAYER | ENTITY_STATE_FUEL_EMPTY)) {
         steps = Sound_PitchStepRoll(entity->desc->kind);
-        throttle = 0.01f * (f32)steps + throttle;
+        throttle = sh4_fmac(0.01f, (f32)steps, throttle);
         if (throttle > 1.0f) {
             throttle = 1.0f;
         } else if (0.0f > throttle) {

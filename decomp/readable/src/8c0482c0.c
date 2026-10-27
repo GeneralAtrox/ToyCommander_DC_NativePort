@@ -81,7 +81,7 @@ void TextScroll_Layout(const char *text, s32 stop_at_page_mark, f32 x0, f32 y0, 
     if (text_len >= TEXT_BUFFER_MAX) {
         text_len = TEXT_BUFFER_MAX;
     }
-    indent_x = 0.099999994f * (x1 - x0) + x0;
+    indent_x = sh4_fmac(0.099999994f, x1 - x0, x0);
 
     do {
         fits = 1;
@@ -125,7 +125,7 @@ void TextScroll_Layout(const char *text, s32 stop_at_page_mark, f32 x0, f32 y0, 
                 if (first != 164) {
                     pen_x = x0;
                     if (word_count != 0) {
-                        pen_y = 76.0f * scale + pen_y;
+                        pen_y = sh4_fmac(76.0f, scale, pen_y);
                     }
                     continue;
                 }
@@ -157,11 +157,11 @@ void TextScroll_Layout(const char *text, s32 stop_at_page_mark, f32 x0, f32 y0, 
             words[word_count].color = color;
             word_count++;
             pen_x = pen_x + width;
-            pen_x = 10.0f * scale + pen_x;
+            pen_x = sh4_fmac(10.0f, scale, pen_x);
         }
     } while (!fits);
 
     g_textScrollWordCount = word_count;
     g_textBoxScale = scale;
-    g_textScrollHeight = 38.0f * scale + pen_y;
+    g_textScrollHeight = sh4_fmac(38.0f, scale, pen_y);
 }

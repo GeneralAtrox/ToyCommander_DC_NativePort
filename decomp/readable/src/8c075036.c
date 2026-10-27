@@ -37,9 +37,9 @@ void Lib_MeshLightTexAlt(ColorRgbF *out, const Vec3 *pos, const Vec3 *normal)
     }
 
     if ((flags & MATERIAL_COLOR1) != 0) {
-        added->r = added->r + material->color1.r * lit[LIB_LIGHT_DIFFUSE].r;
-        added->g = added->g + material->color1.g * lit[LIB_LIGHT_DIFFUSE].g;
-        added->b = added->b + material->color1.b * lit[LIB_LIGHT_DIFFUSE].b;
+        added->r = sh4_fmac(material->color1.r, lit[LIB_LIGHT_DIFFUSE].r, added->r);
+        added->g = sh4_fmac(material->color1.g, lit[LIB_LIGHT_DIFFUSE].g, added->g);
+        added->b = sh4_fmac(material->color1.b, lit[LIB_LIGHT_DIFFUSE].b, added->b);
     }
 
     keep = 1.0f - blend;
@@ -52,8 +52,8 @@ void Lib_MeshLightTexAlt(ColorRgbF *out, const Vec3 *pos, const Vec3 *normal)
     modulate->b = modulate->b * blend;
 
     if ((flags & MATERIAL_COLOR2) != 0) {
-        added->r = added->r + material->color2.r * lit[LIB_LIGHT_SPECULAR].r;
-        added->g = added->g + material->color2.g * lit[LIB_LIGHT_SPECULAR].g;
-        added->b = added->b + material->color2.b * lit[LIB_LIGHT_SPECULAR].b;
+        added->r = sh4_fmac(material->color2.r, lit[LIB_LIGHT_SPECULAR].r, added->r);
+        added->g = sh4_fmac(material->color2.g, lit[LIB_LIGHT_SPECULAR].g, added->g);
+        added->b = sh4_fmac(material->color2.b, lit[LIB_LIGHT_SPECULAR].b, added->b);
     }
 }

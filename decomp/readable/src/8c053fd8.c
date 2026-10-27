@@ -51,9 +51,9 @@ static void Light_AddSpecular(ColorRgbF *specular, const Light *light, const Vec
     denom = power - power * lobe;
     denom = denom + lobe;
     scale = lobe / denom;
-    specular->r = specular->r + scale * light->color.r;
-    specular->g = specular->g + scale * light->color.g;
-    specular->b = specular->b + scale * light->color.b;
+    specular->r = sh4_fmac(scale, light->color.r, specular->r);
+    specular->g = sh4_fmac(scale, light->color.g, specular->g);
+    specular->b = sh4_fmac(scale, light->color.b, specular->b);
 }
 
 /* Shades a view-space vertex: out[0] receives the diffuse sum of the lights and out[1] the specular sum. */
@@ -114,9 +114,9 @@ void Lights_ShadeVertex(ColorRgbF *out, const Vec3 *pos, const Vec3 *normal)
 
         nl = nl * atten;
         if (nl > 0.0009999999f) {
-            out[0].r = out[0].r + nl * light->color.r;
-            out[0].g = out[0].g + nl * light->color.g;
-            out[0].b = out[0].b + nl * light->color.b;
+            out[0].r = sh4_fmac(nl, light->color.r, out[0].r);
+            out[0].g = sh4_fmac(nl, light->color.g, out[0].g);
+            out[0].b = sh4_fmac(nl, light->color.b, out[0].b);
         }
         if ((material->flags & MATERIAL_COLOR2) != 0) {
             Light_AddSpecular(&out[1], light, normal, atten, material);

@@ -43,9 +43,9 @@ void Physics_ApplyForcesA(Entity *entity, RigidDynamics *dyn, s32 clear)
 
     /* Drag: the acceleration gains drag * velocity. pass_fr5 is the fr5 value the original still holds here. */
     if (speed > 0.0f) {
-        dyn->accel.x = drag * dyn->velocity.x + dyn->accel.x;
-        dyn->accel.y = drag * dyn->velocity.y + dyn->accel.y;
-        dyn->accel.z = drag * dyn->velocity.z + dyn->accel.z;
+        dyn->accel.x = sh4_fmac(drag, dyn->velocity.x, dyn->accel.x);
+        dyn->accel.y = sh4_fmac(drag, dyn->velocity.y, dyn->accel.y);
+        dyn->accel.z = sh4_fmac(drag, dyn->velocity.z, dyn->accel.z);
         pass_fr5 = dyn->accel.x;
     } else {
         pass_fr5 = dyn->accel.y;

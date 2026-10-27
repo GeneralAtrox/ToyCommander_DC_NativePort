@@ -41,9 +41,9 @@ void *Screen_CaptureRgb(void *buf)
         f32 red = (f32)((pixel >> 11) & 0x1f);
         u8 *out = (u8 *)buf + 3 * index;
 
-        out[0] = Screen_ChannelToByte(scale_5bit * blue + rounding);
-        out[1] = Screen_ChannelToByte(scale_6bit * green + rounding);
-        out[2] = Screen_ChannelToByte(scale_5bit * red + rounding);
+        out[0] = Screen_ChannelToByte(sh4_fmac(scale_5bit, blue, rounding));
+        out[1] = Screen_ChannelToByte(sh4_fmac(scale_6bit, green, rounding));
+        out[2] = Screen_ChannelToByte(sh4_fmac(scale_5bit, red, rounding));
     }
 
     return buf;

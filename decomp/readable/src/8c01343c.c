@@ -100,14 +100,14 @@ void Unit_UpdateK10PoseWeights(Entity *e)
     }
     if (vertical > 0.0f) {
         blend = blend * (1.0f - fabs_f32(roll));
-        mix->weights[4] = 0.14999999f * blend + mix->weights[4];
+        mix->weights[4] = sh4_fmac(0.14999999f, blend, mix->weights[4]);
         if (roll > 0.0f) {
             mix->weights[0] = mix->weights[0] + roll * 0.5f;
         } else {
             mix->weights[1] = mix->weights[1] - roll * 0.5f;
         }
     } else {
-        mix->weights[5] = 0.14999999f * blend + mix->weights[5];
+        mix->weights[5] = sh4_fmac(0.14999999f, blend, mix->weights[5]);
     }
 
     /* forward speed in track-speed units; moving backward counts less when the throttle is reversing */
@@ -137,9 +137,9 @@ void Unit_UpdateK10PoseWeights(Entity *e)
     }
 
     if (forward > 0.099999994f) {
-        mix->weights[0] = 0.099999994f * (blend * (1.0f - fabs_f32(roll))) + mix->weights[0];
+        mix->weights[0] = sh4_fmac(0.099999994f, blend * (1.0f - fabs_f32(roll)), mix->weights[0]);
     } else if (-0.099999994f > forward) {
-        mix->weights[1] = 0.099999994f * (blend * (1.0f - fabs_f32(roll))) + mix->weights[1];
+        mix->weights[1] = sh4_fmac(0.099999994f, blend * (1.0f - fabs_f32(roll)), mix->weights[1]);
     }
 
     if (mix->weights[2] > 1.0f) {

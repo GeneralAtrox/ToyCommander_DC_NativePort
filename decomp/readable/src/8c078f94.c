@@ -46,13 +46,13 @@ static void DrawItemTexture(LibWinItem *item, f32 *rect, u32 flags)
         if ((rect[2] - left) + 1.0f > texWidth) {
             if ((flags & 0x40u) != 0u) {
                 span = rect[2] - left;
-                rect[0] = left + 0.5f * span - texWidth * 0.5f;
+                rect[0] = sh4_fmac(0.5f, span, left) - texWidth * 0.5f;
             }
             rect[2] = rect[0] + texWidth;
         }
         if ((rect[3] - rect[1]) + 1.0f > texHeight) {
             if ((flags & 0x20000000u) != 0u) {
-                rect[1] = rect[1] + 0.5f * (rect[3] - rect[1]) - texHeight * 0.5f;
+                rect[1] = sh4_fmac(0.5f, rect[3] - rect[1], rect[1]) - texHeight * 0.5f;
             }
             rect[3] = rect[1] + texHeight;
         }

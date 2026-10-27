@@ -91,7 +91,7 @@ u32 Lib_WindowDrawItemFrame(LibWinItem *item, u32 extraStyle)
     }
 
     if (item->style & LIB_ITEM_STYLE_FOCUS_FRAME) {
-        g_spriteDepthNoAlpha = g_spriteDepthNoAlpha + 0.5f * g_libWindowDepthStep;
+        g_spriteDepthNoAlpha = sh4_fmac(0.5f, g_libWindowDepthStep, g_spriteDepthNoAlpha);
         PvrHeader_Submit(&g_pvrHeaders[4]);
         Lib_DrawRectFrame(0xff000000u, item->rect[0], item->rect[1], item->rect[2], item->rect[3], 0.9999999f);
         g_spriteDepthNoAlpha = g_spriteDepthNoAlpha - 0.5f * g_libWindowDepthStep;

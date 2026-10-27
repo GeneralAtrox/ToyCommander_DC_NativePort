@@ -17,7 +17,6 @@ void Spline_MoveEntity(Entity *ent, SplineTrack *track, f32 unused_fr4, f32 pass
     s32 offset_was_set;
 
     (void)unused_fr4;
-    (void)pass_fr5;
 
     spline = &track->spline;
     if (spline->step > spline->length) {
@@ -34,6 +33,8 @@ void Spline_MoveEntity(Entity *ent, SplineTrack *track, f32 unused_fr4, f32 pass
         body->node_flags &= ~MESH_NODE_POS_SET;
     }
 
+    /* The original never writes fr5 before this call, so the caller's value reaches Spline_Advance there. */
+    sh4_set_fr(5, pass_fr5);
     Spline_Advance(&body->xform.pos, &path_rot, spline);
 
     if (offset_was_set && body->model != NULL && (body->node_flags & MESH_NODE_POS_SET) == 0) {
@@ -45,20 +46,20 @@ void Spline_MoveEntity(Entity *ent, SplineTrack *track, f32 unused_fr4, f32 pass
     }
 
     segment_t = spline->step / spline->length;
-    flags = *(u32 *)((u8 *)track + 0x04); /* TrackState.flags: not declared on SplineTrack */
+    flags = track->head.flags;
 
     if ((flags & TRACK_FLAG_2) != 0) {
         Mat3_Slerp(&body->xform.rot, &spline->keys[1].rot, &spline->keys[2].rot, segment_t);
-    } else if ((flags & 0x8u) != 0) {
+    } else if ((flags & TRACK_START_FLAG_8) != 0) {
         /* The rotation's z column is the axis; the turn angle is in 1/65536 turns (10430.378 = 65536 / 2pi). */
         axis.x = path_rot.row[0].z;
         axis.y = path_rot.row[1].z;
         axis.z = path_rot.row[2].z;
-        turn_angle = (spline->turn_next - spline->turn_prev) * segment_t + spline->turn_prev * 10430.378f;
+        turn_angle = sh4_fmac(spline->turn_next - spline->turn_prev, segment_t, spline->turn_prev * 10430.378f);
         angle = sh4_ftrc(turn_angle);
         Mat3_FromAxisAngle(&twist, &axis, angle, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
         Mat3_Mul(&body->xform.rot, &twist, &path_rot);
-    } else if ((flags & 0x10u) == 0) {
+    } else if ((flags & TRACK_START_FLAG_10) == 0) {
         Mat3_Transpose(&body->xform.rot, &path_rot);
     }
 

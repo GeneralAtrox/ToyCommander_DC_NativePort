@@ -3,7 +3,7 @@
 /* Scales a 2D vector to unit length. */
 static void Vec2_Normalize(Vec2 *v)
 {
-    f32 lengthSq = v->x * v->x + v->y * v->y;
+    f32 lengthSq = sh4_fmac(v->y, v->y, v->x * v->x);
     f32 invLength = sh4_fsrra(lengthSq);
 
     v->x = v->x * invLength;

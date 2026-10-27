@@ -28,6 +28,7 @@ static Vec3 Upright_Cross(const Vec3 *a, const Vec3 *b)
 void Entity_UprightBody(Entity *ent)
 {
     RigidBody *body;
+    UnitBodyK10 *unit_body;
     Vec3 *velocity;
     u32 wheel_contacts;
     s32 grounded_wheels;
@@ -62,6 +63,7 @@ void Entity_UprightBody(Entity *ent)
     s32 turns = 0;
 
     body = ent->body;
+    unit_body = (UnitBodyK10 *)body;
     wheel_contacts = ent->ext.unit->beam_mask;
     grounded_wheels = 0;
     for (bit = 0; bit < 4; bit++) {
@@ -75,11 +77,11 @@ void Entity_UprightBody(Entity *ent)
     z_axis = &axes.row[2];
     velocity = &body->dyn.velocity;
 
-    fwd_accel = BODY_FWD_ACCEL(body);
+    fwd_accel = unit_body->fwd_accel;
     push = Upright_Scale(z_axis, fwd_accel);
 
     /* Lift along the up axis; halved on three or more wheels when the value is not negative. */
-    lift_scale = *(f32 *)((u8 *)body + 0x13c);
+    lift_scale = unit_body->value_13c;
     if (grounded_wheels >= 3 && !(0.0f > lift_scale)) {
         lift_scale = lift_scale * 0.5f;
     }
@@ -89,9 +91,9 @@ void Entity_UprightBody(Entity *ent)
     if (grounded_wheels >= 3) {
         dot = Vec3_Dot(velocity, y_axis);
         if (0.0f > dot) {
-            velocity->x = -dot * y_axis->x + velocity->x;
-            velocity->y = -dot * y_axis->y + velocity->y;
-            velocity->z = -dot * y_axis->z + velocity->z;
+            velocity->x = sh4_fmac(-dot, y_axis->x, velocity->x);
+            velocity->y = sh4_fmac(-dot, y_axis->y, velocity->y);
+            velocity->z = sh4_fmac(-dot, y_axis->z, velocity->z);
         }
     }
 
@@ -112,7 +114,7 @@ void Entity_UprightBody(Entity *ent)
     } else {
         side_factor = 11.0f;
     }
-    side_scale = *(f32 *)((u8 *)body + 0x134) * side_factor;
+    side_scale = unit_body->value_134 * side_factor;
     side = Upright_Scale(y_axis, -side_scale);
     body->dyn.torque.x = side.x - spin.x;
     body->dyn.torque.y = side.y - spin.y;

@@ -66,7 +66,7 @@ void SplineTrack_Update(Entity *ent, struct SplineTrack *track, Transform *xf)
 
             if ((track->head.flags & TRACK_SPLINE) != 0u) {
                 spline = &track->spline;
-                step = g_timeStep * spline->speed + spline->step;
+                step = sh4_fmac(g_timeStep, spline->speed, spline->step);
                 spline->step = step;
                 if (spline->length > step) {
                     track->head.pc = op_start;

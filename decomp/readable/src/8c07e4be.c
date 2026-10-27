@@ -192,9 +192,9 @@ void Lib_SphereTaperedCapsuleContact(LibContact *out, const f32 *center, const f
         sum.x = s_fadd(capA[0], capB[0]);
         sum.y = s_fadd(capA[1], capB[1]);
         sum.z = s_fadd(capA[2], capB[2]);
-        out->normal[0] = s_fadd(closest.x, s_fmul(-0.5f, sum.x));
-        out->normal[1] = s_fadd(closest.y, s_fmul(-0.5f, sum.y));
-        out->normal[2] = s_fadd(closest.z, s_fmul(-0.5f, sum.z));
+        out->normal[0] = sh4_fmac(-0.5f, sum.x, closest.x);
+        out->normal[1] = sh4_fmac(-0.5f, sum.y, closest.y);
+        out->normal[2] = sh4_fmac(-0.5f, sum.z, closest.z);
         Vec3_Normalize((Vec3 *)out->normal, (const Vec3 *)out->normal);
     }
 

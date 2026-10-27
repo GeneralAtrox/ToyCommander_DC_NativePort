@@ -41,6 +41,7 @@ void Lib_AnimCtrlSetFrame(LibAnimCtrl *ctrl, u32 frame, u32 startTime)
         LibAnimPoseBuf blendFrame;
         u32 toFrame;
         f32 weight;
+        f32 blendPart;
         f32 duration;
 
         toFrame = Anim_ReadFrame(ctrl->motion, frame, (AnimFrame *)&motionFrame);
@@ -53,7 +54,8 @@ void Lib_AnimCtrlSetFrame(LibAnimCtrl *ctrl, u32 frame, u32 startTime)
 
         /* The duration is a sum that may pass 2^31: such a sum wraps to a negative value. */
         weight = ctrl->blend_weight;
-        duration = (1.0f - weight) * U32ToF32(blendFrame.duration) + U32ToF32(motionFrame.duration) * weight;
+        blendPart = (1.0f - weight) * U32ToF32(blendFrame.duration);
+        duration = sh4_fmac(U32ToF32(motionFrame.duration), weight, blendPart);
         if (duration > 2147483600.0f) {
             duration = duration + (-4294967300.0f);
         }

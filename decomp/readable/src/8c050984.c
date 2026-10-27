@@ -70,7 +70,7 @@ u32 Anim_SeekTime(MeshNode *node, u32 time, s32 unused_r6)
                 primary_time = primary_time + 4294967296.0f;
             }
             mixed = (f32)blend_block[1] * (1.0f - weight);
-            mixed = weight * primary_time + mixed;
+            mixed = sh4_fmac(weight, primary_time, mixed);
             if (mixed > 2147483648.0f) {
                 mixed = mixed - 4294967296.0f;
             }

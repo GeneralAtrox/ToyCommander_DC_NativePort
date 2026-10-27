@@ -3,7 +3,7 @@
 /* A random factor for one colour or offset component: base plus a random share of jitter (scaled by 1 / 32767). */
 static f32 random_factor(f32 jitter, f32 base)
 {
-    return (1.0f / 32767.0f) * (jitter * (f32)rand()) + base;
+    return sh4_fmac(1.0f / 32767.0f, jitter * (f32)rand(), base);
 }
 
 /* Scales each component of v by its own random factor. */

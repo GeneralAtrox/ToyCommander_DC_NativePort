@@ -79,9 +79,9 @@ u32 Lib_CylinderCrossesQuad(const f32 *c0, const f32 *c1, const f32 *c2, const f
     offset.y = side.y * scale;
     offset.z = side.z * scale;
 
-    center.x = pA->x + t * dir.x;
-    center.y = pA->y + t * dir.y;
-    center.z = pA->z + t * dir.z;
+    center.x = sh4_fmac(t, dir.x, pA->x);
+    center.y = sh4_fmac(t, dir.y, pA->y);
+    center.z = sh4_fmac(t, dir.z, pA->z);
 
     end1.x = center.x + offset.x;  /* overwrites c0 - axisA */
     end1.y = center.y + offset.y;

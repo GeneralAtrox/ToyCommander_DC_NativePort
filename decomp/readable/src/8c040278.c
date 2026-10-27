@@ -77,7 +77,7 @@ Entity *Viewport_FindLockTarget(Viewport *vp, f32 max_screen_dist_sq, f32 range)
         }
         dx = aim_x - probe.x;
         dy = aim_y - probe.y;
-        screen_dist_sq = dx * dx + dy * dy;
+        screen_dist_sq = sh4_fmac(dx, dx, dy * dy);
         if (!(best_dist_sq > screen_dist_sq)) {
             continue;
         }

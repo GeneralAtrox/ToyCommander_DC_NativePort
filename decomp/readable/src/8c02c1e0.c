@@ -27,7 +27,7 @@ void Menu_DrawVmuFileList(void)
         if (Str_CompareEntry(g_vmuFileNames[row], g_textStrings[449]) != 0) {
             name_offset = VMU_FILE_PREFIX_LEN;
         }
-        y = 120.0f + 32.0f * (f32)i;
+        y = sh4_fmac(32.0f, (f32)i, 120.0f);
 
         if (row == g_vmuFileIndex) {
             Menu_DrawShadowText(g_vmuFileNames[row] + name_offset, 0, 1, 0xffff6600u, TEXTBOX_COLOR_SHADOW,

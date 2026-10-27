@@ -28,7 +28,7 @@ void Lib_MsgBoxShow(const char *text)
     fitW = g_screenWidth / cellW;
     fitW = fitW + (-2.0f);
     fitW = fitW * glyphW;
-    fitW = 2.0f * fitW + (-6.0f);
+    fitW = sh4_fmac(2.0f, fitW, -6.0f);
     fitW = fitW / glyphW;
     maxTokens = (s32)sh4_ftrc(fitW);
 
@@ -40,7 +40,7 @@ void Lib_MsgBoxShow(const char *text)
             maxLen = maxLen + 4294967296.0f;
         }
 
-        cols = (s32)sh4_ftrc((glyphW * maxLen + 6.0f) / cellW) + 2;
+        cols = (s32)sh4_ftrc(sh4_fmac(glyphW, maxLen, 6.0f) / cellW) + 2;
 
         count = (u32)tokens->count;
         if (count > 1u) {

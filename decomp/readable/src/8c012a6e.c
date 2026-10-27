@@ -77,15 +77,15 @@ void Camera_CollideAndAttach(Transform *cam, s32 view, f32 rate)
 
     behind = (0.0f > camHeight);
     scaledHeight = camHeight * 1.0f;
-    probeFrom.x = scaledHeight * invRot.row[1].x + cam->pos.x;
-    probeFrom.y = scaledHeight * invRot.row[1].y + cam->pos.y;
-    probeFrom.z = scaledHeight * invRot.row[1].z + cam->pos.z;
+    probeFrom.x = sh4_fmac(scaledHeight, invRot.row[1].x, cam->pos.x);
+    probeFrom.y = sh4_fmac(scaledHeight, invRot.row[1].y, cam->pos.y);
+    probeFrom.z = sh4_fmac(scaledHeight, invRot.row[1].z, cam->pos.z);
     {
         f32 farHeight = camHeight * 1.25f;
 
-        probeTo.x = farHeight * invRot.row[1].x + cam->pos.x;
-        probeTo.y = farHeight * invRot.row[1].y + cam->pos.y;
-        probeTo.z = farHeight * invRot.row[1].z + cam->pos.z;
+        probeTo.x = sh4_fmac(farHeight, invRot.row[1].x, cam->pos.x);
+        probeTo.y = sh4_fmac(farHeight, invRot.row[1].y, cam->pos.y);
+        probeTo.z = sh4_fmac(farHeight, invRot.row[1].z, cam->pos.z);
     }
 
     if (Grid_Raycast(&hit, vp->followed, &probeFrom, &cam->pos, 0.0f, probeTo.z) != 0) {
@@ -105,14 +105,14 @@ void Camera_CollideAndAttach(Transform *cam, s32 view, f32 rate)
         f32 halfBack;
         f32 cosine;
 
-        pivot.x = backStep * shape->axes.row[1].x + pivot.x;
-        pivot.y = backStep * shape->axes.row[1].y + pivot.y;
-        pivot.z = backStep * shape->axes.row[1].z + pivot.z;
+        pivot.x = sh4_fmac(backStep, shape->axes.row[1].x, pivot.x);
+        pivot.y = sh4_fmac(backStep, shape->axes.row[1].y, pivot.y);
+        pivot.z = sh4_fmac(backStep, shape->axes.row[1].z, pivot.z);
         half = shape->size.y * 0.5f;
         halfBack = -half;
-        pivotBase.x = halfBack * shape->axes.row[1].x + pivotBase.x;
-        pivotBase.y = halfBack * shape->axes.row[1].y + pivotBase.y;
-        pivotBase.z = halfBack * shape->axes.row[1].z + pivotBase.z;
+        pivotBase.x = sh4_fmac(halfBack, shape->axes.row[1].x, pivotBase.x);
+        pivotBase.y = sh4_fmac(halfBack, shape->axes.row[1].y, pivotBase.y);
+        pivotBase.z = sh4_fmac(halfBack, shape->axes.row[1].z, pivotBase.z);
         cosine = Vec3_DotXyz(&shape->axes.row[1], cam->rot.row[0].y, cam->rot.row[1].y, cam->rot.row[2].y);
         angle = sh4_ftrc(Math_Acos(-cosine) * 10430.378f);
     } else {
@@ -120,13 +120,13 @@ void Camera_CollideAndAttach(Transform *cam, s32 view, f32 rate)
         f32 half;
         f32 cosine;
 
-        pivot.x = step * shape->axes.row[1].x + pivot.x;
-        pivot.y = step * shape->axes.row[1].y + pivot.y;
-        pivot.z = step * shape->axes.row[1].z + pivot.z;
+        pivot.x = sh4_fmac(step, shape->axes.row[1].x, pivot.x);
+        pivot.y = sh4_fmac(step, shape->axes.row[1].y, pivot.y);
+        pivot.z = sh4_fmac(step, shape->axes.row[1].z, pivot.z);
         half = shape->size.y * 0.5f;
-        pivotBase.x = half * shape->axes.row[1].x + pivotBase.x;
-        pivotBase.y = half * shape->axes.row[1].y + pivotBase.y;
-        pivotBase.z = half * shape->axes.row[1].z + pivotBase.z;
+        pivotBase.x = sh4_fmac(half, shape->axes.row[1].x, pivotBase.x);
+        pivotBase.y = sh4_fmac(half, shape->axes.row[1].y, pivotBase.y);
+        pivotBase.z = sh4_fmac(half, shape->axes.row[1].z, pivotBase.z);
         cosine = Vec3_DotXyz(&shape->axes.row[1], cam->rot.row[0].y, cam->rot.row[1].y, cam->rot.row[2].y);
         angle = sh4_ftrc(Math_Acos(cosine) * 10430.378f);
     }
@@ -134,9 +134,9 @@ void Camera_CollideAndAttach(Transform *cam, s32 view, f32 rate)
     {
         f32 depth = shape->size.z * 0.75f;
 
-        pivot.x = depth * shape->axes.row[2].x + pivot.x;
-        pivot.y = depth * shape->axes.row[2].y + pivot.y;
-        pivot.z = depth * shape->axes.row[2].z + pivot.z;
+        pivot.x = sh4_fmac(depth, shape->axes.row[2].x, pivot.x);
+        pivot.y = sh4_fmac(depth, shape->axes.row[2].y, pivot.y);
+        pivot.z = sh4_fmac(depth, shape->axes.row[2].z, pivot.z);
     }
     anchor = pivot;
 

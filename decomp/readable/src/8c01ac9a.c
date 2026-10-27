@@ -14,7 +14,7 @@ void Input_CurveStick(f32 *x, f32 *y)
     f32 cube;
     f32 curved;
 
-    len = sh4_fsqrt_rm(stick_x * stick_x + stick_y * stick_y);
+    len = sh4_fsqrt_rm(sh4_fmac(stick_y, stick_y, stick_x * stick_x));
     if (!(len < 1.0f)) {
         return;
     }
@@ -26,7 +26,7 @@ void Input_CurveStick(f32 *x, f32 *y)
     sh4_fsca((u32)angle_fixed, &sin_v, &cos_v);
 
     cube = len * len * len;
-    curved = (3.0f * cube + len) * 0.25f;
+    curved = sh4_fmac(3.0f, cube, len) * 0.25f;
 
     *x = curved * cos_v;
     *y = curved * sin_v;

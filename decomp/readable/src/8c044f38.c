@@ -39,9 +39,9 @@ void Unit_ApplyImpactThrottle(Entity *unit, const Vec3 *vel, const Contact *cont
 
     /* Remove the part of the velocity that goes into the contact normal. */
     along = -dot_normal;
-    scratch.x = vel->x + along * contact->normal.x;
-    scratch.y = vel->y + along * contact->normal.y;
-    scratch.z = vel->z + along * contact->normal.z;
+    scratch.x = sh4_fmac(along, contact->normal.x, vel->x);
+    scratch.y = sh4_fmac(along, contact->normal.y, vel->y);
+    scratch.z = sh4_fmac(along, contact->normal.z, vel->z);
     speed = sh4_fsqrt_rm(Vec3_LengthSq(&scratch));
 
     kind = unit->desc->kind;

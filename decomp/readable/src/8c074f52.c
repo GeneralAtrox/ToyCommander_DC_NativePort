@@ -3,9 +3,9 @@
 /* Adds the material colour times the light colour, per channel, into out. */
 static void Lib_AddLitColor(ColorRgbF *out, const ColorRgbF *materialColor, const ColorRgbF *light)
 {
-    out->r = out->r + materialColor->r * light->r;
-    out->g = out->g + materialColor->g * light->g;
-    out->b = out->b + materialColor->b * light->b;
+    out->r = sh4_fmac(materialColor->r, light->r, out->r);
+    out->g = sh4_fmac(materialColor->g, light->g, out->g);
+    out->b = sh4_fmac(materialColor->b, light->b, out->b);
 }
 
 /* Lights one vertex with the current material: ambient * color0 (when MATERIAL_COLOR0), then plus
