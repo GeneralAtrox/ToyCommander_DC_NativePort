@@ -119,7 +119,7 @@ void SoundVoice_UpdateChannelsMulti(SoundVoice *v, s32 listener_count, f32 gain)
             volume = SOUND_VOLUME_MAX;
             if (loud_gain < 1.0f) {
                 if (loud_gain > 1e-5f) {
-                    volume = sh4_ftrc(26.666666f * log10f(loud_gain) + 127.0f);
+                    volume = sh4_ftrc(sh4_fmac(26.666666f, log10f(loud_gain), 127.0f));
                     if (volume < 0) {
                         volume = 0;
                     }
