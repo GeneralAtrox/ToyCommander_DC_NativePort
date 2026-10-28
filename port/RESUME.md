@@ -135,11 +135,15 @@ f1a9b64). The handoff's open item is "run it as soon as the first mission is pla
   `--audio-dump FILE.wav`.
 - **Verified.** The attract run plays track 14 (intro), then track 13 (attract) with the demo's effects. The playable
   path plays track 14, the menu effects, then track 6 with the mission's effects, and still reaches the kitchen. No
-  sound stubs remain, only the 8 Sdk_Movie* ones.
+  sound stubs remain (the 8 Sdk_Movie* once listed here are compiled game functions; see Known gaps).
 - **Inferred, not checked against the driver:**
   - In PlayWithParameters, a loop end of 0 loops the whole sample, and any other end plays the sample once up to that
     point.
-  - No envelopes or TL: the driver's own AEG settings are not modelled.
+  - Envelopes and effects, since measured against Flycast (DecompPipeline tc-audio, landed 524fa89): over 528
+    key-ons, every voice the driver starts has a flat envelope (AR 31, no decay, RR 31), no LFO, an open filter and
+    no DSP send (the DSP's return is 0.00 %), so there is nothing more to model there. The kit now uses the chip's pan
+    law (Audio64 pan p → DIPAN 16−p, 3 dB per step) and a key-off release (~2.7 ms) instead of a hard cut. Still open:
+    the engine loop's update timing (~1.7 dB) and the CD music level (not measured).
   - The main menu (after START) plays no music. Its scripts request none, so this matches the game as far as the
     code shows. Check it in the D8 review.
 - **Fixed on the way.** The WAV dump uses Win32 file calls. With CRT streams, the watchdog's suspend of the game thread
@@ -160,9 +164,11 @@ f1a9b64). The handoff's open item is "run it as soon as the first mission is pla
   - `pvr/pvr_modvol.c` flips a parity bit per volume face in front of the surface. At each inclusion end, the parity
     joins an "inside" bit. A full-screen pass then darkens the pixels that have both bits.
   - This is the same scheme as Flycast's renderers (reference only).
-  - Not done, each logged once as a `pvr_todo`: exclusion volumes, translucent modifier volumes, and the
-    two-parameter mode.
-  - Translucent volumes are low priority. The game sends its shadow volumes to both modifier lists, and Kamui starts
+  - Translucent modifier volumes: done since (DecompPipeline tc-modvol, landed f6ed85e), per OIT fragment. In Toy
+    Commander they show only on the attract demo's soup bowl.
+  - Not done, each logged once as a `pvr_todo`: exclusion volumes and the two-parameter mode. Toy Commander uses
+    neither in the 10 lockstep recordings.
+  - (History, before tc-modvol.) Translucent volumes were low priority. The game sends its shadow volumes to both modifier lists, and Kamui starts
     every list with an off-screen dummy volume. The TODO now fires only when a shadow-bit translucent polygon
     overlaps the on-screen volumes' box (DecompPipeline 00829bc). In game it first fires at vblank 3086 (novmu,
     scene 2447) and vblank 5282 (newgame, scene 4595). In both scenes the overlap is 82–85 pixels of a small round
@@ -223,7 +229,10 @@ f1a9b64). The handoff's open item is "run it as soon as the first mission is pla
 **Input** (DecompPipeline f718b66):
 
 - **The pad.** The kit's `sdk/maple_pad.c` puts a standard controller on port A0, in the console's 0x34-byte record
-  with type 1 and caps 0xf06fe. Port A1 is its vibration pack, every other port is empty, and there is no VMU LCD.
+  with type 1 and caps 0xf06fe. Port A1 is its vibration pack, every other port is empty.
+- **The VMU screen** (DecompPipeline tc-vmulcd, landed f6ed85e): the card's LCD is modelled. The game's one image (a
+  toy plane) arrives byte for byte as on Flycast. Display > VMU screen shows it beside or over the picture (off by
+  default).
 - **The host side.** `runtime/input.c` merges the first SDL3 gamepad with the keyboard:
   - Z/X/A/S = A/B/X/Y;
   - Enter = Start;
@@ -308,15 +317,18 @@ bounded and kills the process tree with taskkill /T. The maple-watch build has n
     8c02da80, 8c02ed6c, 8c03039c, 8c03054c) were redone by refine with 0x100 storage. All 52 Light users verify,
     and a checked run to the mission has no RTC failure and no level-select ROM read.
 - **rom_read.c** also models scalar SSE arithmetic (addss/mulss/...) on boot-ROM reads, as 0 (DecompPipeline 032853a).
-- **The title-screen boot-ROM reads at 0x0/0x4 are the game's own** (traced with the kit's new rom_read caller log,
-  DecompPipeline 95832ba).
-  - **The path:** `MeshIter_NextGroup` passes a NULL UV source for a group without `MESH_GROUP_UV` (the original
-    sets `r5 = 0`, 8c060d5c). The textured emitter `fn_8c071130` hands it to `g_meshColorFn`, and slot 0 of
-    `g_meshColorFns` is `fn_8c075224` ((u+1)/2), which reads it.
-  - **On the console** those UVs come from BIOS bytes. In the port they read 0, so UV (0.5, 0.5): the centre texel.
-  - **But each read was an access violation**, about 24000 a second in the title and attract scenes, half of an
-    in-between frame's cost. `src/rom_uv.c` (game.json `wrap` 8c075224) now hands fn_8c075224 a host block of zeros
-    for a source in the boot ROM: the same values, no fault, and the dumps are unchanged.
+- **The title-screen boot-ROM reads at 0x0/0x4 were the port's, not the game's** (corrected 2026-10-27; first traced
+  with the kit's rom_read caller log, DecompPipeline 95832ba).
+  - **What was seen:** `fn_8c075224` (u = (n.x+1)/2, v = (n.y+1)/2) read its source at 0x0, 0x8, 0x10... about 24000
+    times a second in the title and attract scenes, each an access violation. `src/rom_uv.c` (game.json `wrap`
+    8c075224) handed it zeros, so every env-mapped strip got UV (0.5, 0.5).
+  - **The real cause** (ta-route, `coord\s\cli\ta-route.result.md` finding 2): fn_8c075224 reads its source through
+    **r6**, and the game calls it through the guest pointer `g_meshColorFn`. The port's dispatch passed r4, r5, r6 in
+    order, so its second parameter got r5 (the UV pointer, null for a group without `MESH_GROUP_UV`). The console
+    never reads the boot ROM there.
+  - **Fix:** DecompPipeline 2d8c81c (fix B): a dispatch row whose function skips or reorders r4..r7 gets an adapter
+    that reads the right registers (30 in Toy Commander). Env-mapped surfaces now reflect as on Flycast, and the
+    rom_uv wrap is gone from game.json (lockstep identical without it). `src/rom_uv.c` is no longer built.
 - **Checked builds** (`build.py --checked`) now log the /RTC message, which names the corrupted local.
 - **A wrong call argument in a branch no vector reaches (8c031de0 Menu_HandleInput).**
   - **Effect:** after name entry, `Save_WriteProgress` overran its 16-byte file name (/RTC: 'fileName' corrupted).
@@ -334,10 +346,19 @@ bounded and kills the process tree with taskkill /T. The maple-watch build has n
 
 ## Known gaps
 
-- No FMV (Sdk_Movie* are stubs). Sound has no DSP effects or envelopes (see above).
-- No VMU LCD (the card has no screen).
+- FMV: the movies play (DecompPipeline tc-fmv2, landed a546112 on 2026-10-28; `coord\s\cli\tc-fmv2.result.md`).
+  The 8 Sdk_Movie* are compiled game functions; the kit's gdFsReqRd32 had returned 0 for "done", so every movie quit
+  at once. Picture: 97.8 % of a movie frame's bytes equal Flycast's (SSIM 0.992); the decoder's three copy handlers run
+  with FPSCR.SZ=1 (project.json `fpscr_sz_from_caller`; judged on their SZ=0 body only, the user's call 2026-10-27).
+  Sound: within 0.1 dB of Flycast (game.json `not_code` keeps the port's thunks off the decoder's table). Only the
+  first movie frames are compared with Flycast so far.
+- Lockstep on the VGA recordings (`ls_vga`) is blind after the intro movie: on all 10, at the movie -> scene load the
+  console runs two frames in one vblank and the port is paired 2 frames late (port frame 2312). The movie fix alone
+  does the same (cross-check 2026-10-28), so it is the lockstep frame-building case, not the heap. The TV recordings
+  (`ls_ta`) compare in full.
+- Sound: the engine loop's update timing and the CD music level (see above). The envelopes and DSP need nothing.
 - The near-clip spikes (cause found 2026-10-27, next action 4).
-- Modifier volumes: exclusion, translucent and two-parameter volumes (cheap-shadow inclusion volumes work).
+- Modifier volumes: exclusion and two-parameter volumes (unused by this game in the 10 recordings).
 
 ## Next actions
 

@@ -603,5 +603,14 @@
       "r6": 4,
       "why": "stores 4 bytes at @r5 and @r6 on every path: bit 1 of @8c0a5544 set: @r5 at 8c01b1e6 or 8c01b1e8, @r6 at 8c01b1f0 or 8c01b1f4; clear: @r6 at 8c01b206 or 8c01b208, @r5 at 8c01b214 or 8c01b216 (fmov.s)"
     }
+  },
+  "written_code": {
+    "8c09f320": "image 0e1c, Flycast RAM 0dbc (6/6 dumps: bumper, title, later); fn_8c09ea20 writes it at decoder start; read by 8c09f2ac at 8c09f2d6",
+    "8c09f322": "image 0e18, Flycast RAM 0db8 (6/6 dumps); fn_8c09ea20 writes it; read by 8c09f2ac at 8c09f2ce"
+  },
+  "fpscr_sz_from_caller": {
+    "8c09ce6c": "TM2X handler (8c09f2ac's table): runs inside 8c09de06's fschg pair (8c09ce34 at 8c09de26 and 8c09e0e8), SZ=1",
+    "8c09cebc": "TM2X handler: runs inside 8c09de06's fschg pair, SZ=1",
+    "8c09cf44": "TM2X handler (8c09b040 fills it in): runs inside 8c09de06's fschg pair, SZ=1"
   }
 }
