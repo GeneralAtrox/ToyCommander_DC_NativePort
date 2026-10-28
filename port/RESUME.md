@@ -357,16 +357,20 @@ bounded and kills the process tree with taskkill /T. The maple-watch build has n
   does the same (cross-check 2026-10-28), so it is the lockstep frame-building case, not the heap. The TV recordings
   (`ls_ta`) compare in full.
 - Sound: the engine loop's update timing and the CD music level (see above). The envelopes and DSP need nothing.
-- The near-clip spikes (cause found 2026-10-27, next action 4).
+- The near-clip spikes: fixed 2026-10-27 (next action 4).
 - Modifier volumes: exclusion and two-parameter volumes (unused by this game in the 10 recordings).
 
 ## Next actions
 
-1. Play the Training mission with real input and fix what breaks. The PLAYTEST READY message has gone to the
-   monitor session.
+1. Play the Training mission with real input and fix what breaks: done by the user, who played the first few
+   missions a few days before 2026-10-28 ("I played the first few missions a Feew days ago so I don't expect that
+   to have changed"). Later changes are checked by the lockstep recordings.
 2. Sound: done (above). A possible follow-up is to check the Audio64 0xad loop rule against the driver's ARM code.
 3. Modifier-volume shadows: done (above).
-4. The near-clip spikes: cause found (2026-10-27, `coord\s\cli\near-clip.result.md`). The clipped corner's position
+4. The near-clip spikes: fixed (2026-10-27). The user approved the store-queue callee rule (DP 6ba0d8a) and the
+   pipeline redid the 7 functions (TC 396ecd0); after it, all 145 far vertices' x y z u v equal Flycast's and the 10
+   recordings show no divergence. The history follows.
+   Cause found (2026-10-27, `coord\s\cli\near-clip.result.md`). The clipped corner's position
    matches Flycast, but its u,v and colours are the previous corner's. The helper 8c074f18 (via 8c074e84) writes
    them into the store queue through a pointer argument. The judge's store-queue model (DP TcSq) counts that as no
    store, so every judged C of Lib_ClipStripTexEmitNear (8c0702b0) and Lib_ClipStripColorEmitNear (8c06fd38)
