@@ -1,11 +1,10 @@
 #include "game.h"
 
-/* Runs the input update with the menu flags and the time; it is also given the addresses of the two words
- * it reads, g_menuFlags and g_menuTimeoutAt. */
-static void Menu_UpdateInput(u32 flags, u32 now)
+/* Runs the input update with the menu flags as its argument (r4); the other argument words are zero. */
+static void Menu_UpdateInput(u32 flags)
 {
-    ((void (*)(u32, u32, u32, u32))Input_UpdatePlayerMaps)(
-        flags, now, (u32)(uintptr_t)&g_menuFlags, (u32)(uintptr_t)&g_menuTimeoutAt);
+    sh4_set_r(4, flags);
+    ((void (*)(u32, u32, u32, u32))Input_UpdatePlayerMaps)(flags, 0u, 0u, 0u);
 }
 
 /* Waits for the menu to choose an entry. Returns MENU_WAIT_NONE while nothing is chosen, a MENU_WAIT_* result
@@ -33,26 +32,30 @@ s32 Menu_WaitChoice(u32 flags, s32 count, s32 *cursor)
         g_menuTimeoutAt = now;
         g_menuFlags = (g_menuFlags & ~MENU_FLAG_TIMEOUT_START) | MENU_FLAG_TIMEOUT_RUNNING;
     } else if ((flagsNow & MENU_FLAG_TIMEOUT_RUNNING) != 0 && now > g_menuTimeoutAt) {
+        sh4_set_r(4, flagsNow);
         return MENU_WAIT_TIMEOUT;
     }
 
     choice = g_menuChoice;
     if (choice == MENU_CHOICE_ABORT) {
+        sh4_set_r(4, flagsNow);
         return MENU_WAIT_ABORT;
     }
     if (choice == MENU_CHOICE_CANCEL) {
-        Menu_UpdateInput(flagsNow, now);
+        Menu_UpdateInput(flagsNow);
         g_overlaySelectedButton = MENU_CHOICE_NONE;
         g_menuChoice = MENU_CHOICE_NONE;
         g_menuRestoreCursor = 1;
+        sh4_set_r(4, flagsNow);
         return MENU_WAIT_CANCEL;
     }
     if (choice == MENU_CHOICE_NONE) {
+        sh4_set_r(4, flagsNow);
         return MENU_WAIT_NONE;
     }
 
     g_menuRestoreCursor = 1;
-    Menu_UpdateInput(flagsNow, now);
+    Menu_UpdateInput(flagsNow);
     *cursor = g_menuChoice;
     result = g_menuChoice + 1;
     g_menuChoice = MENU_CHOICE_NONE;
@@ -61,5 +64,6 @@ s32 Menu_WaitChoice(u32 flags, s32 count, s32 *cursor)
     if (viewport != NULL) {
         viewport->input_map->pressed = 0;
     }
+    sh4_set_r(4, (u32)(uintptr_t)viewport);
     return result;
 }

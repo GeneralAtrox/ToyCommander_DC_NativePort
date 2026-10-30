@@ -61,7 +61,7 @@
     "8c04df2c": {"proto": "void Gd_RefreshDriveStatB(void)"},
     "8c04e794": {"proto": "void Sys_ReadConfig(void)"},
     "8c04e8ce": {"proto": "void Sys_Init(const char *name)"},
-    "8c04e9e0": {"proto": "void Sys_Shutdown(s32 force)"},
+    "8c04e9e0": {"proto": "s32 Sys_Shutdown(s32 unused_force)", "raw_ret": "s32"},
     "8c04ea24": {"proto": "void App_Exit(s32 force)"},
     "8c04ea58": {"proto": "s32 Sys_ReturnZero(void)"},
     "8c04f18c": {"proto": "s32 Sys_StubZeroA(void)"},

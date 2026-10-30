@@ -1529,7 +1529,7 @@ u32 HqrFs_Load(const char *name, void *dst);
 void Sys_ReadConfig(void);
 void Sound_SetStereo(s32 stereo);
 void Sys_Init(const char *name);
-void Sys_Shutdown(s32 force);
+s32 Sys_Shutdown(s32 unused_force);
 void App_Exit(s32 force);
 s32 Sys_ReturnZero(void);
 char *Text_FormatInt(s32 value);
@@ -3361,6 +3361,8 @@ extern u8 g_libWindowSkin2Pvr[0x210];
 extern u8 g_libWindowSkin1Pvr[0x210];
 extern u8 g_libCloseIconPvr[0x210];
 extern u8 g_libGripIconPvr[0x210];
+extern u8 *g_cdSectorBuf;
+extern u32 g_cdPendingSkip;
 extern Entity *g_animEventEntity;
 extern SpriteTexture g_snapshotTexture;
 extern SpriteTexture *g_snapshot;
@@ -3720,5 +3722,7 @@ extern u32 g_padPrimaryLocked;
 extern s32 g_errno;
 extern s32 g_movieFrameLag;
 extern LibReadPixelFn g_screenReadPixelFn;
+extern u32 g_cdBufFill;
+extern u32 g_cdBufPos;
 
 #endif

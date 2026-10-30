@@ -5,6 +5,7 @@
  * frames as the audio clock allows (catching up, skipping, or ending the movie). */
 s32 Lib_MovieCommand(LibMoviePlayer *player, s32 command)
 {
+    u32 t;
     s32 state;
     s32 result;
     s32 decode_result = 0;
@@ -12,92 +13,174 @@ s32 Lib_MovieCommand(LibMoviePlayer *player, s32 command)
     s32 audio_frame;
     s32 scan_frame;
     u32 frame_flags;
+    u32 reader_state;
     void *stream_handle;
 
+    t = 0;
     if (command != LIB_MOVIE_CMD_STEP) {
-        if (player->state == LIB_MOVIE_STATE_IDLE || player->state == LIB_MOVIE_STATE_RESTART) {
+        state = player->state;
+        t = (state == LIB_MOVIE_STATE_IDLE || state == LIB_MOVIE_STATE_RESTART);
+        if (t) {
+            sh4_set_t(t);
             player->position = Sdk_MovieStreamSeek(player->video_stream, -1);
             player->audio_stop(player);
         }
     }
 
-    if (command == LIB_MOVIE_CMD_START) {
-        return Lib_MovieStart(player);
-    }
-    if (command == LIB_MOVIE_CMD_CLOSE) {
-        return Lib_MovieClose(player);
-    }
-    if (command == LIB_MOVIE_CMD_STOP) {
-        return Lib_MovieStop(player);
-    }
-    if (command == LIB_MOVIE_CMD_PAUSE) {
-        player->state = LIB_MOVIE_STATE_PAUSED;
-        return LIB_MOVIE_STATE_PAUSED;
-    }
-
     if (command == LIB_MOVIE_CMD_STEP) {
         state = player->state;
-        if (state == LIB_MOVIE_STATE_PAUSED) {
+        t = ((u32)(state - LIB_MOVIE_STATE_IDLE) >= 14u);
+        if (t) {
+            player->state = -1982;
+            sh4_set_t(t);
+            return -1982;
+        }
+
+        t = 0;
+        switch (state) {
+        case LIB_MOVIE_STATE_IDLE:
+            break;
+        case LIB_MOVIE_STATE_PAUSED:
+            sh4_set_t(t);
             player->get_time(player);
-            if (player->audio_start(player) == -1983) {
+            result = player->audio_start(player);
+            t = (result == -1983);
+            if (t) {
                 player->state = LIB_MOVIE_STATE_PAUSED;
+                sh4_set_t(t);
                 return LIB_MOVIE_STATE_PAUSED;
             }
             player->state = LIB_MOVIE_STATE_IDLE;
-        } else if (state == 2004 || state == 2005 || state == 2007 || state == LIB_MOVIE_STATE_2008 ||
-                   state == 2009) {
-            if (Lib_MovieResumeAudio(player) < 0) {
+            break;
+        case 2004:
+        case 2005:
+        case 2007:
+        case LIB_MOVIE_STATE_2008:
+        case 2009:
+            sh4_set_t(t);
+            result = Lib_MovieResumeAudio(player);
+            t = (result >= 0);
+            if (!t) {
                 player->state = -1982;
+                sh4_set_t(t);
                 return -1982;
             }
+            sh4_set_t(t);
             player->get_time(player);
             player->audio_start(player);
+            t = sh4_t();
             player->state = LIB_MOVIE_STATE_IDLE;
-        } else if (state == LIB_MOVIE_STATE_STARTED || state == LIB_MOVIE_STATE_OPENED) {
+            break;
+        case LIB_MOVIE_STATE_STARTED:
+        case LIB_MOVIE_STATE_OPENED:
             if (state == LIB_MOVIE_STATE_STARTED) {
+                sh4_set_t(t);
                 result = Lib_MovieOpen(player);
-                if (result < 0) {
+                t = (result >= 0);
+                if (!t) {
+                    sh4_set_t(t);
                     return result;
                 }
             }
+            sh4_set_t(t);
             player->audio_start(player);
+            t = sh4_t();
             player->state = LIB_MOVIE_STATE_IDLE;
             player->frame = 0;
-        } else if (state == LIB_MOVIE_STATE_DONE) {
+            break;
+        case LIB_MOVIE_STATE_DONE:
+            sh4_set_t(t);
             return LIB_MOVIE_STATE_DONE;
-        } else if (state != LIB_MOVIE_STATE_IDLE) {
+        default:
             player->state = -1982;
+            sh4_set_t(t);
             return -1982;
+        }
+    } else {
+        t = (command == LIB_MOVIE_CMD_START);
+        if (t) {
+            sh4_set_t(t);
+            return Lib_MovieStart(player);
+        }
+        t = (command == LIB_MOVIE_CMD_CLOSE);
+        if (t) {
+            sh4_set_t(t);
+            return Lib_MovieClose(player);
+        }
+        t = (command == LIB_MOVIE_CMD_STOP);
+        if (t) {
+            sh4_set_t(t);
+            return Lib_MovieStop(player);
+        }
+        t = (command == LIB_MOVIE_CMD_PAUSE);
+        if (t) {
+            player->state = LIB_MOVIE_STATE_PAUSED;
+            sh4_set_t(t);
+            return LIB_MOVIE_STATE_PAUSED;
         }
     }
 
     /* The frame loop: repeats while the audio clock is at least max_lag frames ahead of the video. */
     do {
-        if (Sdk_MovieReaderGetState(player->reader) == 6 || Sdk_MovieReaderGetState(player->reader) == 7) {
+        sh4_set_t(t);
+        reader_state = Sdk_MovieReaderGetState(player->reader);
+        t = (reader_state == 6);
+        if (!t) {
+            sh4_set_t(t);
+            reader_state = Sdk_MovieReaderGetState(player->reader);
+            t = (reader_state == 7);
+        }
+        if (t) {
+            sh4_set_t(t);
             stream_handle = Sdk_MovieStreamGetHandle(player->video_stream);
-            if (Lib_MovieDrainStream(stream_handle, 0) != 0) {
-                if (Sdk_MovieReaderService(player->reader, player->read_mode, -2) < 0) {
+            t = (Lib_MovieDrainStream(stream_handle, 0) == 0);
+            if (!t) {
+                sh4_set_t(t);
+                result = Sdk_MovieReaderService(player->reader, player->read_mode, -2);
+                t = (result >= 0);
+                if (!t) {
+                    sh4_set_t(t);
                     return -1992;
                 }
             }
         }
 
+        sh4_set_t(t);
         clock_frame = player->get_time(player);
-        if (player->frame > clock_frame) {
+        t = (player->frame > clock_frame);
+        if (t) {
+            sh4_set_t(t);
             return 0;
         }
+
+        sh4_set_t(t);
         player->audio_update(player, player->audio_feed_bytes);
 
-        if (Sdk_MovieReaderGetState(player->reader) == 0 || Sdk_MovieReaderGetState(player->reader) == 5) {
-            if (Sdk_MovieReaderService(player->reader, player->read_mode, -2) < 0) {
+        sh4_set_t(t);
+        reader_state = Sdk_MovieReaderGetState(player->reader);
+        t = (reader_state == 0);
+        if (!t) {
+            sh4_set_t(t);
+            reader_state = Sdk_MovieReaderGetState(player->reader);
+            t = (reader_state == 5);
+        }
+        if (t) {
+            sh4_set_t(t);
+            result = Sdk_MovieReaderService(player->reader, player->read_mode, -2);
+            t = (result >= 0);
+            if (!t) {
+                sh4_set_t(t);
                 return -1992;
             }
         }
 
         if (player->video_chunk < 0) {
+            sh4_set_t(t);
             player->video_chunk = Sdk_MovieStreamGetChunk(player->video_stream, &player->video_chunk_data,
                                                           &player->video_chunk_size, 1, 1);
-            if (player->video_chunk == -1) {
+            t = (player->video_chunk == -1);
+            if (t) {
+                sh4_set_t(t);
                 return Lib_MovieAtEnd(player);
             }
         }
@@ -105,15 +188,20 @@ s32 Lib_MovieCommand(LibMoviePlayer *player, s32 command)
             continue;
         }
 
+        sh4_set_t(t);
         audio_frame = player->get_time(player);
         g_movieFrameLag = (s32)((u32)audio_frame - (u32)player->frame);
 
         if ((player->clock_flags & LIB_MOVIE_CLOCK_FREE) == 0) {
             if ((u32)g_movieFrameLag > ((u32)player->fps << 1)) {
+                sh4_set_t(t);
                 result = Lib_MovieAtEnd(player);
-                if (result == LIB_MOVIE_STATE_IDLE) {
+                t = (result == LIB_MOVIE_STATE_IDLE);
+                if (t) {
+                    sh4_set_t(t);
                     return result;
                 }
+                sh4_set_t(t);
                 return -1981;
             }
 
@@ -165,9 +253,13 @@ s32 Lib_MovieCommand(LibMoviePlayer *player, s32 command)
         }
 
         if ((player->mode_flags & 0x10) == 0) {
+            sh4_set_t(t);
             Sdk_MovieReaderReleaseChunk(player->reader, player->video_chunk);
         }
-        if (decode_result < 0) {
+
+        t = (decode_result >= 0);
+        if (!t) {
+            sh4_set_t(t);
             return decode_result;
         }
 
@@ -175,10 +267,14 @@ s32 Lib_MovieCommand(LibMoviePlayer *player, s32 command)
         player->frame++;
         if (player->frame_limit > player->position) {
             if ((s32)((u32)player->frame_limit - (u32)player->position) < player->frame) {
+                t = 0;
+                sh4_set_t(t);
                 return Lib_MovieAtEnd(player);
             }
         }
     } while ((u32)g_movieFrameLag >= (u32)player->max_lag && (player->clock_flags & LIB_MOVIE_CLOCK_FREE) == 0);
 
+    t = 0;
+    sh4_set_t(t);
     return LIB_MOVIE_STATE_IDLE;
 }

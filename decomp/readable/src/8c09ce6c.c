@@ -1,39 +1,20 @@
 #include "game.h"
 
-/* Reads the 4 bytes at addr for a store-queue copy: a byte inside the pref'd block (key) comes from eb while the
- * queue still holds it, every other byte from memory. Returns the word's bits. */
-static u32 sq_load_bits(u32 addr, u32 key, u32 queue_on, const u8 *eb)
+/* Reads a float from guest memory (a bit copy). */
+static f32 load_f32(u32 addr)
 {
-    u32 bits = 0u;
-    u32 i = 0u;
-    for (i = 0u; i < 4u; i++) {
-        u32 y = addr + i;
-        u32 b = 0u;
-        if (queue_on != 0u && (y & 0x00ffffe0u) == key) {
-            b = eb[y & 31u];
-        } else {
-            b = *(const u8 *)(uintptr_t)y;
-        }
-        bits = bits | (b << (8u * i));
-    }
-    return bits;
+    return *(const f32 *)(uintptr_t)addr;
 }
 
-/* Stores the word's bits at addr; bytes inside the pref'd block also update the queue copy eb. */
-static void sq_store_bits(u32 addr, u32 bits, u32 key, u32 queue_on, u8 *eb)
+/* Writes a float to guest memory (a bit copy). */
+static void store_f32(u32 addr, f32 value)
 {
-    u32 i = 0u;
-    *(u32 *)(uintptr_t)addr = bits;
-    for (i = 0u; i < 4u; i++) {
-        u32 y = addr + i;
-        if (queue_on != 0u && (y & 0x00ffffe0u) == key) {
-            eb[y & 31u] = (u8)(bits >> (8u * i));
-        }
-    }
+    *(f32 *)(uintptr_t)addr = value;
 }
 
 /* Walks the 8-byte records from request->cursor until one is flagged or its word differs from the key, then
- * copies a run of word pairs from the saved source to the output and tail-calls the word the walk ended on. */
+ * copies a run of word pairs from the saved source to the output and tail-calls the word the walk ended on.
+ * The copy is a run of 16-byte (SZ=1) or 8-byte (SZ=0) strides; the FPU registers it leaves behind are kept. */
 void fn_8c09ce6c(s32 param_1, s32 param_2)
 {
     /* request: +0x04 cursor, +0x08 table, +0x10 the word the walk ended on */
@@ -45,17 +26,25 @@ void fn_8c09ce6c(s32 param_1, s32 param_2)
     u32 pending = 0u;
     s32 flags = 0;
     u32 word = 0u;
-    u32 r13 = sh4_r(13);
     u32 r14 = sh4_r(14);
-    u32 queue_key = 0u;
-    u32 queue_on = 0u;
-    u8 queue_copy[32] = {0};
-    u32 target = 0u;
+    u32 src = sh4_r(13);
+    u32 dst = 0u;
+    u32 block = 0u;
     u32 k = 0u;
+    f32 fr1 = 0.0f;
+    f32 fr3 = 0.0f;
+    f32 fr4 = sh4_fr(4);
+    f32 fr5 = sh4_fr(5);
+    f32 fr6 = sh4_fr(6);
+    f32 fr7 = sh4_fr(7);
+    f32 fr8 = sh4_fr(8);
+    f32 fr9 = sh4_fr(9);
+    f32 fr10 = sh4_fr(10);
+    f32 fr11 = sh4_fr(11);
 
     flags = *(const s16 *)record;
     if ((flags & 1) != 0) {
-        r13 = r14 + *(const u32 *)(uintptr_t)(record + 4);
+        src = r14 + *(const u32 *)(uintptr_t)(record + 4);
     }
 
     for (;;) {
@@ -76,44 +65,61 @@ void fn_8c09ce6c(s32 param_1, s32 param_2)
     request[4] = word;
     count = count >> 1;
 
-    /* A pref into the store queue sends the block it addresses; the queue then holds the block sent 0x40 bytes
-     * earlier, so that block is copied into the slot and tracked in queue_copy. */
-    if (r14 >= 0xe0000000u && r14 < 0xe4000000u) {
-        u32 block = r14 & 0xffffffe0u;
-        queue_key = block & 0x00ffffe0u;
-        queue_on = 1u;
+    /* A pref at r14 copies the 32-byte block 0x40 bytes below it into its own block (both in the store-queue window). */
+    block = r14 & 0xffffffe0u;
+    if (block >= 0xe0000040u && block < 0xe4000000u) {
         for (k = 0u; k < 8u; k++) {
-            u32 w = *(const u32 *)(uintptr_t)(block - 0x40u + 4u * k);
-            *(u32 *)(uintptr_t)(block + 4u * k) = w;
-            queue_copy[4u * k + 0u] = (u8)(w & 0xffu);
-            queue_copy[4u * k + 1u] = (u8)((w >> 8) & 0xffu);
-            queue_copy[4u * k + 2u] = (u8)((w >> 16) & 0xffu);
-            queue_copy[4u * k + 3u] = (u8)((w >> 24) & 0xffu);
+            *(u32 *)(uintptr_t)(block + 4u * k) = *(const u32 *)(uintptr_t)(block - 0x40u + 4u * k);
         }
     }
-    r14 = r14 - 8u;
 
-    do {
-        u32 first = sq_load_bits(r13, queue_key, queue_on, queue_copy);
-        u32 second = 0u;
-        r13 = r13 + 4u;
-        r14 = r14 + 8u;
-        second = sq_load_bits(r13, queue_key, queue_on, queue_copy);
-        r13 = r13 + 4u;
-        sq_store_bits(r14, first, queue_key, queue_on, queue_copy);
-        r14 = r14 + 8u;
-        sq_store_bits(r14, second, queue_key, queue_on, queue_copy);
-        count = count - 1u;
-    } while (count != 0u);
-
-    r14 = r14 + 8u;
-    target = request[4];
+    dst = r14 - 8u;
+    /* FPSCR.SZ (bit 20): fmov moves 64-bit pairs while it is set. */
+    if ((sh4_sts_fpscr() & 0x00100000u) != 0u) {
+        do {
+            f32 x0 = load_f32(src);
+            f32 x1 = load_f32(src + 4u);
+            f32 x2 = 0.0f;
+            f32 x3 = 0.0f;
+            sh4_set_xf(0, x0);
+            sh4_set_xf(1, x1);
+            src += 8u;
+            x2 = load_f32(src);
+            x3 = load_f32(src + 4u);
+            sh4_set_xf(2, x2);
+            sh4_set_xf(3, x3);
+            src += 8u;
+            count -= 1u;
+            dst += 8u;
+            store_f32(dst, sh4_xf(0));
+            store_f32(dst + 4u, sh4_xf(1));
+            dst += 8u;
+            store_f32(dst, sh4_xf(2));
+            store_f32(dst + 4u, sh4_xf(3));
+        } while (count != 0u);
+    } else {
+        do {
+            fr1 = load_f32(src);
+            src += 4u;
+            fr3 = load_f32(src);
+            src += 4u;
+            count -= 1u;
+            dst += 8u;
+            store_f32(dst, fr1);
+            dst += 8u;
+            store_f32(dst, fr3);
+        } while (count != 0u);
+        sh4_set_fr(1, fr1);
+        sh4_set_fr(3, fr3);
+    }
+    dst += 8u;
 
     sh4_set_r(11, 0u);
     sh4_set_r(12, 0u);
-    sh4_set_r(13, r13);
-    sh4_set_r(14, r14);
+    sh4_set_r(13, src);
+    sh4_set_r(14, dst);
 
-    ((void (*)(s32, s32, s32, s32))(uintptr_t)target)(
-        param_1, (s32)count, (s32)target, (s32)(uintptr_t)record);
+    ((void (*)(s32, s32, s32, s32, f32, f32, f32, f32, f32, f32, f32, f32))(uintptr_t)word)(
+        param_1, (s32)count, (s32)word, (s32)(uintptr_t)record,
+        fr4, fr5, fr6, fr7, fr8, fr9, fr10, fr11);
 }

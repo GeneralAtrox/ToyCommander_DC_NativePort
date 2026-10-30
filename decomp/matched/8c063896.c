@@ -39,6 +39,7 @@ u32 fn_8c063896(u32 param_3, u32 param_4)
     r4 = r5;
     sh4_set_r(11, r11); sh4_set_r(12, r12); sh4_set_r(13, r13);
     a.r[0] = r5;
+    a.r[1] = r5;
     r0 = tc_call(0x8c0612e4u, &a);
     fr0 = u2f(r0);
     r11 = sh4_r(11); r12 = sh4_r(12); r13 = sh4_r(13);
@@ -104,6 +105,6 @@ u32 fn_8c063896(u32 param_3, u32 param_4)
     /* 8c0638e6  rts; 8c0638e8  mov.l @r15+,r13 */
     r13 = rd32(r15);
     r15 += 4u;
-    sh4_set_r(11, r11); sh4_set_r(12, r12); sh4_set_r(13, r13);
+    sh4_set_r(5, r5); sh4_set_r(11, r11); sh4_set_r(12, r12); sh4_set_r(13, r13);
     return r0;
 }

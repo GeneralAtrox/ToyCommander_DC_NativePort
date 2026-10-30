@@ -21,5 +21,7 @@ void Xmtrx_LoadRotInverse(const Mat3 *rot)
     sh4_set_fr(15, 1.0f);
     sh4_set_fr(1, rot->row[2].y);
     sh4_set_fr(0, rot->row[2].z);
+    /* The caller's pointer is left just past the matrix. */
+    sh4_set_r(4, (u32)(uintptr_t)(rot + 1));
     sh4_frchg();
 }

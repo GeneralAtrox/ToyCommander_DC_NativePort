@@ -8,6 +8,7 @@ s32 fn_8c0539bc(u32 param_r4, u32 param_r5, u32 param_r6)
     r4 = (u32)param_r4;
     r5 = (u32)param_r5;
     r6 = (u32)param_r6;
+    r7 = sh4_r(7);
     r12 = sh4_r(12);
     r13 = sh4_r(13);
     r15 = 0x8cffe000u;
@@ -30,15 +31,16 @@ s32 fn_8c0539bc(u32 param_r4, u32 param_r5, u32 param_r6)
     wr32(r15, r5);
     /* 8c0539c8  bsr 0x8c053948; 8c0539ca  mov.l r6,@(8,r15) */
     wr32(r15 + 8u, r6);
-    a.r[0] = 0;
-    a.r[1] = 0;
-    a.r[2] = 0;
-    a.r[3] = 0;
+    a.r[0] = r4;
+    a.r[1] = r5;
+    a.r[2] = r6;
+    a.r[3] = r7;
     a.fr[0] = 0;
     a.fr[1] = 0;
     a.fr[2] = 0;
     a.fr[3] = 0;
     r0 = tc_call(0x8c053948u, &a);
+    r4 = sh4_r(4); r5 = sh4_r(5); r6 = sh4_r(6); r7 = sh4_r(7);
     /* 8c0539cc  tst r0,r0 */
     /* 8c0539ce  bf 0x8c0539ec */
     if (r0 == 0) {
@@ -56,15 +58,16 @@ s32 fn_8c0539bc(u32 param_r4, u32 param_r5, u32 param_r6)
         if (rd32(0x8c0a7788u) == 0x2u) {
             /* 8c0539fa  mov.l @(0x8c053b30),r3 */
             /* 8c0539fc  jsr @r3; 8c0539fe  nop */
-            a.r[0] = 0;
-            a.r[1] = 0;
-            a.r[2] = 0;
-            a.r[3] = 0;
+            a.r[0] = r4;
+            a.r[1] = r5;
+            a.r[2] = r6;
+            a.r[3] = r7;
             a.fr[0] = 0;
             a.fr[1] = 0;
             a.fr[2] = 0;
             a.fr[3] = 0;
             r0 = tc_call(0x8c075490u, &a);
+            r4 = sh4_r(4); r7 = sh4_r(7);
         }
         /* 8c053a00  mov.l @(0x8c053b34),r3 */
         /* 8c053a02  mov.l @r15,r5 */
@@ -75,16 +78,17 @@ s32 fn_8c0539bc(u32 param_r4, u32 param_r5, u32 param_r6)
         r13 = rd32(0x8c0fc458u);
         /* 8c053a08  jsr @r13; 8c053a0a  mov.l @(4,r15),r4 */
         r4 = rd32(r15 + 4u);
-        sh4_set_r(13, r13);
+        sh4_set_r(4, r4); sh4_set_r(5, r5); sh4_set_r(6, r6); sh4_set_r(13, r13);
         a.r[0] = r4;
         a.r[1] = r5;
         a.r[2] = r6;
-        a.r[3] = 0;
+        a.r[3] = r7;
         a.fr[0] = 0;
         a.fr[1] = 0;
         a.fr[2] = 0;
         a.fr[3] = 0;
         r0 = tc_call(r13, &a);
+        r4 = sh4_r(4); r5 = sh4_r(5); r6 = sh4_r(6); r7 = sh4_r(7);
         /* 8c053a0c  mov r0,r13 */
         r13 = r0;
         /* 8c053a0e  tst r13,r13 */
@@ -152,7 +156,7 @@ s32 fn_8c0539bc(u32 param_r4, u32 param_r5, u32 param_r6)
             fpul = (u32)sh4_ftrc(fr3);
             /* 8c053a54  jsr @r2; 8c053a56  sts fpul,r4 */
             r4 = fpul;
-            sh4_set_r(13, r13);
+            sh4_set_r(4, r4); sh4_set_r(5, r5); sh4_set_r(6, r6); sh4_set_r(7, r7); sh4_set_r(13, r13);
             a.r[0] = r4;
             a.r[1] = r5;
             a.r[2] = r6;
@@ -162,6 +166,7 @@ s32 fn_8c0539bc(u32 param_r4, u32 param_r5, u32 param_r6)
             a.fr[2] = fr6;
             a.fr[3] = fr7;
             r0 = tc_call(r2, &a);
+            r4 = sh4_r(4); r5 = sh4_r(5); r6 = sh4_r(6); r7 = sh4_r(7);
             /* 8c053a58  mov.l @(0x8c053b50),r3 */
             /* 8c053a5a  mov.l @r3,r12 */
             r12 = rd32(0x8c0fc44cu);
@@ -170,15 +175,16 @@ s32 fn_8c0539bc(u32 param_r4, u32 param_r5, u32 param_r6)
             if (r12 != 0) {
                 /* 8c053a60  jsr @r12; 8c053a62  nop */
                 sh4_set_r(12, r12);
-                a.r[0] = 0;
-                a.r[1] = 0;
-                a.r[2] = 0;
-                a.r[3] = 0;
+                a.r[0] = r4;
+                a.r[1] = r5;
+                a.r[2] = r6;
+                a.r[3] = r7;
                 a.fr[0] = 0;
                 a.fr[1] = 0;
                 a.fr[2] = 0;
                 a.fr[3] = 0;
                 r0 = tc_call(r12, &a);
+                r4 = sh4_r(4); r5 = sh4_r(5); r6 = sh4_r(6); r7 = sh4_r(7);
             }
             /* 8c053a64  mov.l @(0x8c053b54),r1 */
             /* 8c053a66  mov.l @r1,r12 */
@@ -188,50 +194,51 @@ s32 fn_8c0539bc(u32 param_r4, u32 param_r5, u32 param_r6)
             if (r12 != 0) {
                 /* 8c053a6c  jsr @r12; 8c053a6e  nop */
                 sh4_set_r(12, r12);
-                a.r[0] = 0;
-                a.r[1] = 0;
-                a.r[2] = 0;
-                a.r[3] = 0;
+                a.r[0] = r4;
+                a.r[1] = r5;
+                a.r[2] = r6;
+                a.r[3] = r7;
                 a.fr[0] = 0;
                 a.fr[1] = 0;
                 a.fr[2] = 0;
                 a.fr[3] = 0;
                 r0 = tc_call(r12, &a);
-                r12 = sh4_r(12);
+                r4 = sh4_r(4); r5 = sh4_r(5); r6 = sh4_r(6); r7 = sh4_r(7); r12 = sh4_r(12);
             }
             /* 8c053a70  mov.l @(0x8c053b58),r3 */
             /* 8c053a72  mov.l @r3,r2 */
             r2 = rd32(0x8c0fc46cu);
             /* 8c053a74  jsr @r2; 8c053a76  nop */
             sh4_set_r(12, r12);
-            a.r[0] = 0;
-            a.r[1] = 0;
-            a.r[2] = 0;
-            a.r[3] = 0;
+            a.r[0] = r4;
+            a.r[1] = r5;
+            a.r[2] = r6;
+            a.r[3] = r7;
             a.fr[0] = 0;
             a.fr[1] = 0;
             a.fr[2] = 0;
             a.fr[3] = 0;
             r0 = tc_call(r2, &a);
+            r4 = sh4_r(4); r5 = sh4_r(5); r6 = sh4_r(6); r7 = sh4_r(7);
             /* 8c053a78  mov.l @(0x8c053b5c),r1 */
             /* 8c053a7a  jsr @r1; 8c053a7c  nop */
-            a.r[0] = 0;
-            a.r[1] = 0;
-            a.r[2] = 0;
-            a.r[3] = 0;
+            a.r[0] = r4;
+            a.r[1] = r5;
+            a.r[2] = r6;
+            a.r[3] = r7;
             a.fr[0] = 0;
             a.fr[1] = 0;
             a.fr[2] = 0;
             a.fr[3] = 0;
             r0 = tc_call(0x8c0520f4u, &a);
-            r13 = sh4_r(13);
+            r4 = sh4_r(4); r5 = sh4_r(5); r6 = sh4_r(6); r7 = sh4_r(7); r13 = sh4_r(13);
         }
         /* 8c053a7e  bsr 0x8c053818; 8c053a80  nop */
         sh4_set_r(13, r13);
-        a.r[0] = 0;
-        a.r[1] = 0;
-        a.r[2] = 0;
-        a.r[3] = 0;
+        a.r[0] = r4;
+        a.r[1] = r5;
+        a.r[2] = r6;
+        a.r[3] = r7;
         a.fr[0] = 0;
         a.fr[1] = 0;
         a.fr[2] = 0;

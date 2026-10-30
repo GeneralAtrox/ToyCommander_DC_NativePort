@@ -40,7 +40,10 @@ struct LibWinItem {
     void *texture;           /* 0x24: StripHead with LIB_ITEM_STYLE_TEXTURED; buffer; or child items */
     void *target;            /* 0x28: u32 the item writes (value items), or the saved rect (LibWinItemSavedRect) */
     u32 mask;                /* 0x2c: bits of *target, or the child count */
-    u32 unknown_30;
+    union {
+        u32 unknown_30;
+        f32 *fvalue;         /* 0x30: the f32 a slider, gauge or value item shows */
+    };
     u32 extra;               /* 0x34: f32 limit, the saved style, or the owner control (LibFileBrowser) */
     u32 color;               /* 0x38 */
     u32 color2;              /* 0x3c: also the list-box text colour when LibListView has none */

@@ -1,5 +1,7 @@
 #include "game.h"
 
+typedef u32 (*ShapeContactBodyFn)(LibContact *out, const ShapeRef *a, const ShapeRef *b, const RigidBody *body);
+
 /* Copies a contact's point, normal and depth. The impulse data is not part of the copy. */
 static void contact_copy(Contact *dst, const Contact *src)
 {
@@ -43,12 +45,13 @@ u32 Shape_ContactBody(Contact *out, const BodyShape *shape, const Vec3 *offset, 
     shape_bits = (u32)shape->type << 2;
 
     while (remaining > 0) {
-        ShapeContactFn test;
+        ShapeContactBodyFn test;
         u32 index;
 
         index = shape_bits | (u32)other.shape->type;
-        test = g_shapeContactFns[index];
-        if (test((LibContact *)&candidate, &self, &other) != 0) {
+        test = (ShapeContactBodyFn)g_shapeContactFns[index];
+        /* The body is passed along in the fourth argument register. */
+        if (test((LibContact *)&candidate, &self, &other, body) != 0) {
             found = 1;
             gap = candidate.depth - out->depth;
             merged = 0;

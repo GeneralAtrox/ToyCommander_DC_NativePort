@@ -25,5 +25,6 @@ void Xmtrx_LoadMat3(const Mat3 *m)
     sh4_set_fr(15, 1.0f);
     sh4_set_fr(4, row2->y);
     sh4_set_fr(0, row2->z);
+    sh4_set_r(4, (u32)(uintptr_t)&row2->z);
     sh4_frchg();
 }

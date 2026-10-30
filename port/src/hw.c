@@ -89,11 +89,12 @@ void Sys_Init(const char *name)
     Random_SeedFromRtc();
 }
 
-void Sys_Shutdown(s32 force)
+s32 Sys_Shutdown(s32 force)
 {
     (void)force;
     port_stub(0x8c04e9e0u, "Sys_Shutdown");
     port_exit("Sys_Shutdown", 0);
+    return 0;
 }
 
 void *Mem_Fill(void *dst, s32 value, u32 size) { return memset(dst, value & 0xff, size); }

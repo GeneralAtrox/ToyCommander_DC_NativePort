@@ -4,16 +4,14 @@
 void *Lib_CacheGetKey(LibCache *cache, s32 entry)
 {
     LibCacheNode *node;
-    u32 saved_pr = 0u;
-
-    (void)&saved_pr;
 
     if (entry == 0) {
+        sh4_set_r(4, (u32)(uintptr_t)cache);
         return 0;
     }
 
     node = Lib_CacheFindEntry(cache, entry);
-
+    sh4_set_r(4, (u32)(uintptr_t)node);
     if (node == 0) {
         return 0;
     }

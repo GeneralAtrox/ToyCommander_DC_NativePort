@@ -37,9 +37,20 @@ typedef struct SpriteUv {
 typedef struct SpriteTexture {
     u32 tsp_size;     /* 0x00: TSP U/V size bits (bits 5..3 and 2..0) */
     u32 tcw;          /* 0x04: texture control word (S15's TEXTURE_IMAGE) */
-    u8 surface[0x20]; /* 0x08: the KMSURFACEDESC kmCreateTextureSurface fills (S05's TEX_* macros):
+    union {
+        struct {
+            u32 surface_kind;    /* 0x08 */
+            u32 bpp_minus1;      /* 0x0c: bytes per pixel - 1 */
+            u32 pixel_format;    /* 0x10 */
+            u32 unknown_14[2];
+            u32 surface_size;    /* 0x1c: memory size */
+            u32 surface_flags;   /* 0x20: 0 = no surface */
+            u32 surface_addr;    /* 0x24: texture address */
+        };
+        u8 surface[0x20]; /* 0x08: the KMSURFACEDESC kmCreateTextureSurface fills (S05's TEX_* macros):
                        * +0x0c bytes per pixel - 1, +0x10 pixel format, +0x1c memory size,
                        * +0x20 flags (0 = no surface), +0x24 texture address (S15's TEXTURE_IMAGE_24) */
+    };
     f32 width;        /* 0x28 */
     f32 height;
     u32 mem_size;     /* 0x30: the surface size, added to g_textureMemUsed */

@@ -2,50 +2,43 @@
 
 s32 fn_8c06ebc4(s32 param_1, u32 param_r4)
 {
-    TcArgs args;
-    u32 r0;
-
-    /* sts.l PR,@-r15: push PR (entry return address; not exposed by the runtime) */
-    wr32(0x8cffdffcu, 0u);
-
-    /* tst r5,r5 / bt 0x8c06ebde */
-    if (param_1 == 0) {
-        return 0;
+    u32 r0 = 0, r4 = 0, r15 = 0, pr = 0;
+    TcArgs a = {{0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}};
+    r4 = (u32)param_r4;
+    r15 = 0x8cffe000u;
+    pr = 0x8cfff000u;
+    (void)r0; (void)r4; (void)r15; (void)pr;
+    /* 8c06ebc4  sts.l pr,@-r15 */
+    r15 -= 4u;
+    wr32(r15, pr);
+    /* 8c06ebc6  tst r5,r5 */
+    /* 8c06ebc8  bt 0x8c06ebde */
+    if ((u32)param_1 != 0) {
+        /* 8c06ebca  bsr 0x8c06e994; 8c06ebcc  nop */
+        a.r[0] = r4;
+        a.r[1] = (u32)param_1;
+        r0 = tc_call(0x8c06e994u, &a);
+        /* 8c06ebce  mov r0,r4 */
+        r4 = r0;
+        /* 8c06ebd0  tst r4,r4 */
+        /* 8c06ebd2  bt 0x8c06ebde */
+        if (r0 != 0) {
+            /* 8c06ebd4  mov r4,r0 */
+            r0 = r4;
+            /* 8c06ebd6  nop */
+            /* 8c06ebd8  lds.l @r15+,pr */
+            pr = rd32(r15); r15 += 4u;
+            /* 8c06ebda  rts; 8c06ebdc  add #16,r0 */
+            r0 += 16u;
+            sh4_set_r(4, r4);
+            return (s32)r0;
+        }
     }
-
-    /* bsr 0x8c06e994 with r4 = param_r4, r5 = param_1 */
-    args.r[0] = param_r4;
-    args.r[1] = (u32)param_1;
-    args.r[2] = 0u;
-    args.r[3] = 0u;
-    args.fr[0] = 0.0f;
-    args.fr[1] = 0.0f;
-    args.fr[2] = 0.0f;
-    args.fr[3] = 0.0f;
-    args.fr[4] = 0.0f;
-    args.fr[5] = 0.0f;
-    args.fr[6] = 0.0f;
-    args.fr[7] = 0.0f;
-    args.s[0] = 0u;
-    args.s[1] = 0u;
-    args.s[2] = 0u;
-    args.s[3] = 0u;
-    args.s[4] = 0u;
-    args.s[5] = 0u;
-    args.s[6] = 0u;
-    args.s[7] = 0u;
-    args.rlo[0] = 0u;
-    args.rlo[1] = 0u;
-    args.rlo[2] = 0u;
-    args.rlo[3] = 0u;
-
-    r0 = tc_call(0x8c06e994u, &args);
-
-    /* mov r0,r4 / tst r4,r4 / bt 0x8c06ebde */
-    if (r0 == 0u) {
-        return 0;
-    }
-
-    /* mov r4,r0 / add #0x10,r0 */
-    return (s32)(r0 + 0x10u);
+    /* 8c06ebde  mov #0,r0 */
+    r0 = 0x0u;
+    /* 8c06ebe0  lds.l @r15+,pr */
+    pr = rd32(r15); r15 += 4u;
+    /* 8c06ebe2  rts; 8c06ebe4  nop */
+    sh4_set_r(4, r4);
+    return (s32)r0;
 }

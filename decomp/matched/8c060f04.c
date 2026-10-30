@@ -262,6 +262,6 @@ void fn_8c060f04(u32 param_1)
     /* 8c061024  rts; 8c061026  mov.l @r15+,r12 */
     r12 = rd32(r15);
     r15 += 4u;
-    sh4_set_r(12, r12);
+    sh4_set_r(4, r4); sh4_set_r(5, r5); sh4_set_r(6, r6); sh4_set_r(12, r12);
     return;
 }

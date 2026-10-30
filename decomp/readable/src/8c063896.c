@@ -1,17 +1,31 @@
 #include "game.h"
 
+/* Scales q to unit length into out. The length is taken over all four components (the vector part's squared
+ * length from Vec3_LengthSq, plus w*w). The caller reads r5 afterwards, which the original leaves at &out->y. */
 Quat *Quat_Normalize(Quat *out, const Quat *q)
 {
-    f32 x1, x2, x3, x4, x5;
+    f32 lengthSq;
+    f32 sumSq;
+    f32 invLength;
+    f32 x;
+    f32 y;
+    f32 z;
 
-    x1 = Vec3_LengthSq((const Vec3 *)q);
-    x2 = q->w;
-    x3 = q->y;
-    x4 = sh4_fsrra(sh4_fmac(x2, x2, x1));
-    x5 = q->x * x4;
-    out->z = q->z * x4;
-    out->y = x3 * x4;
-    out->x = x5;
-    out->w = x4 * q->w;
+    lengthSq = Vec3_LengthSq((const Vec3 *)q);
+    /* Kept in an f32 local so the sum is rounded before the reciprocal square root. */
+    sumSq = sh4_fmac(q->w, q->w, lengthSq);
+    invLength = sh4_fsrra(sumSq);
+
+    /* out may overlap q, so the vector part is read before any store; w is read after the stores, as the
+     * original does. */
+    x = q->x;
+    y = q->y;
+    z = q->z;
+    out->z = z * invLength;
+    out->y = y * invLength;
+    out->x = x * invLength;
+    out->w = invLength * q->w;
+
+    sh4_set_r(5, (u32)(uintptr_t)&out->y);
     return out;
 }

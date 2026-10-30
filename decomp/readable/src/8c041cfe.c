@@ -6,6 +6,7 @@ s32 Entity_PlaySoundAt(Entity *e, s32 sound, const Vec3 *pos)
 {
     const SoundDef *def;
     const Vec3 *play_pos = NULL;
+    s32 handle;
 
     if (g_worldSoundsMuted != 0) {
         return 0;
@@ -14,5 +15,7 @@ s32 Entity_PlaySoundAt(Entity *e, s32 sound, const Vec3 *pos)
         play_pos = pos;
     }
     def = World_GetSoundDef(sound);
-    return Sound_Play(def, play_pos, NULL, NULL, 0.0f, 1);
+    handle = Sound_Play(def, play_pos, NULL, NULL, 0.0f, 1);
+    sh4_set_r(5, (u32)handle);
+    return handle;
 }

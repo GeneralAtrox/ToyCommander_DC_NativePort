@@ -9,10 +9,13 @@ void Mem_FreeAligned(void *block)
     u32 raw_block;
 
     if (block == NULL) {
+        sh4_set_t(1);
         return;
     }
     user = (u8 *)block;
     back_offset = (s8)user[-1];
     raw_block = (u32)(uintptr_t)user - (u32)(s32)back_offset;
+    sh4_set_r(4, raw_block);
+    sh4_set_t(0);
     syFree((void *)(uintptr_t)raw_block);
 }

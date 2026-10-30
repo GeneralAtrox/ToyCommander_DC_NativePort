@@ -12,6 +12,9 @@ void fn_8c047f20(u32 param_r4, f32 param_fr4, f32 param_fr5, f32 param_fr6, f32 
     f32 fr0 = 0.0f, fr1 = 0.0f, fr2 = 0.0f, fr3 = 0.0f, fr4 = 0.0f, fr5 = 0.0f, fr6 = 0.0f, fr7 = 0.0f, fr8 = 0.0f;
     TcArgs a = {{0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}};
     r4 = (u32)param_r4;
+    r5 = sh4_r(5);
+    r6 = sh4_r(6);
+    r7 = sh4_r(7);
     r8 = sh4_r(8);
     r9 = sh4_r(9);
     r10 = sh4_r(10);
@@ -86,15 +89,16 @@ void fn_8c047f20(u32 param_r4, f32 param_fr4, f32 param_fr5, f32 param_fr6, f32 
         /* 8c047f5c  mov.l @(0x8c048038),r3 */
         /* 8c047f5e  jsr @r3; 8c047f60  mov.l @(28,r15),r4 */
         r4 = rd32(r15 + 28u);
-        sh4_set_r(12, r12);
+        sh4_set_r(4, r4); sh4_set_r(12, r12);
         a.r[0] = r4;
-        a.r[1] = 0;
-        a.r[2] = 0;
+        a.r[1] = r5;
+        a.r[2] = r6;
+        a.r[3] = r7;
         a.fr[0] = 0;
         a.fr[1] = 0;
         a.fr[2] = 0;
         r0 = tc_call(0x8c068320u, &a);
-        r9 = sh4_r(9); r10 = sh4_r(10); r11 = sh4_r(11); r13 = sh4_r(13);
+        r5 = sh4_r(5); r6 = sh4_r(6); r7 = sh4_r(7); r9 = sh4_r(9); r10 = sh4_r(10); r11 = sh4_r(11); r13 = sh4_r(13);
         /* 8c047f62  mov.w @(0x8c04802a),r4 */
         r4 = 0xc17u;
         /* 8c047f64  cmp/ge r4,r0 */
@@ -159,14 +163,16 @@ void fn_8c047f20(u32 param_r4, f32 param_fr4, f32 param_fr5, f32 param_fr6, f32 
             fr5 = 0.0f;
             /* 8c047fae  jsr @r2; 8c047fb0  mov.l @r3,r4 */
             r4 = rd32(r3);
-            sh4_set_r(8, r8); sh4_set_r(9, r9); sh4_set_r(10, r10); sh4_set_r(11, r11); sh4_set_r(13, r13);
+            sh4_set_r(4, r4); sh4_set_r(5, r5); sh4_set_r(6, r6); sh4_set_r(7, r7); sh4_set_r(8, r8); sh4_set_r(9, r9); sh4_set_r(10, r10); sh4_set_r(11, r11); sh4_set_r(13, r13);
             a.r[0] = r4;
-            a.r[1] = 0;
+            a.r[1] = r5;
             a.r[2] = r6;
+            a.r[3] = r7;
             a.fr[0] = fr4;
             a.fr[1] = fr5;
             a.fr[2] = fr6;
             r0 = tc_call(0x8c052568u, &a);
+            r5 = sh4_r(5); r7 = sh4_r(7);
             /* 8c047fb2  mov #8,r0 */
             /* 8c047fb4  mov.l @(0x8c048040),r4 */
             r4 = 0x8c0d8428u;
@@ -188,14 +194,16 @@ void fn_8c047f20(u32 param_r4, f32 param_fr4, f32 param_fr5, f32 param_fr6, f32 
             r6 = rd32(r15 + 32u);
             /* 8c047fc8  jsr @r3; 8c047fca  mov.l @(28,r15),r5 */
             r5 = rd32(r15 + 28u);
+            sh4_set_r(4, r4); sh4_set_r(5, r5); sh4_set_r(6, r6);
             a.r[0] = 0x8c0d8428u;
             a.r[1] = r5;
             a.r[2] = r6;
+            a.r[3] = r7;
             a.fr[0] = 0;
             a.fr[1] = 0;
             a.fr[2] = 0;
             r0 = tc_call(0x8c04efa8u, &a);
-            r8 = sh4_r(8); r10 = sh4_r(10); r12 = sh4_r(12);
+            r4 = sh4_r(4); r5 = sh4_r(5); r6 = sh4_r(6); r7 = sh4_r(7); r8 = sh4_r(8); r10 = sh4_r(10); r12 = sh4_r(12);
             /* 8c047fcc  mov #8,r0 */
             /* 8c047fce  mov.l @(0x8c048040),r13 */
             r13 = 0x8c0d8428u;
@@ -434,16 +442,17 @@ void fn_8c047f20(u32 param_r4, f32 param_fr4, f32 param_fr5, f32 param_fr6, f32 
                                 r4 = r15;
                                 /* 8c048134  jsr @r2; 8c048136  add #68,r4 */
                                 r4 += 68u;
-                                sh4_set_r(8, r8); sh4_set_r(9, r9); sh4_set_r(10, r10); sh4_set_r(11, r11); sh4_set_r(13, r13);
+                                sh4_set_r(4, r4); sh4_set_r(5, r5); sh4_set_r(6, r6); sh4_set_r(7, r7); sh4_set_r(8, r8); sh4_set_r(9, r9); sh4_set_r(10, r10); sh4_set_r(11, r11); sh4_set_r(13, r13);
                                 a.r[0] = r4;
-                                a.r[1] = 0;
+                                a.r[1] = r5;
                                 a.r[2] = r6;
+                                a.r[3] = r7;
                                 a.fr[0] = 0;
                                 a.fr[1] = 0;
                                 a.fr[2] = 0;
                                 r0 = tc_call(0x8c052e5au, &a);
                                 fr0 = u2f(r0);
-                                r8 = sh4_r(8); r9 = sh4_r(9); r10 = sh4_r(10); r11 = sh4_r(11); r12 = sh4_r(12); r13 = sh4_r(13);
+                                r4 = sh4_r(4); r5 = sh4_r(5); r7 = sh4_r(7); r8 = sh4_r(8); r9 = sh4_r(9); r10 = sh4_r(10); r11 = sh4_r(11); r12 = sh4_r(12); r13 = sh4_r(13);
                                 /* 8c048138  mov #12,r0 */
                                 /* 8c04813a  fmov fr0,fr4 */
                                 fr4 = fr0;
@@ -760,6 +769,6 @@ void fn_8c047f20(u32 param_r4, f32 param_fr4, f32 param_fr5, f32 param_fr6, f32 
     /* 8c0482aa  rts; 8c0482ac  mov.l @r15+,r13 */
     r13 = rd32(r15);
     r15 += 4u;
-    sh4_set_r(8, r8); sh4_set_r(9, r9); sh4_set_r(10, r10); sh4_set_r(11, r11); sh4_set_r(12, r12); sh4_set_r(13, r13);
+    sh4_set_r(4, r4); sh4_set_r(5, r5); sh4_set_r(6, r6); sh4_set_r(7, r7); sh4_set_r(8, r8); sh4_set_r(9, r9); sh4_set_r(10, r10); sh4_set_r(11, r11); sh4_set_r(12, r12); sh4_set_r(13, r13);
     return;
 }

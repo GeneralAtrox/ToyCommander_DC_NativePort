@@ -1,18 +1,19 @@
 #include "game.h"
 
-/* Loads the inverse rotation of xf into the matrix unit, then sets xf12..xf15 to the negated first row of xf
+/* Loads the inverse rotation of xf into the matrix unit, then sets xf12..xf15 to the negated position of xf
  * transformed by that matrix. */
 void Xmtrx_LoadInverseTransform(const Transform *xf)
 {
-    Vec3 firstRow;
+    const Vec3 *pos;
 
     sh4_set_fr(3, 1.0f);
     Xmtrx_LoadRotInverse(&xf->rot);
 
-    firstRow = xf->rot.row[0];
-    sh4_set_fr(2, -firstRow.x);
-    sh4_set_fr(1, -firstRow.y);
-    sh4_set_fr(0, -firstRow.z);
+    /* The callee hands back the address just past the rotation, which is the position. */
+    pos = (const Vec3 *)(uintptr_t)sh4_r(4);
+    sh4_set_fr(2, -pos->x);
+    sh4_set_fr(1, -pos->y);
+    sh4_set_fr(0, -pos->z);
     sh4_ftrv_fv(0);
 
     sh4_fschg();

@@ -160,9 +160,9 @@ static void ControlGauge(LibWindow *window, LibWinItem *item, s32 hit_id, u32 bu
     }
     CaptureMouse(window, hit_id);
     if ((item->style & 0x400000u) == 0) {
-        result = 0.25f * (g_mouseMoveX * ItemExtraF(item)) + value;
+        result = sh4_fmac(0.25f, g_mouseMoveX * ItemExtraF(item), value);
     } else {
-        result = Math_LerpProgress(low, high + ItemExtraF(item), item->rect[2] - item->rect[0],
+        result = Math_LerpProgress(low, high +ItemExtraF(item), item->rect[2] - item->rect[0],
                                    g_mouseX - item->rect[0]);
     }
     g_mouseMoveX = 0.0f;
@@ -204,7 +204,7 @@ static void ControlProgress(LibWindow *window, LibWinItem *item, s32 hit_id)
         if ((style & 0x400000u) != 0) {
             result = Math_LerpProgress(low, high, item->rect[3] - y0, *MouseYRef() - y0);
         } else {
-            result = 0.25f * (*MouseMoveYRef() * ItemExtraF(item)) + value;
+            result = sh4_fmac(0.25f, *MouseMoveYRef() * ItemExtraF(item), value);
         }
     } else if ((style & 0x8u) != 0) {
         if ((style & 0x400000u) != 0) {
@@ -216,7 +216,7 @@ static void ControlProgress(LibWindow *window, LibWinItem *item, s32 hit_id)
         if ((style & 0x400000u) != 0) {
             result = Math_LerpProgress(low, high, item->rect[2] - x0, g_mouseX - x0);
         } else {
-            result = 0.25f * (g_mouseMoveX * ItemExtraF(item)) + value;
+            result = sh4_fmac(0.25f, g_mouseMoveX * ItemExtraF(item), value);
         }
     }
     g_mouseMoveX = 0.0f;

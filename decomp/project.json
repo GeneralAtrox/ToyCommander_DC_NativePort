@@ -612,5 +612,127 @@
     "8c09ce6c": "TM2X handler (8c09f2ac's table): runs inside 8c09de06's fschg pair (8c09ce34 at 8c09de26 and 8c09e0e8), SZ=1",
     "8c09cebc": "TM2X handler: runs inside 8c09de06's fschg pair, SZ=1",
     "8c09cf44": "TM2X handler (8c09b040 fills it in): runs inside 8c09de06's fschg pair, SZ=1"
+  },
+  "run_flags": {
+    "8c077c30": {
+      "base": "r4",
+      "offset": "5c",
+      "bits": "400",
+      "callee": "8c07c2b4",
+      "call": 3,
+      "why": "8c077c8c clears bit 0x400 of *(r4+0x5c) (r12 = r4); the wait loop 8c077cc6..8c077d36 runs until that bit is set (8c077d30 tst r9,r3 with r9 = 0x400); each pass calls 8c07c8d8 and 8c07c2b4 with r4 = r12, and 8c07c2b4 sets the bit (8c07c41e..8c07c426: or #0x400 into @(0x5c,r4), the window it closes); call 3: the loop's r8 paths 8c077cce, 8c077cd4 and 8c077d08 are all reached (tcfin Task 5)"
+    }
+  },
+  "readable_judge": {
+    "8c020b30": {
+      "exit_unread": {
+        "regs": [
+          "r4",
+          "r5",
+          "r6",
+          "r7"
+        ],
+        "tail_callers": [
+          "8c01c7fa"
+        ],
+        "why": "TcOut counts r4..r7 as read after the tail jump at 8c01c81c in 8c01c7fa (jmp @r3): its walk starts past the caller's code. No other call site reads them (core/regout walk, land/tcread13/l/exp_why.py). The tail caller exports none of r4..r7 (meta r_exports), so no caller reads them after it either (tcread13 cause 1)."
+      }
+    },
+    "8c036bf0": {
+      "exit_unread": {
+        "regs": [
+          "r4",
+          "r5",
+          "r6",
+          "r7"
+        ],
+        "tail_callers": [
+          "8c036ca6"
+        ],
+        "why": "TcOut counts r4..r7 as read after the tail jump at 8c036cba in 8c036ca6 (bra 8c036bf0): its walk starts past the caller's code. No other call site reads them (core/regout walk, land/tcread13/l/exp_why.py). The tail caller exports none of r4..r7 (meta r_exports), so no caller reads them after it either (tcread13 cause 1)."
+      }
+    },
+    "8c042920": {
+      "exit_unread": {
+        "regs": [
+          "r4",
+          "r5",
+          "r6",
+          "r7"
+        ],
+        "tail_callers": [
+          "8c042c30"
+        ],
+        "why": "TcOut counts r4..r7 as read after the tail jump at 8c042d0c in 8c042c30 (bra 8c042920): its walk starts past the caller's code. No other call site reads them (core/regout walk, land/tcread13/l/exp_why.py). The tail caller exports none of r4..r7 (meta r_exports), so no caller reads them after it either (tcread13 cause 1)."
+      }
+    },
+    "8c047f20": {
+      "exit_unread": {
+        "regs": [
+          "r4",
+          "r5",
+          "r6",
+          "r7"
+        ],
+        "tail_callers": [
+          "8c025b54"
+        ],
+        "why": "TcOut counts r4..r7 as read after the tail jump at 8c025b8e in 8c025b54 (jmp @r3): its walk starts past the caller's code. core/regout's model also counts the switch `braf r0` at 8c024936 in 8c0248e0 (an unresolved jump, so every callee of 8c0248e0); 8c0248e0 exports nothing either. No other call site reads them (core/regout walk, land/tcread13/l/exp_why.py). The tail caller exports none of r4..r7 (meta r_exports), so no caller reads them after it either (tcread13 cause 1)."
+      }
+    },
+    "8c052c78": {
+      "exit_unread": {
+        "regs": [
+          "r4",
+          "r5",
+          "r6",
+          "r7"
+        ],
+        "tail_callers": [
+          "8c02abfc"
+        ],
+        "why": "TcOut counts r4..r7 as read after the tail jump at 8c02ac66 in 8c02abfc (jmp @r3): its walk starts past the caller's code. No other call site reads them (core/regout walk, land/tcread13/l/exp_why.py). The tail caller exports none of r4..r7 (meta r_exports), so no caller reads them after it either (tcread13 cause 1)."
+      }
+    },
+    "8c05ffb4": {
+      "exit_unread": {
+        "regs": [
+          "r4",
+          "r5",
+          "r6",
+          "r7"
+        ],
+        "tail_callers": [
+          "8c0343b4"
+        ],
+        "why": "TcOut counts r4..r7 as read after the tail jump at 8c0343ec in 8c0343b4 (jmp @r3): its walk starts past the caller's code. 8c060540's tail jump at 8c060562 reads none. No other call site reads them (core/regout walk, land/tcread13/l/exp_why.py). The tail caller exports none of r4..r7 (meta r_exports), so no caller reads them after it either (tcread13 cause 1)."
+      }
+    },
+    "8c0615e0": {
+      "r0_kept": {
+        "callee": "8c061498",
+        "why": "8c0615e0 loads r0 = 8c061498 and calls it twice through r0 (jsr @r0 at 8c0615e8 and 8c0615f6); 8c061498 (8c061498..8c0614bc: frchg, fmov.s @r4+, fldi, rts) never writes r0 and nothing between the calls does, so the second call reaches 8c061498 again. A mock hands back a drawn r0 and the oracle's second call goes there (tcread13 cause 4)."
+      }
+    },
+    "8c06161c": {
+      "r0_kept": {
+        "callee": "8c0613cc",
+        "why": "8c06161c loads r0 = 8c0613cc, r1 = 8c06141c and branches into 8c0615e4, which calls through r0 twice (8c0615e8, 8c0615f6); 8c0613cc (8c0613cc..8c0613f0) never writes r0, so the second call reaches 8c0613cc again. A mock hands back a drawn r0 and the oracle's second call goes there (tcread13 cause 4)."
+      }
+    },
+    "8c07b738": {
+      "drop_vectors": {
+        "ids": [
+          108
+        ],
+        "why": "hidden vector 108: call #2 goes to 0x8cc01900 (vector data, not code) and compares the leftover fr4 the original had set before it. The console never calls into data (tcread13 cause 3)."
+      }
+    },
+    "8c097186": {
+      "image_base": {
+        "base": "0x5b000000",
+        "why": "hidden vector 88, call #3 to syCacheOCI: r5 (the size) is 0x5a001000, which is the host address of fn_8c097186 in a runner linked at 0x5a000000; rd_veh.c rd_self_guest reports that word as 0x8c097186, so the C's correct size is misreported. At 0x5b000000 the function sits at 0x5b001000, a word no vector or expected line of 8c097186 holds (tcread13 cause 3)."
+      }
+    }
   }
 }

@@ -69,11 +69,14 @@ void fn_8c05ffb4(u32 param_1)
     wrf32(r7, fr8);
     /* 8c05ffe6  jsr @r2; 8c05ffe8  add #4,r4 */
     r4 += 4u;
-    sh4_set_r(13, r13);
+    sh4_set_r(4, r4); sh4_set_r(5, r5); sh4_set_r(6, r6); sh4_set_r(7, r7); sh4_set_r(13, r13);
     a.r[0] = r4;
+    a.r[1] = r5;
+    a.r[2] = r6;
+    a.r[3] = r7;
     r0 = tc_call(0x8c0612e4u, &a);
     fr0 = u2f(r0);
-    r13 = sh4_r(13);
+    r5 = sh4_r(5); r6 = sh4_r(6); r7 = sh4_r(7); r13 = sh4_r(13);
     /* 8c05ffea  mov r13,r4 */
     /* 8c05ffec  add #40,r4 */
     r4 = r13 + 40u;
@@ -240,6 +243,6 @@ void fn_8c05ffb4(u32 param_1)
     /* 8c06009a  rts; 8c06009c  mov.l @r15+,r13 */
     r13 = rd32(r15);
     r15 += 4u;
-    sh4_set_r(13, r13);
+    sh4_set_r(4, r4); sh4_set_r(5, r5); sh4_set_r(6, r6); sh4_set_r(7, r7); sh4_set_r(13, r13);
     return;
 }

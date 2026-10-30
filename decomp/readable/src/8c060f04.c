@@ -10,7 +10,8 @@ static void Vec2_Normalize(Vec2 *v)
     v->y = v->y * invLength;
 }
 
-/* Makes p the current projection and derives the screen mapping and frustum edge directions from it. */
+/* Makes p the current projection and derives the screen mapping and frustum edge directions from it.
+ * Leaves the addresses of the last edge's y and the frustum slope y in r4..r6, as the original does. */
 void Projection_Apply(Projection *p)
 {
     p->size = PROJECTION_SIZE;
@@ -40,4 +41,8 @@ void Projection_Apply(Projection *p)
     g_frustumEdgeY.x = 1.0f;
     g_frustumEdgeY.y = g_frustumSlopeY;
     Vec2_Normalize(&g_frustumEdgeY);
+
+    sh4_set_r(4, (u32)(uintptr_t)&g_frustumEdgeY.y);
+    sh4_set_r(5, (u32)(uintptr_t)&g_frustumEdgeY.y);
+    sh4_set_r(6, (u32)(uintptr_t)&g_frustumSlopeY);
 }

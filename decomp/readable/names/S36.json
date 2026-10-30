@@ -72,6 +72,18 @@
   },
   "8c09f320": {
    "decl": "u16 g_movieStepPoolOffsets[4]"
+  },
+  "8c0b0224": {
+   "decl": "u8 *g_cdSectorBuf"
+  },
+  "8c0b0228": {
+   "decl": "u32 g_cdPendingSkip"
+  },
+  "8c11546c": {
+   "decl": "u32 g_cdBufFill"
+  },
+  "8c115470": {
+   "decl": "u32 g_cdBufPos"
   }
  }
 }
