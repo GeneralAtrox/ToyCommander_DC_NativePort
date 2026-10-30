@@ -184,3 +184,28 @@ s32 Pvr_SetDisplayMode(s32 unused_width, s32 unused_height, s32 unused_bpp)
     g_displayReady = 1;
     return 1;
 }
+
+/* Lib_ScreenReadPixel (8c0923e0, a hardware read): the original asks Kamui for the frame buffer surface, takes one of
+ * the two frame buffer addresses (g_frameBuffer0Addr / g_frameBuffer1Addr: the one the surface is not), adds the pixel's
+ * index (u32 row * pitch, to f32, plus x, back to u32) as 16-bit words, reads that word from the video memory mirror
+ * at 0xa5000000 and widens the RGB565 word to ARGB (low bits zero, alpha 0xff). The kit has no video memory image of
+ * the frame buffer, so the word comes from gfx_read_pixel (the displayed 640x480 frame); the buffer address is not
+ * needed. The kit's surface gives pitch 640. A pixel off the screen reads as black, as video memory zeroes would.
+ * Nothing in the game reads its hook (g_screenReadPixelFn, installed by Lib_GfxInstallHooks), see the notes. */
+#define SURFACE_WORD_PITCH 3 /* KMSURFACEDESC: width (the row pitch in pixels) is its fourth word */
+static u32 f32_to_u32(f32 v)
+{
+    return v > 2147483648.0f ? (u32)(s32)(v - 4294967296.0f) : (u32)(s32)v; /* the compiler's unsigned conversion */
+}
+
+u32 Lib_ScreenReadPixel(f32 x, f32 y)
+{
+    u32 surface[8] = {0};
+    u16 word = 0;
+    u32 pitch, index;
+    Km_GetFrameBufferSurface((KMSURFACEDESC *)surface);
+    pitch = surface[SURFACE_WORD_PITCH];
+    index = f32_to_u32((f32)(f32_to_u32(y) * pitch) + x);
+    if (pitch) gfx_read_pixel(index % pitch, index / pitch, &word);
+    return 0xff000000u | ((u32)(word >> 8 & 0xf8u) << 16) | ((u32)(word >> 3 & 0xfcu) << 8) | ((u32)(word << 3 & 0xf8u));
+}

@@ -1,5 +1,6 @@
 {
   "name": "Toy Commander",
+  "contract": "1.1.0",
   "decomp": "../decomp",
   "entry": {"name": "Game_Main", "addr": "8c02796a"},
   "image_base": "8c010000",
@@ -18,7 +19,7 @@
   "hardware": {
     "8c049e1c": "SoundRam_Write", "8c04a0f2": "Sound_InitDriver", "8c04e8ce": "Sys_Init", "8c04e9e0": "Sys_Shutdown",
     "8c04edec": "Mem_Fill", "8c04eed8": "Mem_Zero", "8c04efa8": "Mem_Copy", "8c04f090": "Mem_CopyBlocks32",
-    "8c056bb8": "Display_InitHardware", "8c056e60": "Pvr_SetDisplayMode", "8c0611f0": "Cache_WriteBack",
+    "8c056bb8": "Display_InitHardware", "8c056e60": "Pvr_SetDisplayMode", "8c0611f0": "Cache_WriteBack", "8c0923e0": "Lib_ScreenReadPixel",
     "8c075850": "Lib_VtxRepeatPrevTex"
   },
   "console": {"country": "0x32", "language": 1, "broadcast": "0x31"},
