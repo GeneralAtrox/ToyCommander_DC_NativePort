@@ -1,0 +1,5 @@
+# The second movie, after the attract loop's first demo: it must fill the frame. Regression: a store-queue word
+# overwrote the clip's lower edge (and, in another build, the quad's TCW), so the movie drew only a 32-pixel strip, or white.
+# No golden: the picture itself is not approved here, only that it fills the screen.
+seconds 150
+filled 10000,10500
