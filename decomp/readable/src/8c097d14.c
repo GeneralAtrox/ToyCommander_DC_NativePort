@@ -2,8 +2,9 @@
 
 /* Resets a stream state and seeks it to entry `index` of its table (12-byte entries: offset, size): reads the
  * sector holding the entry's start, then works out the read position within the sector buffer. */
-void fn_8c097d14(u32 param_1, s32 param_2)
+void Lib_MovieSeekEntry(void *stream, s32 index)
 {
+    u32 param_1 = (u32)(uintptr_t)stream;
     u32 *state = (u32 *)(uintptr_t)param_1;
     u8 *owner;
     u32 base;
@@ -23,13 +24,13 @@ void fn_8c097d14(u32 param_1, s32 param_2)
         word[2] = 0;
     }
 
-    state[0x12] = (u32)param_2;
-    entry = (u32 *)(uintptr_t)(state[0xe] + (u32)param_2 * 12u);
+    state[0x12] = (u32)index;
+    entry = (u32 *)(uintptr_t)(state[0xe] + (u32)index * 12u);
     owner = (u8 *)(uintptr_t)state[0];
     base = *(u32 *)(owner + 0xc4);
     sector = (base + entry[0]) & ~(u32)(FS_SECTOR_SIZE - 1);
 
-    fn_8c09733a(*(u32 *)(owner + 0x6c), sector, 0);
+    Gd_StreamSeek((void *)(uintptr_t)*(u32 *)(owner + 0x6c), sector, 0);
 
     base = *(u32 *)((u8 *)(uintptr_t)state[0] + 0xc4) + 4u;
     state[8] = base;

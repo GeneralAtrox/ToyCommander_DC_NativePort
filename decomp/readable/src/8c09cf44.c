@@ -3,10 +3,11 @@
 /* One step of the display-list chain. The context (param_1) holds the record stream (word 1), the handler table
  * (word 2), a small index (word 3) and the next handler (word 4). The records that share this handler give a run of
  * pairs of vertex data; the run is copied to the TA pointer (r14) and then the next handler is tail-called. */
-void fn_8c09cf44(s32 param_1, s32 param_2)
+void Gfx_RunChainStep(void *context, u32 handler)
 {
+    s32 context_addr = (s32)(uintptr_t)context;
+    s32 param_1 = context_addr;
     u32 *ctx = (u32 *)(uintptr_t)(u32)param_1;
-    u32 handler = (u32)param_2;
     u32 table = ctx[2];
     u8 *stream = (u8 *)(uintptr_t)ctx[1];
     u8 *stop;

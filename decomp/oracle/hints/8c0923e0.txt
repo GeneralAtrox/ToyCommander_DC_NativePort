@@ -1,0 +1,10 @@
+# hints for fn_8c0923e0 Lib_ScreenReadPixel (tcdone: the video memory read is modelled, hw_ops "read vram")
+# The pixel address is 0xa5000000 | (base + 2 * index): base is the word at 0x8c0fce3c, or at 0x8c0fce5c when it
+# equals the surface word the first callee (8c06bd98) fills; index is the result of the third call (8c09ac00).
+# Keep both bases and the index small and even so the address lands in the 8 MB window, as it does in the game
+# (a frame buffer offset); the pixel read there is the window's content (a function of the address).
+# the first base is 0..2: 0 equals the surface word the mocked callee leaves (zero), so the other arm (base from
+# 0x8c0fce5c) runs too; 2 and 1 take the arm that keeps the first base (1 is odd: an address error, left out)
+genrange 0x8c0fce3c 0 2
+genrange 0x8c0fce5c 0 0x7fe000
+genret 2 0x120

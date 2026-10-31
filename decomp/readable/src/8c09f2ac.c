@@ -3,13 +3,15 @@
 /* Runs the movie step table. Each step passes a pair of running words to the handler that its table entry and
  * selector pick, and stores the words the handler leaves back into the pair. The step offsets come from the
  * patched pool at run time. */
-void fn_8c09f2ac(s32 param_1, u32 param_2, s32 param_3, s32 param_4)
+void Lib_MovieRunSteps(LibMoviePlayer *player, void *cursor_slot, s32 stride_words, s32 arg_words)
 {
+    s32 param_1 = (s32)(uintptr_t)player;
+    u32 param_2 = (u32)(uintptr_t)cursor_slot;
     u8 *state = (u8 *)(uintptr_t)(u32)param_1 + g_movieStepPoolOffsets[3];
-    u32 *cursor_slot = (u32 *)(uintptr_t)param_2;
-    u32 *cursor = (u32 *)(uintptr_t)*cursor_slot;
-    u32 stride = (u32)param_3 << 2;
-    u32 arg = (u32)param_4 << 2;
+    u32 *cursor_slot_local = (u32 *)(uintptr_t)param_2;
+    u32 *cursor = (u32 *)(uintptr_t)*cursor_slot_local;
+    u32 stride = (u32)stride_words << 2;
+    u32 arg = (u32)arg_words << 2;
     s32 step_count = *(s32 *)(state - 4);
     u32 selector_addr = *(u32 *)(state + g_movieStepPoolOffsets[1]);
     u32 *table = (u32 *)(state + g_movieStepPoolOffsets[0]);
@@ -56,7 +58,7 @@ void fn_8c09f2ac(s32 param_1, u32 param_2, s32 param_3, s32 param_4)
         *(u32 *)(state + 0x14) = index;
     } while ((s32)index < step_count);
 
-    *cursor_slot = (u32)(uintptr_t)cursor;
+    *cursor_slot_local = (u32)(uintptr_t)cursor;
     sh4_set_r(11, running_second);
     sh4_set_r(12, running_first);
     sh4_set_r(13, out_b);

@@ -93,11 +93,11 @@ static void write_strip_end(void)
 /* Walks one mesh part as a triangle strip. Each record is a screen point index and a normal index. Every vertex
  * is lit into one of three rotating buffers, and the flags of the last three points pick the triangles or
  * clipped spans to emit. The colour cursor is left at the scratch base for the next part. */
-void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
+void Gfx_StripWalkTriangles(u32 ref, u32 count, u32 flags, f32 fr4)
 {
     u32 shade_words[40] = {0};
     u32 saved_regs[6];
-    u16 *ref;
+    u16 *ref_local;
     u32 *colour_cur;
     u32 vert_cur;
     s32 remaining;
@@ -127,9 +127,9 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
     saved_regs[4] = sh4_r(9);
     saved_regs[5] = sh4_r(8);
 
-    ref = (u16 *)(uintptr_t)param_1;
+    ref_local = (u16 *)(uintptr_t)ref;
     colour_cur = (u32 *)(g_meshScratchBase + 8);
-    vert_cur = param_2 + 8u;
+    vert_cur = count + 8u;
     buf_a = shade_words;
     buf_b = shade_words + SHADE_BUF_STRIDE / 4;
     buf_c = shade_words + 2 * SHADE_BUF_STRIDE / 4;
@@ -140,11 +140,11 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
     stale_arg = 0u;
     vertex_fn = 0u;
 
-    point_b = screen_point(ref[0]);
-    ref += 2;
-    point_c = screen_point(ref[0]);
+    point_b = screen_point(ref_local[0]);
+    ref_local += 2;
+    point_c = screen_point(ref_local[0]);
     window_mask = (point_behind(point_b) ? 2u : 0u) | (point_behind(point_c) ? 4u : 0u);
-    remaining = (s32)(param_3 - 2u);
+    remaining = (s32)(flags - 2u);
     stage = STAGE_CHECK;
 
     for (;;) {
@@ -161,10 +161,10 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
             colour_cur += 2;
             winding ^= 1u;
             vert_cur += 8u;
-            ref += 2;
+            ref_local += 2;
             point_a = point_b;
             point_b = point_c;
-            point_c = screen_point(ref[0]);
+            point_c = screen_point(ref_local[0]);
             buf_tmp = buf_a;
             buf_a = buf_b;
             buf_b = buf_tmp;
@@ -176,7 +176,7 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
             }
             stale_arg = guest_addr(point_c);
             vertex_fn = (window_mask == 0u) ? g_meshVertexFns[0] : g_meshVertexFns[2];
-            if (call_vertex_fn(vertex_fn, winding, point_a, point_b, point_c, param_fr4) != 0u) {
+            if (call_vertex_fn(vertex_fn, winding, point_a, point_b, point_c, fr4) != 0u) {
                 stage = STAGE_NEXT;
             } else {
                 stage = STAGE_LIGHT_OLD;
@@ -186,7 +186,7 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
         case STAGE_LIGHT_OLD:
             if ((filled & 1u) == 0u) {
                 call_colour_fn(g_meshColorFn, shade_colour(buf_a, SHADE_OUT), vert_cur - 0x10u,
-                               mesh_normal(ref[-3]), stale_arg, param_fr4);
+                               mesh_normal(ref_local[-3]), stale_arg, fr4);
                 Color_UnpackRgb(colour_cur[-4], shade_colour(buf_a, SHADE_LIT0));
                 Color_UnpackRgb(colour_cur[-3], shade_colour(buf_a, SHADE_LIT1));
             }
@@ -196,7 +196,7 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
         case STAGE_LIGHT_MID:
             if ((filled & 2u) == 0u) {
                 call_colour_fn(g_meshColorFn, shade_colour(buf_b, SHADE_OUT), vert_cur - 8u,
-                               mesh_normal(ref[-1]), stale_arg, param_fr4);
+                               mesh_normal(ref_local[-1]), stale_arg, fr4);
                 Color_UnpackRgb(colour_cur[-2], shade_colour(buf_b, SHADE_LIT0));
                 Color_UnpackRgb(colour_cur[-1], shade_colour(buf_b, SHADE_LIT1));
             }
@@ -222,8 +222,8 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
             break;
 
         case STAGE_BOTH_FRONT:
-            fn_8c0757c8((s32)guest_addr(point_a), guest_addr(buf_a));
-            fn_8c0757c8((s32)guest_addr(point_b), guest_addr(buf_b));
+            Lib_VtxEmitPair((s32)guest_addr(point_a), guest_addr(buf_a));
+            Lib_VtxEmitPair((s32)guest_addr(point_b), guest_addr(buf_b));
             if (window_mask != 0u) {
                 stage = STAGE_EMIT_NEW;
             } else {
@@ -233,24 +233,24 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
 
         case STAGE_OLD_BEHIND:
             stale_arg = guest_addr(buf_b);
-            fn_8c071b88(guest_addr(point_a), guest_addr(point_b), guest_addr(buf_b), guest_addr(buf_a));
-            fn_8c0757c8((s32)guest_addr(point_b), guest_addr(buf_b));
+            Lib_VtxEmitTexNearCross((const LibClipPos *)(uintptr_t)guest_addr(point_a), (const LibClipPos *)(uintptr_t)guest_addr(buf_a), (const LibClipTexAttr *)(uintptr_t)guest_addr(point_b), (const LibClipTexAttr *)(uintptr_t)guest_addr(buf_b));
+            Lib_VtxEmitPair((s32)guest_addr(point_b), guest_addr(buf_b));
             stage = STAGE_EMIT_NEW;
             break;
 
         case STAGE_MID_BEHIND:
-            fn_8c0757c8((s32)guest_addr(point_a), guest_addr(buf_a));
+            Lib_VtxEmitPair((s32)guest_addr(point_a), guest_addr(buf_a));
             stale_arg = guest_addr(buf_a);
-            fn_8c071b88(guest_addr(point_b), guest_addr(point_a), guest_addr(buf_a), guest_addr(buf_b));
+            Lib_VtxEmitTexNearCross((const LibClipPos *)(uintptr_t)guest_addr(point_b), (const LibClipPos *)(uintptr_t)guest_addr(buf_b), (const LibClipTexAttr *)(uintptr_t)guest_addr(point_a), (const LibClipTexAttr *)(uintptr_t)guest_addr(buf_a));
             stage = STAGE_EMIT_NEW;
             break;
 
         case STAGE_LAST_VERTEX:
             call_colour_fn(g_meshColorFn, shade_colour(buf_a, SHADE_OUT), vert_cur,
-                           mesh_normal(ref[1]), stale_arg, param_fr4);
+                           mesh_normal(ref_local[1]), stale_arg, fr4);
             Color_UnpackRgb(colour_cur[0], shade_colour(buf_a, SHADE_LIT0));
             Color_UnpackRgb(colour_cur[1], shade_colour(buf_a, SHADE_LIT1));
-            fn_8c0757c8((s32)guest_addr(point_c), guest_addr(buf_a));
+            Lib_VtxEmitPair((s32)guest_addr(point_c), guest_addr(buf_a));
             remaining -= 1;
             if (remaining != 0) {
                 stage = STAGE_NEXT_WINDOW;
@@ -263,10 +263,10 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
             colour_cur += 2;
             winding ^= 1u;
             vert_cur += 8u;
-            ref += 2;
+            ref_local += 2;
             point_a = point_b;
             point_b = point_c;
-            point_c = screen_point(ref[0]);
+            point_c = screen_point(ref_local[0]);
             buf_tmp = buf_a;
             buf_a = buf_b;
             buf_b = buf_tmp;
@@ -276,7 +276,7 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
                 break;
             }
             stale_arg = guest_addr(point_c);
-            if (call_vertex_fn(g_meshVertexFns[0], winding, point_a, point_b, point_c, param_fr4) == 0u) {
+            if (call_vertex_fn(g_meshVertexFns[0], winding, point_a, point_b, point_c, fr4) == 0u) {
                 stage = STAGE_LAST_VERTEX;
             } else {
                 write_strip_end();
@@ -286,7 +286,7 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
 
         case STAGE_NEXT_BEHIND:
             stale_arg = guest_addr(point_c);
-            if (call_vertex_fn(g_meshVertexFns[2], winding, point_a, point_b, point_c, param_fr4) == 0u) {
+            if (call_vertex_fn(g_meshVertexFns[2], winding, point_a, point_b, point_c, fr4) == 0u) {
                 stage = STAGE_EMIT_NEW;
             } else {
                 write_strip_end();
@@ -298,17 +298,17 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
             ok = 1u;
             old_mask = window_mask;
             call_colour_fn(g_meshColorFn, shade_colour(buf_c, SHADE_OUT), vert_cur,
-                           mesh_normal(ref[1]), stale_arg, param_fr4);
+                           mesh_normal(ref_local[1]), stale_arg, fr4);
             Color_UnpackRgb(colour_cur[0], shade_colour(buf_c, SHADE_LIT0));
             Color_UnpackRgb(colour_cur[1], shade_colour(buf_c, SHADE_LIT1));
             if (remaining != 1) {
-                point_next = screen_point(ref[2]);
+                point_next = screen_point(ref_local[2]);
                 window_mask = shift_behind_mask(window_mask, point_next);
                 if (window_mask != 7u) {
                     next_winding = winding ^ 1u;
                     stale_arg = guest_addr(point_next);
                     vertex_fn = (window_mask == 0u) ? g_meshVertexFns[0] : g_meshVertexFns[2];
-                    if (call_vertex_fn(vertex_fn, next_winding, point_b, point_c, point_next, param_fr4) == 0u) {
+                    if (call_vertex_fn(vertex_fn, next_winding, point_b, point_c, point_next, fr4) == 0u) {
                         ok = 0u;
                     }
                 }
@@ -320,44 +320,44 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
             ok_at_switch = ok;
             switch (old_mask) {
             case 2u:
-                fn_8c0757c8((s32)guest_addr(point_c), guest_addr(buf_c));
+                Lib_VtxEmitPair((s32)guest_addr(point_c), guest_addr(buf_c));
                 stale_arg = guest_addr(buf_c);
-                fn_8c071b88(guest_addr(point_b), guest_addr(point_c), guest_addr(buf_c), guest_addr(buf_b));
+                Lib_VtxEmitTexNearCross((const LibClipPos *)(uintptr_t)guest_addr(point_b), (const LibClipPos *)(uintptr_t)guest_addr(buf_b), (const LibClipTexAttr *)(uintptr_t)guest_addr(point_c), (const LibClipTexAttr *)(uintptr_t)guest_addr(buf_c));
                 if (ok == 0u) {
                     Lib_VtxRepeatPrevTex();
                 }
                 break;
             case 3u:
                 stale_arg = guest_addr(buf_c);
-                fn_8c071b88(guest_addr(point_a), guest_addr(point_c), guest_addr(buf_c), guest_addr(buf_a));
-                fn_8c071b88(guest_addr(point_b), guest_addr(point_c), guest_addr(buf_c), guest_addr(buf_b));
-                fn_8c0757c8((s32)guest_addr(point_c), guest_addr(buf_c));
+                Lib_VtxEmitTexNearCross((const LibClipPos *)(uintptr_t)guest_addr(point_a), (const LibClipPos *)(uintptr_t)guest_addr(buf_a), (const LibClipTexAttr *)(uintptr_t)guest_addr(point_c), (const LibClipTexAttr *)(uintptr_t)guest_addr(buf_c));
+                Lib_VtxEmitTexNearCross((const LibClipPos *)(uintptr_t)guest_addr(point_b), (const LibClipPos *)(uintptr_t)guest_addr(buf_b), (const LibClipTexAttr *)(uintptr_t)guest_addr(point_c), (const LibClipTexAttr *)(uintptr_t)guest_addr(buf_c));
+                Lib_VtxEmitPair((s32)guest_addr(point_c), guest_addr(buf_c));
                 break;
             case 4u:
                 stale_arg = guest_addr(buf_a);
-                fn_8c071b88(guest_addr(point_c), guest_addr(point_a), guest_addr(buf_a), guest_addr(buf_c));
+                Lib_VtxEmitTexNearCross((const LibClipPos *)(uintptr_t)guest_addr(point_c), (const LibClipPos *)(uintptr_t)guest_addr(buf_c), (const LibClipTexAttr *)(uintptr_t)guest_addr(point_a), (const LibClipTexAttr *)(uintptr_t)guest_addr(buf_a));
                 if (ok == 0u) {
                     Lib_VtxRepeatPrevTex();
                 }
                 stale_arg = guest_addr(buf_b);
-                fn_8c071b88(guest_addr(point_c), guest_addr(point_b), guest_addr(buf_b), guest_addr(buf_c));
+                Lib_VtxEmitTexNearCross((const LibClipPos *)(uintptr_t)guest_addr(point_c), (const LibClipPos *)(uintptr_t)guest_addr(buf_c), (const LibClipTexAttr *)(uintptr_t)guest_addr(point_b), (const LibClipTexAttr *)(uintptr_t)guest_addr(buf_b));
                 break;
             case 5u:
                 stale_arg = guest_addr(buf_b);
-                fn_8c071b88(guest_addr(point_c), guest_addr(point_b), guest_addr(buf_b), guest_addr(buf_c));
+                Lib_VtxEmitTexNearCross((const LibClipPos *)(uintptr_t)guest_addr(point_c), (const LibClipPos *)(uintptr_t)guest_addr(buf_c), (const LibClipTexAttr *)(uintptr_t)guest_addr(point_b), (const LibClipTexAttr *)(uintptr_t)guest_addr(buf_b));
                 break;
             case 6u:
                 stale_arg = guest_addr(buf_a);
-                fn_8c071b88(guest_addr(point_c), guest_addr(point_a), guest_addr(buf_a), guest_addr(buf_c));
+                Lib_VtxEmitTexNearCross((const LibClipPos *)(uintptr_t)guest_addr(point_c), (const LibClipPos *)(uintptr_t)guest_addr(buf_c), (const LibClipTexAttr *)(uintptr_t)guest_addr(point_a), (const LibClipTexAttr *)(uintptr_t)guest_addr(buf_a));
                 ok_at_switch = 1u;
                 break;
             default:
                 stale_arg = guest_addr(buf_c);
-                fn_8c071b88(guest_addr(point_a), guest_addr(point_c), guest_addr(buf_c), guest_addr(buf_a));
+                Lib_VtxEmitTexNearCross((const LibClipPos *)(uintptr_t)guest_addr(point_a), (const LibClipPos *)(uintptr_t)guest_addr(buf_a), (const LibClipTexAttr *)(uintptr_t)guest_addr(point_c), (const LibClipTexAttr *)(uintptr_t)guest_addr(buf_c));
                 if (ok == 0u) {
                     Lib_VtxRepeatPrevTex();
                 }
-                fn_8c0757c8((s32)guest_addr(point_c), guest_addr(buf_c));
+                Lib_VtxEmitPair((s32)guest_addr(point_c), guest_addr(buf_c));
                 break;
             }
             stage = STAGE_EMIT_DONE;
@@ -377,7 +377,7 @@ void fn_8c071c18(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
             colour_cur += 2;
             winding ^= 1u;
             vert_cur += 8u;
-            ref += 2;
+            ref_local += 2;
             point_a = point_b;
             point_b = point_c;
             point_c = point_next;

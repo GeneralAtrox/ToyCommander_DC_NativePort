@@ -14,7 +14,7 @@ f32 powf(f32 x, f32 y)
     u32 result_bits;
     f32 result;
 
-    fn_8c093e94(x, y);
+    Lib_MathPow(x, y);
     result = sh4_fr(0);
     result_bits = f2u(result);
     if ((result_bits & 0x7f800000u) == 0x7f800000u) {

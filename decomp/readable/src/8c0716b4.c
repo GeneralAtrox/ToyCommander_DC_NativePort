@@ -173,10 +173,14 @@ static void sq_mark_callee(SqQueues *q, u32 a, u32 mask)
     }
 }
 
-/* Writes a 4-float record at the store queue from the ray between two points, calls fn_8c074e08 with the ray
+/* Writes a 4-float record at the store queue from the ray between two points, calls Lib_VtxLerpPos with the ray
  * parameter t, then stores the record's last word and prefetches the next slot. */
-void fn_8c0716b4(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
+void Lib_ClipStripEmitNearRay(void *a, void *b, void *colorA, void *colorB)
 {
+    u32 param_1 = (u32)(uintptr_t)a;
+    u32 param_r5 = (u32)(uintptr_t)b;
+    u32 param_2 = (u32)(uintptr_t)colorA;
+    u32 param_3 = (u32)(uintptr_t)colorB;
     SqQueues sq;
     const f32 *from = (const f32 *)(uintptr_t)param_1;
     const f32 *to = (const f32 *)(uintptr_t)param_2;
@@ -210,7 +214,7 @@ void fn_8c0716b4(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
     sh4_set_r(13, queue_addr);
     sent_addr = sh4_r(14);
     sq_mark_callee(&sq, queue_addr, 0xfff00000u);
-    fn_8c074e08((s32)queue_addr, param_r5, param_3, t);
+    Lib_VtxLerpPos((s32)queue_addr, param_r5, param_3, t);
     sq_moved(&sq, sent_addr, sh4_r(14));
     queue_addr = sh4_r(14);
 

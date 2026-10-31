@@ -25,11 +25,11 @@ static void emit_vertex(const ScreenPoint *point, const ColorRgbF *colour)
     Lib_VtxEmitColorF(&point->depth, &colour->r);
 }
 
-/* fn_8c0716b4 takes its arguments in r4, r6, r7 and r5. */
+/* Lib_ClipStripEmitNearRay takes its arguments in r4, r6, r7 and r5. */
 static void emit_pair(const ScreenPoint *a, const ColorRgbF *colour_a,
                       const ScreenPoint *b, const ColorRgbF *colour_b)
 {
-    fn_8c0716b4((u32)(uintptr_t)a, (u32)(uintptr_t)b, (u32)(uintptr_t)colour_b, (u32)(uintptr_t)colour_a);
+    Lib_ClipStripEmitNearRay((void *)a, (void *)colour_a, (void *)b, (void *)colour_b);
 }
 
 /* Runs a vertex test from g_meshVertexFns on three consecutive points; nonzero means rejected. */
@@ -86,7 +86,7 @@ static void rotate_colours(ColorRgbF **a, ColorRgbF **b, ColorRgbF **c)
  * at param_1, and each point's colour is a packed word of g_meshScratchBase. Triangles whose three points are
  * all behind the camera are skipped. Each emitted point is written to the TA stream as one vertex; the last
  * vertex of the strip gets the end-of-strip word. */
-void fn_8c071742(u32 param_1, s32 param_2, s32 param_3)
+void Mesh_EmitStrip(u32 indexStream, s32 reserved, s32 indexCount)
 {
     enum {
         STRIP_STEP,
@@ -115,7 +115,7 @@ void fn_8c071742(u32 param_1, s32 param_2, s32 param_3)
     ColorRgbF *colour_a = &rgb[0];
     ColorRgbF *colour_b = &rgb[1];
     ColorRgbF *colour_c = &rgb[2];
-    u16 *index_cursor = (u16 *)(uintptr_t)param_1;
+    u16 *index_cursor = (u16 *)(uintptr_t)indexStream;
     u32 *colour_cursor = (u32 *)(g_meshScratchBase + 4);
     ScreenPoint *prev2 = 0;
     ScreenPoint *prev1 = 0;
@@ -127,11 +127,11 @@ void fn_8c071742(u32 param_1, s32 param_2, s32 param_3)
     u32 rejected = 0u;
     u32 close_strip = 0u;
     u32 kind = 0u;
-    s32 remaining = param_3 - 2;
+    s32 remaining = indexCount - 2;
     int state;
 
     /* param_2 is only ever advanced by the original and never read. */
-    (void)param_2;
+    (void)reserved;
 
     prev1 = screen_point_at(index_cursor[0]);
     index_cursor += 2;

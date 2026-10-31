@@ -18,13 +18,14 @@ static s32 read_code(u32 *record, s8 **code_src, s8 **escape_src)
 
 /* Decodes a run of packed 16-bit pixel pairs from the code stream into the output words, then tail-calls the
  * routine whose address is stored in the record at +0x10. */
-void fn_8c09d474(u32 param_1, s32 param_2)
+void Gfx_DecodePixelRun(void *record, s32 key)
 {
-    u32 *record = (u32 *)(uintptr_t)param_1;
-    u32 key = (u32)param_2;
+    u32 param_1 = (u32)(uintptr_t)record;
+    u32 *record_local = (u32 *)(uintptr_t)param_1;
+    u32 key_local = (u32)key;
     const u32 blend_mask = 0xff00ff00u;
-    u8 *entry = (u8 *)(uintptr_t)record[1];
-    const u8 *table = (const u8 *)(uintptr_t)record[2];
+    u8 *entry = (u8 *)(uintptr_t)record_local[1];
+    const u8 *table = (const u8 *)(uintptr_t)record_local[2];
     u32 count = entry[2];
     u32 found = 0u;
     s32 pending = 0;
@@ -57,14 +58,14 @@ void fn_8c09d474(u32 param_1, s32 param_2)
         if ((word & 1) != 0) {
             break;
         }
-        if (found != key) {
+        if (found != key_local) {
             break;
         }
         pending = (s32)*(s8 *)(entry + 2);
     }
 
-    record[1] = (u32)(uintptr_t)entry;
-    record[4] = found;
+    record_local[1] = (u32)(uintptr_t)entry;
+    record_local[4] = found;
 
     do {
         u32 word_a;
@@ -79,20 +80,20 @@ void fn_8c09d474(u32 param_1, s32 param_2)
             }
         }
 
-        code = read_code(record, &code_src, &escape_src);
+        code = read_code(record_local, &code_src, &escape_src);
         part = codebook[(code >> 1) - 0x80];
-        code = read_code(record, &code_src, &escape_src);
+        code = read_code(record_local, &code_src, &escape_src);
         packed_sum += part;
         part = codebook[(code >> 1) - 0x80];
         part <<= 16;
-        code = read_code(record, &code_src, &escape_src);
+        code = read_code(record_local, &code_src, &escape_src);
         packed_sum += part;
 
         word_a = *word_src;
         word_src++;
         part = codebook[code >> 1];
         running_sum += part;
-        code = read_code(record, &code_src, &escape_src);
+        code = read_code(record_local, &code_src, &escape_src);
         word_a += running_sum;
 
         part = codebook[code >> 1];
@@ -106,10 +107,10 @@ void fn_8c09d474(u32 param_1, s32 param_2)
         word_src++;
         word_a = (word_a & ~blend_mask) + (word_b & blend_mask);
 
-        code = read_code(record, &code_src, &escape_src);
+        code = read_code(record_local, &code_src, &escape_src);
         part = codebook[code >> 1];
         running_sum += part;
-        code = read_code(record, &code_src, &escape_src);
+        code = read_code(record_local, &code_src, &escape_src);
         word_a += running_sum;
 
         part = codebook[code >> 1];
@@ -120,7 +121,7 @@ void fn_8c09d474(u32 param_1, s32 param_2)
         out += 2;
     } while (count != 0u);
 
-    target = record[4];
+    target = record_local[4];
 
     sh4_set_r(8, (u32)(uintptr_t)codebook);
     sh4_set_r(9, (u32)(uintptr_t)escape_src);

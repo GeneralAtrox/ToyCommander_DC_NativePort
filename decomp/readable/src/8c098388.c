@@ -57,8 +57,9 @@ static void chunk_mark_complete(u8 *s, StreamFrame *frame, StreamChunk *chunk)
 }
 
 /* Scans newly read stream data for chunk headers and requests the next read; returns the bytes requested. */
-u32 fn_8c098388(u32 param_1, u32 param_2)
+u32 Lib_MovieScanStream(void *stream, u32 read_size)
 {
+    u32 param_1 = (u32)(uintptr_t)stream;
     u8 *s = (u8 *)(uintptr_t)param_1;
     u32 *repeat_count = (u32 *)(g_libGripIconPvr + 0x27c);
     u32 *toggle = (u32 *)(g_libGripIconPvr + 0x280);
@@ -66,13 +67,13 @@ u32 fn_8c098388(u32 param_1, u32 param_2)
     u8 *movie;
     u32 type;
     u32 pending;
-    s32 want = (s32)param_2;
+    s32 want = (s32)read_size;
     s32 size;
     s32 result;
     u32 room;
     int is_movie;
 
-    fn_8c097c58((s32)param_1);
+    Span_AdvanceCursor((void *)(uintptr_t)((s32)param_1));
     movie = (u8 *)(uintptr_t)*(u32 *)s;
     frame.movie_kind = *LIB_MOVIE_FLAGS_WORD(movie);
     if (*(u32 *)(s + 0x17c) != 0) {
@@ -221,7 +222,7 @@ u32 fn_8c098388(u32 param_1, u32 param_2)
                     u32 dst;
                     ring = *(u32 *)(s + 0x14);
                     dst = *(u32 *)(s + 0x1c) + Shc_ModU32(ring, start + base);
-                    fn_8c08ed94(dst, ring + dst, tail);
+                    Lib_MemCopy((void *)(uintptr_t)dst, (void *)(uintptr_t)(ring + dst), tail);
                 }
                 break;
             }
@@ -258,8 +259,7 @@ u32 fn_8c098388(u32 param_1, u32 param_2)
                     return 0;
                 }
                 frame.movie_kind = (u32)(uintptr_t)movie;
-                fn_8c09733a(*(u32 *)(movie + 0x6c),
-                            (*(u32 *)(movie + 0xc4) + *(u32 *)(uintptr_t)*(u32 *)(s + 0x38)) & ~0x7ffu, 0);
+                Gd_StreamSeek((void *)(uintptr_t)*(u32 *)(movie + 0x6c), (*(u32 *)(movie + 0xc4) + *(u32 *)(uintptr_t)*(u32 *)(s + 0x38)) & ~0x7ffu, 0);
                 *(u32 *)(s + 0x17c) = 1;
                 return 0;
             }
@@ -286,15 +286,15 @@ u32 fn_8c098388(u32 param_1, u32 param_2)
         size = want;
     }
     if (size > 0) {
-        u32 stream;
+        u32 stream_local;
         if ((u32)size + *(u32 *)(s + 0x60) > *(u32 *)(s + 0x18)) {
             return 0xffffff9du;
         }
         if (type == 6 || type == 7) {
             Lib_MovieDrainStream((void *)(uintptr_t)*(u32 *)(movie + 0x6c), 1);
         }
-        stream = *(u32 *)(movie + 0x6c);
-        result = fn_8c097186(stream, *(u32 *)(s + 0x1c) + *(u32 *)(s + 0x60), size);
+        stream_local = *(u32 *)(movie + 0x6c);
+        result = Lib_MovieReadStream((void *)(uintptr_t)stream_local, (void *)(uintptr_t)(*(u32 *)(s + 0x1c) + *(u32 *)(s + 0x60)), size);
         if (result < 0) {
             return (u32)result;
         }

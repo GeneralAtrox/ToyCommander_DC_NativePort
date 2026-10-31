@@ -97,7 +97,7 @@ static void take_code(u32 param_1, u32 *codes, u32 *refs)
 
 /* Decodes the packed code run of the record at param_1 + 4 into 16-byte output rows (through the store queue),
  * then tail-calls the handler stored at param_1 + 16. */
-void fn_8c09d9dc(u32 param_1, s32 param_2)
+void Lib_DecodeRun3(u32 block, s32 entry_key)
 {
     SqQueues sq;
     u32 record, count, table, key, found, prev_byte, link, mask;
@@ -107,7 +107,7 @@ void fn_8c09d9dc(u32 param_1, s32 param_2)
     TailFn tail;
 
     sq_start(&sq, sh4_r(14));
-    key = (u32)param_2;
+    key = (u32)entry_key;
     lut = sh4_r(8);
     refs = sh4_r(9);
     codes = sh4_r(10);
@@ -116,10 +116,10 @@ void fn_8c09d9dc(u32 param_1, s32 param_2)
     words = sh4_r(13);
     out = sh4_r(14);
 
-    record = load32(param_1 + 4u);
+    record = load32(block + 4u);
     count = load8s(record + 2u) & 0xffu;
     link = load16s(record);
-    table = load32(param_1 + 8u);
+    table = load32(block + 8u);
     if (link & 1u)
         words = out + load32(record + 4u);
 
@@ -134,15 +134,15 @@ void fn_8c09d9dc(u32 param_1, s32 param_2)
         prev_byte = load8s(record + 2u);
     } while (key == found);
 
-    sq_store32(&sq, param_1 + 4u, record);
-    sq_store32(&sq, param_1 + 16u, found);
+    sq_store32(&sq, block + 4u, record);
+    sq_store32(&sq, block + 16u, found);
     mask = 0x00ff00ffu;
     count = (u32)((s32)count >> 1);
 
     for (;;) {
         value = load8s(codes);
         sq_pref(&sq, out);
-        take_code(param_1, &codes, &refs);
+        take_code(block, &codes, &refs);
         value = (u32)((s32)value >> 1);
         index = (u32)(s32)(s8)value;
 
@@ -150,14 +150,14 @@ void fn_8c09d9dc(u32 param_1, s32 param_2)
         index = (index - 128u) << 2;
         value = (u32)((s32)value >> 1);
         sum_b += load32(lut + index);
-        take_code(param_1, &codes, &refs);
+        take_code(block, &codes, &refs);
         index = (u32)(s32)(s8)value;
 
         value = load8s(codes);
         index = (index - 128u) << 2;
         entry = load32(lut + index);
         value = (u32)((s32)value >> 1);
-        take_code(param_1, &codes, &refs);
+        take_code(block, &codes, &refs);
         sum_b += entry << 16;
         index = (u32)(s32)(s8)value;
 
@@ -168,7 +168,7 @@ void fn_8c09d9dc(u32 param_1, s32 param_2)
         sum_a += entry;
         value = load8s(codes);
         spill_lo = (s8)((s32)value >> 1);
-        take_code(param_1, &codes, &refs);
+        take_code(block, &codes, &refs);
         word_a += sum_a;
 
         entry = load32(lut + ((u32)(s32)spill_lo << 2));
@@ -180,14 +180,14 @@ void fn_8c09d9dc(u32 param_1, s32 param_2)
         value = load8s(codes);
         word_a += word_b;
         spill_lo = (s8)((s32)value >> 1);
-        take_code(param_1, &codes, &refs);
+        take_code(block, &codes, &refs);
         words += 4u;
 
         entry = load32(lut + ((u32)(s32)spill_lo << 2));
         sum_a += entry;
         value = load8s(codes);
         spill_lo = (s8)((s32)value >> 1);
-        take_code(param_1, &codes, &refs);
+        take_code(block, &codes, &refs);
         word_a += sum_a;
 
         entry = load32(lut + ((u32)(s32)spill_lo << 2));
@@ -199,14 +199,14 @@ void fn_8c09d9dc(u32 param_1, s32 param_2)
         value = load8s(codes);
         word_a += word_b;
         spill_lo = (s8)((s32)value >> 1);
-        take_code(param_1, &codes, &refs);
+        take_code(block, &codes, &refs);
         words += 4u;
 
         entry = load32(lut + ((u32)(s32)spill_lo << 2));
         sum_a += entry;
         value = load8s(codes);
         spill_lo = (s8)((s32)value >> 1);
-        take_code(param_1, &codes, &refs);
+        take_code(block, &codes, &refs);
         word_a += sum_a;
 
         entry = load32(lut + ((u32)(s32)spill_lo << 2));
@@ -218,14 +218,14 @@ void fn_8c09d9dc(u32 param_1, s32 param_2)
         value = load8s(codes);
         word_a += word_b;
         spill_lo = (s8)((s32)value >> 1);
-        take_code(param_1, &codes, &refs);
+        take_code(block, &codes, &refs);
         words += 4u;
 
         entry = load32(lut + ((u32)(s32)spill_lo << 2));
         sum_a += entry;
         value = load8s(codes);
         spill_hi = (s8)((s32)value >> 1);
-        take_code(param_1, &codes, &refs);
+        take_code(block, &codes, &refs);
         word_a += sum_a;
 
         entry = load32(lut + ((u32)(s32)spill_hi << 2));
@@ -239,13 +239,13 @@ void fn_8c09d9dc(u32 param_1, s32 param_2)
             break;
     }
 
-    tail = (TailFn)(uintptr_t)load32(param_1 + 16u);
+    tail = (TailFn)(uintptr_t)load32(block + 16u);
     sh4_set_r(9, refs);
     sh4_set_r(10, codes);
     sh4_set_r(11, sum_a);
     sh4_set_r(12, sum_b);
     sh4_set_r(13, words);
     sh4_set_r(14, out);
-    tail(param_1, count, (u32)(uintptr_t)tail, mask, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+    tail(block, count, (u32)(uintptr_t)tail, mask, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
     return;
 }

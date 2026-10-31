@@ -7,11 +7,12 @@ static f32 u2f(u32 x) { union { u32 u; f32 f; } v; v.u = x; return v.f; }
 /* Divides |a| by |b| and stores the truncated quotient at *param_r4 (as an integer). Returns the remainder
  * |a| - q * |b| with the sign of a. Non-finite a, NaN b or zero b store 0 and return the constant from
  * g_strImageDecodeNoName; infinite b stores 0 and returns a. */
-f32 fn_8c093c84(u32 param_r4, f32 param_fr4, f32 param_fr5)
+f32 Lib_MathDivRem(void *quotientOut, f32 dividend, f32 divisor)
 {
+    u32 param_r4 = (u32)(uintptr_t)quotientOut;
     s32 *quotient_out = (s32 *)(uintptr_t)param_r4;
-    u32 bits_a = f2u(param_fr4);
-    u32 bits_b = f2u(param_fr5);
+    u32 bits_a = f2u(dividend);
+    u32 bits_b = f2u(divisor);
     u32 sign_a = bits_a & 0x80000000u;
     f32 abs_a = u2f(bits_a & 0x7fffffffu);
     f32 abs_b = u2f(bits_b & 0x7fffffffu);
@@ -22,13 +23,13 @@ f32 fn_8c093c84(u32 param_r4, f32 param_fr4, f32 param_fr5)
 
     if ((bits_a & 0x7f800000u) == 0x7f800000u ||
         ((bits_b & 0x7f800000u) == 0x7f800000u && (bits_b & 0x007fffffu) != 0u) ||
-        param_fr5 == 0.0f) {
+        divisor == 0.0f) {
         *quotient_out = 0;
         return *(const f32 *)((const u8 *)g_strImageDecodeNoName + 0x58);
     }
     if ((bits_b & 0x7f800000u) == 0x7f800000u) {
         *quotient_out = 0;
-        return param_fr4;
+        return dividend;
     }
 
     quotient = abs_a / abs_b;

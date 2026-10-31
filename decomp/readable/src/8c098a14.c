@@ -38,10 +38,10 @@ s32 Sdk_MovieReaderService(void *reader, s32 read_mode, s32 timeout)
     }
 
     if (read_mode > 0) {
-        return (s32)fn_8c098388((u32)(uintptr_t)reader, (u32)read_mode);
+        return (s32)Lib_MovieScanStream(reader, (u32)read_mode);
     }
 
-    read = (s32)fn_8c098388((u32)(uintptr_t)reader, 0u);
+    read = (s32)Lib_MovieScanStream(reader, 0u);
     if (read < 0) {
         return read;
     }
@@ -68,7 +68,7 @@ s32 Sdk_MovieReaderService(void *reader, s32 read_mode, s32 timeout)
         }
         if (rate->pending > FS_SECTOR_SIZE) {
             u32 sectors = (u32)rate->pending & ~(u32)(FS_SECTOR_SIZE - 1);
-            extra = (s32)fn_8c098388((u32)(uintptr_t)reader, sectors);
+            extra = (s32)Lib_MovieScanStream(reader, sectors);
             if (extra < 0) {
                 return extra;
             }

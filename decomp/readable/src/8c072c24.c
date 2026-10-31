@@ -36,12 +36,12 @@ static void end_strip(void)
 /* Emits a triangle strip from the vertex stream. Each 4-byte record is a vertex index and a normal index. The
  * triangle window (a, b, c) slides one record at a time. A rejected triangle ends the strip; a strip that is
  * restarted after a rejection writes all three of its first vertices, a continued one only its new vertex. */
-void fn_8c072c24(u32 param_1, s32 param_2, s32 param_3)
+void Mesh_EmitStrip4(u32 recordStream, s32 colourStream, s32 count)
 {
-    const u16 *record = (const u16 *)(uintptr_t)param_1;
+    const u16 *record = (const u16 *)(uintptr_t)recordStream;
     u32 *colour_slot = (u32 *)g_meshScratchBase + 2;
-    u32 colour_src = (u32)param_2 + 8u;
-    s32 remaining = param_3 - 2;
+    u32 colour_src = (u32)colourStream + 8u;
+    s32 remaining = count - 2;
     u32 winding = 1u;
     u32 continued = 0u;
     u32 attr_is_current = 0u;

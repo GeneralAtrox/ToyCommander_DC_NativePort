@@ -42,7 +42,7 @@ static void end_strip(void)
 
 /* Writes a strip of textured vertices. param_1 points to records of two u16 (a screen point index, then a normal
  * index), 4 bytes apart; each step adds one triangle's new vertex. A failed vertex call ends the strip. */
-void fn_8c072df4(u32 param_1, s32 param_2, s32 param_3)
+void Mesh_WriteTexStrip(u32 recordAddr, s32 posBase, s32 vertexCount)
 {
     const u16 *record;
     ScreenPoint *first;
@@ -60,12 +60,12 @@ void fn_8c072df4(u32 param_1, s32 param_2, s32 param_3)
     parity = 1u;
     phase = 0;
     attr.offset_argb = 0u;
-    record = (const u16 *)(uintptr_t)param_1;
+    record = (const u16 *)(uintptr_t)recordAddr;
     prev = &g_meshScreenPoints[record[0]];
     record += 2;
     last = &g_meshScreenPoints[record[0]];
-    pos = (u32)param_2 + 8u;
-    count = param_3 - 2;
+    pos = (u32)posBase + 8u;
+    count = vertexCount - 2;
 
     while (count > 0) {
         first = prev;

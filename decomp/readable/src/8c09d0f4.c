@@ -53,10 +53,10 @@ static u32 selected_entry(u32 rec, u32 sel)
  * different key, then writes the cursor and the found word back to the record. Then it emits
  * 8-byte output words, one per count from the entry bytes, and tail-calls the handler stored
  * in the record. */
-void fn_8c09d0f4(u32 param_1, s32 param_2)
+void Lib_DecodeRecord(u32 record, s32 key)
 {
-    u32 rec = param_1;
-    u32 key = (u32)param_2;
+    u32 rec = record;
+    u32 key_local = (u32)key;
     u32 table = sh4_r(8);
     u32 sel = sh4_r(9);
     u32 code = sh4_r(10);
@@ -97,7 +97,7 @@ void fn_8c09d0f4(u32 param_1, s32 param_2)
         if ((half & 1u) != 0u) {
             break;
         }
-        if (found != key) {
+        if (found != key_local) {
             break;
         }
         pending = peek8(cursor + 2u);

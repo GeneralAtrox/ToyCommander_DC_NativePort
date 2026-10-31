@@ -6,18 +6,18 @@ void *Sdk_MovieFileOpen(const char *path, void *reader)
 {
     u32 file;
 
-    file = (u32)fn_8c098fac((u32)(uintptr_t)path);
+    file = (u32)Lib_MovieOpenStreamSlot((void *)path);
     if (file == 0) {
         return 0;
     }
 
-    if (fn_8c08ec6c(file, (u32)(uintptr_t)reader) < 0) {
+    if (Lib_MovieOpenAvi((void *)(uintptr_t)file, (void *)reader) < 0) {
         Sdk_MovieFileClose((void *)(uintptr_t)file);
         return 0;
     }
 
     if (reader != 0) {
-        fn_8c08ebdc((s32)file, (u32)(uintptr_t)reader);
+        Gd_FileAttachReader((s32)file, (u32)(uintptr_t)reader);
     }
     return (void *)(uintptr_t)file;
 }

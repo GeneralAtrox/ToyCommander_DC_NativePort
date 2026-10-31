@@ -9,7 +9,7 @@ f32 floorf(f32 x)
     f32 result;
     u32 bits;
 
-    result = fn_8c0827f4(x);
+    result = Lib_F32Truncate(x);
     bits = f2u(result);
     if ((bits & 0x7f800000u) == 0x7f800000u) {
         if ((bits & 0x007fffffu) != 0) {

@@ -31,7 +31,7 @@ void Sdk_MovieStreamClose(void *stream)
 
     pool = *(u32 **)(g_libGripIconPvr + 0x288);
     if (pool != NULL && pool[1] != 0) {
-        fn_8c08ed9a((u32)(uintptr_t)self, 0, 0x18);
+        Lib_MemFill(self, 0, 0x18);
         self->unknown_00 = 0;
         return;
     }

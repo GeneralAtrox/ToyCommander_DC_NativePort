@@ -3,10 +3,10 @@
 /* Writes two TA vertices at the TA write pointer (r14) and advances r14 by 0x40. The first vertex starts with
  * PVR_PCW_VERTEX; its words 0x18 and 0x1c are never stored, so in the store-queue window they keep the old
  * contents of the slot (copied from the previous block). The FPU registers keep the values written here. */
-void fn_8c0757c8(s32 param_2, u32 param_3)
+void Lib_VtxEmitPair(s32 vtxSrcAddr, u32 mat3Addr)
 {
-    const Mat3 *mat = (const Mat3 *)(uintptr_t)param_3;
-    const u8 *src = (const u8 *)(uintptr_t)(u32)param_2;
+    const Mat3 *mat = (const Mat3 *)(uintptr_t)mat3Addr;
+    const u8 *src = (const u8 *)(uintptr_t)(u32)vtxSrcAddr;
     Vec3 row0;
     Vec3 row1;
     f32 row2_x;

@@ -57,15 +57,15 @@ static f32 scale_param(f32 param_fr4)
     }
 
     sh4_set_fr(15, ratio);
-    scaled = fn_8c093aa4(ratio);
-    return fn_8c09a458(1, scaled);
+    scaled = Lib_MathAtan(ratio);
+    return Lib_FloatScaleByPow2(1, scaled);
 }
 
 /* Computes the scaled value and restores the caller's fr15 on the way out. */
-f32 fn_8c0939b0(f32 param_fr4)
+f32 Lib_ComputeAsin(f32 sineValue)
 {
     f32 entry_fr15 = sh4_fr(15);
-    f32 result = scale_param(param_fr4);
+    f32 result = scale_param(sineValue);
 
     sh4_set_fr(15, entry_fr15);
     return result;

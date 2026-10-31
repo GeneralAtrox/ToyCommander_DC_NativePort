@@ -36,18 +36,18 @@ static void end_strip(void)
 /* Emits a triangle strip. param_1 is a list of vertex references (position index, normal index), param_3 the
  * vertex count, param_2 the base of the index passed to the test. Each triangle is tested; a visible one has
  * its corners lit and emitted, and a run of visible triangles shares one strip that ends at the first skipped one. */
-void fn_8c07270c(u32 param_1, s32 param_2, s32 param_3)
+void Shape_EmitStrip(u32 vertexRefs, s32 indexBase, s32 vertexCount)
 {
-    const u16 *ref = (const u16 *)(uintptr_t)param_1;
+    const u16 *ref = (const u16 *)(uintptr_t)vertexRefs;
     ColorRgbF colour = { 0.0f, 0.0f, 0.0f };
     ScreenPoint *oldest = 0;
     ScreenPoint *prev;
     ScreenPoint *last;
     u32 parity = 1u;
-    u32 index = (u32)param_2 + 8u;
+    u32 index = (u32)indexBase + 8u;
     /* Nonzero while the oldest corner of the next triangle keeps the colour already lit; halves each triangle. */
     u32 reuseColour = 0u;
-    s32 remaining = param_3 - 2;
+    s32 remaining = vertexCount - 2;
 
     prev = g_meshScreenPoints + ref[0];
     ref += 2;

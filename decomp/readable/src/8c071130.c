@@ -26,7 +26,7 @@ static void end_strip(void)
 /* Walks a triangle strip. Each record is 4 bytes: a screen point index and a normal index (u16 each). The last
  * three screen points and the three colour buffers are kept as a window while the strip advances. Each new vertex is
  * clip-coded, lit and submitted to the TA; the end of a strip is written as a PCW. */
-void fn_8c071130(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
+void Lib_ClipStripWalkIndexed(u32 recordAddr, u32 taCursor, u32 recordCount, f32 alpha)
 {
     enum {
         ST_CHECK,
@@ -63,7 +63,7 @@ void fn_8c071130(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
     colour_b = colour_buf + 0x20;
     colour_c = colour_buf + 0x40;
 
-    rec = (u16 *)(uintptr_t)param_1;
+    rec = (u16 *)(uintptr_t)recordAddr;
     pt_prev = g_meshScreenPoints + rec[0];
     if ((s32)pt_prev->w.bits < 0) {
         visible = 4;
@@ -74,9 +74,9 @@ void fn_8c071130(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
     if ((s32)pt_cur->w.bits < 0) {
         clip_code |= 4;
     }
-    cursor = param_2 + 8;
+    cursor = taCursor + 8;
     parity = 1;
-    remaining = (s32)(param_3 - 2);
+    remaining = (s32)(recordCount - 2);
     state = ST_CHECK;
 
     for (;;) {
@@ -110,9 +110,9 @@ void fn_8c071130(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
             }
             if (clip_code == 0) {
                 result = call_vertex_fn(g_meshVertexFns[0], parity, guest_addr(pt_older), guest_addr(pt_prev),
-                                        guest_addr(pt_cur), param_fr4);
+                                        guest_addr(pt_cur), alpha);
             } else {
-                result = call_vertex_fn(g_meshVertexFns[1], parity, rec[-4], rec[-2], rec[0], param_fr4);
+                result = call_vertex_fn(g_meshVertexFns[1], parity, rec[-4], rec[-2], rec[0], alpha);
             }
             if (result != 0) {
                 remaining--;
@@ -135,18 +135,18 @@ void fn_8c071130(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
             draw_flags = 3;
             switch (clip_code & 3) {
             case 0:
-                fn_8c0757c8((s32)guest_addr(pt_older), guest_addr(colour_a));
-                fn_8c0757c8((s32)guest_addr(pt_prev), guest_addr(colour_b));
+                Lib_VtxEmitPair((s32)guest_addr(pt_older), guest_addr(colour_a));
+                Lib_VtxEmitPair((s32)guest_addr(pt_prev), guest_addr(colour_b));
                 state = (clip_code == 0) ? ST_FAST : ST_TAIL;
                 break;
             case 1:
-                fn_8c0710a0(guest_addr(pt_older), guest_addr(pt_prev), guest_addr(colour_b), guest_addr(colour_a));
-                fn_8c0757c8((s32)guest_addr(pt_prev), guest_addr(colour_b));
+                Lib_ClipStripTexNearHit(guest_addr(pt_older), guest_addr(colour_a), guest_addr(pt_prev), guest_addr(colour_b));
+                Lib_VtxEmitPair((s32)guest_addr(pt_prev), guest_addr(colour_b));
                 state = ST_TAIL;
                 break;
             case 2:
-                fn_8c0757c8((s32)guest_addr(pt_older), guest_addr(colour_a));
-                fn_8c0710a0(guest_addr(pt_prev), guest_addr(pt_older), guest_addr(colour_a), guest_addr(colour_b));
+                Lib_VtxEmitPair((s32)guest_addr(pt_older), guest_addr(colour_a));
+                Lib_ClipStripTexNearHit(guest_addr(pt_prev), guest_addr(colour_b), guest_addr(pt_older), guest_addr(colour_a));
                 state = ST_TAIL;
                 break;
             default:
@@ -169,9 +169,9 @@ void fn_8c071130(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
                 if (clip_code != 7) {
                     if (clip_code == 0) {
                         result = call_vertex_fn(g_meshVertexFns[0], parity ^ 1, guest_addr(pt_prev),
-                                                guest_addr(pt_cur), guest_addr(pt_new), param_fr4);
+                                                guest_addr(pt_cur), guest_addr(pt_new), alpha);
                     } else {
-                        result = call_vertex_fn(g_meshVertexFns[1], parity ^ 1, rec[-2], rec[0], rec[2], param_fr4);
+                        result = call_vertex_fn(g_meshVertexFns[1], parity ^ 1, rec[-2], rec[0], rec[2], alpha);
                     }
                     if (result == 0) {
                         visible = 0;
@@ -183,37 +183,37 @@ void fn_8c071130(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
             strip_visible = visible;
             switch (code_before) {
             case 2:
-                fn_8c0757c8((s32)guest_addr(pt_cur), guest_addr(colour_c));
-                fn_8c0710a0(guest_addr(pt_prev), guest_addr(pt_cur), guest_addr(colour_c), guest_addr(colour_b));
+                Lib_VtxEmitPair((s32)guest_addr(pt_cur), guest_addr(colour_c));
+                Lib_ClipStripTexNearHit(guest_addr(pt_prev), guest_addr(colour_b), guest_addr(pt_cur), guest_addr(colour_c));
                 if (visible == 0) {
                     Lib_VtxRepeatPrevTex();
                 }
                 break;
             case 3:
-                fn_8c0710a0(guest_addr(pt_older), guest_addr(pt_cur), guest_addr(colour_c), guest_addr(colour_a));
-                fn_8c0710a0(guest_addr(pt_prev), guest_addr(pt_cur), guest_addr(colour_c), guest_addr(colour_b));
-                fn_8c0757c8((s32)guest_addr(pt_cur), guest_addr(colour_c));
+                Lib_ClipStripTexNearHit(guest_addr(pt_older), guest_addr(colour_a), guest_addr(pt_cur), guest_addr(colour_c));
+                Lib_ClipStripTexNearHit(guest_addr(pt_prev), guest_addr(colour_b), guest_addr(pt_cur), guest_addr(colour_c));
+                Lib_VtxEmitPair((s32)guest_addr(pt_cur), guest_addr(colour_c));
                 break;
             case 4:
-                fn_8c0710a0(guest_addr(pt_cur), guest_addr(pt_older), guest_addr(colour_a), guest_addr(colour_c));
+                Lib_ClipStripTexNearHit(guest_addr(pt_cur), guest_addr(colour_c), guest_addr(pt_older), guest_addr(colour_a));
                 if (visible == 0) {
                     Lib_VtxRepeatPrevTex();
                 }
-                fn_8c0710a0(guest_addr(pt_cur), guest_addr(pt_prev), guest_addr(colour_b), guest_addr(colour_c));
+                Lib_ClipStripTexNearHit(guest_addr(pt_cur), guest_addr(colour_c), guest_addr(pt_prev), guest_addr(colour_b));
                 break;
             case 5:
-                fn_8c0710a0(guest_addr(pt_cur), guest_addr(pt_prev), guest_addr(colour_b), guest_addr(colour_c));
+                Lib_ClipStripTexNearHit(guest_addr(pt_cur), guest_addr(colour_c), guest_addr(pt_prev), guest_addr(colour_b));
                 break;
             case 6:
-                fn_8c0710a0(guest_addr(pt_cur), guest_addr(pt_older), guest_addr(colour_a), guest_addr(colour_c));
+                Lib_ClipStripTexNearHit(guest_addr(pt_cur), guest_addr(colour_c), guest_addr(pt_older), guest_addr(colour_a));
                 strip_visible = 1;
                 break;
             default:
-                fn_8c0710a0(guest_addr(pt_older), guest_addr(pt_cur), guest_addr(colour_c), guest_addr(colour_a));
+                Lib_ClipStripTexNearHit(guest_addr(pt_older), guest_addr(colour_a), guest_addr(pt_cur), guest_addr(colour_c));
                 if (visible == 0) {
                     Lib_VtxRepeatPrevTex();
                 }
-                fn_8c0757c8((s32)guest_addr(pt_cur), guest_addr(colour_c));
+                Lib_VtxEmitPair((s32)guest_addr(pt_cur), guest_addr(colour_c));
                 break;
             }
 
@@ -256,7 +256,7 @@ void fn_8c071130(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
         case ST_FAST:
             shade_colour_fn((ColorRgbF *)(colour_a + 0x18), (const Vec3 *)(uintptr_t)cursor, g_meshNormals + rec[1]);
             g_meshLightTexFn((ColorRgbF *)colour_a, g_meshPositions + rec[0], g_meshNormals + rec[1]);
-            fn_8c0757c8((s32)guest_addr(pt_cur), guest_addr(colour_a));
+            Lib_VtxEmitPair((s32)guest_addr(pt_cur), guest_addr(colour_a));
             remaining--;
             if (remaining == 0) {
                 end_strip();
@@ -284,7 +284,7 @@ void fn_8c071130(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
                 break;
             }
             result = call_vertex_fn(g_meshVertexFns[0], parity, guest_addr(pt_older), guest_addr(pt_prev),
-                                    guest_addr(pt_cur), param_fr4);
+                                    guest_addr(pt_cur), alpha);
             if (result == 0) {
                 state = ST_FAST;
                 break;
@@ -295,7 +295,7 @@ void fn_8c071130(u32 param_1, u32 param_2, u32 param_3, f32 param_fr4)
             break;
 
         case ST_FAST_VTX1:
-            result = call_vertex_fn(g_meshVertexFns[1], parity, rec[-4], rec[-2], rec[0], param_fr4);
+            result = call_vertex_fn(g_meshVertexFns[1], parity, rec[-4], rec[-2], rec[0], alpha);
             if (result == 0) {
                 state = ST_TAIL;
                 break;

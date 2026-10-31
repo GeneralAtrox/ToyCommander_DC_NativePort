@@ -2,8 +2,10 @@
 
 /* Tests whether shape A's bounding sphere overlaps shape B; if so, returns whether A's sphere reaches B's box
  * (contact depth of at least 0.0001). Each argument points at a shape reference: its shape, then its position. */
-u32 fn_8c05f40c(u32 param_1, u32 param_2)
+u32 Shape_OverlapSphereBox(void *sphere_ref, void *box_ref)
 {
+    u32 param_1 = (u32)(uintptr_t)sphere_ref;
+    u32 param_2 = (u32)(uintptr_t)box_ref;
     struct {
         u32 first_arg;       /* the first argument, stored at the start of the frame */
         Vec3 center_b;       /* B's bounding sphere centre, then its box centre */

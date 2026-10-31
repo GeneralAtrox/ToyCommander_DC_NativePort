@@ -1,20 +1,22 @@
 #include "game.h"
 
-/* Divides a rate (the one of param_1's descriptor, else 22050 Hz) by the
- * divisor found through param_r4's descriptor; the quotient is discarded. */
-void fn_8c08e608(s32 param_1, u32 param_r4)
+/* Divides the stream's divisor word into the rate (the rate source's word 0x30, or 22050 without a rate source)
+ * and returns the quotient. */
+u32 Lib_MovieAudioComputeCount(void *stream, void *rate_source)
 {
-    u8 *object = (u8 *)(uintptr_t)param_r4;
-    u8 *object_desc = (u8 *)(uintptr_t)*(u32 *)(object + 4);
-    s32 rate = 22050;
+    u8 *stream_info;
+    u8 *rate_info;
     s32 divisor;
+    u32 rate;
 
-    if (param_1 != 0) {
-        u8 *source = (u8 *)(uintptr_t)(u32)param_1;
-        u8 *source_desc = (u8 *)(uintptr_t)*(u32 *)(source + 4);
-        rate = *(s32 *)(source_desc + 0x30);
+    stream_info = (u8 *)(uintptr_t)*(u32 *)((u8 *)stream + 4);
+    divisor = (s32)*(u32 *)(stream_info + 8);
+
+    rate = 22050u;
+    if (rate_source != 0) {
+        rate_info = (u8 *)(uintptr_t)*(u32 *)((u8 *)rate_source + 4);
+        rate = *(u32 *)(rate_info + 0x30);
     }
-    divisor = *(s32 *)(object_desc + 8);
 
-    (void)Shc_DivS32(divisor, rate);
+    return (u32)Shc_DivS32(divisor, (s32)rate);
 }

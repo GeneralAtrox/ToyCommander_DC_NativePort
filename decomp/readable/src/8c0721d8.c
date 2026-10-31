@@ -83,7 +83,7 @@ static void end_strip_vertex(void)
  * clip codes of the last three points choose the vertex functions and the strip pieces.
  * param_1 = vertex records (point index, normal index), param_2 = light output cursor,
  * param_3 = vertex count. */
-void fn_8c0721d8(u32 param_1, u32 param_2, u32 param_3)
+void Mesh_EmitStrip3(u32 vertexRecs, u32 lightOut, u32 vertexCount)
 {
     enum {
         STEP_LOOP_TEST,
@@ -108,10 +108,10 @@ void fn_8c0721d8(u32 param_1, u32 param_2, u32 param_3)
     StripSlot *slot_a = &frame.slots[0];
     StripSlot *slot_b = &frame.slots[1];
     StripSlot *slot_c = &frame.slots[2];
-    const u16 *rec = (const u16 *)(uintptr_t)param_1;
+    const u16 *rec = (const u16 *)(uintptr_t)vertexRecs;
     u32 *scratch = (u32 *)(g_meshScratchBase + 4);
-    u32 normal_out = param_2 + 8u;
-    s32 remaining = (s32)param_3 - 2;
+    u32 normal_out = lightOut + 8u;
+    s32 remaining = (s32)vertexCount - 2;
     u32 parity = 1u;
     u32 skip = 0u;
     u32 clip = 0u;
@@ -205,8 +205,8 @@ void fn_8c0721d8(u32 param_1, u32 param_2, u32 param_3)
             break;
 
         case STEP_EDGE_0:
-            fn_8c0757c8((s32)point_older, addr_of(slot_a));
-            fn_8c0757c8((s32)point_prev, addr_of(slot_b));
+            Lib_VtxEmitPair((s32)point_older, addr_of(slot_a));
+            Lib_VtxEmitPair((s32)point_prev, addr_of(slot_b));
             if (clip != 0u) {
                 step = STEP_TAIL;
             } else {
@@ -216,21 +216,21 @@ void fn_8c0721d8(u32 param_1, u32 param_2, u32 param_3)
 
         case STEP_EDGE_1:
             arg_point = addr_of(slot_b);
-            fn_8c072148(point_older, point_prev, addr_of(slot_b), addr_of(slot_a));
-            fn_8c0757c8((s32)point_prev, addr_of(slot_b));
+            Lib_VtxEmitNearTex((const LibClipPos *)(uintptr_t)point_older, (const LibClipPos *)(uintptr_t)addr_of(slot_a), (const LibClipTexAttr *)(uintptr_t)point_prev, (const LibClipTexAttr *)(uintptr_t)addr_of(slot_b));
+            Lib_VtxEmitPair((s32)point_prev, addr_of(slot_b));
             step = STEP_TAIL;
             break;
 
         case STEP_EDGE_2:
-            fn_8c0757c8((s32)point_older, addr_of(slot_a));
+            Lib_VtxEmitPair((s32)point_older, addr_of(slot_a));
             arg_point = addr_of(slot_a);
-            fn_8c072148(point_prev, point_older, addr_of(slot_a), addr_of(slot_b));
+            Lib_VtxEmitNearTex((const LibClipPos *)(uintptr_t)point_prev, (const LibClipPos *)(uintptr_t)addr_of(slot_b), (const LibClipTexAttr *)(uintptr_t)point_older, (const LibClipTexAttr *)(uintptr_t)addr_of(slot_a));
             step = STEP_TAIL;
             break;
 
         case STEP_FRONT:
             shade_slot(slot_a, normal_out, normal_of(rec), arg_point, scratch);
-            fn_8c0757c8((s32)point_cur, addr_of(slot_a));
+            Lib_VtxEmitPair((s32)point_cur, addr_of(slot_a));
             remaining -= 1;
             if (remaining == 0) {
                 step = STEP_END;
@@ -287,44 +287,44 @@ void fn_8c0721d8(u32 param_1, u32 param_2, u32 param_3)
             ends_strip = tail_ok;
             switch (tail_code) {
             case 2u:
-                fn_8c0757c8((s32)point_cur, addr_of(slot_c));
-                fn_8c072148(point_prev, point_cur, addr_of(slot_c), addr_of(slot_b));
+                Lib_VtxEmitPair((s32)point_cur, addr_of(slot_c));
+                Lib_VtxEmitNearTex((const LibClipPos *)(uintptr_t)point_prev, (const LibClipPos *)(uintptr_t)addr_of(slot_b), (const LibClipTexAttr *)(uintptr_t)point_cur, (const LibClipTexAttr *)(uintptr_t)addr_of(slot_c));
                 arg_point = addr_of(slot_c);
                 if (tail_ok == 0u) {
                     Lib_VtxRepeatPrevTex();
                 }
                 break;
             case 3u:
-                fn_8c072148(point_older, point_cur, addr_of(slot_c), addr_of(slot_a));
-                fn_8c072148(point_prev, point_cur, addr_of(slot_c), addr_of(slot_b));
-                fn_8c0757c8((s32)point_cur, addr_of(slot_c));
+                Lib_VtxEmitNearTex((const LibClipPos *)(uintptr_t)point_older, (const LibClipPos *)(uintptr_t)addr_of(slot_a), (const LibClipTexAttr *)(uintptr_t)point_cur, (const LibClipTexAttr *)(uintptr_t)addr_of(slot_c));
+                Lib_VtxEmitNearTex((const LibClipPos *)(uintptr_t)point_prev, (const LibClipPos *)(uintptr_t)addr_of(slot_b), (const LibClipTexAttr *)(uintptr_t)point_cur, (const LibClipTexAttr *)(uintptr_t)addr_of(slot_c));
+                Lib_VtxEmitPair((s32)point_cur, addr_of(slot_c));
                 arg_point = addr_of(slot_c);
                 break;
             case 4u:
-                fn_8c072148(point_cur, point_older, addr_of(slot_a), addr_of(slot_c));
+                Lib_VtxEmitNearTex((const LibClipPos *)(uintptr_t)point_cur, (const LibClipPos *)(uintptr_t)addr_of(slot_c), (const LibClipTexAttr *)(uintptr_t)point_older, (const LibClipTexAttr *)(uintptr_t)addr_of(slot_a));
                 arg_point = addr_of(slot_a);
                 if (tail_ok == 0u) {
                     Lib_VtxRepeatPrevTex();
                 }
-                fn_8c072148(point_cur, point_prev, addr_of(slot_b), addr_of(slot_c));
+                Lib_VtxEmitNearTex((const LibClipPos *)(uintptr_t)point_cur, (const LibClipPos *)(uintptr_t)addr_of(slot_c), (const LibClipTexAttr *)(uintptr_t)point_prev, (const LibClipTexAttr *)(uintptr_t)addr_of(slot_b));
                 arg_point = addr_of(slot_b);
                 break;
             case 5u:
-                fn_8c072148(point_cur, point_prev, addr_of(slot_b), addr_of(slot_c));
+                Lib_VtxEmitNearTex((const LibClipPos *)(uintptr_t)point_cur, (const LibClipPos *)(uintptr_t)addr_of(slot_c), (const LibClipTexAttr *)(uintptr_t)point_prev, (const LibClipTexAttr *)(uintptr_t)addr_of(slot_b));
                 arg_point = addr_of(slot_b);
                 break;
             case 6u:
-                fn_8c072148(point_cur, point_older, addr_of(slot_a), addr_of(slot_c));
+                Lib_VtxEmitNearTex((const LibClipPos *)(uintptr_t)point_cur, (const LibClipPos *)(uintptr_t)addr_of(slot_c), (const LibClipTexAttr *)(uintptr_t)point_older, (const LibClipTexAttr *)(uintptr_t)addr_of(slot_a));
                 arg_point = addr_of(slot_a);
                 ends_strip = 1u;
                 break;
             default:
-                fn_8c072148(point_older, point_cur, addr_of(slot_c), addr_of(slot_a));
+                Lib_VtxEmitNearTex((const LibClipPos *)(uintptr_t)point_older, (const LibClipPos *)(uintptr_t)addr_of(slot_a), (const LibClipTexAttr *)(uintptr_t)point_cur, (const LibClipTexAttr *)(uintptr_t)addr_of(slot_c));
                 arg_point = addr_of(slot_c);
                 if (tail_ok == 0u) {
                     Lib_VtxRepeatPrevTex();
                 }
-                fn_8c0757c8((s32)point_cur, addr_of(slot_c));
+                Lib_VtxEmitPair((s32)point_cur, addr_of(slot_c));
                 break;
             }
             step = STEP_CLOSE;

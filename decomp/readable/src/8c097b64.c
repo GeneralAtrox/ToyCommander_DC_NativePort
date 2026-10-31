@@ -6,12 +6,12 @@ s32 Sdk_MovieDecoderStart(s32 mode)
 {
     void *work;
 
-    fn_8c08df64();
+    Lib_MovieReset();
 
     /* Unnamed globals placed after g_libGripIconPvr and g_screenReadPixelFn. */
-    *(u32 *)((u8 *)g_libGripIconPvr + 0x278) = fn_8c09acc0();
+    *(u32 *)((u8 *)g_libGripIconPvr + 0x278) = Lib_GetStatus();
 
-    (void)fn_8c06df20(0, 0, 0);
+    (void)Movie_AudioAcquireSlot(0, 0, 0);
 
     *(s32 *)((u8 *)&g_screenReadPixelFn + 0xd70) = mode;
     work = Mem_Calloc(mode, 0x68, 0);
@@ -21,6 +21,6 @@ s32 Sdk_MovieDecoderStart(s32 mode)
         return -4;
     }
 
-    (void)fn_8c09c5e6();
+    (void)Lib_RegisterLoaders();
     return 0;
 }

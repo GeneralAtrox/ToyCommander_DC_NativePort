@@ -694,6 +694,14 @@
         "why": "TcOut counts r4..r7 as read after the tail jump at 8c02ac66 in 8c02abfc (jmp @r3): its walk starts past the caller's code. No other call site reads them (core/regout walk, land/tcread13/l/exp_why.py). The tail caller exports none of r4..r7 (meta r_exports), so no caller reads them after it either (tcread13 cause 1)."
       }
     },
+    "8c0580b8": {
+      "drop_vectors": {
+        "ids": [
+          78
+        ],
+        "why": "Hidden vector 78 is the only one the readable C cannot match: the original calls through g_frameEndFn into data (0x8cc0014c), which the console never runs, and the judge compares the registers left over at that call (r4, fr4, fr5). Debug_U32ToF32's result reaches fr4 only there, so the only mutant this drop loses, m09 (+ to - in Debug_U32ToF32), is equivalent for every console-reachable input: with a real code target the CA rule does not compare leftover registers. Accepted by the user 2026-10-30; evidence docs/proofs/tcdone/8c0580b8.md (tcread13's A/B: every other mutant's verdict is unchanged)."
+      }
+    },
     "8c05ffb4": {
       "exit_unread": {
         "regs": [
@@ -733,6 +741,40 @@
         "base": "0x5b000000",
         "why": "hidden vector 88, call #3 to syCacheOCI: r5 (the size) is 0x5a001000, which is the host address of fn_8c097186 in a runner linked at 0x5a000000; rd_veh.c rd_self_guest reports that word as 0x8c097186, so the C's correct size is misreported. At 0x5b000000 the function sits at 0x5b001000, a word no vector or expected line of 8c097186 holds (tcread13 cause 3)."
       }
+    },
+    "8c028602": {
+      "exit_unread": {
+        "regs": [
+          "r4",
+          "r5",
+          "r7"
+        ],
+        "tail_callers": [
+          "8c02bbc2"
+        ],
+        "why": "TcOut counts r4..r7 as read after the tail jump at 8c02bc30 in 8c02bbc2 (jmp @r3): its walk starts past the caller's code. Every other call site of 8c028602 reads none of them (core/regout walk, land/tcdone/l/exp_why.py: all 7 other sites 'reads []'). The tail caller exports none of r4..r7 (meta r_exports None), so no caller reads them after it either. The readable Haiku redo cannot hand back the console's guest frame address in r4/r5/r7 (a host pointer cannot equal 0x8cffdfec), and nothing reads those registers (tcdone round 2)."
+      }
+    },
+    "8c051410": {
+      "exit_unread": {
+        "regs": [
+          "r4",
+          "r5",
+          "r7"
+        ],
+        "tail_callers": [
+          "8c028f9a"
+        ],
+        "why": "TcOut counts r4..r7 as read after the tail jump at 8c028ff0 in 8c028f9a (jmp @r3): its walk starts past the caller's code. Every other call site of 8c051410 reads none of them (core/regout walk, land/tcdone/l/exp_why.py: all 5 other sites 'reads []'). The tail caller exports none of r4..r7 (meta r_exports None), so no caller reads them after it either. The readable Haiku redo cannot hand back the console's guest frame address in r4/r5/r7 (a host pointer cannot equal 0x8cffdfec), and nothing reads those registers (tcdone round 2)."
+      }
+    }
+  },
+  "hw_ops": {
+    "8c0923e0": {
+      "ops": [
+        "read vram"
+      ],
+      "evidence": "Lib_ScreenReadPixel: mov.w @r4,r6 at 8c092440, r4 = 0xa5000000 | (base + 2 * index): one pixel of the frame buffer in the PVR memory window"
     }
   }
 }

@@ -10,16 +10,16 @@ static f32 huge_const(u32 offset) { return *(const f32 *)(const void *)((const u
 
 /* Zero, infinity, NaN and negative inputs return table constants. A positive finite input is split into an
  * exponent and a mantissa in [1, 2), and the mantissa goes through a 7-term polynomial. */
-f32 fn_8c09a690(f32 param_fr4)
+f32 Lib_ComputeLog(f32 value)
 {
-    u32 bits = f2u(param_fr4);
+    u32 bits = f2u(value);
     s32 exponent;
     f32 mantissa, ratio, ratio_sq, poly, log_scale, exp_term;
     u32 i;
     int is_neg = (bits & 0x80000000u) != 0;
-    int is_zero = (param_fr4 == 0.0f);
+    int is_zero = (value == 0.0f);
     int is_inf = !is_zero && (bits & 0x7fffffffu) == 0x7f800000u;
-    int is_nan = !is_zero && !is_inf && (param_fr4 != param_fr4);
+    int is_nan = !is_zero && !is_inf && (value != value);
 
     if (is_nan) {
         return str_const(0x58u);
@@ -33,7 +33,7 @@ f32 fn_8c09a690(f32 param_fr4)
     if (is_inf) {
         return str_const(0x60u);
     }
-    if (param_fr4 == str_const(0x64u)) {
+    if (value == str_const(0x64u)) {
         return str_const(0x5cu);
     }
 

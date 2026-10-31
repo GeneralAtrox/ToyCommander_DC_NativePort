@@ -18,9 +18,11 @@ static void store_column(u8 *column, const u32 *words)
 
 /* Fills two five-word columns of the descriptor's destination: the first from a table chosen by the word at
  * 0x14, the second (at the column given by the s16 at 0x1c) from a table chosen by the word at 0x18, combined
- * with a second table when fn_8c06de2c(param_r4) is nonzero. Returns -1 without a descriptor, else 0. */
-u32 fn_8c08e304(s32 param_1, u32 param_r4)
+ * with a second table when Lib_RecordGetStatus(param_r4) is nonzero. Returns -1 without a descriptor, else 0. */
+u32 Lib_MovieFillOutputColumns(void *descriptor, u32 combine)
 {
+    u32 param_r4 = (u32)(uintptr_t)descriptor;
+    s32 param_1 = combine;
     const u8 *desc;
     u8 *dest;
     const u32 *table;
@@ -35,8 +37,8 @@ u32 fn_8c08e304(s32 param_1, u32 param_r4)
     words = &frame[1];
 
     dest = (u8 *)(uintptr_t)*(const u32 *)(desc + 4);
-    frame[0] = (u32)fn_8c06de2c((s32)param_r4);
-    fn_8c08e2e8((u32)(uintptr_t)words, (u32)(uintptr_t)movie_table(0x12c));
+    frame[0] = (u32)Lib_RecordGetStatus((void *)(uintptr_t)((s32)param_r4));
+    Lib_CopyRecord((void *)words, (void *)movie_table(0x12c));
 
     table = NULL;
     switch (*(const u32 *)(desc + 0x14)) {
@@ -85,9 +87,9 @@ u32 fn_8c08e304(s32 param_1, u32 param_r4)
     }
 
     if (frame[0] == 0) {
-        fn_8c08e2e8((u32)(uintptr_t)words, (u32)(uintptr_t)table);
+        Lib_CopyRecord((void *)words, (void *)table);
     } else {
-        fn_8c08e2b8((u32)(uintptr_t)table, (u32)(uintptr_t)movie_table(0x104), (u32)(uintptr_t)words);
+        Lib_MaskOr((void *)table, (void *)movie_table(0x104), (void *)words);
     }
     store_column(dest, words);
 

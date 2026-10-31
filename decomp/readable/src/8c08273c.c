@@ -12,7 +12,7 @@ static u32 f32_sign_bit(f32 v)
 f32 atan2f(f32 y, f32 x)
 {
     const u8 *table = (const u8 *)g_strImageDecodeNoName;
-    f32 angle = fn_8c093aa4(y / x);
+    f32 angle = Lib_MathAtan(y / x);
     f32 offset;
 
     if (f32_sign_bit(x) == 0)

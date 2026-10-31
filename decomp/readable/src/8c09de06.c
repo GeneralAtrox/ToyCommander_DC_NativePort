@@ -37,16 +37,17 @@ static u32 shift_dyn(u32 value, u32 count)
 
 /* Builds the span table of one movie frame: clears the strip buffer for each pass, then for each row writes
  * the span records of its group rows from the two control streams. */
-void fn_8c09de06(s32 param_1, s32 param_2, s32 param_3, s32 param_4, s32 param_5, s32 param_6, s32 param_7, u32 param_8, s32 param_9, s32 param_10)
+void Lib_MovieBuildSpans(void *world, s32 row_count, s32 group_row_count, s32 group_span_words, s32 group_count, s32 pass_rows, s32 base_offset, u32 shift_left_count, s32 shift_right_count, s32 list_advance_words)
 {
-    GameWorld *world = (GameWorld *)(uintptr_t)(u32)param_1;
+    s32 param_1 = (s32)(uintptr_t)world;
+    GameWorld *world_local = (GameWorld *)(uintptr_t)(u32)param_1;
     /* The stack words this function keeps: [0] is the half span count, [2] the strip cursor. The cursor's
-     * address goes to fn_8c09f2ac, which reads and advances it. */
+     * address goes to Lib_MovieRunSteps, which reads and advances it. */
     u32 cursor_block[15];
     u32 *cursor = &cursor_block[2];
     u32 *half_words = &cursor_block[0];
-    s32 rows_left = param_2;
-    s32 group_rows = param_3;
+    s32 rows_left = row_count;
+    s32 group_rows = group_row_count;
     u32 rows_total;
     u32 strip_base;
     u32 total_words;
@@ -79,19 +80,19 @@ void fn_8c09de06(s32 param_1, s32 param_2, s32 param_3, s32 param_4, s32 param_5
     list_mark = sh4_r(13);
     list_head = sh4_r(14);
 
-    rows_total = world_u32(world, 0x2b0u);
-    fn_8c09ce34();
-    strip_base = world_u32(world, 0x1088u);
+    rows_total = world_u32(world_local, 0x2b0u);
+    Fpu_SetTransferSize();
+    strip_base = world_u32(world_local, 0x1088u);
 
-    for (pass = 0; pass < param_5; pass++) {
+    for (pass = 0; pass < group_count; pass++) {
         if (rows_left < group_rows) {
             group_rows = rows_left;
-            param_4 = (s32)((u32)rows_left * world_u32(world, 0x2a0u) * world_u32(world, 0x2b0u));
+            group_span_words = (s32)((u32)rows_left * world_u32(world_local, 0x2a0u) * world_u32(world_local, 0x2b0u));
         }
         rows_left -= group_rows;
 
         /* Clear the strip buffer from its end down to strip_base, eight words per step. */
-        *cursor = strip_base + ((world_u32(world, 0x2a0u) * (u32)group_rows) << 3);
+        *cursor = strip_base + ((world_u32(world_local, 0x2a0u) * (u32)group_rows) << 3);
         do {
             for (clear_index = 0u; clear_index < 8u; clear_index++) {
                 *cursor -= 4u;
@@ -99,16 +100,16 @@ void fn_8c09de06(s32 param_1, s32 param_2, s32 param_3, s32 param_4, s32 param_5
             }
         } while (*cursor != strip_base);
 
-        for (row = 0; row < param_6; row++) {
+        for (row = 0; row < pass_rows; row++) {
             *cursor = strip_base;
             for (group_row = 0; group_row < group_rows; group_row++) {
-                span_count = world_s16(world, 0x54u);
-                out = (u8 *)(uintptr_t)world_u32(world, 0x105cu);
+                span_count = world_s16(world_local, 0x54u);
+                out = (u8 *)(uintptr_t)world_u32(world_local, 0x105cu);
                 out_end = out + ((u32)span_count << 3);
                 last_x = 0xffffffffu;
-                if (world_u32(world, 0x1098u) == (u32)row) {
-                    span_count = (s32)(Shc_DivU32(world_u32(world, 0x2a0u), (u32)world_s16(world, 0x14u))
-                                       - (u32)world_s16(world, 0x54u) * (u32)row);
+                if (world_u32(world_local, 0x1098u) == (u32)row) {
+                    span_count = (s32)(Shc_DivU32(world_u32(world_local, 0x2a0u), (u32)world_s16(world_local, 0x14u))
+                                       - (u32)world_s16(world_local, 0x54u) * (u32)row);
                 }
 
                 for (col = 0; col < span_count; col++) {
@@ -118,7 +119,7 @@ void fn_8c09de06(s32 param_1, s32 param_2, s32 param_3, s32 param_4, s32 param_5
                     if ((ctl_a & 1) != 0) {
                         selector = *index_stream;
                         index_stream++;
-                        ctl_stream = (const s8 *)(uintptr_t)(world_u32(world, 0x2a4u) + ((u32)selector << 3));
+                        ctl_stream = (const s8 *)(uintptr_t)(world_u32(world_local, 0x2a4u) + ((u32)selector << 3));
                     }
 
                     dy = *ctl_stream >> 1;
@@ -127,62 +128,62 @@ void fn_8c09de06(s32 param_1, s32 param_2, s32 param_3, s32 param_4, s32 param_5
                     if ((ctl_b & 1) != 0) {
                         selector = *index_stream;
                         index_stream++;
-                        ctl_stream = (const s8 *)(uintptr_t)(world_u32(world, 0x2a4u) + ((u32)selector << 3));
+                        ctl_stream = (const s8 *)(uintptr_t)(world_u32(world_local, 0x2a4u) + ((u32)selector << 3));
                     }
 
                     if (dy == 0 && step_x == last_x && out[2] < 0xf0) {
                         /* Same step as the record before: extend that record's count. */
                         out -= 8;
-                        out[2] = (u8)(out[2] + (world_u32(world, 0x2a0u) >> 2));
+                        out[2] = (u8)(out[2] + (world_u32(world_local, 0x2a0u) >> 2));
                     } else {
                         *(u16 *)out = (u16)step_x;
-                        out[2] = (u8)(world_u32(world, 0x2a0u) >> 2);
+                        out[2] = (u8)(world_u32(world_local, 0x2a0u) >> 2);
                         last_x = step_x;
                         if (dy != 0) {
                             sh4_set_r(9, (u32)(uintptr_t)index_stream);
                             sh4_set_r(10, (u32)(uintptr_t)ctl_stream);
-                            first_index = fn_8c09dc34((s32)param_1);
+                            first_index = Lib_MovieDecodeValue((void *)(uintptr_t)((s32)param_1));
                             sh4_set_r(9, (u32)(uintptr_t)index_stream);
                             sh4_set_r(10, (u32)(uintptr_t)ctl_stream);
-                            second_index = fn_8c09dc34((s32)param_1);
+                            second_index = Lib_MovieDecodeValue((void *)(uintptr_t)((s32)param_1));
                             index = (u32)second_index - 1u;
                             if (dy == 2) {
-                                index = index + 1u + world_u32(world, 0x1084u);
+                                index = index + 1u + world_u32(world_local, 0x1084u);
                             }
                             *(u16 *)out = (u16)(*(u16 *)out | 1u);
-                            *(u32 *)(out + 4) = (world_u32(world, 0x2b0u) * index + (u32)(first_index >> 1)) << 2;
+                            *(u32 *)(out + 4) = (world_u32(world_local, 0x2b0u) * index + (u32)(first_index >> 1)) << 2;
                         }
                     }
                     out += 8;
                 }
 
                 while (out != out_end) {
-                    *(u16 *)out = (u16)(world_u8(world, 0x59u) << 3);
+                    *(u16 *)out = (u16)(world_u8(world_local, 0x59u) << 3);
                     out += 8;
                 }
 
-                total_words = (u32)span_count * world_u32(world, 0x2a0u);
-                shifted = shift_dyn(total_words, 0u - (u32)param_9);
-                shifted = shift_dyn(shifted, param_8);
+                total_words = (u32)span_count * world_u32(world_local, 0x2a0u);
+                shifted = shift_dyn(total_words, 0u - (u32)shift_right_count);
+                shifted = shift_dyn(shifted, shift_left_count);
                 *half_words = (u32)(((s32)total_words) >> 1);
 
                 sh4_set_r(13, list_mark);
                 sh4_set_r(14, list_head);
-                fn_8c09f2ac(param_1, (u32)(uintptr_t)cursor, (s32)(rows_total - *half_words), (s32)((u32)param_7 - shifted));
+                Lib_MovieRunSteps((LibMoviePlayer *)(uintptr_t)param_1, (void *)cursor, (s32)(rows_total - *half_words), (s32)((u32)base_offset - shifted));
             }
 
-            row_back = ((u32)param_4 - *half_words) << 2;
+            row_back = ((u32)group_span_words - *half_words) << 2;
             list_head -= row_back;
             list_mark -= row_back;
-            world_set_u32(world, 0x1058u, list_head);
+            world_set_u32(world_local, 0x1058u, list_head);
         }
 
-        list_head += (u32)param_10 << 2;
-        world_set_u32(world, 0x1058u, list_head);
-        list_mark += (u32)param_10 << 2;
+        list_head += (u32)list_advance_words << 2;
+        world_set_u32(world_local, 0x1058u, list_head);
+        list_mark += (u32)list_advance_words << 2;
     }
 
-    fn_8c09ce34();
+    Fpu_SetTransferSize();
     sh4_set_r(9, (u32)(uintptr_t)index_stream);
     sh4_set_r(10, (u32)(uintptr_t)ctl_stream);
     sh4_set_r(13, list_mark);

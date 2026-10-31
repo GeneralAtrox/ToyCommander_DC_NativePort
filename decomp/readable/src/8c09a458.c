@@ -24,10 +24,10 @@ static f32 image_float(u32 offset)
 /* Scales x by 2^param_r4 by adding param_r4 to its exponent. When the exponent leaves the normal range,
  * the result is one of the constants: NaN and infinity give their own, zero and denormals give the
  * constant of their sign. */
-f32 fn_8c09a458(s32 param_r4, f32 param_fr4)
+f32 Lib_FloatScaleByPow2(s32 powerOfTwo, f32 value)
 {
     u32 saved_r14 = sh4_r(14);
-    u32 bits = float_to_bits(param_fr4);
+    u32 bits = float_to_bits(value);
     u32 sign = bits & 0x80000000u;
     u32 exponent = bits & 0x7f800000u;
     u32 mantissa = bits & 0x007fffffu;
@@ -48,11 +48,11 @@ f32 fn_8c09a458(s32 param_r4, f32 param_fr4)
             result = image_float(0x5c);
         }
     } else {
-        u32 new_exponent = (exponent >> 23) + (u32)param_r4;
+        u32 new_exponent = (exponent >> 23) + (u32)powerOfTwo;
 
         if ((s32)new_exponent > 0 && (s32)new_exponent < 255) {
             result = bits_to_float(sign | (new_exponent << 23) | mantissa);
-        } else if (param_r4 >= 0) {
+        } else if (powerOfTwo >= 0) {
             if (sign != 0) {
                 result = image_float(0x90);
             } else {

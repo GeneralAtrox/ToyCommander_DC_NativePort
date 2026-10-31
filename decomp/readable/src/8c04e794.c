@@ -1,7 +1,8 @@
 #include "game.h"
 
 /* Builds g_sysConfigFlags from the system configuration: sound mode, country, language and broadcast
- * standard. Each query that fails leaves its bits clear. */
+ * standard. Each query that fails leaves its bits clear. T is left set to whether the broadcast standard
+ * was recognised (the callers read it). */
 void Sys_ReadConfig(void)
 {
     s32 value;
@@ -62,26 +63,31 @@ void Sys_ReadConfig(void)
     /* A VGA cable has no broadcast setting to read. */
     if (syCblCheck() == SYE_CBL_VGA) {
         g_sysConfigFlags |= 0x00100000u;
+        sh4_set_t(1);
         return;
     }
 
     result = Sy_CfgGetBroadcast(&value);
-    if (result == 0) {
-        switch (value) {
-        case '0':
-            g_sysConfigFlags |= 0x00010000u;
-            break;
-        case '1':
-            g_sysConfigFlags |= 0x00020000u;
-            break;
-        case '2':
-            g_sysConfigFlags |= 0x00040000u;
-            break;
-        case '3':
-            g_sysConfigFlags |= 0x00080000u;
-            break;
-        default:
-            break;
-        }
+    if (result != 0) {
+        sh4_set_t(0);
+        return;
     }
+    switch (value) {
+    case '0':
+        g_sysConfigFlags |= 0x00010000u;
+        break;
+    case '1':
+        g_sysConfigFlags |= 0x00020000u;
+        break;
+    case '2':
+        g_sysConfigFlags |= 0x00040000u;
+        break;
+    case '3':
+        g_sysConfigFlags |= 0x00080000u;
+        break;
+    default:
+        sh4_set_t(0);
+        return;
+    }
+    sh4_set_t(1);
 }

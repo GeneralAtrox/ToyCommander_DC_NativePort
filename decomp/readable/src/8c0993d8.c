@@ -11,7 +11,7 @@ void Sdk_MovieReaderDestroy(void *reader)
     /* the word at 0x8c0b023c, just past g_libGripIconPvr: the movie context */
     movie = *(u32 **)(g_libGripIconPvr + 0x288);
     if (movie != NULL && movie[2] != 0) {
-        fn_8c08ed9a((u32)(uintptr_t)reader, 0, 0x1b0);
+        Lib_MemFill(reader, 0, 0x1b0);
         return;
     }
     Mem_Free(reader);

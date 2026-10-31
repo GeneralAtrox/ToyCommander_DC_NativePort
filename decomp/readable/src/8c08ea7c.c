@@ -36,17 +36,20 @@ static s32 ShortRead(s32 got)
  * max_size bytes, its data in buffer; returns the chunk size. Entering the "movi" list records where the movie data
  * starts and skips it (or stops at it, returning a pseudo "idx1" chunk); JUNK chunks are skipped.
  */
-s32 fn_8c08ea7c(s32 param_1, u32 param_2, u32 param_3, s32 param_4)
+s32 Lib_MovieReadChunk(void *stream, void *chunkId, void *buffer, s32 maxSize)
 {
-    u8 *stream = (u8 *)(uintptr_t)(u32)param_1;
+    s32 param_1 = (s32)(uintptr_t)stream;
+    u32 param_2 = (u32)(uintptr_t)chunkId;
+    u32 param_3 = (u32)(uintptr_t)buffer;
+    u8 *stream_local = (u8 *)(uintptr_t)(u32)param_1;
     u32 *chunk_id = (u32 *)(uintptr_t)param_2;
-    u32 buffer = param_3;
-    s32 max_size = param_4;
+    u32 buffer_local = param_3;
+    s32 max_size = maxSize;
     RiffChunkHeader header;
     s32 size;
     s32 got;
 
-    got = fn_8c097186(Stream_File(stream), (u32)(uintptr_t)&header.id, 8);
+    got = Lib_MovieReadStream((void *)(uintptr_t)Stream_File(stream_local), (void *)&header.id, 8);
     if (got != 8) {
         return ShortRead(got);
     }
@@ -54,7 +57,7 @@ s32 fn_8c08ea7c(s32 param_1, u32 param_2, u32 param_3, s32 param_4)
     size = header.size;
 
     if (header.id == CHUNK_LIST) {
-        got = fn_8c097186(Stream_File(stream), param_2, 4);
+        got = Lib_MovieReadStream((void *)(uintptr_t)Stream_File(stream_local), (void *)(uintptr_t)param_2, 4);
         if (got != 4) {
             return ShortRead(got);
         }
@@ -63,13 +66,13 @@ s32 fn_8c08ea7c(s32 param_1, u32 param_2, u32 param_3, s32 param_4)
             u8 *info;
             u32 kind;
 
-            if ((*(u32 *)(stream + 0x80) & 0x10000u) != 0u) {
-                *(u32 *)(stream + 0xc4) = 4;
+            if ((*(u32 *)(stream_local + 0x80) & 0x10000u) != 0u) {
+                *(u32 *)(stream_local + 0xc4) = 4;
             } else {
                 sh4_set_t(1);
-                *(u32 *)(stream + 0xc4) = fn_8c09733a(Stream_File(stream), 0, 1);
+                *(u32 *)(stream_local + 0xc4) = Gd_StreamSeek((void *)(uintptr_t)Stream_File(stream_local), 0, 1);
             }
-            info = *(u8 **)(stream + 0xc0);
+            info = *(u8 **)(stream_local + 0xc0);
             kind = *(u32 *)(info + 0x10);
             if (kind == 5u || kind == 7u) {
                 *chunk_id = CHUNK_IDX1;
@@ -82,8 +85,8 @@ s32 fn_8c08ea7c(s32 param_1, u32 param_2, u32 param_3, s32 param_4)
             }
             /* skip the movie data, then read the chunk after it */
             sh4_set_t(1);
-            fn_8c09733a(Stream_File(stream), (u32)size, 1);
-            return fn_8c08ea7c(param_1, param_2, buffer, max_size);
+            Gd_StreamSeek((void *)(uintptr_t)Stream_File(stream_local), (u32)size, 1);
+            return Lib_MovieReadChunk((void *)(uintptr_t)param_1, (void *)(uintptr_t)param_2, (void *)(uintptr_t)buffer_local, max_size);
         }
     }
 
@@ -92,18 +95,18 @@ s32 fn_8c08ea7c(s32 param_1, u32 param_2, u32 param_3, s32 param_4)
         return size;
     }
     if (*chunk_id == CHUNK_JUNK) {
-        got = fn_8c097186(Stream_File(stream), buffer, size);
+        got = Lib_MovieReadStream((void *)(uintptr_t)Stream_File(stream_local), (void *)(uintptr_t)buffer_local, size);
         if (got != size) {
             return ShortRead(got);
         }
         sh4_set_t(1);
-        return fn_8c08ea7c(param_1, param_2, buffer, max_size);
+        return Lib_MovieReadChunk((void *)(uintptr_t)param_1, (void *)(uintptr_t)param_2, (void *)(uintptr_t)buffer_local, max_size);
     }
     if (size > max_size) {
         sh4_set_t(1);
         return 0;
     }
-    got = fn_8c097186(Stream_File(stream), buffer, size);
+    got = Lib_MovieReadStream((void *)(uintptr_t)Stream_File(stream_local), (void *)(uintptr_t)buffer_local, size);
     if (got != size) {
         return ShortRead(got);
     }

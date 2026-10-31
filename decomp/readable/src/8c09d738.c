@@ -19,9 +19,10 @@ static s32 take_code(u8 *ctx, u32 *bit_cursor, u32 *index_cursor)
 
 /* Walks the record list for the entry equal to param_2, writes pixel pairs from the source words, then tail-calls
  * the entry the walk found. */
-void fn_8c09d738(u32 param_1, s32 param_2)
+void Gfx_DecodeStrip(void *ctx, s32 entry_id)
 {
-    u8 *ctx = (u8 *)(uintptr_t)param_1;
+    u32 param_1 = (u32)(uintptr_t)ctx;
+    u8 *ctx_local = (u8 *)(uintptr_t)param_1;
     u32 *table = (u32 *)(uintptr_t)sh4_r(8);
     u32 index_cursor = sh4_r(9);
     u32 bit_cursor = sh4_r(10);
@@ -29,8 +30,8 @@ void fn_8c09d738(u32 param_1, s32 param_2)
     u32 acc_lo = sh4_r(12);
     u32 src = sh4_r(13);
     u32 dst = sh4_r(14);
-    u8 *header = (u8 *)(uintptr_t)*(u32 *)(ctx + 0x04);
-    u8 *entries = (u8 *)(uintptr_t)*(u32 *)(ctx + 0x08);
+    u8 *header = (u8 *)(uintptr_t)*(u32 *)(ctx_local + 0x04);
+    u8 *entries = (u8 *)(uintptr_t)*(u32 *)(ctx_local + 0x08);
     u8 *record = header;
     u32 count = header[2];
     s32 flags = *(s16 *)header;
@@ -62,14 +63,14 @@ void fn_8c09d738(u32 param_1, s32 param_2)
         if ((link & 1) != 0) {
             break;
         }
-        if (found != (u32)param_2) {
+        if (found != (u32)entry_id) {
             break;
         }
         pending = record[2];
     }
 
-    *(u32 *)(ctx + 0x04) = (u32)(uintptr_t)record;
-    *(u32 *)(ctx + 0x10) = found;
+    *(u32 *)(ctx_local + 0x04) = (u32)(uintptr_t)record;
+    *(u32 *)(ctx_local + 0x10) = found;
     count = (u32)((s32)count >> 1);
 
     /* Each pass writes four words (two pixel pairs) from two source words and four bit-coded table entries. */
@@ -77,11 +78,11 @@ void fn_8c09d738(u32 param_1, s32 param_2)
         u32 *out = (u32 *)(uintptr_t)dst;
         u32 *in = (u32 *)(uintptr_t)src;
 
-        code_a = take_code(ctx, &bit_cursor, &index_cursor);
+        code_a = take_code(ctx_local, &bit_cursor, &index_cursor);
         acc_lo += table[code_a - 128];
-        code_b = take_code(ctx, &bit_cursor, &index_cursor);
+        code_b = take_code(ctx_local, &bit_cursor, &index_cursor);
         acc_lo += table[code_b - 128] << 16;
-        code_c = take_code(ctx, &bit_cursor, &index_cursor);
+        code_c = take_code(ctx_local, &bit_cursor, &index_cursor);
         acc_hi += table[code_c];
 
         low = in[0] & 0x00ffffffu;
@@ -90,7 +91,7 @@ void fn_8c09d738(u32 param_1, s32 param_2)
         out[0] = pixel0;
         out[1] = pixel0;
 
-        code_d = take_code(ctx, &bit_cursor, &index_cursor);
+        code_d = take_code(ctx_local, &bit_cursor, &index_cursor);
         high = in[2] & 0x0000ff00u;
         acc_hi += table[code_d];
         mixed = pixel0 & 0x00ff00ffu;
@@ -103,7 +104,7 @@ void fn_8c09d738(u32 param_1, s32 param_2)
         dst += 16;
     } while (count != 0);
 
-    target = *(u32 *)(ctx + 0x10);
+    target = *(u32 *)(ctx_local + 0x10);
 
     sh4_set_r(9, index_cursor);
     sh4_set_r(10, bit_cursor);

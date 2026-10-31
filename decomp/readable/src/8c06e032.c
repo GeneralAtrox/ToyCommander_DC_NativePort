@@ -30,9 +30,9 @@ s32 Lib_VideoOutputFrame(LibVideo *video, void *output)
         u32 videoAddr = (u32)(uintptr_t)video;
         u32 outputAddr = (u32)(uintptr_t)output;
 
-        *output_word(output, 0x4c) = fn_8c08deaa((s32)videoAddr, outputAddr);
-        *output_word(output, 0x54) = fn_8c08dee2((s32)videoAddr, outputAddr);
-        *output_word(output, 0x50) = fn_8c08de5e((s32)videoAddr, outputAddr);
+        *output_word(output, 0x4c) = Lib_MovieLookupFrameLag((void *)(uintptr_t)((s32)videoAddr), outputAddr);
+        *output_word(output, 0x54) = Lib_MovieLookupWord((void *)(uintptr_t)((s32)videoAddr), outputAddr);
+        *output_word(output, 0x50) = Lib_MovieLookupEntry((void *)(uintptr_t)((s32)videoAddr), outputAddr);
         if (*output_word(output, 0x50) == 0xffffffffu) {
             return -6;
         }
@@ -46,7 +46,7 @@ s32 Lib_VideoOutputFrame(LibVideo *video, void *output)
 
     if (output != NULL && (*((u8 *)output + 0x67) & 0x40) != 0) {
         /* its first parameter goes in r5, the second in r4 */
-        fn_8c08e304((s32)(uintptr_t)output, (u32)(uintptr_t)video);
+        Lib_MovieFillOutputColumns((void *)video, (s32)(uintptr_t)output);
     }
     return result;
 }

@@ -1,8 +1,9 @@
 #include "game.h"
 
 /* Maps the kind word at +0x14 of a record to a small class code (1..4), or -1 when the kind has none. */
-u32 fn_8c08e470(s32 param_1)
+u32 Gfx_ClassifyKind(void *record)
 {
+    s32 param_1 = (s32)(uintptr_t)record;
     s32 kind = *(s32 *)(uintptr_t)((u32)param_1 + 0x14u);
 
     switch (kind) {

@@ -2,10 +2,10 @@
 
 /* Evaluates a degree-12 polynomial in x*x by Horner's rule, with the coefficients
    taken from the table that starts 4 bytes into g_strImageDecodeNoName. */
-f32 fn_8c09396c(f32 param_fr4)
+f32 Lib_MathEvalCos(f32 angle)
 {
     const f32 *coeffs = (const f32 *)((const u8 *)g_strImageDecodeNoName + 4);
-    f32 squared = param_fr4 * param_fr4;
+    f32 squared = angle * angle;
     f32 acc = coeffs[0];
     s32 i;
 

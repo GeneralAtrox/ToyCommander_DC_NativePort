@@ -7,13 +7,13 @@ void Sdk_MovieFileClose(void *file)
     u32 *stream;
 
     if (*(u32 *)((u8 *)file + 0x70) == 2u) {
-        fn_8c08ed42((s32)(uintptr_t)file);
+        Lib_FileRelease((void *)(uintptr_t)((s32)(uintptr_t)file));
     }
 
     /* The word after g_libGripIconPvr (+0x288) points to the stream system. */
     stream = *(u32 **)(g_libGripIconPvr + 0x288);
     if (stream != NULL && *stream != 0u) {
-        fn_8c08ed9a((u32)(uintptr_t)file, 0u, 2000u);
+        Lib_MemFill((void *)file, 0u, 2000u);
         return;
     }
 

@@ -88,9 +88,7 @@ u32 Sdk_MovieSndDecodePcm(void *source, void *left, void *right, u32 count)
 
             state->pos += (nibble + run) / 2;
             next_src = src + (u32)((nibble + run) / 2);
-            fn_8c09ae88(run, src, (u32)(uintptr_t)out_left, (u32)nibble,
-                        (u32)(uintptr_t)&state->left_sample, (u32)(uintptr_t)&state->left_index,
-                        (u32)(uintptr_t)&state->unknown_36);
+            Lib_AdpcmDecode(run, (void *)(uintptr_t)src, (void *)out_left, (u32)nibble, (void *)&state->left_sample, (void *)&state->left_index, (void *)&state->unknown_36);
             if ((run & 1) != 0) {
                 state->nibble ^= 1;
             }
@@ -98,8 +96,7 @@ u32 Sdk_MovieSndDecodePcm(void *source, void *left, void *right, u32 count)
             state->src = next_src;
         } else {
             state->pos += run;
-            fn_8c09af40(run, state->src, (u32)(uintptr_t)out_left, (u32)(uintptr_t)out_right,
-                        (u32)(uintptr_t)&state->left_sample, (u32)(uintptr_t)&state->left_index);
+            Adpcm_Decode(run, (const u8 *)(uintptr_t)state->src, (s16 *)out_left, (s16 *)out_right, (s16 *)&state->left_sample, (s16 *)&state->left_index);
             state->src += (u32)run;
             out_right += run;
             out_left += run;

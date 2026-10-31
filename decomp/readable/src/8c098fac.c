@@ -20,8 +20,9 @@ static u32 *slot_state(u8 *slot)
 
 /* Takes a free 2000-byte slot from the pool (or allocates one when there is no pool), clears it and opens
  * param_1 into it. Returns the slot, or 0 when none is free or the open fails. */
-s32 fn_8c098fac(u32 param_1)
+s32 Lib_MovieOpenStreamSlot(void *path)
 {
+    u32 param_1 = (u32)(uintptr_t)path;
     u8 *pool = slot_pool();
     u8 *slot;
     u32 handle;
@@ -46,7 +47,7 @@ s32 fn_8c098fac(u32 param_1)
         }
     }
 
-    fn_8c08ed9a((u32)(uintptr_t)slot, 0, 2000);
+    Lib_MemFill(slot, 0, 2000);
     handle = ((u32 (*)(u32))Sdk_MovieGdFsOpen)(param_1);
     *slot_handle(slot) = handle;
     if (handle != 0) {

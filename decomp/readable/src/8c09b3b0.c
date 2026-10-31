@@ -1,17 +1,21 @@
 #include "game.h"
 
-/* Runs fn_8c09b1ee on the object; if it yields the expected value, clears the
-   field at 0x10fc and runs it again, otherwise steps the field at 0x1044 back
-   by one word and fails with -1. */
-u32 fn_8c09b3b0(s32 param_1, s32 param_2)
+/* Reads the next tag from the movie stream and checks it against expectedTag_val.
+   On a match the decoder's field at 0x10fc is cleared and the next tag is read and
+   returned. On a mismatch the counter at 0x1044 is decremented by one word and -1
+   is returned. */
+s32 Stream_ExpectTag(s32 decoder_addr, s32 expectedTag_val)
 {
-    u8 *object = (u8 *)(uintptr_t)(u32)param_1;
+    u8 *decoder;
+    u32 tag;
 
-    if (fn_8c09b1ee(param_1) == param_2) {
-        *(u32 *)(object + 0x10fc) = 0;
-        return (u32)fn_8c09b1ee(param_1);
+    tag = Lib_MovieReadBigEndianU32(decoder_addr);
+    decoder = (u8 *)(uintptr_t)decoder_addr;
+    if (tag != (u32)expectedTag_val) {
+        *(u32 *)(decoder + 0x1044) -= 4u;
+        return -1;
     }
 
-    *(u32 *)(object + 0x1044) -= 4;
-    return 0xffffffffu;
+    *(u32 *)(decoder + 0x10fc) = 0u;
+    return (s32)Lib_MovieReadBigEndianU32(decoder_addr);
 }

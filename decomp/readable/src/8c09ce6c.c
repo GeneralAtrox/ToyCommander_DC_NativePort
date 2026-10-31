@@ -15,13 +15,13 @@ static void store_f32(u32 addr, f32 value)
 /* Walks the 8-byte records from request->cursor until one is flagged or its word differs from the key, then
  * copies a run of word pairs from the saved source to the output and tail-calls the word the walk ended on.
  * The copy is a run of 16-byte (SZ=1) or 8-byte (SZ=0) strides; the FPU registers it leaves behind are kept. */
-void fn_8c09ce6c(s32 param_1, s32 param_2)
+void Lib_StreamCopyRun(void *request, u32 match_key)
 {
+    s32 param_1 = (s32)(uintptr_t)request;
     /* request: +0x04 cursor, +0x08 table, +0x10 the word the walk ended on */
-    u32 *request = (u32 *)(uintptr_t)param_1;
-    u32 *table = (u32 *)(uintptr_t)request[2];
-    u8 *record = (u8 *)(uintptr_t)request[1];
-    u32 match_key = (u32)param_2;
+    u32 *request_local = (u32 *)(uintptr_t)param_1;
+    u32 *table = (u32 *)(uintptr_t)request_local[2];
+    u8 *record = (u8 *)(uintptr_t)request_local[1];
     u32 count = (u32)record[2];
     u32 pending = 0u;
     s32 flags = 0;
@@ -61,8 +61,8 @@ void fn_8c09ce6c(s32 param_1, s32 param_2)
         pending = (u32)record[2];
     }
 
-    request[1] = (u32)(uintptr_t)record;
-    request[4] = word;
+    request_local[1] = (u32)(uintptr_t)record;
+    request_local[4] = word;
     count = count >> 1;
 
     /* A pref at r14 copies the 32-byte block 0x40 bytes below it into its own block (both in the store-queue window). */

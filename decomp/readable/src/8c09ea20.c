@@ -1,8 +1,8 @@
 #include "game.h"
 
-/* Patches the literal pool of the per-channel movie step runner (fn_8c09f2ac): the state-block offsets it
+/* Patches the literal pool of the per-channel movie step runner (Lib_MovieRunSteps): the state-block offsets it
  * loads with mov.w (0x0e1c, 0x0e18, 0x0dd4, 0x02a4 in the image) become 0x0dbc, 0x0db8, 0x0db4 and 0x02a4. */
-void fn_8c09ea20(void)
+void Lib_MoviePatchStepOffsets(void)
 {
     u16 *offsets = g_movieStepPoolOffsets;
 

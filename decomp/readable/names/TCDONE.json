@@ -1,0 +1,486 @@
+{
+ "functions": {
+  "8c05f40c": {
+   "proto": "u32 Shape_OverlapSphereBox(void *sphere_ref, void *box_ref)"
+  },
+  "8c0616ee": {
+   "proto": "void Xmtrx_InvertMulPopArg(u32 param_r4)"
+  },
+  "8c061aa0": {
+   "proto": "void Xmtrx_RotateXZ(s32 angle_z, s32 angle_x)"
+  },
+  "8c06de2c": {
+   "proto": "s32 Lib_RecordGetStatus(void *record)"
+  },
+  "8c06df20": {
+   "proto": "s32 Movie_AudioAcquireSlot(u32 slotValue, s32 owner, u32 startArg)"
+  },
+  "8c070b30": {
+   "proto": "void Lib_ClipStripColorCrossNear(const LibClipPos *startPos, const LibClipColor *startColor, const LibClipPos *endPos, const LibClipColor *endColor)"
+  },
+  "8c070bbe": {
+   "proto": "void Lib_MeshDrawStrip(const void *strip, s32 reserved, s32 vertexCount)"
+  },
+  "8c0710a0": {
+   "proto": "void Lib_ClipStripTexNearHit(u32 fromPos, u32 toPos, u32 attrB, u32 attrA)"
+  },
+  "8c071130": {
+   "proto": "void Lib_ClipStripWalkIndexed(u32 recordAddr, u32 taCursor, u32 recordCount, f32 alpha)"
+  },
+  "8c0716b4": {
+   "proto": "void Lib_ClipStripEmitNearRay(void *a, void *b, void *colorA, void *colorB)"
+  },
+  "8c071742": {
+   "proto": "void Mesh_EmitStrip(u32 indexStream, s32 reserved, s32 indexCount)"
+  },
+  "8c071b88": {
+   "proto": "void Lib_VtxEmitTexNearCross(const LibClipPos *posA, const LibClipPos *posB, const LibClipTexAttr *attrB, const LibClipTexAttr *attrA)"
+  },
+  "8c071c18": {
+   "proto": "void Gfx_StripWalkTriangles(u32 ref, u32 count, u32 flags, f32 fr4)"
+  },
+  "8c072148": {
+   "proto": "void Lib_VtxEmitNearTex(const LibClipPos *posA, const LibClipPos *posB, const LibClipTexAttr *attrB, const LibClipTexAttr *attrA)"
+  },
+  "8c0721d8": {
+   "proto": "void Mesh_EmitStrip3(u32 vertexRecs, u32 lightOut, u32 vertexCount)"
+  },
+  "8c07270c": {
+   "proto": "void Shape_EmitStrip(u32 vertexRefs, s32 indexBase, s32 vertexCount)"
+  },
+  "8c0728c8": {
+   "proto": "void Lib_StripBuild(u32 vertsAddr, s32 outAddr, s32 count, f32 fr4)"
+  },
+  "8c072ae8": {
+   "proto": "void Mesh_DrawStripEdges(void *indices, s32 indexCount, u32 unusedR5)"
+  },
+  "8c072c24": {
+   "proto": "void Mesh_EmitStrip4(u32 recordStream, s32 colourStream, s32 count)"
+  },
+  "8c072df4": {
+   "proto": "void Mesh_WriteTexStrip(u32 recordAddr, s32 posBase, s32 vertexCount)"
+  },
+  "8c073744": {
+   "proto": "u32 Lib_CompareVec3(void *vecA, void *vecB)"
+  },
+  "8c073798": {
+   "proto": "u32 Coll_CompareRecord(void *record, void *other)"
+  },
+  "8c07382c": {
+   "proto": "void Lib_CacheForwardField(void *node, u32 arg)"
+  },
+  "8c073838": {
+   "proto": "void *Lib_BlockCreate(void *template_data, void *size_out)"
+  },
+  "8c074e08": {
+   "proto": "void Lib_VtxLerpPos(s32 record, u32 fromPos, u32 toPos, f32 t)"
+  },
+  "8c075224": {
+   "proto": "void Lib_RemapVec2Unit(void *dst, void *src)"
+  },
+  "8c0757c8": {
+   "proto": "void Lib_VtxEmitPair(s32 vtxSrcAddr, u32 mat3Addr)"
+  },
+  "8c082c5c": {
+   "proto": "void Lib_CopyStringUnaligned(void *dst, const void *src)"
+  },
+  "8c08dd30": {
+   "proto": "void Lib_MovieIgnoreKey(void)"
+  },
+  "8c08de5e": {
+   "proto": "u32 Lib_MovieLookupEntry(void *object, u32 key)"
+  },
+  "8c08deaa": {
+   "proto": "u32 Lib_MovieLookupFrameLag(void *object, u32 key)"
+  },
+  "8c08dee2": {
+   "proto": "u32 Lib_MovieLookupWord(void *object, u32 key)"
+  },
+  "8c08df1c": {
+   "proto": "s32 Lib_MovieResolveValue(void *object)"
+  },
+  "8c08df64": {
+   "proto": "void Lib_MovieReset(void)"
+  },
+  "8c08df82": {
+   "proto": "u32 Lib_MovieSetParam(s32 index, u32 value)"
+  },
+  "8c08e2b8": {
+   "proto": "void Lib_MaskOr(void *mask_a, void *mask_b, void *out_mask)"
+  },
+  "8c08e2e8": {
+   "proto": "void Lib_CopyRecord(void *dst, void *src)"
+  },
+  "8c08e304": {
+   "proto": "u32 Lib_MovieFillOutputColumns(void *descriptor, u32 combine)"
+  },
+  "8c08e470": {
+   "proto": "u32 Gfx_ClassifyKind(void *record)"
+  },
+  "8c08e608": {
+   "proto": "u32 Lib_MovieAudioComputeCount(void *stream, void *rate_source)"
+  },
+  "8c08e6ea": {
+   "proto": "u32 Lib_MovieParseChunk(void *reader, u32 chunk_id, void *chunk_data, s32 chunk_size)"
+  },
+  "8c08ea28": {
+   "proto": "void Lib_MovieWalkChunks(void *context, void *chunks, s32 size)"
+  },
+  "8c08ea7c": {
+   "proto": "s32 Lib_MovieReadChunk(void *stream, void *chunkId, void *buffer, s32 maxSize)"
+  },
+  "8c08ebdc": {
+   "proto": "void Gd_FileAttachReader(s32 file, u32 reader)"
+  },
+  "8c08ec6c": {
+   "proto": "s32 Lib_MovieOpenAvi(void *stream, void *bufferOwner)"
+  },
+  "8c08ed42": {
+   "proto": "void Lib_FileRelease(void *file)"
+  },
+  "8c08ed94": {
+   "proto": "void Lib_MemCopy(void *dst, void *src, u32 byte_count)"
+  },
+  "8c08ed9a": {
+   "proto": "void Lib_MemFill(void *dst, s32 value, u32 size)"
+  },
+  "8c08eda0": {
+   "proto": "void Str_CompareNames(u32 firstEntry, u32 secondEntry)"
+  },
+  "8c097180": {
+   "proto": "void Gd_FileClose(u32 fileHandle)"
+  },
+  "8c097186": {
+   "proto": "s32 Lib_MovieReadStream(void *stream, void *dst, s32 size)"
+  },
+  "8c09733a": {
+   "proto": "u32 Gd_StreamSeek(void *file, s32 position, s32 origin)"
+  },
+  "8c097b54": {
+   "proto": "u32 Obj_GetTypeIndex(void *object)"
+  },
+  "8c097c58": {
+   "proto": "void Span_AdvanceCursor(void *object)"
+  },
+  "8c097cf0": {
+   "proto": "void Cd_RoundRecordSize(u8 *record)"
+  },
+  "8c097d14": {
+   "proto": "void Lib_MovieSeekEntry(void *stream, s32 index)"
+  },
+  "8c098388": {
+   "proto": "u32 Lib_MovieScanStream(void *stream, u32 read_size)"
+  },
+  "8c098cb4": {
+   "proto": "void Lib_MovieLoadCueTable(void *player, void *table, s32 size)"
+  },
+  "8c098fac": {
+   "proto": "s32 Lib_MovieOpenStreamSlot(void *path)"
+  },
+  "8c0990da": {
+   "proto": "void Lib_MovieFillStreamRecord(void *record)"
+  },
+  "8c0990f6": {
+   "proto": "void Lib_TableForEachNode(void *tableRef)"
+  },
+  "8c09acc0": {
+   "proto": "u32 Lib_GetStatus(void)"
+  },
+  "8c09acc4": {
+   "proto": "s32 Lib_MovieAudioDecodeNibbles(s32 pairCount, void *codes, void *outLeft, void *outRight, void *predPair, void *indexPair, void *lastCodeWord, s32 needCode, u32 tick, void *srcPos, void *savedWord)"
+  },
+  "8c09ae88": {
+   "proto": "void Lib_AdpcmDecode(s32 sample_count, void *code_in, void *samples_out, u32 start_new_byte, void *predictor_state, void *step_index_state, void *low_nibble_state)"
+  },
+  "8c09af40": {
+   "proto": "void Adpcm_Decode(s32 byte_count, const u8 *src, s16 *left_out, s16 *right_out, s16 *predictor_state, s16 *index_state)"
+  },
+  "8c09b040": {
+   "proto": "void Object_ResetHandlerColumn(s32 object_addr, s32 column_val)"
+  },
+  "8c09b080": {
+   "proto": "void Gfx_FillCellColumn(void *object, u32 cell, s32 column, s32 level, s32 level_period, u32 period)"
+  },
+  "8c09b164": {
+   "proto": "void Shc_FillRowPattern(void *object, u32 start_index, u32 column, u32 table_row, u32 minor_period, u32 major_period)"
+  },
+  "8c09b1ee": {
+   "proto": "u32 Lib_MovieReadBigEndianU32(s32 player_addr)"
+  },
+  "8c09b220": {
+   "proto": "u16 Lib_ReadU16BE(s32 reader_addr)"
+  },
+  "8c09b254": {
+   "proto": "u32 Lib_RandomAdvance(u32 state, u32 steps)"
+  },
+  "8c09b2ce": {
+   "proto": "s32 Movie_ReadKeyedWord(s32 decoder_addr)"
+  },
+  "8c09b366": {
+   "proto": "s32 Lib_MovieReadKeyedWord(s32 decoder_addr)"
+  },
+  "8c09b3b0": {
+   "proto": "s32 Stream_ExpectTag(s32 decoder_addr, s32 expectedTag_val)"
+  },
+  "8c09b3fe": {
+   "proto": "s32 Lib_MovieReadHeader(void *state)"
+  },
+  "8c09b69a": {
+   "proto": "void Lib_FillPowerTable(s32 state_val)"
+  },
+  "8c09b756": {
+   "proto": "u32 Lib_MovieReadBlockHeader(void *state)"
+  },
+  "8c09b8e8": {
+   "proto": "u32 Lib_MovieReadQuantTables(void *decoder)"
+  },
+  "8c09b9b4": {
+   "proto": "u32 Lib_MovieLoadTables(void *decoder_state)"
+  },
+  "8c09ba54": {
+   "proto": "u32 Stream_DecodeCommands(void *decoder_state, void *owner)"
+  },
+  "8c09bfb6": {
+   "proto": "u32 Lib_MovieReadCodeTable(void *state)"
+  },
+  "8c09c114": {
+   "proto": "u32 Stream_InitContext(void *stream)"
+  },
+  "8c09c150": {
+   "proto": "void Lib_CallPreserveRegs(u32 callArg)"
+  },
+  "8c09c188": {
+   "proto": "s32 Lib_MovieBeginPass(void *stream, void *desc)"
+  },
+  "8c09c336": {
+   "proto": "s32 Gfx_GetCurrentRow(void *object)"
+  },
+  "8c09c38c": {
+   "proto": "u32 Obj_UpdateState(void *state, u32 timeStep)"
+  },
+  "8c09c3fc": {
+   "proto": "s32 Lib_CalcBufferSize(s32 width, s32 rows)"
+  },
+  "8c09c416": {
+   "proto": "u32 Gfx_ReallocBuffer(void *owner, s32 width, u32 height)"
+  },
+  "8c09c4c6": {
+   "proto": "void Obj_SetValue(u32 value)"
+  },
+  "8c09c4e4": {
+   "proto": "u32 Obj_Destroy(void *object)"
+  },
+  "8c09c508": {
+   "proto": "u32 Obj_GetKind(void)"
+  },
+  "8c09c524": {
+   "proto": "void *Movie_OpenStream(void *stream, u32 source, s32 width, s32 height)"
+  },
+  "8c09c5e6": {
+   "proto": "u32 Lib_RegisterLoaders(void)"
+  },
+  "8c09ce34": {
+   "proto": "void Fpu_SetTransferSize(void)"
+  },
+  "8c09ce38": {
+   "proto": "void Lib_DoNothing(void)"
+  },
+  "8c09ce6c": {
+   "proto": "void Lib_StreamCopyRun(void *request, u32 match_key)"
+  },
+  "8c09cebc": {
+   "proto": "void Lib_MovieDrainStreamQueue(u8 *ctx, s32 key)"
+  },
+  "8c09cf04": {
+   "proto": "void Gfx_SpanDispatch(void *state, u32 mergeHandler)"
+  },
+  "8c09cf44": {
+   "proto": "void Gfx_RunChainStep(void *context, u32 handler)"
+  },
+  "8c09d008": {
+   "proto": "void Lib_WalkRecordRun(u32 state, s32 handler)"
+  },
+  "8c09d080": {
+   "proto": "void Sq_PrefFlush(u32 addr, u32 first)"
+  },
+  "8c09d0f4": {
+   "proto": "void Lib_DecodeRecord(u32 record, s32 key)"
+  },
+  "8c09d1bc": {
+   "proto": "void Gfx_DecodeVertices(u32 control_block, s32 search_key)"
+  },
+  "8c09d288": {
+   "proto": "void Lib_DecodeChain(u32 ctx, s32 wanted)"
+  },
+  "8c09d3d4": {
+   "proto": "void Lib_UnpackDeltaRun(u32 decoder, s32 key)"
+  },
+  "8c09d474": {
+   "proto": "void Gfx_DecodePixelRun(void *record, s32 key)"
+  },
+  "8c09d55c": {
+   "proto": "void Lib_DecodeRun(u32 state, s32 key)"
+  },
+  "8c09d660": {
+   "proto": "void Toy_ReadStreamDelta(u8 *state, u8 **codes, s8 **picks)"
+  },
+  "8c09d738": {
+   "proto": "void Gfx_DecodeStrip(void *ctx, s32 entry_id)"
+  },
+  "8c09d820": {
+   "proto": "void Lib_UnpackDeltaRun3(void *stream, u32 run_handler)"
+  },
+  "8c09d888": {
+   "proto": "void Gfx_DecodeBlockRun(u32 stream, s32 entry_key)"
+  },
+  "8c09d9dc": {
+   "proto": "void Lib_DecodeRun3(u32 block, s32 entry_key)"
+  },
+  "8c09dc34": {
+   "proto": "s32 Lib_MovieDecodeValue(void *decoder)"
+  },
+  "8c09dcde": {
+   "proto": "void Lib_MovieSetupBlockLayout(void *state)"
+  },
+  "8c09de06": {
+   "proto": "void Lib_MovieBuildSpans(void *world, s32 row_count, s32 group_row_count, s32 group_span_words, s32 group_count, s32 pass_rows, s32 base_offset, u32 shift_left_count, s32 shift_right_count, s32 list_advance_words)"
+  },
+  "8c09ea20": {
+   "proto": "void Lib_MoviePatchStepOffsets(void)"
+  },
+  "8c09f2ac": {
+   "proto": "void Lib_MovieRunSteps(LibMoviePlayer *player, void *cursor_slot, s32 stride_words, s32 arg_words)"
+  },
+  "8c0bade0": {
+   "proto": "void Lib_Update(void)"
+  },
+  "8c082794": {
+   "proto": "f32 Lib_FloatTruncate(f32 value)"
+  },
+  "8c0827f4": {
+   "proto": "f32 Lib_F32Truncate(f32 value)"
+  },
+  "8c082854": {
+   "proto": "f32 Lib_MathEvalSine(f32 radians)"
+  },
+  "8c082954": {
+   "proto": "f32 Lib_MathTanEval(f32 angle)"
+  },
+  "8c09396c": {
+   "proto": "f32 Lib_MathEvalCos(f32 angle)"
+  },
+  "8c09398c": {
+   "proto": "f32 Lib_MathEvalSin(f32 radians)"
+  },
+  "8c0939b0": {
+   "proto": "f32 Lib_ComputeAsin(f32 sineValue)"
+  },
+  "8c093aa4": {
+   "proto": "f32 Lib_MathAtan(f32 tangent)"
+  },
+  "8c093c84": {
+   "proto": "f32 Lib_MathDivRem(void *quotientOut, f32 dividend, f32 divisor)"
+  },
+  "8c093d88": {
+   "proto": "f32 Lib_StreamScaledFloat(f32 value)"
+  },
+  "8c093da4": {
+   "proto": "f32 Lib_EvalCos(f32 angle)"
+  },
+  "8c093e94": {
+   "proto": "void Lib_MathPow(f32 base, f32 exponent)"
+  },
+  "8c0995b4": {
+   "proto": "f32 Fn_PolyHorner5(f32 x)"
+  },
+  "8c09a458": {
+   "proto": "f32 Lib_FloatScaleByPow2(s32 powerOfTwo, f32 value)"
+  },
+  "8c09a518": {
+   "proto": "f32 Lib_MathEvalCosPi(f32 x)"
+  },
+  "8c09a690": {
+   "proto": "f32 Lib_ComputeLog(f32 value)"
+  }
+ },
+ "globals": {
+  "8c0a291c": {
+   "decl": "const f32 g_libmPolyCoefs[9]"
+  },
+  "8c0a37d0": {
+   "decl": "const f32 g_libmCosReduceConsts[7]"
+  },
+  "8c0a37ec": {
+   "decl": "const f32 g_libmSinReduceConsts[7]"
+  },
+  "8c0a3808": {
+   "decl": "const f32 g_libmConsts[31]"
+  },
+  "8c0a3a38": {
+   "decl": "const f32 g_libmAtanCoefs[6]"
+  },
+  "8c0a3a50": {
+   "decl": "const f32 g_libmLogCoefsHi[7]"
+  },
+  "8c0a3a6c": {
+   "decl": "const f32 g_libmLogCoefsLo[7]"
+  },
+  "8c0a3a88": {
+   "decl": "const f32 g_libmPowCoefs[6]"
+  },
+  "8c0a3b3c": {
+   "decl": "const u32 g_selectorParams[96]"
+  },
+  "8c0a3ccc": {
+   "decl": "u32 g_rowPatternRecords[44]"
+  },
+  "8c0a8958": {
+   "decl": "u32 g_movieSlotValues[8]"
+  },
+  "8c0a8978": {
+   "decl": "u32 g_movieSlotOwners[8]"
+  },
+  "8c0af810": {
+   "decl": "u32 g_movieActiveCommandId"
+  },
+  "8c0af814": {
+   "decl": "u32 g_moviePendingParams[8]"
+  },
+  "8c0af834": {
+   "decl": "u32 g_movieTableRecords[70]"
+  },
+  "8c0b022c": {
+   "decl": "s32 g_cdSkipEntries[6]"
+  },
+  "8c0c56c4": {
+   "decl": "u32 g_cdHandlerTable[4]"
+  },
+  "8c0dfc78": {
+   "decl": "char g_errorStreamName[32]"
+  },
+  "8c0e007c": {
+   "decl": "u8 g_sysPeriphBufA[0xc020]"
+  },
+  "8c0ec09c": {
+   "decl": "u8 g_sysPeriphBufB[0xc020]"
+  },
+  "8c0f80bc": {
+   "decl": "u8 g_sysCfgInitArea[0x40]"
+  },
+  "8c1138c8": {
+   "decl": "u32 g_movieLookupTable[255]"
+  },
+  "8c114648": {
+   "decl": "s8 g_movieResolveTable[150]"
+  },
+  "8c1146e0": {
+   "decl": "u32 g_movieSndState[4]"
+  },
+  "8c114c6b": {
+   "decl": "u8 g_movieOpenFlag"
+  },
+  "8c115474": {
+   "decl": "u32 g_cdBufMarks[2]"
+  }
+ }
+}

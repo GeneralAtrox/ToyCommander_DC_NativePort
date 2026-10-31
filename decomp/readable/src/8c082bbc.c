@@ -9,7 +9,7 @@ f32 log10f(f32 x)
 {
     u32 bits;
 
-    bits = f2u(fn_8c093d88(x));
+    bits = f2u(Lib_StreamScaledFloat(x));
     if ((bits & 0x7f800000u) == 0x7f800000u) {
         if ((bits & 0x007fffffu) != 0) {
             g_errno = SHC_ERRNO_NAN;

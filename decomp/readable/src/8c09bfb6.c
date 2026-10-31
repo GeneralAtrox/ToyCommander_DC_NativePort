@@ -45,43 +45,44 @@ static void read_code_entry(u8 *state, s32 entry)
 }
 
 /* Reads a code table header and its entries from the stream: entries 0x80..0xff first, then 0..count-0x81. */
-u32 fn_8c09bfb6(s32 param_1)
+u32 Lib_MovieReadCodeTable(void *state)
 {
-    u8 *state = (u8 *)(uintptr_t)(u32)param_1;
+    s32 param_1 = (s32)(uintptr_t)state;
+    u8 *state_local = (u8 *)(uintptr_t)(u32)param_1;
     u32 found;
     s16 count;
     s32 entry;
     s32 low_count;
 
-    found = fn_8c09b3b0(param_1, (s32)0xa0000105u);
+    found = Stream_ExpectTag(param_1, (s32)0xa0000105u);
     if ((s32)found < 0) {
-        found = fn_8c09b3b0(param_1, (s32)0xa000010au);
+        found = Stream_ExpectTag(param_1, (s32)0xa000010au);
         if ((s32)found < 0) {
             return 0xffffffffu;
         }
         if (found == 0u) {
             return 0u;
         }
-        state[0x5d] = next_byte(state);
-        *(u16 *)(state + 0x5e) = (u16)fn_8c09b220(param_1);
-        fn_8c09b69a(param_1);
+        state_local[0x5d] = next_byte(state_local);
+        *(u16 *)(state_local + 0x5e) = (u16)Lib_ReadU16BE(param_1);
+        Lib_FillPowerTable(param_1);
     }
     if (found == 0u) {
         return 0u;
     }
 
-    fn_8c09b220(param_1);
-    count = (s16)fn_8c09b220(param_1);
-    (*cursor_of(state))++; /* skipped byte */
-    *(u8 **)(state + 0x2a4) = code_entry(state, 0x80);
+    Lib_ReadU16BE(param_1);
+    count = (s16)Lib_ReadU16BE(param_1);
+    (*cursor_of(state_local))++; /* skipped byte */
+    *(u8 **)(state_local + 0x2a4) = code_entry(state_local, 0x80);
 
     for (entry = 0x80; entry < 0x100; entry++) {
-        read_code_entry(state, entry);
+        read_code_entry(state_local, entry);
     }
 
     low_count = count - 0x80;
     for (entry = 0; entry < low_count; entry++) {
-        read_code_entry(state, entry);
+        read_code_entry(state_local, entry);
     }
     return 0u;
 }

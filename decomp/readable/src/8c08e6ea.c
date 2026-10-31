@@ -25,12 +25,14 @@ static u8 *avi_current_stream(u8 *reader)
 
 /* Handles one RIFF chunk of an AVI file: returns 1 to skip the chunk, 0 when it was handled
  * (or a list descended into). */
-u32 fn_8c08e6ea(s32 param_1, u32 param_2, s32 param_3, s32 param_4)
+u32 Lib_MovieParseChunk(void *reader, u32 chunk_id, void *chunk_data, s32 chunk_size)
 {
-    u8 *reader = (u8 *)(uintptr_t)(u32)param_1;
-    u32 fourcc = param_2;
+    s32 param_1 = (s32)(uintptr_t)reader;
+    s32 param_3 = (s32)(uintptr_t)chunk_data;
+    u8 *reader_local = (u8 *)(uintptr_t)(u32)param_1;
+    u32 fourcc = chunk_id;
     s32 data = param_3;
-    s32 size = param_4;
+    s32 size = chunk_size;
     u32 chunk[16] = {0};
     u8 *bytes = (u8 *)chunk;
     u32 first_char = fourcc & 0xff;
@@ -51,28 +53,28 @@ u32 fn_8c08e6ea(s32 param_1, u32 param_2, s32 param_3, s32 param_4)
             size -= 4;
             data += 4;
         }
-        fn_8c08ea28((u32)(uintptr_t)reader, data, size);
+        Lib_MovieWalkChunks((void *)reader_local, (void *)(uintptr_t)data, size);
         return 0;
     }
 
     /* "avih": the main header */
     if (fourcc == 0x68697661) {
-        fn_8c08ed94((u32)(uintptr_t)&chunk[2], (u32)data, 0x38);
-        *avi_word(reader, 0x74) = chunk[2];
-        *avi_word(reader, 0x78) = chunk[3];
-        *avi_word(reader, 0x7c) = chunk[4];
-        *avi_word(reader, 0x80) = chunk[5];
-        *avi_word(reader, 0x84) = chunk[6];
-        *avi_word(reader, 0x68) = chunk[6];
-        *avi_word(reader, 0x88) = chunk[7];
-        *avi_word(reader, 0x8c) = chunk[8];
-        *avi_word(reader, 0x04) = chunk[8];
-        *avi_word(reader, 0x90) = chunk[9];
-        *avi_word(reader, 0x94) = chunk[10];
-        *avi_word(reader, 0x98) = chunk[11];
-        *avi_word(reader, 0xcc) = 0;
-        if ((*avi_word(reader, 0x80) & 0x10) == 0) {
-            *avi_word(reader, 0xac) = 0;
+        Lib_MemCopy((void *)&chunk[2], (void *)(uintptr_t)((u32)data), 0x38);
+        *avi_word(reader_local, 0x74) = chunk[2];
+        *avi_word(reader_local, 0x78) = chunk[3];
+        *avi_word(reader_local, 0x7c) = chunk[4];
+        *avi_word(reader_local, 0x80) = chunk[5];
+        *avi_word(reader_local, 0x84) = chunk[6];
+        *avi_word(reader_local, 0x68) = chunk[6];
+        *avi_word(reader_local, 0x88) = chunk[7];
+        *avi_word(reader_local, 0x8c) = chunk[8];
+        *avi_word(reader_local, 0x04) = chunk[8];
+        *avi_word(reader_local, 0x90) = chunk[9];
+        *avi_word(reader_local, 0x94) = chunk[10];
+        *avi_word(reader_local, 0x98) = chunk[11];
+        *avi_word(reader_local, 0xcc) = 0;
+        if ((*avi_word(reader_local, 0x80) & 0x10) == 0) {
+            *avi_word(reader_local, 0xac) = 0;
             return 1;
         }
         return 0;
@@ -82,16 +84,16 @@ u32 fn_8c08e6ea(s32 param_1, u32 param_2, s32 param_3, s32 param_4)
     if (fourcc == 0x68727473) {
         u32 stream_type;
 
-        fn_8c08ed94((u32)(uintptr_t)chunk, (u32)data, 0x40);
-        stream = avi_stream(reader, (s32)*avi_word(reader, 0xcc));
+        Lib_MemCopy((void *)chunk, (void *)(uintptr_t)((u32)data), 0x40);
+        stream = avi_stream(reader_local, (s32)*avi_word(reader_local, 0xcc));
         *avi_word(stream, 0x58) = chunk[5];
         *avi_word(stream, 0x54) = chunk[6];
         *avi_word(stream, 0x50) = chunk[11];
         *avi_word(stream, 0x10) = chunk[8];
-        *avi_word(stream, 0x04) = *avi_word(reader, 0xcc);
+        *avi_word(stream, 0x04) = *avi_word(reader_local, 0xcc);
         *avi_word(stream, 0x40) = (u32)param_1;
         if (param_1 != 0) {
-            *avi_word(stream, 0x44) = *avi_word(reader, 0xc0);
+            *avi_word(stream, 0x44) = *avi_word(reader_local, 0xc0);
         }
         stream_type = chunk[0];
         if (stream_type == 0x73646976) { /* "vids" */
@@ -110,43 +112,43 @@ u32 fn_8c08e6ea(s32 param_1, u32 param_2, s32 param_3, s32 param_4)
                 chunk[5] -= 1;
             }
             frame_time = Shc_DivU32(chunk[5], chunk[6]);
-            *avi_word(reader, 0xbc) = frame_time;
+            *avi_word(reader_local, 0xbc) = frame_time;
             *avi_word(stream, 0x08) = frame_time;
-            if (*avi_word(reader, 0xb8) == 0xffffffff) {
-                *avi_word(reader, 0xb8) = *avi_word(reader, 0xcc);
+            if (*avi_word(reader_local, 0xb8) == 0xffffffff) {
+                *avi_word(reader_local, 0xb8) = *avi_word(reader_local, 0xcc);
             }
             *avi_word(stream, 0x00) = 2;
-            *avi_word(reader, 0xcc) += 1;
+            *avi_word(reader_local, 0xcc) += 1;
             return 0;
         }
         if (stream_type == 0x73647561) { /* "auds" */
             if (chunk[1] != 0) {
                 return 0;
             }
-            if (*avi_word(reader, 0xb4) == 0xffffffff) {
-                *avi_word(reader, 0xb4) = *avi_word(reader, 0xcc);
+            if (*avi_word(reader_local, 0xb4) == 0xffffffff) {
+                *avi_word(reader_local, 0xb4) = *avi_word(reader_local, 0xcc);
             }
             *avi_word(stream, 0x00) = 1;
         }
-        *avi_word(reader, 0xcc) += 1;
+        *avi_word(reader_local, 0xcc) += 1;
         return 0;
     }
 
     /* "strf": the stream format */
     if (fourcc == 0x66727473) {
-        u32 stream_type = *avi_word(avi_current_stream(reader), 0x00);
+        u32 stream_type = *avi_word(avi_current_stream(reader_local), 0x00);
 
         if (stream_type == 2) {
             /* a BITMAPINFOHEADER at chunk + 0x14 */
             u32 compression;
 
-            fn_8c08ed94((u32)(uintptr_t)&chunk[5], (u32)data, 0x2c);
-            *avi_half(avi_current_stream(reader), 0x30) = (u16)chunk[6];
-            *avi_half(avi_current_stream(reader), 0x32) = (u16)chunk[7];
-            *avi_half(avi_current_stream(reader), 0x34) = *avi_half(bytes, 0x22);
-            *avi_word(avi_current_stream(reader), 0x2c) = chunk[9] != 0 ? 1 : 0;
+            Lib_MemCopy((void *)&chunk[5], (void *)(uintptr_t)((u32)data), 0x2c);
+            *avi_half(avi_current_stream(reader_local), 0x30) = (u16)chunk[6];
+            *avi_half(avi_current_stream(reader_local), 0x32) = (u16)chunk[7];
+            *avi_half(avi_current_stream(reader_local), 0x34) = *avi_half(bytes, 0x22);
+            *avi_word(avi_current_stream(reader_local), 0x2c) = chunk[9] != 0 ? 1 : 0;
             compression = chunk[9];
-            stream = avi_current_stream(reader);
+            stream = avi_current_stream(reader_local);
             if (compression == 0) {
                 *avi_word(stream, 0x38) = 0x20424944; /* "DIB " */
             } else {
@@ -158,12 +160,12 @@ u32 fn_8c08e6ea(s32 param_1, u32 param_2, s32 param_3, s32 param_4)
             /* a WAVEFORMATEX at chunk + 0x2c */
             u8 *format;
 
-            fn_8c08ed94((u32)(uintptr_t)&chunk[11], (u32)data, 0x14);
-            format = avi_current_stream(reader) + 0x2c;
+            Lib_MemCopy((void *)&chunk[11], (void *)(uintptr_t)((u32)data), 0x14);
+            format = avi_current_stream(reader_local) + 0x2c;
             *avi_half(format, 0x12) = *avi_half(bytes, 0x3e);
             *avi_half(format, 0x0e) = *avi_half(bytes, 0x3a);
             *avi_half(format, 0x00) = *avi_half(bytes, 0x2c);
-            stream = avi_current_stream(reader);
+            stream = avi_current_stream(reader_local);
             *avi_word(stream, 0x08) = chunk[12];
             *avi_word(format, 0x04) = chunk[12];
             *avi_half(format, 0x02) = *avi_half(bytes, 0x2e);
@@ -180,8 +182,8 @@ u32 fn_8c08e6ea(s32 param_1, u32 param_2, s32 param_3, s32 param_4)
 
     /* "strn": the stream name */
     if (fourcc == 0x6e727473) {
-        stream = avi_current_stream(reader);
-        fn_8c08ed94((u32)(uintptr_t)(stream + 0x14), (u32)data, 0x18);
+        stream = avi_current_stream(reader_local);
+        Lib_MemCopy((void *)(stream + 0x14), (void *)(uintptr_t)((u32)data), 0x18);
         return 0;
     }
 

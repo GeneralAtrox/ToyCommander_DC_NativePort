@@ -107,8 +107,12 @@ static f32 f_abs(f32 x)
 /* Writes one textured TA vertex at the write pointer r14, with its colour and texture attributes lerped between
  * the two clip attributes at the clip-plane intersection t (where the edge a-b crosses g_nearZ). The vertex is
  * written in TA order: pcw, position, then the attributes by Lib_VtxLerpTexAttr; r14 moves past the two blocks. */
-void fn_8c071b88(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
+void Lib_VtxEmitTexNearCross(const LibClipPos *posA, const LibClipPos *posB, const LibClipTexAttr *attrB, const LibClipTexAttr *attrA)
 {
+    u32 param_1 = (u32)(uintptr_t)posA;
+    u32 param_r5 = (u32)(uintptr_t)posB;
+    u32 param_2 = (u32)(uintptr_t)attrB;
+    u32 param_3 = (u32)(uintptr_t)attrA;
     const Vec3 *a = (const Vec3 *)(uintptr_t)param_1;
     const Vec3 *b = (const Vec3 *)(uintptr_t)param_2;
     u32 saved_r13 = sh4_r(13);

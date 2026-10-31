@@ -34,7 +34,7 @@ static f32 truncateKeepSign(f32 x)
     return u2f(bits | sign);
 }
 
-/* Calls fn_8c09a690 on x, then fn_8c09a518 on that result times param_fr5. Returns the second result. */
+/* Calls Lib_ComputeLog on x, then Lib_MathEvalCosPi on that result times param_fr5. Returns the second result. */
 static f32 callScaled(f32 x, f32 param_fr5, u32 flags4, u32 flags5)
 {
     f32 base;
@@ -45,12 +45,12 @@ static f32 callScaled(f32 x, f32 param_fr5, u32 flags4, u32 flags5)
     sh4_set_r(14, flags5);
     sh4_set_fr(VACC_X, x);
     sh4_set_fr(15, param_fr5);
-    base = fn_8c09a690(x);
+    base = Lib_ComputeLog(x);
     scale = sh4_fr(15);
-    return fn_8c09a518(base * scale);
+    return Lib_MathEvalCosPi(base * scale);
 }
 
-/* Negative param_fr4: the scaled call on -param_fr4, then fn_8c09a458 on the scale. */
+/* Negative param_fr4: the scaled call on -param_fr4, then Lib_FloatScaleByPow2 on the scale. */
 static void callNegative(f32 param_fr4, f32 param_fr5, u32 flags4, u32 flags5)
 {
     f32 result;
@@ -60,26 +60,26 @@ static void callNegative(f32 param_fr4, f32 param_fr5, u32 flags4, u32 flags5)
     }
     result = callScaled(-param_fr4, param_fr5, flags4, flags5);
     sh4_set_fr(VACC_X, result);
-    fn_8c09a458(-1, sh4_fr(15));
+    Lib_FloatScaleByPow2(-1, sh4_fr(15));
 }
 
 /* Scales param_fr4 by param_fr5 through the callees; does nothing for NaN, zero or infinite inputs
  * that the callees do not handle. The registers r12..r14 and fr14, fr15 are restored at the end. */
-void fn_8c093e94(f32 param_fr4, f32 param_fr5)
+void Lib_MathPow(f32 base, f32 exponent)
 {
     u32 entryR12 = sh4_r(12);
     u32 entryR13 = sh4_r(13);
     u32 entryR14 = sh4_r(14);
     f32 entryFr14 = sh4_fr(VACC_X);
     f32 entryFr15 = sh4_fr(15);
-    u32 flags4 = classifyFloat(param_fr4);
-    u32 flags5 = classifyFloat(param_fr5);
+    u32 flags4 = classifyFloat(base);
+    u32 flags5 = classifyFloat(exponent);
 
     if (((flags4 | flags5) & 1u) == 0u && (flags4 & 4u) == 0u && (flags5 & 4u) == 0u) {
         if ((flags4 & 8u) == 0u) {
-            callScaled(param_fr4, param_fr5, flags4, flags5);
+            callScaled(base, exponent, flags4, flags5);
         } else {
-            callNegative(param_fr4, param_fr5, flags4, flags5);
+            callNegative(base, exponent, flags4, flags5);
         }
     }
 

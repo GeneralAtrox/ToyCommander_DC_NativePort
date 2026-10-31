@@ -64,7 +64,7 @@ static void Decoder_Finish(u8 *state, u8 *owner, u32 selector)
     }
 
     if (state[0x1110] > 3u && (state[0x1107] & 2u) == 0u) {
-        fn_8c08ed9a((u32)(uintptr_t)(state + 0x444), 0u, 0x200u);
+        Lib_MemFill(state + 0x444, 0u, 0x200u);
     }
 
     dst = *(u32 **)(state + 0x1080);
@@ -74,7 +74,7 @@ static void Decoder_Finish(u8 *state, u8 *owner, u32 selector)
         fill = *(u32 *)(owner + 0x50);
     }
     if (fill == 0u || fill == 0xffffffffu) {
-        fill = (u32)(uintptr_t)fn_8c09ce38;
+        fill = (u32)(uintptr_t)Lib_DoNothing;
     }
 
     for (i = 0u; i < *(u32 *)(state + 0x2a0); i++) {
@@ -85,58 +85,60 @@ static void Decoder_Finish(u8 *state, u8 *owner, u32 selector)
 }
 
 /* Decodes the command stream of a decoder state: three command groups, then fills the tables. */
-u32 fn_8c09ba54(s32 param_1, s32 param_2)
+u32 Stream_DecodeCommands(void *decoder_state, void *owner)
 {
+    s32 param_1 = (s32)(uintptr_t)decoder_state;
+    s32 param_2 = (s32)(uintptr_t)owner;
     u8 *state = (u8 *)(uintptr_t)(u32)param_1;
-    u8 *owner = (u8 *)(uintptr_t)(u32)param_2;
+    u8 *owner_local = (u8 *)(uintptr_t)(u32)param_2;
     u32 saved_params[2];
     u32 selector = 0u;
     s32 result;
 
-    for (result = (s32)fn_8c09b3b0(param_1, (s32)0xa0000103u); result > 0;
-         result = (s32)fn_8c09b3b0(param_1, (s32)0xa0000103u)) {
+    for (result = (s32)Stream_ExpectTag(param_1, (s32)0xa0000103u); result > 0;
+         result = (s32)Stream_ExpectTag(param_1, (s32)0xa0000103u)) {
         const u32 *params;
 
         selector = Stream_ReadPair(state);
         if (selector == 0u) {
-            fn_8c09b040(param_1, 0);
+            Object_ResetHandlerColumn(param_1, 0);
             continue;
         }
         params = Selector_Params(selector);
-        fn_8c09b080(param_1, (s32)selector, (s32)params[0], (s32)params[2], (s32)params[3], params[1]);
+        Gfx_FillCellColumn((void *)(uintptr_t)param_1, (s32)selector, (s32)params[0], params[1], (s32)params[2], (s32)params[3]);
     }
     if (result >= 0) {
-        Decoder_Finish(state, owner, selector);
+        Decoder_Finish(state, owner_local, selector);
         return 0u;
     }
 
-    for (result = (s32)fn_8c09b3b0(param_1, (s32)0xa000010bu); result > 0;
-         result = (s32)fn_8c09b3b0(param_1, (s32)0xa000010bu)) {
+    for (result = (s32)Stream_ExpectTag(param_1, (s32)0xa000010bu); result > 0;
+         result = (s32)Stream_ExpectTag(param_1, (s32)0xa000010bu)) {
         const u32 *params;
         u32 arg;
 
         selector = Stream_ReadPair(state);
         arg = Stream_ReadByte(state);
         if (selector == 0u) {
-            fn_8c09b040(param_1, (s32)arg);
+            Object_ResetHandlerColumn(param_1, (s32)arg);
             continue;
         }
         params = Selector_Params(selector);
         saved_params[1] = (u32)(uintptr_t)params;
         saved_params[0] = (u32)(uintptr_t)params;
         if (selector > 21u) {
-            fn_8c09b164(param_1, (s32)arg, (s32)params[0], (s32)params[2], params[3], params[1]);
+            Shc_FillRowPattern((void *)(uintptr_t)param_1, (s32)arg, (s32)params[0], params[1], (s32)params[2], params[3]);
         } else {
-            fn_8c09b080(param_1, (s32)arg, (s32)params[0], (s32)params[2], (s32)params[3], params[1]);
+            Gfx_FillCellColumn((void *)(uintptr_t)param_1, (s32)arg, (s32)params[0], params[1], (s32)params[2], (s32)params[3]);
         }
     }
     if (result >= 0) {
-        Decoder_Finish(state, owner, selector);
+        Decoder_Finish(state, owner_local, selector);
         return 0u;
     }
 
-    for (result = (s32)fn_8c09b3b0(param_1, (s32)0xa000010eu); result > 0;
-         result = (s32)fn_8c09b3b0(param_1, (s32)0xa000010eu)) {
+    for (result = (s32)Stream_ExpectTag(param_1, (s32)0xa000010eu); result > 0;
+         result = (s32)Stream_ExpectTag(param_1, (s32)0xa000010eu)) {
         u32 kind = Stream_ReadPair(state);
         u32 a = Stream_ReadByte(state);
         u32 b = Stream_ReadByte(state);
@@ -144,12 +146,12 @@ u32 fn_8c09ba54(s32 param_1, s32 param_2)
         u32 d = Stream_ReadByte(state);
 
         if (kind == 0u) {
-            fn_8c09b040(param_1, 0);
+            Object_ResetHandlerColumn(param_1, 0);
             continue;
         }
-        fn_8c09b080(param_1, (s32)kind, (s32)a, (s32)c, (s32)d, b);
+        Gfx_FillCellColumn((void *)(uintptr_t)param_1, (s32)kind, (s32)a, b, (s32)c, (s32)d);
     }
-    Decoder_Finish(state, owner, selector);
+    Decoder_Finish(state, owner_local, selector);
     (void)saved_params;
     return 0u;
 }

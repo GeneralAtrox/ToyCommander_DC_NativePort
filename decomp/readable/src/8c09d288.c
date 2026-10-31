@@ -78,10 +78,9 @@ static void sq_pref(u32 addr)
  * wanted, stores the record and its table value back into ctx, then decodes
  * count blocks of eight packed table lookups into the output words and tail-calls
  * the function whose address the table value gives. */
-void fn_8c09d288(u32 param_1, s32 param_2)
+void Lib_DecodeChain(u32 ctx, s32 wanted)
 {
-    u32 ctx = param_1;
-    u32 wanted = (u32)param_2;
+    u32 wanted_local = (u32)wanted;
     u32 lut = sh4_r(8);
     u32 jump = sh4_r(9);
     u32 code = sh4_r(10);
@@ -109,7 +108,7 @@ void fn_8c09d288(u32 param_1, s32 param_2)
         record = record + 8u;
         next_header = load_s16(record);
         table_value = load_u32(table + (u32)(next_header >> 1));
-        if ((next_header & 1) != 0 || table_value != wanted) {
+        if ((next_header & 1) != 0 || table_value != wanted_local) {
             break;
         }
         count = count + load_u8(record + 2u);

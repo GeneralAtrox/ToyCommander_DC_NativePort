@@ -10,8 +10,10 @@ static f32 canon_den(f32 x)
 }
 
 /* Returns 1 when the two float triples (x, y, z) at param_1 and param_2 are equal, else 0. */
-u32 fn_8c073744(u32 param_1, u32 param_2)
+u32 Lib_CompareVec3(void *vecA, void *vecB)
 {
+    u32 param_1 = (u32)(uintptr_t)vecA;
+    u32 param_2 = (u32)(uintptr_t)vecB;
     f32 *a = (f32 *)(uintptr_t)param_1;
     f32 *b = (f32 *)(uintptr_t)param_2;
 

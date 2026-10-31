@@ -18,17 +18,19 @@ static s32 ReadCodeDelta(u8 *state, u8 **codes, s8 **picks)
 /* Skips the entries after the header whose slot value is key, and stops at the first entry with bit 0 set or
  * a different slot value. The stop entry and its value are kept at state + 4 and state + 0x10; the run of
  * colour words that follows is written from the input words, and the handler at state + 0x10 is then called. */
-void fn_8c09d660(u32 param_1, s32 param_2)
+void Toy_ReadStreamDelta(u8 *state, u8 **codes, s8 **picks)
 {
+    u32 param_1 = (u32)(uintptr_t)state;
+    (void)codes;
+    s32 param_2 = (s32)(uintptr_t)picks;
     typedef void (*HandlerFn)(u32, u32, u32, u32, f32, f32, f32, f32, f32, f32, f32, f32);
 
-    u8 *state;
     u8 *head;
     u8 *entry;
     u8 *slot_table;
     u32 *delta_table;
-    u8 *codes;
-    s8 *picks;
+    u8 *codes_local;
+    s8 *picks_local;
     u32 *input;
     u32 *output;
     u32 pair_sum;
@@ -46,11 +48,10 @@ void fn_8c09d660(u32 param_1, s32 param_2)
     u32 target;
     HandlerFn handler;
 
-    state = (u8 *)(uintptr_t)param_1;
     key = (u32)param_2;
     delta_table = (u32 *)(uintptr_t)sh4_r(8);
-    picks = (s8 *)(uintptr_t)sh4_r(9);
-    codes = (u8 *)(uintptr_t)sh4_r(10);
+    picks_local = (s8 *)(uintptr_t)sh4_r(9);
+    codes_local = (u8 *)(uintptr_t)sh4_r(10);
     single_sum = sh4_r(11);
     pair_sum = sh4_r(12);
     input = (u32 *)(uintptr_t)sh4_r(13);
@@ -78,11 +79,11 @@ void fn_8c09d660(u32 param_1, s32 param_2)
     count = total >> 1;
 
     do {
-        delta_a = ReadCodeDelta(state, &codes, &picks);
+        delta_a = ReadCodeDelta(state, &codes_local, &picks_local);
         pair_sum += delta_table[delta_a - 128];
-        delta_b = ReadCodeDelta(state, &codes, &picks);
+        delta_b = ReadCodeDelta(state, &codes_local, &picks_local);
         pair_sum += delta_table[delta_b - 128] << 16;
-        delta_c = ReadCodeDelta(state, &codes, &picks);
+        delta_c = ReadCodeDelta(state, &codes_local, &picks_local);
         word = input[0];
         single_sum += delta_table[delta_c];
         /* bits 8..15 of the input word also go to the alpha byte */
@@ -96,8 +97,8 @@ void fn_8c09d660(u32 param_1, s32 param_2)
     } while (--count != 0);
 
     target = *(u32 *)(state + 0x10);
-    sh4_set_r(9, (u32)(uintptr_t)picks);
-    sh4_set_r(10, (u32)(uintptr_t)codes);
+    sh4_set_r(9, (u32)(uintptr_t)picks_local);
+    sh4_set_r(10, (u32)(uintptr_t)codes_local);
     sh4_set_r(11, single_sum);
     sh4_set_r(12, pair_sum);
     sh4_set_r(13, (u32)(uintptr_t)input);

@@ -25,7 +25,7 @@ static void sq_pref_flush(u32 addr, u32 first)
  * words are written, each a running sum of table deltas and input words. Each op byte has bit 0 set to take
  * its next record from the record-select stream; its upper bits index the delta table. The handler is
  * tail-called with the block, the remaining count and the last record pointer. */
-void fn_8c09d080(u32 param_1, s32 param_2)
+void Sq_PrefFlush(u32 addr, u32 first)
 {
     typedef void (*RecordHandler)(u32 block, u32 count, u32 handler, u32 cursor);
     u32 *params;
@@ -52,8 +52,8 @@ void fn_8c09d080(u32 param_1, s32 param_2)
     u32 delta_a;
     u32 delta_b;
 
-    params = (u32 *)(uintptr_t)param_1;
-    key = (u32)param_2;
+    params = (u32 *)(uintptr_t)addr;
+    key = first;
     deltas = (u32 *)(uintptr_t)sh4_r(8);
     select = (u8 *)(uintptr_t)sh4_r(9);
     op_ptr = (u8 *)(uintptr_t)sh4_r(10);
@@ -125,5 +125,5 @@ void fn_8c09d080(u32 param_1, s32 param_2)
     sh4_set_r(11, running);
     sh4_set_r(13, (u32)(uintptr_t)in_words);
     sh4_set_r(14, (u32)(uintptr_t)out);
-    ((RecordHandler)(uintptr_t)handler)(param_1, count, handler, tail_ptr);
+    ((RecordHandler)(uintptr_t)handler)(addr, count, handler, tail_ptr);
 }

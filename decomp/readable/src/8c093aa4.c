@@ -74,7 +74,7 @@ static f32 eval_input(f32 x)
     sh4_set_r(13, sign_bit);
     sh4_set_fr(14, base);
     sh4_set_fr(15, probe);
-    fn_8c093c84((u32)(uintptr_t)&status, probe, table_f32(0x50));
+    Lib_MathDivRem(&status, probe, table_f32(0x50));
     sign_bit = sh4_r(13);
     numer = sh4_fr(12);
     base = sh4_fr(14);
@@ -86,11 +86,11 @@ static f32 eval_input(f32 x)
     } else if (status == 1u || status == 2u) {
         numer = table_f32(0x9c) + probe;
         base = base + table_f32(0x3c);
-        sh4_set_r(14, (u32)(uintptr_t)fn_8c0995b4);
+        sh4_set_r(14, (u32)(uintptr_t)Fn_PolyHorner5);
         sh4_set_fr(12, numer);
         sh4_set_fr(13, denom);
         sh4_set_fr(14, base);
-        callee_ret = fn_8c09a458(-2, probe);
+        callee_ret = Lib_FloatScaleByPow2(-2, probe);
         numer = sh4_fr(12);
         denom = sh4_fr(13);
         base = sh4_fr(14);
@@ -100,11 +100,11 @@ static f32 eval_input(f32 x)
     } else if (status == 3u || status == 4u) {
         numer = table_f32(0x98) + probe;
         base = base + table_f32(0x40);
-        sh4_set_r(14, (u32)(uintptr_t)fn_8c0995b4);
+        sh4_set_r(14, (u32)(uintptr_t)Fn_PolyHorner5);
         sh4_set_fr(12, numer);
         sh4_set_fr(13, denom);
         sh4_set_fr(14, base);
-        callee_ret = fn_8c09a458(-1, probe);
+        callee_ret = Lib_FloatScaleByPow2(-1, probe);
         numer = sh4_fr(12);
         denom = sh4_fr(13);
         base = sh4_fr(14);
@@ -128,11 +128,11 @@ static f32 eval_input(f32 x)
         return table_f32(0x50);
     }
 
-    sh4_set_r(14, (u32)(uintptr_t)fn_8c0995b4);
+    sh4_set_r(14, (u32)(uintptr_t)Fn_PolyHorner5);
     sh4_set_fr(12, numer);
     sh4_set_fr(13, denom);
     sh4_set_fr(14, base);
-    callee_ret = fn_8c0995b4(arg);
+    callee_ret = Fn_PolyHorner5(arg);
     sign_bit = sh4_r(13);
     base = sh4_fr(14);
     result = base + callee_ret;
@@ -144,7 +144,7 @@ static f32 eval_input(f32 x)
 
 /* Returns a value for the float x: the sign-aware limit of a function of |x|, with the NaN and
  * huge/infinite special cases. Callee-saved registers keep their entry values. */
-f32 fn_8c093aa4(f32 param_fr4)
+f32 Lib_MathAtan(f32 tangent)
 {
     u32 saved_r13 = sh4_r(13);
     u32 saved_r14 = sh4_r(14);
@@ -152,7 +152,7 @@ f32 fn_8c093aa4(f32 param_fr4)
     f32 saved_fr13 = sh4_fr(13);
     f32 saved_fr14 = sh4_fr(14);
     f32 saved_fr15 = sh4_fr(15);
-    f32 result = eval_input(param_fr4);
+    f32 result = eval_input(tangent);
 
     sh4_set_r(13, saved_r13);
     sh4_set_r(14, saved_r14);

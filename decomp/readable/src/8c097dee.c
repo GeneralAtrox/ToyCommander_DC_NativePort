@@ -125,7 +125,7 @@ void Sdk_MovieReaderPrefetch(void *reader, void *file, u32 position, u32 bytes)
         }
         chunk = ptr_at(rd, 0x38);
         if (is_type_5_or_7(*word_at(rd, 0x10)) && *word_at(rd, 0x44) == 0) {
-            fn_8c08ed9a((u32)(uintptr_t)chunk, 0, (u32)(*word_at(rd, 0x1a8) * 12));
+            Lib_MemFill((void *)chunk, 0, (u32)(*word_at(rd, 0x1a8) * 12));
         } else {
             for (i = 0; i < *word_at(rd, 0x44); i++) {
                 chunk[9] &= 0xfc;
@@ -133,8 +133,8 @@ void Sdk_MovieReaderPrefetch(void *reader, void *file, u32 position, u32 bytes)
             }
         }
     } else {
-        fn_8c08ed9a((u32)(uintptr_t)total, 0, 32 * sizeof(s32));
-        fn_8c08ed9a((u32)(uintptr_t)done, 0, 32 * sizeof(s32));
+        Lib_MemFill((void *)total, 0, 32 * sizeof(s32));
+        Lib_MemFill((void *)done, 0, 32 * sizeof(s32));
 
         /* Frames (or units) of each stream up to position. */
         for (i = 0; i < *word_at(mf, 4); i++) {
@@ -208,8 +208,8 @@ void Sdk_MovieReaderPrefetch(void *reader, void *file, u32 position, u32 bytes)
     }
 
     *word_at(rd, 0x174) = 0;
-    fn_8c097d14((u32)(uintptr_t)rd, first);
-    fn_8c0990f6((u32)(uintptr_t)rd);
+    Lib_MovieSeekEntry((void *)rd, first);
+    Lib_TableForEachNode((void *)rd);
 
     if (bytes == 0xfffffffdu) {
         return;
@@ -223,14 +223,14 @@ void Sdk_MovieReaderPrefetch(void *reader, void *file, u32 position, u32 bytes)
     }
     prefetch = (u32)((s32)amount >> 11) << 11;
     if (prefetch != 0) {
-        fn_8c098388((u32)(uintptr_t)rd, prefetch);
+        Lib_MovieScanStream((void *)rd, prefetch);
         type = *word_at(rd, 0x10);
         if (type == 6 || type == 7) {
             Lib_MovieDrainStream(ptr_at(mf, 0x6c), 1);
         }
-        fn_8c098388((u32)(uintptr_t)rd, 0);
+        Lib_MovieScanStream((void *)rd, 0);
     }
-    fn_8c097cf0((s32)(uintptr_t)rd);
+    Cd_RoundRecordSize((u8 *)(uintptr_t)((s32)(uintptr_t)rd));
 
     if (last <= 0) {
         return;

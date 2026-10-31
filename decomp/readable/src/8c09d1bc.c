@@ -59,9 +59,9 @@ static void select_entry(u32 ctl, u32 *stream, u32 *selector)
 
 /* Walks the record chain for the first record that stops the search, then decodes the packed stream into 8-byte
  * output words, and finally calls the function whose address the search stopped on. */
-void fn_8c09d1bc(u32 param_1, s32 param_2)
+void Gfx_DecodeVertices(u32 control_block, s32 search_key)
 {
-    u32 ctl = param_1;
+    u32 ctl = control_block;
     u32 lut = sh4_r(8);
     u32 selector = sh4_r(9);
     u32 stream = sh4_r(10);
@@ -89,7 +89,7 @@ void fn_8c09d1bc(u32 param_1, s32 param_2)
         record += 8u;
         next_flags = dec_read_s16(record);
         value = dec_read_u32(search_table + (u32)(next_flags >> 1));
-        if ((next_flags & 1) != 0 || value != (u32)param_2) {
+        if ((next_flags & 1) != 0 || value != (u32)search_key) {
             break;
         }
         prev_count = dec_read_u8(record + 2u);
@@ -166,5 +166,5 @@ void fn_8c09d1bc(u32 param_1, s32 param_2)
     sh4_set_r(13, values);
     sh4_set_r(14, out);
     call_target = (void (*)(u32, u32, u32, u32))(uintptr_t)dec_read_u32(ctl + 0x10u);
-    call_target(param_1, count, dec_read_u32(ctl + 0x10u), lane_pair);
+    call_target(control_block, count, dec_read_u32(ctl + 0x10u), lane_pair);
 }

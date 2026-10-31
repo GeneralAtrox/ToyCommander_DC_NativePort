@@ -2,10 +2,8 @@
 
 /* Steps a 32-bit XNOR shift register (taps at bits 0, 1, 21 and 31) `steps` times
  * and returns the resulting state byte-swapped. */
-u32 fn_8c09b254(u32 param_1, u32 param_2)
+u32 Lib_RandomAdvance(u32 state, u32 steps)
 {
-    u32 state = param_1;
-    u32 steps = param_2;
     u32 i;
 
     for (i = 0; i < steps; i++) {

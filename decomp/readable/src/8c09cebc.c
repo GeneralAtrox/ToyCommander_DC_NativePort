@@ -41,10 +41,10 @@ static void jump_to_entry(s32 param_1, u32 count, u32 entry, u32 record, u32 src
  * param_2, summing their count bytes. The record it stops at is kept in *(param_1 + 4), its entry in
  * *(param_1 + 0x10). The summed count is a number of words copied from r13 to the store queue at r14; then it
  * tail-jumps to the entry. */
-void fn_8c09cebc(s32 param_1, s32 param_2)
+void Lib_MovieDrainStreamQueue(u8 *ctx, s32 key)
 {
-    u8 *ctx = (u8 *)(uintptr_t)(u32)param_1;
-    u32 key = (u32)param_2;
+    s32 param_1 = (s32)(uintptr_t)ctx;
+    u32 key_local = (u32)key;
     u32 table = *(u32 *)(ctx + 0x08);
     u8 *record = (u8 *)(uintptr_t)*(u32 *)(ctx + 0x04);
     u32 src = sh4_r(13);
@@ -63,7 +63,7 @@ void fn_8c09cebc(s32 param_1, s32 param_2)
         header = *(s16 *)record;
         index = (s32)header >> 1;
         entry = *(u32 *)(uintptr_t)(table + (u32)index);
-        if ((header & 1) != 0 || entry != key) {
+        if ((header & 1) != 0 || entry != key_local) {
             break;
         }
         count += record[2];

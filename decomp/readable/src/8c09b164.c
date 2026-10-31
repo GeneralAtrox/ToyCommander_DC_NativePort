@@ -4,10 +4,13 @@
  * the row stride (byte 0x59, plus one), for the row count at word 0x2a0. Rows that are not a multiple of
  * param_r7 get one value, multiples of param_r7 but not of param_s1 another, the rest a value chosen by
  * param_3 and param_4; all three come from constant tables after g_hugeVal. */
-void fn_8c09b164(s32 param_1, s32 param_2, s32 param_3, s32 param_4, u32 param_s1, u32 param_r7)
+void Shc_FillRowPattern(void *object, u32 start_index, u32 column, u32 table_row, u32 minor_period, u32 major_period)
 {
+    s32 param_1 = (s32)(uintptr_t)object;
+    s32 param_3 = column;
+    s32 param_4 = minor_period;
     u8 *obj = (u8 *)(uintptr_t)(u32)param_1;
-    u32 index = (u32)param_2;
+    u32 index = start_index;
     const u32 *tables = (const u32 *)((const u8 *)g_hugeVal + 0x494);
     u32 plain_value = tables[param_4 * 4 + param_3];
     u32 minor_value = tables[0x10 + param_3];
@@ -18,9 +21,9 @@ void fn_8c09b164(s32 param_1, s32 param_2, s32 param_3, s32 param_4, u32 param_s
         u32 *grid;
         u32 value;
 
-        if (Shc_ModU32(param_r7, row) != 0) {
+        if (Shc_ModU32(table_row, row) != 0) {
             value = major_value;
-        } else if (Shc_ModU32(param_s1, row) != 0) {
+        } else if (Shc_ModU32(major_period, row) != 0) {
             value = minor_value;
         } else {
             value = plain_value;

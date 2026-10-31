@@ -31,10 +31,14 @@ static void queue_refill(u32 record)
 }
 
 /* Clips the segment from param_2 to param_1 at the near plane (x = g_nearZ). Writes the plane terms and the
- * crossing point's y and z, scaled by 1/g_nearZ, into the record at r14; then calls fn_8c074e08 with the
+ * crossing point's y and z, scaled by 1/g_nearZ, into the record at r14; then calls Lib_VtxLerpPos with the
  * crossing parameter t. */
-void fn_8c070b30(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
+void Lib_ClipStripColorCrossNear(const LibClipPos *startPos, const LibClipColor *startColor, const LibClipPos *endPos, const LibClipColor *endColor)
 {
+    u32 param_1 = (u32)(uintptr_t)startPos;
+    u32 param_r5 = (u32)(uintptr_t)startColor;
+    u32 param_2 = (u32)(uintptr_t)endPos;
+    u32 param_3 = (u32)(uintptr_t)endColor;
     Vec3 *start = (Vec3 *)(uintptr_t)param_1;
     Vec3 *end = (Vec3 *)(uintptr_t)param_2;
     u32 saved_r13 = sh4_r(13);
@@ -61,7 +65,7 @@ void fn_8c070b30(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
     out[2] = z_at_near * inv_near_z;
 
     sh4_set_r(13, record);
-    fn_8c074e08((s32)record, param_r5, param_3, t);
+    Lib_VtxLerpPos((s32)record, param_r5, param_3, t);
 
     record = sh4_r(14);
     *(u32 *)(uintptr_t)record = 0xe0000000u;

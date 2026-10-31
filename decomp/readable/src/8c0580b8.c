@@ -55,12 +55,10 @@ s32 Debug_Alert(u32 unused_stream, const char *message, u32 unused_r6, s32 no_ex
     line_count = list->count;
     widest_chars = list->max_len;
 
-    box_width = g_defaultFont.glyph_w * Debug_U32ToF32(widest_chars);
-    box_width = box_width + 20.0f;
+    box_width = sh4_fmac(g_defaultFont.glyph_w, Debug_U32ToF32(widest_chars), 20.0f);
 
     line_gap = Debug_U32ToF32(line_count - 1) * 5.0f;
-    text_height = g_defaultFont.glyph_h * Debug_U32ToF32(line_count);
-    text_height = text_height + line_gap;
+    text_height = sh4_fmac(g_defaultFont.glyph_h, Debug_U32ToF32(line_count), line_gap);
     box_height = text_height + 20.0f;
 
     box_left = g_screenWidth * 0.5f - box_width * 0.5f;

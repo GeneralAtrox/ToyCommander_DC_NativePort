@@ -18,10 +18,12 @@ static u32 float_field_equal(const u8 *a, const u8 *b, u32 offset)
 }
 
 /* Compares two records: the id words must match, then each part whose bit is set in the first
- * record's flag byte must match (sub-records through fn_8c073744, the float at 0x2c or 0x30 by value).
+ * record's flag byte must match (sub-records through Lib_CompareVec3, the float at 0x2c or 0x30 by value).
  * Returns 0 when they match and 0xffffffff otherwise. */
-u32 fn_8c073798(u32 param_1, u32 param_2)
+u32 Coll_CompareRecord(void *record, void *other)
 {
+    u32 param_1 = (u32)(uintptr_t)record;
+    u32 param_2 = (u32)(uintptr_t)other;
     const u8 *a;
     const u8 *b;
 
@@ -34,17 +36,17 @@ u32 fn_8c073798(u32 param_1, u32 param_2)
         return 0xffffffffu;
     }
     if ((a[0] & 0x1u) != 0) {
-        if (fn_8c073744(param_1 + 4u, param_2 + 4u) == 0) {
+        if (Lib_CompareVec3((void *)(uintptr_t)(param_1 + 4u), (void *)(uintptr_t)(param_2 + 4u)) == 0) {
             return 0xffffffffu;
         }
     }
     if ((a[0] & 0x2u) != 0) {
-        if (fn_8c073744(param_1 + 0x10u, param_2 + 0x10u) == 0) {
+        if (Lib_CompareVec3((void *)(uintptr_t)(param_1 + 0x10u), (void *)(uintptr_t)(param_2 + 0x10u)) == 0) {
             return 0xffffffffu;
         }
     }
     if ((a[0] & 0x4u) != 0) {
-        if (fn_8c073744(param_1 + 0x1cu, param_2 + 0x1cu) == 0) {
+        if (Lib_CompareVec3((void *)(uintptr_t)(param_1 + 0x1cu), (void *)(uintptr_t)(param_2 + 0x1cu)) == 0) {
             return 0xffffffffu;
         }
     }

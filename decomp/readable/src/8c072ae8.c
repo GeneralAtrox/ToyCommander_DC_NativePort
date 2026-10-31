@@ -26,8 +26,11 @@ static void end_strip(void)
 
 /* Draws the edges of a point strip. Each step takes the next index of the list, runs the vertex callback on the
  * last three points, and when it accepts them draws the points with colour words from g_meshScratchBase. */
-void fn_8c072ae8(u32 param_1, s32 param_2, u32 param_r5)
+void Mesh_DrawStripEdges(void *indices, s32 indexCount, u32 unusedR5)
 {
+    u32 param_1 = (u32)(uintptr_t)indices;
+    u32 param_r5 = indexCount;
+    s32 param_2 = unusedR5;
     const u16 *entry = (const u16 *)(uintptr_t)param_1;
     ScreenPoint *points = g_meshScreenPoints;
     u32 *color_cursor = (u32 *)(g_meshScratchBase + 4);

@@ -4,19 +4,20 @@
 typedef s32 (*SlotLookupFn)(s32 object, u32 key);
 
 /* Looks up the word for (object, key) in the 0x6c-byte rows of 12-byte entries that follow
- * g_movieFrameLag: the row comes from fn_8c08df1c(key), the column from the object's lookup method.
- * Returns the empty function fn_8c08dd30 when the object has no slot for the key. */
-u32 fn_8c08de5e(s32 param_1, u32 param_2)
+ * g_movieFrameLag: the row comes from Lib_MovieResolveValue(key), the column from the object's lookup method.
+ * Returns the empty function Lib_MovieIgnoreKey when the object has no slot for the key. */
+u32 Lib_MovieLookupEntry(void *object, u32 key)
 {
-    u8 *object = (u8 *)(uintptr_t)(u32)param_1;
-    u32 row = (u32)fn_8c08df1c((s32)param_2);
-    SlotLookupFn lookup = *(SlotLookupFn *)(object + 0x3c);
-    s32 slot = lookup(param_1, param_2);
+    s32 param_1 = (s32)(uintptr_t)object;
+    u8 *object_local = (u8 *)(uintptr_t)(u32)param_1;
+    u32 row = (u32)Lib_MovieResolveValue((void *)(uintptr_t)((s32)key));
+    SlotLookupFn lookup = *(SlotLookupFn *)(object_local + 0x3c);
+    s32 slot = lookup(param_1, key);
     u8 *table;
 
     if (slot == -1)
     {
-        return (u32)(uintptr_t)fn_8c08dd30;
+        return (u32)(uintptr_t)Lib_MovieIgnoreKey;
     }
 
     table = (u8 *)&g_movieFrameLag + 4;

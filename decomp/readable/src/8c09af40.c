@@ -40,20 +40,15 @@ static s32 next_step_index(s32 step_index, s32 change)
 /* ADPCM decoder: each input byte holds two 4-bit codes (high nibble left channel, low nibble right channel),
  * giving one 16-bit sample per channel. The predictor and step index of both channels are read from and written
  * back to the two state words, so a stream can be decoded in pieces. */
-void fn_8c09af40(s32 param_1, u32 param_2, u32 param_3, u32 param_4, u32 param_5, u32 param_6)
+void Adpcm_Decode(s32 byte_count, const u8 *src, s16 *left_out, s16 *right_out, s16 *predictor_state, s16 *index_state)
 {
     const u8 *code_table = g_libGripIconPvr + 0x28c;
     const s16 *steps = (const s16 *)(code_table + 0x40);
-    const u8 *src = (const u8 *)(uintptr_t)param_2;
-    s16 *left_out = (s16 *)(uintptr_t)param_3;
-    s16 *right_out = (s16 *)(uintptr_t)param_4;
-    s16 *predictor_state = (s16 *)(uintptr_t)param_5;
-    s16 *index_state = (s16 *)(uintptr_t)param_6;
     s32 predictor_left = predictor_state[0];
     s32 predictor_right = predictor_state[1];
     s32 index_left = index_state[0];
     s32 index_right = index_state[1];
-    u32 byte_count = (u32)param_1;
+    u32 byte_count_local = (u32)byte_count;
 
     do {
         u8 packed = *src;
@@ -73,7 +68,7 @@ void fn_8c09af40(s32 param_1, u32 param_2, u32 param_3, u32 param_4, u32 param_5
         *right_out = (s16)predictor_right;
         right_out++;
         index_right = next_step_index(index_right, (s8)right_entry[2]);
-    } while (--byte_count != 0u);
+    } while (--byte_count_local != 0u);
 
     predictor_state[1] = (s16)predictor_right;
     predictor_state[0] = (s16)predictor_left;

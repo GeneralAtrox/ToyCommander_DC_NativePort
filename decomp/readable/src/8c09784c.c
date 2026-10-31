@@ -62,11 +62,7 @@ s32 Sdk_MovieSndDecodePacked(void *source, void *left, void *right, s32 count)
         block_data = *data;
         remaining -= chunk;
 
-        *decode_state = (u16)fn_8c09acc4(chunk, (u32)(uintptr_t)block_data, (u32)(uintptr_t)left_out,
-                                         (u32)(uintptr_t)right_out, (u32)(uintptr_t)(stream + 0x24),
-                                         (u32)(uintptr_t)(stream + 0x28), (u32)(uintptr_t)(stream + 0x36),
-                                         (s32)(s16)*decode_state, start, (u32)(uintptr_t)stream,
-                                         (u32)(uintptr_t)(stream + 0x3a));
+        *decode_state = (u16)Lib_MovieAudioDecodeNibbles(chunk, block_data, left_out, right_out, stream + 0x24, stream + 0x28, stream + 0x36, (s32)(s16)*decode_state, start, stream, stream + 0x3a);
         left_out += chunk;
         right_out += chunk;
 

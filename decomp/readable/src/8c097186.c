@@ -8,11 +8,13 @@
  * A pending skip is consumed first. Returns the bytes read, or the error
  * code if nothing was read.
  */
-s32 fn_8c097186(u32 param_1, u32 param_2, s32 param_3)
+s32 Lib_MovieReadStream(void *stream, void *dst, s32 size)
 {
+    u32 param_1 = (u32)(uintptr_t)stream;
+    u32 param_2 = (u32)(uintptr_t)dst;
     GDFS gdfs = (GDFS)(uintptr_t)param_1;
-    u8 *dst = (u8 *)(uintptr_t)param_2;
-    s32 remaining = param_3;
+    u8 *dst_local = (u8 *)(uintptr_t)param_2;
+    s32 remaining = size;
     u32 total = 0u;
     u32 *pendingSkip = (u32 *)(g_libGripIconPvr + 0x274);
     u32 *sectorBuf = (u32 *)(g_libGripIconPvr + 0x270);
@@ -25,7 +27,7 @@ s32 fn_8c097186(u32 param_1, u32 param_2, s32 param_3)
     skip = *pendingSkip;
     if (skip != 0u) {
         *pendingSkip = 0u;
-        (void)fn_8c097186(param_1, 0u, (s32)skip);
+        (void)Lib_MovieReadStream((void *)(uintptr_t)param_1, (void *)(uintptr_t)0u, (s32)skip);
     }
 
     if (remaining == 0) {
@@ -39,9 +41,9 @@ s32 fn_8c097186(u32 param_1, u32 param_2, s32 param_3)
         if ((s32)chunk >= remaining) {
             chunk = (u32)remaining;
         }
-        if (dst != NULL) {
-            Sdk_MemCpyDuck(dst, (u8 *)(uintptr_t)(pos + *sectorBuf), chunk);
-            dst += chunk;
+        if (dst_local != NULL) {
+            Sdk_MemCpyDuck(dst_local, (u8 *)(uintptr_t)(pos + *sectorBuf), chunk);
+            dst_local += chunk;
         }
         remaining -= (s32)chunk;
         total = chunk;
@@ -49,25 +51,25 @@ s32 fn_8c097186(u32 param_1, u32 param_2, s32 param_3)
     }
 
     /* Whole sectors directly into the destination. */
-    if (remaining >= FS_SECTOR_SIZE && ((u32)(uintptr_t)dst & 3u) == 0u) {
+    if (remaining >= FS_SECTOR_SIZE && ((u32)(uintptr_t)dst_local & 3u) == 0u) {
         s32 sectors = remaining >> 11;
         u32 bytes = (u32)sectors << 11;
-        if (dst == NULL) {
+        if (dst_local == NULL) {
             (void)gdFsSeek(gdfs, sectors, 1);
         } else {
-            u32 misaligned = (u32)(uintptr_t)dst & 0x1fu;
+            u32 misaligned = (u32)(uintptr_t)dst_local & 0x1fu;
             if (misaligned != 0u) {
-                syCacheOCWB(dst, 1u);
+                syCacheOCWB(dst_local, 1u);
             }
-            syCacheOCI(dst, bytes);
+            syCacheOCI(dst_local, bytes);
             if (misaligned != 0u) {
-                result = gdFsRead(gdfs, sectors, dst);
+                result = gdFsRead(gdfs, sectors, dst_local);
                 if (result >= 0) {
                     result = sectors;
                 }
             } else {
                 do {
-                    result = gdFsReqRd32(gdfs, sectors, dst);
+                    result = gdFsReqRd32(gdfs, sectors, dst_local);
                 } while (result == 0);
             }
             if (result < 0) {
@@ -77,7 +79,7 @@ s32 fn_8c097186(u32 param_1, u32 param_2, s32 param_3)
                 return result;
             }
             bytes = (u32)result << 11;
-            dst += bytes;
+            dst_local += bytes;
         }
         remaining -= (s32)bytes;
         total += bytes;
@@ -103,9 +105,9 @@ s32 fn_8c097186(u32 param_1, u32 param_2, s32 param_3)
             } else {
                 chunk = *bufFill;
             }
-            if (dst != NULL) {
-                Sdk_MemCpyDuck(dst, (void *)(uintptr_t)*sectorBuf, chunk);
-                dst += chunk;
+            if (dst_local != NULL) {
+                Sdk_MemCpyDuck(dst_local, (void *)(uintptr_t)*sectorBuf, chunk);
+                dst_local += chunk;
             }
             remaining -= (s32)chunk;
             *bufPos = chunk;

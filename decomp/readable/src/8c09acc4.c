@@ -51,8 +51,16 @@ static u32 average_s16(u32 x, u32 y)
 
 /* Decodes count pairs of 16-bit samples from packed 4-bit codes. The predictors, step indices, last code byte,
  * saved value and source position are read from the caller's words and written back when done. */
-s32 fn_8c09acc4(s32 param_1, u32 param_2, u32 param_3, u32 param_4, u32 param_5, u32 param_6, u32 param_7, s32 param_8, u32 param_9, u32 param_10, u32 param_11)
+s32 Lib_MovieAudioDecodeNibbles(s32 pairCount, void *codes, void *outLeft, void *outRight, void *predPair, void *indexPair, void *lastCodeWord, s32 needCode, u32 tick, void *srcPos, void *savedWord)
 {
+    u32 param_2 = (u32)(uintptr_t)codes;
+    u32 param_3 = (u32)(uintptr_t)outLeft;
+    u32 param_4 = (u32)(uintptr_t)outRight;
+    u32 param_5 = (u32)(uintptr_t)predPair;
+    u32 param_6 = (u32)(uintptr_t)indexPair;
+    u32 param_7 = (u32)(uintptr_t)lastCodeWord;
+    u32 param_10 = (u32)(uintptr_t)srcPos;
+    u32 param_11 = (u32)(uintptr_t)savedWord;
     const u8 *step_table = (const u8 *)g_libGripIconPvr + 0x28c;
     s16 *pred_pair = (s16 *)(uintptr_t)param_5;
     s16 *index_pair = (s16 *)(uintptr_t)param_6;
@@ -62,9 +70,8 @@ s32 fn_8c09acc4(s32 param_1, u32 param_2, u32 param_3, u32 param_4, u32 param_5,
     s8 *src = (s8 *)(uintptr_t)param_2;
     u16 *out_first = (u16 *)(uintptr_t)param_3;
     u16 *out_second = (u16 *)(uintptr_t)param_4;
-    s32 count = param_1;
-    s32 flag = param_8;
-    u32 tick = param_9;
+    s32 count = pairCount;
+    s32 flag = needCode;
     u32 pred_a = (u32)(s32)pred_pair[0];
     u32 pred_b = (u32)(s32)pred_pair[1];
     s32 index_a = index_pair[0];

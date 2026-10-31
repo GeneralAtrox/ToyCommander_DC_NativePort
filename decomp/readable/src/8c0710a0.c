@@ -40,12 +40,12 @@ static void copy_queue_word(u32 dst, u32 src)
 
 /* Clips the edge from param_1 to param_2 against the near plane, writes the clipped TA vertex at the write
  * pointer r14 with its attributes lerped between attr_a and attr_b, and advances r14 past it. */
-void fn_8c0710a0(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
+void Lib_ClipStripTexNearHit(u32 fromPos, u32 toPos, u32 attrB, u32 attrA)
 {
-    const Vec3 *from = (const Vec3 *)(uintptr_t)param_1;
-    const Vec3 *to = (const Vec3 *)(uintptr_t)param_2;
-    const LibClipTexAttr *attr_a = (const LibClipTexAttr *)(uintptr_t)param_r5;
-    const LibClipTexAttr *attr_b = (const LibClipTexAttr *)(uintptr_t)param_3;
+    const Vec3 *from = (const Vec3 *)(uintptr_t)fromPos;
+    const Vec3 *to = (const Vec3 *)(uintptr_t)attrB;
+    const LibClipTexAttr *attr_a = (const LibClipTexAttr *)(uintptr_t)toPos;
+    const LibClipTexAttr *attr_b = (const LibClipTexAttr *)(uintptr_t)attrA;
     u32 saved_r13 = sh4_r(13);
     u32 vtx_addr = sh4_r(14);
     LibPvrVertexTexF *vtx = (LibPvrVertexTexF *)(uintptr_t)vtx_addr;

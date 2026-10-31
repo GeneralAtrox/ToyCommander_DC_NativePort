@@ -25,10 +25,10 @@ static f32 horner6(f32 x, f32 c, const void *table, u32 offset)
 
 /* Special inputs (NaN, zero, |x| >= 2^15) return a constant from the data tables. Otherwise x is split into a
  * whole part n and a fraction in about [-0.5, 0.5]; a rational function of the fraction is divided and passed
- * to fn_8c09a458 with n. */
-f32 fn_8c09a518(f32 param_fr4)
+ * to Lib_FloatScaleByPow2 with n. */
+f32 Lib_MathEvalCosPi(f32 x)
 {
-    u32 param_bits = f2u(param_fr4);
+    u32 param_bits = f2u(x);
     s32 exponent;
     f32 scaled;
     u32 scaled_bits;
@@ -40,14 +40,14 @@ f32 fn_8c09a518(f32 param_fr4)
     u32 frac_bits;
     s32 frac_exp;
     f32 frac;
-    f32 x;
+    f32 x_local;
     f32 numerator;
     f32 denominator;
 
     if ((param_bits & 0x7fffffffu) > 0x7f800000u) {
         return data_f32(g_strImageDecodeNoName, 0x58u);
     }
-    if (param_fr4 == 0.0f) {
+    if (x == 0.0f) {
         return data_f32(g_strImageDecodeNoName, 0x64u);
     }
     exponent = (s32)((param_bits & 0x7f800000u) >> 23) - 127;
@@ -58,7 +58,7 @@ f32 fn_8c09a518(f32 param_fr4)
         return data_f32(g_strImageDecodeNoName, 0x60u);
     }
 
-    scaled = param_fr4 * data_f32(g_hugeVal, 0x200u);
+    scaled = x * data_f32(g_hugeVal, 0x200u);
     scaled_bits = f_bits(scaled);
     sign = scaled_bits & 0x80000000u;
     word = scaled_bits;
@@ -83,8 +83,8 @@ f32 fn_8c09a518(f32 param_fr4)
     }
     frac = u2f(frac_bits);
 
-    x = data_f32(g_strImageDecodeNoName, 0x88u) * frac;
-    numerator = horner6(x, data_f32(g_hugeVal, 0x1c8u), g_hugeVal, 0x1ccu);
-    denominator = horner6(x, data_f32(g_hugeVal, 0x1e4u), g_hugeVal, 0x1e8u);
-    return fn_8c09a458((s32)n, numerator / denominator);
+    x_local = data_f32(g_strImageDecodeNoName, 0x88u) * frac;
+    numerator = horner6(x_local, data_f32(g_hugeVal, 0x1c8u), g_hugeVal, 0x1ccu);
+    denominator = horner6(x_local, data_f32(g_hugeVal, 0x1e4u), g_hugeVal, 0x1e8u);
+    return Lib_FloatScaleByPow2((s32)n, numerator / denominator);
 }

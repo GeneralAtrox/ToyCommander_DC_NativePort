@@ -24,12 +24,16 @@ typedef struct SpanState {
  * and destination (r13) by the merged length, computes the red/blue (r12) and alpha (r11, in bits 8..15 and
  * 24..31) differences between the last source pixel and the one a row above it, and calls the next command's
  * handler. */
-void fn_8c09cf04(s32 param_1, s32 param_2)
+void Gfx_SpanDispatch(void *state, u32 mergeHandler)
 {
-    SpanState *state = (SpanState *)(uintptr_t)param_1;
+    s32 state_addr = (s32)(uintptr_t)state;
+    s32 mergeHandler_addr = mergeHandler;
+    s32 param_1 = state_addr;
+    s32 param_2 = mergeHandler_addr;
+    SpanState *state_local = (SpanState *)(uintptr_t)param_1;
     u32 dst = sh4_r(13);
     u32 src = sh4_r(14);
-    const SpanCmd *cmd = state->cmd;
+    const SpanCmd *cmd = state_local->cmd;
     u32 count = cmd->count;
     u32 handler;
     u32 bytes;
@@ -45,7 +49,7 @@ void fn_8c09cf04(s32 param_1, s32 param_2)
 
     for (;;) {
         cmd++;
-        handler = *(const u32 *)(state->handlers + (cmd->op >> 1));
+        handler = *(const u32 *)(state_local->handlers + (cmd->op >> 1));
         if ((cmd->op & 1) != 0) {
             break;
         }
@@ -55,8 +59,8 @@ void fn_8c09cf04(s32 param_1, s32 param_2)
         count += cmd->count;
     }
 
-    state->cmd = cmd;
-    state->handler = handler;
+    state_local->cmd = cmd;
+    state_local->handler = handler;
 
     bytes = count << 3;
     src += bytes;
@@ -64,7 +68,7 @@ void fn_8c09cf04(s32 param_1, s32 param_2)
 
     last = (const u32 *)(uintptr_t)src - 1;
     pixel = *last;
-    above = last[-state->stride];
+    above = last[-state_local->stride];
 
     rb_delta = (pixel & 0x00ff00ffu) - (above & 0x00ff00ffu);
     ag_delta = ((pixel >> 16) & 0xff00u) - ((above >> 16) & 0xff00u);
@@ -75,5 +79,5 @@ void fn_8c09cf04(s32 param_1, s32 param_2)
     sh4_set_r(13, dst);
     sh4_set_r(14, src);
 
-    ((SpanHandler)(uintptr_t)state->handler)(state, bytes, state->handler, cmd);
+    ((SpanHandler)(uintptr_t)state_local->handler)(state_local, bytes, state_local->handler, cmd);
 }

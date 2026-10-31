@@ -2,12 +2,13 @@
 
 /* Reads the next big-endian 16-bit word from a decoder's input stream, unscrambling each byte by XOR with the
  * next byte of the 4-byte rolling key, and advances the stream by two bytes. */
-s32 fn_8c09b366(s32 param_1)
+s32 Lib_MovieReadKeyedWord(s32 decoder_addr)
 {
-    u8 *decoder = (u8 *)(uintptr_t)param_1;
-    u32 *stream_pos = (u32 *)(decoder + 0x1044);
-    u8 *key = decoder + 0x10f8;
-    u32 *key_index = (u32 *)(decoder + 0x10fc);
+    s32 param_1 = decoder_addr;
+    u8 *decoder_local = (u8 *)(uintptr_t)param_1;
+    u32 *stream_pos = (u32 *)(decoder_local + 0x1044);
+    u8 *key = decoder_local + 0x10f8;
+    u32 *key_index = (u32 *)(decoder_local + 0x10fc);
     u8 *src = (u8 *)(uintptr_t)*stream_pos;
     u32 high;
     u32 low;

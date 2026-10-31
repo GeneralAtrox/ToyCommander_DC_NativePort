@@ -41,7 +41,7 @@ u32 Sdk_MovieSystemInit(s32 arg0, s32 arg1, s32 arg2)
             *slot = NULL;
             return 0xffffffffu;
         }
-        fn_8c08ed9a((u32)(uintptr_t)buffers->frames, 0u, total);
+        Lib_MemFill(buffers->frames, 0u, total);
         buffers->entries = buffers->frames + frames_size;
         buffers->blocks = buffers->entries + entries_size;
     }

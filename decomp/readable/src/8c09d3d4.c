@@ -60,7 +60,7 @@ static void call_callee(u32 callee, u32 arg0, u32 arg1, u32 arg2, u32 arg3)
 
 /* Decodes a run of output words: each step reads one code byte from the code stream, takes its bit to pick
  * the next code stream, and adds a table entry to the running sum. */
-void fn_8c09d3d4(u32 param_1, s32 param_2)
+void Lib_UnpackDeltaRun(u32 decoder, s32 key)
 {
     u32 table = sh4_r(8);
     u32 index_stream = sh4_r(9);
@@ -68,7 +68,7 @@ void fn_8c09d3d4(u32 param_1, s32 param_2)
     u32 sum = sh4_r(11);
     u32 delta_ptr = sh4_r(13);
     u32 out = sh4_r(14);
-    u32 key = (u32)param_2;
+    u32 key_local = (u32)key;
     u32 record;
     u32 count;
     u32 table2;
@@ -84,9 +84,9 @@ void fn_8c09d3d4(u32 param_1, s32 param_2)
     u32 table_value;
     u32 callee;
 
-    record = load_u32(param_1 + 4u);
+    record = load_u32(decoder + 4u);
     count = (u32)load_s8(record + 2u) & 0xffu;
-    table2 = load_u32(param_1 + 8u);
+    table2 = load_u32(decoder + 8u);
     if ((load_s16(record) & 1) != 0) {
         delta_ptr = out + load_u32(record + 4u);
     }
@@ -97,13 +97,13 @@ void fn_8c09d3d4(u32 param_1, s32 param_2)
         record += 8u;
         entry = load_s16(record);
         value = load_u32(table2 + (u32)(entry >> 1));
-        if ((entry & 1) != 0 || value != key) {
+        if ((entry & 1) != 0 || value != key_local) {
             break;
         }
         pending = (u32)load_s8(record + 2u) & 0xffu;
     }
-    store_u32(param_1 + 4u, record);
-    store_u32(param_1 + 0x10u, value);
+    store_u32(decoder + 4u, record);
+    store_u32(decoder + 0x10u, value);
 
     do {
         /* Step 1. */
@@ -113,7 +113,7 @@ void fn_8c09d3d4(u32 param_1, s32 param_2)
         base_value = load_u32(delta_ptr);
         delta_ptr += 4u;
         if ((code & 1) != 0) {
-            code_stream = next_code_stream(param_1, &index_stream);
+            code_stream = next_code_stream(decoder, &index_stream);
         }
         sum += load_u32(table + table_offset(code));
 
@@ -122,7 +122,7 @@ void fn_8c09d3d4(u32 param_1, s32 param_2)
         code_stream += 1u;
         base_value += sum;
         if ((code & 1) != 0) {
-            code_stream = next_code_stream(param_1, &index_stream);
+            code_stream = next_code_stream(decoder, &index_stream);
         }
         hi = load_u32(table + table_offset(code));
         sum += hi;
@@ -133,7 +133,7 @@ void fn_8c09d3d4(u32 param_1, s32 param_2)
         packed = (hi << 16) + base_value;
         store_u32(out, packed);
         if ((code & 1) != 0) {
-            code_stream = next_code_stream(param_1, &index_stream);
+            code_stream = next_code_stream(decoder, &index_stream);
         }
         sum += load_u32(table + table_offset(code));
         next_delta = load_u32(delta_ptr);
@@ -144,7 +144,7 @@ void fn_8c09d3d4(u32 param_1, s32 param_2)
         code_stream += 1u;
         low = next_delta + sum;
         if ((code & 1) != 0) {
-            code_stream = next_code_stream(param_1, &index_stream);
+            code_stream = next_code_stream(decoder, &index_stream);
         }
         table_value = load_u32(table + table_offset(code));
         count -= 1u;
@@ -161,6 +161,6 @@ void fn_8c09d3d4(u32 param_1, s32 param_2)
     sh4_set_r(13, delta_ptr);
     sh4_set_r(14, out);
 
-    callee = load_u32(param_1 + 0x10u);
-    call_callee(callee, param_1, count, callee, low);
+    callee = load_u32(decoder + 0x10u);
+    call_callee(callee, decoder, count, callee, low);
 }

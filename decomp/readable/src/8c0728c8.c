@@ -6,8 +6,8 @@ typedef struct StripVert {
     u16 normal;
 } StripVert;
 
-/* The lit vertex record fn_8c0757c8 reads. g_meshLightTexFn writes its two colours at the start; g_meshColorFn
- * writes at +0x18, and the words there (the UVs fn_8c0757c8 uses) overlap its output. */
+/* The lit vertex record Lib_VtxEmitPair reads. g_meshLightTexFn writes its two colours at the start; g_meshColorFn
+ * writes at +0x18, and the words there (the UVs Lib_VtxEmitPair uses) overlap its output. */
 typedef struct LitVertex {
     ColorRgbF light[LIB_LIGHT_OUT_COUNT]; /* 0x00 */
     ColorRgbF flat;                       /* 0x18 */
@@ -34,7 +34,7 @@ static void shadeStripVertex(u32 colorFn, MeshLightFn lightTexFn, LitVertex *ver
 /* Sends one screen point with its lit record to the TA. */
 static void emitVertex(ScreenPoint *point, LitVertex *vertex)
 {
-    fn_8c0757c8((s32)(uintptr_t)point, (u32)(uintptr_t)vertex);
+    Lib_VtxEmitPair((s32)(uintptr_t)point, (u32)(uintptr_t)vertex);
 }
 
 /* Writes the end-of-strip vertex word just below the TA write pointer. */
@@ -46,9 +46,9 @@ static void writeStripEnd(void)
 }
 
 /* Builds a triangle strip from count vertices (the entries of verts) into the TA, shading each vertex. */
-void fn_8c0728c8(u32 param_1, s32 param_2, s32 param_3, f32 param_fr4)
+void Lib_StripBuild(u32 vertsAddr, s32 outAddr, s32 count, f32 fr4)
 {
-    StripVert *verts = (StripVert *)(uintptr_t)param_1;
+    StripVert *verts = (StripVert *)(uintptr_t)vertsAddr;
     ScreenPoint *screen = g_meshScreenPoints;
     Vec3 *positions = g_meshPositions;
     Vec3 *normals = g_meshNormals;
@@ -59,11 +59,11 @@ void fn_8c0728c8(u32 param_1, s32 param_2, s32 param_3, f32 param_fr4)
     ScreenPoint *middle;
     ScreenPoint *newest;
     LitVertex litVertex;
-    u32 outCursor = (u32)param_2 + 8u;
+    u32 outCursor = (u32)outAddr + 8u;
     u32 phase = 0u;
     u32 flip = 1u;
     u32 ret;
-    s32 remaining = param_3 - 2;
+    s32 remaining = count - 2;
 
     while (remaining > 0) {
         cur = cur + 1;
@@ -74,7 +74,7 @@ void fn_8c0728c8(u32 param_1, s32 param_2, s32 param_3, f32 param_fr4)
         newest = screen + cur->vertex;
         prev = last;
         last = newest;
-        ret = callVertexFn(g_meshVertexFns[0], flip, oldest, prev, last, param_fr4);
+        ret = callVertexFn(g_meshVertexFns[0], flip, oldest, prev, last, fr4);
         if (ret != 0u) {
             remaining--;
             continue;
@@ -108,7 +108,7 @@ void fn_8c0728c8(u32 param_1, s32 param_2, s32 param_3, f32 param_fr4)
             newest = screen + cur->vertex;
             prev = last;
             last = newest;
-            ret = callVertexFn(g_meshVertexFns[0], flip, middle, prev, last, param_fr4);
+            ret = callVertexFn(g_meshVertexFns[0], flip, middle, prev, last, fr4);
             if (ret == 0u) {
                 continue;
             }

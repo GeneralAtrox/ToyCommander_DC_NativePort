@@ -1,27 +1,25 @@
 #include "game.h"
 
-typedef void (*CellHandler)(s32 param_1, s32 param_2);
+typedef void (*CellHandler)(void *, u32);
 
-/* Sets column `column` of every row of the object's handler table to one of two
- * handlers, chosen by the low two mode bits (mode 2 selects fn_8c09cf44). */
-void fn_8c09b040(s32 param_1, s32 param_2)
+/* Fills one column of the object's handler table: every row's cell at column_val gets a handler. The handler is
+ * Gfx_RunChainStep when the object's 16-bit flags word has (flags & 3) == 2, else Gfx_SpanDispatch. The row stride
+ * is the byte at +0x59 plus one. Field reads are repeated each row, as the table writes may change them. */
+void Object_ResetHandlerColumn(s32 object_addr, s32 column_val)
 {
-    u8 *object = (u8 *)(uintptr_t)param_1;
-    u32 column = (u32)param_2;
-    u16 mode = *(u16 *)(object + 0x1104);
-    u32 *table;
-    u32 stride;
+    u8 *object = (u8 *)(uintptr_t)object_addr;
+    CellHandler handler = Gfx_SpanDispatch;
     u32 row;
-    CellHandler handler;
 
-    handler = fn_8c09cf44;
-    if ((mode & 3u) != 2u) {
-        handler = fn_8c09cf04;
+    if ((*(u16 *)(object + 0x1104) & 3) == 2) {
+        handler = Gfx_RunChainStep;
     }
 
     for (row = 0; row < *(u32 *)(object + 0x2a0); row++) {
-        stride = (u32)*(u8 *)(object + 0x59) + 1u;
-        table = *(u32 **)(object + 0x1080);
-        table[stride * row + column] = (u32)(uintptr_t)handler;
+        u32 stride = *(u8 *)(object + 0x59) + 1u;
+        CellHandler *table = (CellHandler *)(uintptr_t)*(u32 *)(object + 0x1080);
+        CellHandler *cell = table + (stride * row + (u32)column_val);
+
+        *cell = handler;
     }
 }

@@ -25,9 +25,9 @@ static f32 poly_eval(const f32 *coef, u32 terms, f32 x)
     return acc;
 }
 
-/* Classifies the input (sign, zero, infinity, NaN). Finite non-zero inputs go through fn_8c093c84 and a
+/* Classifies the input (sign, zero, infinity, NaN). Finite non-zero inputs go through Lib_MathDivRem and a
  * ratio of two polynomials in the squared result; infinity and NaN return a fixed value. */
-f32 fn_8c082954(f32 param_fr4)
+f32 Lib_MathTanEval(f32 angle)
 {
     const u8 *data = (const u8 *)g_strImageDecodeNoName;
     const f32 *poly_b = (const f32 *)((const u8 *)g_ctypeTable + 0x100u);
@@ -38,7 +38,7 @@ f32 fn_8c082954(f32 param_fr4)
     u32 saved_r12 = sh4_r(12);
     u32 saved_r13 = sh4_r(13);
     u32 saved_r14 = sh4_r(14);
-    u32 param_bits = float_bits(param_fr4);
+    u32 param_bits = float_bits(angle);
     u32 cls = 0u;
     f32 result = 0.0f;
 
@@ -46,7 +46,7 @@ f32 fn_8c082954(f32 param_fr4)
     if ((param_bits & 0x80000000u) != 0u) {
         cls |= 8u;
     }
-    if (param_fr4 == 0.0f) {
+    if (angle == 0.0f) {
         cls |= 4u;
     } else if ((param_bits & 0x7fffffffu) == 0x7f800000u) {
         cls |= 2u;
@@ -57,7 +57,7 @@ f32 fn_8c082954(f32 param_fr4)
     if ((cls & 3u) != 0u) {
         result = float_at(data, 0x58u);
     } else {
-        f32 value = param_fr4;
+        f32 value = angle;
         f32 c_ref = float_at(data, 0x84u);
         u32 status = 0u;
         u32 negate_bits = 0u;
@@ -77,7 +77,7 @@ f32 fn_8c082954(f32 param_fr4)
         sh4_set_r(12, negate_bits);
         sh4_set_r(13, a_terms);
         sh4_set_r(14, b_terms);
-        res = fn_8c093c84((u32)(uintptr_t)&status, value, c_ref);
+        res = Lib_MathDivRem(&status, value, c_ref);
         flip_mask = sh4_r(10);
         negate_bits = sh4_r(12);
         a_terms = sh4_r(13);

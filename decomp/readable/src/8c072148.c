@@ -17,8 +17,12 @@ static void sq_word_from_prev(u32 blk, u32 off)
 
 /* Writes one near-plane TA vertex at r14 from the segment a..b, then lerps the attributes of
  * param_r5 and param_3 into it. */
-void fn_8c072148(u32 param_1, u32 param_2, u32 param_3, u32 param_r5)
+void Lib_VtxEmitNearTex(const LibClipPos *posA, const LibClipPos *posB, const LibClipTexAttr *attrB, const LibClipTexAttr *attrA)
 {
+    u32 param_1 = (u32)(uintptr_t)posA;
+    u32 param_r5 = (u32)(uintptr_t)posB;
+    u32 param_2 = (u32)(uintptr_t)attrB;
+    u32 param_3 = (u32)(uintptr_t)attrA;
     const Vec3 *a = (const Vec3 *)(uintptr_t)param_1;
     const Vec3 *b = (const Vec3 *)(uintptr_t)param_2;
     u32 saved_r13;

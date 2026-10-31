@@ -21,10 +21,10 @@ static void emit_vertex(const ScreenPoint *pt, const ColorRgbF *rgb)
     Lib_VtxEmitColorF((const f32 *)pt, (const f32 *)rgb);
 }
 
-/* fn_8c070b30 takes its arguments as (r4, r6, r7, r5). */
+/* Lib_ClipStripColorCrossNear takes its arguments as (r4, r6, r7, r5). */
 static void strip_edge(const void *vert_a, const void *col_a, const void *vert_b, const void *col_b)
 {
-    fn_8c070b30((u32)(uintptr_t)vert_a, (u32)(uintptr_t)vert_b, (u32)(uintptr_t)col_b, (u32)(uintptr_t)col_a);
+    Lib_ClipStripColorCrossNear(vert_a, col_a, vert_b, col_b);
 }
 
 /* g_meshVertexFns[0]: the test of a triangle given by its three screen points. */
@@ -66,8 +66,9 @@ static void skip_slot(void)
 
 /* Draws a triangle strip of param_3 vertices. param_1 points at the (vertex, normal) index records. Each
  * triangle is culled, lit and sent to the TA at r14; vertices behind the near plane are clipped away. */
-void fn_8c070bbe(u32 param_1, s32 param_2, s32 param_3)
+void Lib_MeshDrawStrip(const void *strip, s32 reserved, s32 vertexCount)
 {
+    u32 param_1 = (u32)(uintptr_t)strip;
     enum {
         STEP_ADVANCE,
         STEP_EMIT,
@@ -84,7 +85,7 @@ void fn_8c070bbe(u32 param_1, s32 param_2, s32 param_3)
     ColorRgbF *col_mid = &colors[1];
     ColorRgbF *col_cur = &colors[2];
     ColorRgbF *col_tmp;
-    const u16 *strip = (const u16 *)(uintptr_t)param_1;
+    const u16 *strip_local = (const u16 *)(uintptr_t)param_1;
     ScreenPoint *vert_old = 0;
     ScreenPoint *vert_mid;
     ScreenPoint *vert_cur;
@@ -99,24 +100,24 @@ void fn_8c070bbe(u32 param_1, s32 param_2, s32 param_3)
     u32 light_flags = 0u;
     int state;
 
-    (void)param_2;
+    (void)reserved;
 
-    vert_mid = &g_meshScreenPoints[strip[0]];
-    strip += 2;
-    vert_cur = &g_meshScreenPoints[strip[0]];
+    vert_mid = &g_meshScreenPoints[strip_local[0]];
+    strip_local += 2;
+    vert_cur = &g_meshScreenPoints[strip_local[0]];
     code = (behind_bit(vert_mid) >> 1) | behind_bit(vert_cur);
 
-    count = param_3 - 2;
+    count = vertexCount - 2;
     state = (count > 0) ? STEP_ADVANCE : STEP_DONE;
     while (state != STEP_DONE) {
         switch (state) {
         case STEP_ADVANCE:
             flip ^= 1u;
-            strip += 2;
+            strip_local += 2;
             light_flags >>= 1;
             vert_old = vert_mid;
             vert_mid = vert_cur;
-            vert_cur = &g_meshScreenPoints[strip[0]];
+            vert_cur = &g_meshScreenPoints[strip_local[0]];
             col_tmp = col_old;
             col_old = col_mid;
             col_mid = col_tmp;
@@ -128,17 +129,17 @@ void fn_8c070bbe(u32 param_1, s32 param_2, s32 param_3)
             if (code == 0u) {
                 rejected = call_screen_fn(flip, vert_old, vert_mid, vert_cur);
             } else {
-                rejected = call_index_fn(flip, strip[-4], strip[-2], strip[0]);
+                rejected = call_index_fn(flip, strip_local[-4], strip_local[-2], strip_local[0]);
             }
             state = (rejected != 0u) ? STEP_SKIP : STEP_EMIT;
             break;
 
         case STEP_EMIT:
             if ((light_flags & 1u) == 0u) {
-                light_vertex(col_old, strip[-4], strip[-3]);
+                light_vertex(col_old, strip_local[-4], strip_local[-3]);
             }
             if ((light_flags & 2u) == 0u) {
-                light_vertex(col_mid, strip[-2], strip[-1]);
+                light_vertex(col_mid, strip_local[-2], strip_local[-1]);
             }
             light_flags = 3u;
             switch (code & 3u) {
@@ -164,7 +165,7 @@ void fn_8c070bbe(u32 param_1, s32 param_2, s32 param_3)
             break;
 
         case STEP_FRONT:
-            light_vertex(col_old, strip[0], strip[1]);
+            light_vertex(col_old, strip_local[0], strip_local[1]);
             emit_vertex(vert_cur, col_old);
             count -= 1;
             if (count == 0) {
@@ -173,16 +174,16 @@ void fn_8c070bbe(u32 param_1, s32 param_2, s32 param_3)
                 break;
             }
             flip ^= 1u;
-            strip += 2;
+            strip_local += 2;
             vert_old = vert_mid;
             vert_mid = vert_cur;
-            vert_cur = &g_meshScreenPoints[strip[0]];
+            vert_cur = &g_meshScreenPoints[strip_local[0]];
             col_tmp = col_old;
             col_old = col_mid;
             col_mid = col_tmp;
             code = (code >> 1) | behind_bit(vert_cur);
             if (code != 0u) {
-                rejected = call_index_fn(flip, strip[-4], strip[-2], strip[0]);
+                rejected = call_index_fn(flip, strip_local[-4], strip_local[-2], strip_local[0]);
             } else {
                 rejected = call_screen_fn(flip, vert_old, vert_mid, vert_cur);
             }
@@ -198,16 +199,16 @@ void fn_8c070bbe(u32 param_1, s32 param_2, s32 param_3)
 
         case STEP_TAIL:
             visible = 1u;
-            light_vertex(col_cur, strip[0], strip[1]);
+            light_vertex(col_cur, strip_local[0], strip_local[1]);
             edge_code = code;
             if (count != 1) {
-                vert_next = &g_meshScreenPoints[strip[2]];
+                vert_next = &g_meshScreenPoints[strip_local[2]];
                 code = (code >> 1) | behind_bit(vert_next);
                 if (code != 7u) {
                     if (code == 0u) {
                         rejected = call_screen_fn(flip ^ 1u, vert_mid, vert_cur, vert_next);
                     } else {
-                        rejected = call_index_fn(flip ^ 1u, strip[-2], strip[0], strip[2]);
+                        rejected = call_index_fn(flip ^ 1u, strip_local[-2], strip_local[0], strip_local[2]);
                     }
                     if (rejected == 0u) {
                         visible = 0u;
@@ -268,7 +269,7 @@ void fn_8c070bbe(u32 param_1, s32 param_2, s32 param_3)
 
         case STEP_WINDOW:
             flip ^= 1u;
-            strip += 2;
+            strip_local += 2;
             vert_old = vert_mid;
             vert_mid = vert_cur;
             vert_cur = vert_next;

@@ -60,10 +60,10 @@ static void sq_pref_copy(u32 addr)
 
 /* Decodes a run of 8-byte records and then count pairs of output words from the code streams, and
  * tail-jumps to the target stored in the state. */
-void fn_8c09d55c(u32 param_1, s32 param_2)
+void Lib_DecodeRun(u32 state, s32 key)
 {
-    u32 *state = (u32 *)(uintptr_t)param_1;
-    u32 key = (u32)param_2;
+    u32 *state_local = (u32 *)(uintptr_t)state;
+    u32 key_local = (u32)key;
     u32 out = sh4_r(14);
     u32 table8 = sh4_r(8);
     u32 alt = sh4_r(9);
@@ -79,10 +79,10 @@ void fn_8c09d55c(u32 param_1, s32 param_2)
     u32 target;
 
     /* state[1] is the record cursor, state[2] the table of values, state[4] the value found. */
-    record = state[1];
+    record = state_local[1];
     count = (u32)*(const u8 *)(uintptr_t)(record + 2u);
     head = *(const s16 *)(uintptr_t)record;
-    table = state[2];
+    table = state_local[2];
     if ((head & 1) != 0)
         src = out + *(const u32 *)(uintptr_t)(record + 4u);
 
@@ -92,12 +92,12 @@ void fn_8c09d55c(u32 param_1, s32 param_2)
         record += 8u;
         next_head = *(const s16 *)(uintptr_t)record;
         found = table_word_at_byte(table, next_head >> 1);
-        if ((next_head & 1) != 0 || found != key)
+        if ((next_head & 1) != 0 || found != key_local)
             break;
         count += (u32)*(const u8 *)(uintptr_t)(record + 2u);
     }
-    state[1] = record;
-    state[4] = found;
+    state_local[1] = record;
+    state_local[4] = found;
 
     /* Each pass writes two output words and reads six code bytes. */
     do {
@@ -109,18 +109,18 @@ void fn_8c09d55c(u32 param_1, s32 param_2)
 
         code = read_code(&cur);
         if ((code & 1) != 0)
-            take_escape(&cur, &alt, param_1);
+            take_escape(&cur, &alt, state);
         sum_a += table_word(table8, (code >> 1) - 128);
 
         code = read_code(&cur);
         if ((code & 1) != 0)
-            take_escape(&cur, &alt, param_1);
+            take_escape(&cur, &alt, state);
         hi = (code >> 1) - 128;
 
         code = read_code(&cur);
         sum_a += table_word(table8, hi) << 16;
         if ((code & 1) != 0)
-            take_escape(&cur, &alt, param_1);
+            take_escape(&cur, &alt, state);
         hi = code >> 1;
 
         word = *(const u32 *)(uintptr_t)src;
@@ -129,18 +129,18 @@ void fn_8c09d55c(u32 param_1, s32 param_2)
         code = read_code(&cur);
         *(u32 *)(uintptr_t)out = sum_a + sum_b + pack_word(word);
         if ((code & 1) != 0)
-            take_escape(&cur, &alt, param_1);
+            take_escape(&cur, &alt, state);
         sum_a += table_word(table8, (code >> 1) - 128);
 
         code = read_code(&cur);
         if ((code & 1) != 0)
-            take_escape(&cur, &alt, param_1);
+            take_escape(&cur, &alt, state);
         hi = (code >> 1) - 128;
 
         code = read_code(&cur);
         sum_a += table_word(table8, hi) << 16;
         if ((code & 1) != 0)
-            take_escape(&cur, &alt, param_1);
+            take_escape(&cur, &alt, state);
 
         word = *(const u32 *)(uintptr_t)src;
         src += 4u;
@@ -157,6 +157,6 @@ void fn_8c09d55c(u32 param_1, s32 param_2)
     sh4_set_r(13, src);
     sh4_set_r(14, out);
 
-    target = state[4];
-    ((DecodeTailFn)(uintptr_t)target)(param_1, count, target, 0x00ffffffu);
+    target = state_local[4];
+    ((DecodeTailFn)(uintptr_t)target)(state, count, target, 0x00ffffffu);
 }

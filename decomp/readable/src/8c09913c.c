@@ -1,6 +1,6 @@
 #include "game.h"
 
-/* fn_8c08eda0 is registered as void, but it returns 0 when the name matches (a string compare). */
+/* Str_CompareNames is registered as void, but it returns 0 when the name matches (a string compare). */
 typedef s32 (*NameCompareFn)(u32 param_r4, u32 param_r5);
 
 /*
@@ -35,7 +35,7 @@ void *Sdk_MovieStreamOpen(void *file, s32 arg1, s32 arg2, s32 kind)
     if (arg1 != 0) {
         for (i = 0; i < *(s32 *)(movie + 4); i++) {
             u8 *entry = movie + 0xd0 + 0x70 * i;
-            if (((NameCompareFn)fn_8c08eda0)((u32)(uintptr_t)(entry + 0x14), (u32)arg1) == 0) {
+            if (((NameCompareFn)Str_CompareNames)((u32)(uintptr_t)(entry + 0x14), (u32)arg1) == 0) {
                 track = entry;
                 break;
             }
@@ -67,7 +67,7 @@ void *Sdk_MovieStreamOpen(void *file, s32 arg1, s32 arg2, s32 kind)
     stream[1] = (u32)(uintptr_t)track;
     stream[0] = *(u32 *)track;
     stream[2] = *(u32 *)(track + 0x5c);
-    fn_8c0990da((s32)(uintptr_t)stream);
+    Lib_MovieFillStreamRecord((void *)(uintptr_t)((s32)(uintptr_t)stream));
     *(u32 **)(track + 0x5c) = stream;
     *(u32 *)(track + 0x60) = 1;
     return stream;
