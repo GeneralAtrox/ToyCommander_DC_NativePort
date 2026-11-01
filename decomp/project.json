@@ -767,6 +767,38 @@
         ],
         "why": "TcOut counts r4..r7 as read after the tail jump at 8c028ff0 in 8c028f9a (jmp @r3): its walk starts past the caller's code. Every other call site of 8c051410 reads none of them (core/regout walk, land/tcdone/l/exp_why.py: all 5 other sites 'reads []'). The tail caller exports none of r4..r7 (meta r_exports None), so no caller reads them after it either. The readable Haiku redo cannot hand back the console's guest frame address in r4/r5/r7 (a host pointer cannot equal 0x8cffdfec), and nothing reads those registers (tcdone round 2)."
       }
+    },
+    "8c05ed5c": {
+      "out_targets": {
+        "targets": [
+          "8c05e374",
+          "8c05d768",
+          "8c05e506",
+          "8c05e650",
+          "8c05e794",
+          "8c05e8ac",
+          "8c05e932",
+          "8c05e9e8",
+          "8c05d5d8",
+          "8c05d628",
+          "8c05ea88",
+          "8c05eb9c",
+          "8c05d678",
+          "8c05d6c8",
+          "8c05d718",
+          "8c05ec72"
+        ],
+        "why": "RigidBody_FindContact calls one of the 16 g_shapeContactFns entries (a table of these functions, hints/8c05ed5c.txt pins it to the image's words) with its out pointer at its own stack (sp+0x20). The mocked callee writes nothing, so the original copies what its stack holds there; the harness lists no callee record for a table call, so the out-pointer delivery gave the readable local nothing (tcdone, 8c05ed5c). Each target has its own harness and a LibContact *out first parameter."
+      },
+      "drop_vectors": {
+        "ids": [
+          5,
+          56,
+          62
+        ],
+        "known_callees": true,
+        "why": "a table index past g_shapeContactFns' end calls a code address: the call has no mock, the original runs into another function's stack junk (tcdone round 3)"
+      }
     }
   },
   "hw_ops": {
@@ -776,5 +808,6 @@
       ],
       "evidence": "Lib_ScreenReadPixel: mov.w @r4,r6 at 8c092440, r4 = 0xa5000000 | (base + 2 * index): one pixel of the frame buffer in the PVR memory window"
     }
-  }
+  },
+  "sq_unaligned": true
 }

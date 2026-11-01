@@ -1,59 +1,47 @@
 #include "game.h"
 
-/* One row of four VMU slots. Returns how many of them have a usable card. */
-static s32 DrawVmuRow(s32 y, s32 first_drive)
-{
-    s32 ready_count = 0;
-
-    ready_count += Menu_DrawVmuSlot(65, y, -3000, first_drive);
-    ready_count += Menu_DrawVmuSlot(175, y, 3000, first_drive + 1);
-    ready_count += Menu_DrawVmuSlot(365, y, -3000, first_drive + 2);
-    ready_count += Menu_DrawVmuSlot(475, y, 3000, first_drive + 3);
-    return ready_count;
-}
-
-static void DrawVmuPanel(f32 x0, f32 y0, f32 x1, f32 y1)
-{
-    Draw_FlatRect(0x7fffffffu, x0, y0, x1, y1, 1e-4f);
-}
-
-/* Socket caption: shadowed text in the shared colour, at a fixed scale and depth. */
-static void DrawVmuLabel(const char *text, u32 align, f32 x, f32 y)
-{
-    Menu_DrawShadowText(text, 0, align, TEXTBOX_COLOR_SHADOW, 0xff000000u, 0,
-                        0.599999964f, x, y, 2e-4f);
-}
-
+/* VMU select screen: draws the eight VMU slots (2 rows x 4 drives). When any slot
+ * is present, draws the two socket panels and their port labels; otherwise shows
+ * the "no VMU" message box. */
 void Menu_DrawVmuSelect(void)
 {
-    s32 ready_count = 0;
+    s32 found = 0;
+    s32 drive;
+    u32 panel = 0x7fffffffu;
+    u32 color = TEXTBOX_COLOR_SHADOW;
+    u32 shadow = 0xff000000u;
 
     Menu_DrawBackdrop();
     Menu_SetupLight(0x2aaa);
 
-    ready_count += DrawVmuRow(90, 0);
-    ready_count += DrawVmuRow(290, 4);
+    for (drive = 0; drive < 8; drive++) {
+        /* two slots per socket panel */
+        s32 x = 65 + (drive & 1) * 110 + ((drive >> 1) & 1) * 300;
+        s32 y = (drive < 4) ? 0x5a : 0x122;
+        s32 angle = (drive & 1) ? 3000 : -3000;
+        found += Menu_DrawVmuSlot(x, y, angle, drive);
+    }
 
     Draw_BeginFlatAlpha();
-    if (ready_count != 0) {
-        Overlay_ClearTextsFlag();
-        DrawVmuPanel(40.0f, 100.0f, 300.0f, 170.0f);
-        DrawVmuPanel(340.0f, 100.0f, 600.0f, 170.0f);
-        DrawVmuPanel(40.0f, 300.0f, 300.0f, 370.0f);
-        DrawVmuPanel(340.0f, 300.0f, 600.0f, 370.0f);
 
-        DrawVmuLabel(g_strVmuSocket1, 0, 45.0f, 150.0f);
-        DrawVmuLabel(g_strVmuSocket2, 4, 295.0f, 150.0f);
-        DrawVmuLabel(g_strVmuSocket1, 0, 345.0f, 150.0f);
-        DrawVmuLabel(g_strVmuSocket2, 4, 595.0f, 150.0f);
-        DrawVmuLabel(g_strVmuSocket1, 0, 45.0f, 350.0f);
-        DrawVmuLabel(g_strVmuSocket2, 4, 295.0f, 350.0f);
-        DrawVmuLabel(g_strVmuSocket1, 0, 345.0f, 350.0f);
-        DrawVmuLabel(g_strVmuSocket2, 4, 595.0f, 350.0f);
+    if (found != 0) {
+        Overlay_ClearTextsFlag();
+        Draw_FlatRect(panel, 40.0f, 100.0f, 300.0f, 170.0f, 1e-4f);
+        Draw_FlatRect(panel, 340.0f, 100.0f, 600.0f, 170.0f, 1e-4f);
+        Draw_FlatRect(panel, 40.0f, 300.0f, 300.0f, 370.0f, 1e-4f);
+        Draw_FlatRect(panel, 340.0f, 300.0f, 600.0f, 370.0f, 1e-4f);
+
+        Menu_DrawShadowText(g_strVmuSocket1, 0, 0, color, shadow, 0, 0.599999964f, 45.0f, 150.0f, 2e-4f);
+        Menu_DrawShadowText(g_strVmuSocket2, 0, 4, color, shadow, 0, 0.599999964f, 295.0f, 150.0f, 2e-4f);
+        Menu_DrawShadowText(g_strVmuSocket1, 0, 0, color, shadow, 0, 0.599999964f, 345.0f, 150.0f, 2e-4f);
+        Menu_DrawShadowText(g_strVmuSocket2, 0, 4, color, shadow, 0, 0.599999964f, 595.0f, 150.0f, 2e-4f);
+        Menu_DrawShadowText(g_strVmuSocket1, 0, 0, color, shadow, 0, 0.599999964f, 45.0f, 350.0f, 2e-4f);
+        Menu_DrawShadowText(g_strVmuSocket2, 0, 4, color, shadow, 0, 0.599999964f, 295.0f, 350.0f, 2e-4f);
+        Menu_DrawShadowText(g_strVmuSocket1, 0, 0, color, shadow, 0, 0.599999964f, 345.0f, 350.0f, 2e-4f);
+        Menu_DrawShadowText(g_strVmuSocket2, 0, 4, color, shadow, 0, 0.599999964f, 595.0f, 350.0f, 2e-4f);
         return;
     }
 
-    /* No card at all: a single message box over the screen. */
-    Draw_FlatRect(0x7fffffffu, 40.0f, 100.0f, 600.0f, 370.0f, 0.97f);
-    TextBox_Layout(g_textStrings[446], 80.0f, 130.0f, 560.0f, 340.0f, 1.0f);
+    Draw_FlatRect(panel, 40.0f, 100.0f, 600.0f, 370.0f, 0.96999997f);
+    TextBox_Layout(g_textStrings[0x1be], 80.0f, 130.0f, 560.0f, 340.0f, 1.0f);
 }

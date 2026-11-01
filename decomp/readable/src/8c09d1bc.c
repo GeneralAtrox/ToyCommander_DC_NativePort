@@ -25,13 +25,14 @@ static void dec_write_u32(u32 addr, u32 value)
     *(u32 *)(uintptr_t)addr = value;
 }
 
-/* Copies the 32-byte block before the store-queue block over it (the queue's stale buffer). */
-static void copy_queue_block(u32 block)
+/* The first prefetch of a store-queue line sends the queue's stale buffer, which still holds the line sent 0x40
+ * bytes earlier: copy that over the line, from the current output word to the line's end. */
+static void copy_queue_block(u32 start, u32 end)
 {
-    u32 offset;
+    u32 addr;
 
-    for (offset = 0u; offset < 32u; offset += 4u) {
-        dec_write_u32(block + offset, dec_read_u32(block - 0x40u + offset));
+    for (addr = start; addr < end; addr += 4u) {
+        dec_write_u32(addr, dec_read_u32(addr - 0x40u));
     }
 }
 
@@ -113,7 +114,7 @@ void Gfx_DecodeVertices(u32 control_block, s32 search_key)
             u32 block = out & 0xffffffe0u;
 
             if (block != sq_last) {
-                copy_queue_block(block);
+                copy_queue_block(out, block + 32u);
                 sq_last = block;
             }
         }

@@ -13,7 +13,7 @@
   "8c067f80": {"proto": "s32 Math_AbsInt(s32 x)"},
   "8c035ad4": {"proto": "f32 Math_ClampUnit(f32 x)"},
   "8c0104fe": {"proto": "JointPose *Entity_GetJointPoses(Entity *e)"},
-  "8c010700": {"proto": "u32 Entity_AdvanceAnim(Entity *e, u32 time)"},
+  "8c010700": {"proto": "u32 Entity_AdvanceAnim(Entity *e, u32 time)", "raw_ret": "u32"},
   "8c01072c": {"proto": "void Entity_UpdateAnim(Entity *e)"},
   "8c01a3ec": {"proto": "void Entity_ApplyAimJoint(Entity *e, AimJoint *joint)"},
   "8c01a49c": {"proto": "void Entity_ApplyAimJoints(Entity *e)"},

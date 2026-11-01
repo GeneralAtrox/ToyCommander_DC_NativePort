@@ -4,6 +4,5 @@
 s32 Vmu_FindFirstFile(s32 drive, char *name_out)
 {
     name_out[0] = '\0';
-    buFindFirstFile(g_vmuDrives[drive].drive, name_out);
-    return 0;
+    return buFindFirstFile(g_vmuDrives[drive].drive, name_out);
 }

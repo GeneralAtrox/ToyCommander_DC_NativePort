@@ -4,10 +4,10 @@
    "proto": "const u8 *Script_SkipNamedArg(const u8 *pc, s32 arg_type)"
   },
   "8c01ca2c": {
-   "proto": "s32 Script_EvalInt(ScriptCtx *ctx)"
+   "proto": "s32 Script_EvalInt(ScriptCtx *ctx)", "raw_ret": "u32"
   },
   "8c01c0e8": {
-   "proto": "f32 Script_EvalFloat(ScriptCtx *ctx)"
+   "proto": "f32 Script_EvalFloat(ScriptCtx *ctx)", "raw_ret": "f32"
   },
   "8c01bf06": {
    "proto": "f32 ScriptOp_EntityVarFloat(ScriptCtx *ctx)"
