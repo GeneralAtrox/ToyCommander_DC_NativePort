@@ -2740,7 +2740,7 @@ f32 Lib_MathAtan(f32 tangent);
 f32 Lib_MathDivRem(void *quotientOut, f32 dividend, f32 divisor);
 f32 Lib_StreamScaledFloat(f32 value);
 f32 Lib_EvalCos(f32 angle);
-void Lib_MathPow(f32 base, f32 exponent);
+f32 Lib_MathPow(f32 base, f32 exponent);
 f32 ldexpf(f32 x, s32 exp);
 void *Sdk_MemCpyDuck(void *dst, const void *src, u32 n);
 void qsort(void *base, u32 count, u32 size, ShcCompareFn compare);

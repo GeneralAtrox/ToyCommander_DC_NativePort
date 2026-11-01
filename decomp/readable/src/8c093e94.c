@@ -3,6 +3,12 @@
 static u32 f2u(f32 x) { union { u32 u; f32 f; } v; v.f = x; return v.u; }
 static f32 u2f(u32 x) { union { u32 u; f32 f; } v; v.u = x; return v.f; }
 
+/* A float from the library's constants beside g_strImageDecodeNoName. */
+static f32 data_f32(const void *table, u32 offset)
+{
+    return *(const f32 *)((const u8 *)table + offset);
+}
+
 /* Flags of a float: 1 = NaN, 2 = infinity, 4 = zero, 8 = sign bit set. */
 static u32 classifyFloat(f32 x)
 {
@@ -50,22 +56,28 @@ static f32 callScaled(f32 x, f32 param_fr5, u32 flags4, u32 flags5)
     return Lib_MathEvalCosPi(base * scale);
 }
 
-/* Negative param_fr4: the scaled call on -param_fr4, then Lib_FloatScaleByPow2 on the scale. */
-static void callNegative(f32 param_fr4, f32 param_fr5, u32 flags4, u32 flags5)
+/* Negative param_fr4: only a whole exponent has a result, the scaled call on -param_fr4, negated when the
+ * exponent is odd (half of it, through Lib_FloatScaleByPow2, is not whole). */
+static f32 callNegative(f32 param_fr4, f32 param_fr5, u32 flags4, u32 flags5)
 {
     f32 result;
+    f32 half;
 
     if (truncateKeepSign(param_fr5) != param_fr5 || (flags5 & 2u) != 0u) {
-        return;
+        return data_f32(g_strImageDecodeNoName, 0x58u);
     }
     result = callScaled(-param_fr4, param_fr5, flags4, flags5);
     sh4_set_fr(VACC_X, result);
-    Lib_FloatScaleByPow2(-1, sh4_fr(15));
+    half = Lib_FloatScaleByPow2(-1, sh4_fr(15));
+    if (truncateKeepSign(half) != half) {
+        result = -result;
+    }
+    return result;
 }
 
-/* Scales param_fr4 by param_fr5 through the callees; does nothing for NaN, zero or infinite inputs
- * that the callees do not handle. The registers r12..r14 and fr14, fr15 are restored at the end. */
-void Lib_MathPow(f32 base, f32 exponent)
+/* base to the power exponent, returned in FR0: the library's constants for a NaN or a zero input, otherwise through
+ * the callees. The registers r12..r14 and fr14, fr15 are restored at the end. */
+f32 Lib_MathPow(f32 base, f32 exponent)
 {
     u32 entryR12 = sh4_r(12);
     u32 entryR13 = sh4_r(13);
@@ -74,13 +86,18 @@ void Lib_MathPow(f32 base, f32 exponent)
     f32 entryFr15 = sh4_fr(15);
     u32 flags4 = classifyFloat(base);
     u32 flags5 = classifyFloat(exponent);
+    f32 result;
 
-    if (((flags4 | flags5) & 1u) == 0u && (flags4 & 4u) == 0u && (flags5 & 4u) == 0u) {
-        if ((flags4 & 8u) == 0u) {
-            callScaled(base, exponent, flags4, flags5);
-        } else {
-            callNegative(base, exponent, flags4, flags5);
-        }
+    if (((flags4 | flags5) & 1u) != 0u) {
+        result = data_f32(g_strImageDecodeNoName, 0x58u);
+    } else if ((flags4 & 4u) != 0u) {
+        result = data_f32(g_strImageDecodeNoName, (flags5 & 12u) == 0u ? 0x5cu : 0x58u);
+    } else if ((flags5 & 4u) != 0u) {
+        result = data_f32(g_strImageDecodeNoName, 0x64u);
+    } else if ((flags4 & 8u) == 0u) {
+        result = callScaled(base, exponent, flags4, flags5);
+    } else {
+        result = callNegative(base, exponent, flags4, flags5);
     }
 
     sh4_set_r(12, entryR12);
@@ -88,4 +105,5 @@ void Lib_MathPow(f32 base, f32 exponent)
     sh4_set_r(14, entryR14);
     sh4_set_fr(VACC_X, entryFr14);
     sh4_set_fr(15, entryFr15);
+    return result;
 }

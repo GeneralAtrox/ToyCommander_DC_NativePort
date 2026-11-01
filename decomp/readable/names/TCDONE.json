@@ -388,7 +388,7 @@
    "proto": "f32 Lib_EvalCos(f32 angle)"
   },
   "8c093e94": {
-   "proto": "void Lib_MathPow(f32 base, f32 exponent)"
+   "proto": "f32 Lib_MathPow(f32 base, f32 exponent)", "raw_ret": "f32"
   },
   "8c0995b4": {
    "proto": "f32 Fn_PolyHorner5(f32 x)"
