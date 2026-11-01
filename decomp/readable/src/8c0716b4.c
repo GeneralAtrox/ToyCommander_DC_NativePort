@@ -52,15 +52,20 @@ static void sq_held(SqQueues *q, u32 b)
 static void sq_start(SqQueues *q, u32 p)
 {
     u32 k;
+    u32 line = p & 0xffffffe0u;
+    u32 b;
     for (k = 0; k < 2u; k++) {
         q->from[k] = 0;
         q->marked[k] = 0;
         sq_clear_src(q, k);
     }
-    p &= 0xffffffe0u;
-    if (sq_in(p)) {
-        sq_held(q, p - 0x40u);
-        sq_held(q, p - 0x20u);
+    if (sq_in(line)) {
+        sq_held(q, line - 0x40u);
+        sq_held(q, line - 0x20u);
+        /* The bytes below p in its line are the stream's earlier stores: they stay as they are. */
+        for (b = line; b < p; b++) {
+            q->src[(b >> 5) & 1u][b & 31u] = sq_ram(b);
+        }
     }
 }
 
@@ -100,13 +105,13 @@ static f32 f_abs(f32 v)
 
 static void sq_store32(SqQueues *q, u32 a, u32 v)
 {
-    *(u32 *)(uintptr_t)a = v;
+    *(u32 *)(uintptr_t)sq_ram(a) = v;
     sq_put(q, a, 4u, v);
 }
 
 static void sq_storef32(SqQueues *q, u32 a, f32 v)
 {
-    *(f32 *)(uintptr_t)a = v;
+    *(f32 *)(uintptr_t)sq_ram(a) = v;
     sq_put(q, a, 4u, f32_bits(v));
 }
 

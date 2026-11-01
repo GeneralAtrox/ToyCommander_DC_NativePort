@@ -1,124 +1,116 @@
 #include "game.h"
 
-/* Moves each channel of dst towards src by weight (fused multiply-add, as the original's fmac). */
-static void Material_BlendColor(ColorRgbF *dst, const ColorRgbF *src, f32 weight)
+/* Moves each component of color toward target by weight. */
+static void Mesh_BlendColor(ColorRgbF *color, const ColorRgbF *target, f32 weight)
 {
-    dst->r = sh4_fmac(weight, src->r - dst->r, dst->r);
-    dst->g = sh4_fmac(weight, src->g - dst->g, dst->g);
-    dst->b = sh4_fmac(weight, src->b - dst->b, dst->b);
+    f32 dr = target->r - color->r;
+    f32 dg = target->g - color->g;
+    f32 db = target->b - color->b;
+    f32 r = sh4_fmac(weight, dr, color->r);
+    f32 g = sh4_fmac(weight, dg, color->g);
+    f32 b = sh4_fmac(weight, db, color->b);
+    color->b = b;
+    color->g = g;
+    color->r = r;
 }
 
-/* Sets the material, alpha and light functions for drawing a mesh group and returns its texture.
- * A material override (g_materialOverride) is blended into g_blendedMaterial by
- * g_materialOverrideWeight, each value only when the override has its flag. */
+/* Starts drawing a mesh group: selects its material (blended with g_materialOverride when one is active),
+ * sets the vertex alpha and display list from the material, and picks the vertex light function.
+ * Returns the group's texture (NULL = untextured). */
 SpriteTexture *Mesh_BeginGroup(const MeshGroup *group)
 {
-    Material *blend = &g_blendedMaterial;
-    const Material *material_override;
     SpriteTexture *texture;
-    Material *current;
-    f32 weight = 0.0f;
-    f32 one_minus_weight = 0.0f;
+    const Material *override;
+    Material *material;
+    MeshLightFn lightFn;
 
     g_meshTriFacing = 0;
     g_meshGroupFlags = group->flags;
     texture = group->texture;
-    material_override = g_materialOverride;
 
-    if (material_override != 0 && g_materialOverrideWeight > 0.0f && material_override->flags != 0) {
-        weight = g_materialOverrideWeight > 1.0f ? 1.0f : g_materialOverrideWeight;
-
-        *blend = *group->material;
-        g_curMaterial = blend;
-
-        if ((material_override->flags & MATERIAL_COLOR0) != 0) {
-            if (texture == 0 || (blend->flags & MATERIAL_VALUE30) != 0) {
-                Material_BlendColor(&blend->color0, &material_override->color0, weight);
-            } else {
-                blend->color0 = material_override->color0;
-            }
-        }
-
-        if ((material_override->flags & MATERIAL_COLOR1) != 0) {
-            if (texture == 0 || (blend->flags & MATERIAL_VALUE30) != 0) {
-                Material_BlendColor(&blend->color1, &material_override->color1, weight);
-            } else {
-                blend->color1 = material_override->color1;
-            }
-        }
-
-        one_minus_weight = 1.0f - weight;
-
-        if ((material_override->flags & MATERIAL_COLOR2) != 0) {
-            if ((blend->flags & MATERIAL_COLOR2) == 0) {
-                blend->color2.r = material_override->color2.r * weight;
-                blend->color2.g = material_override->color2.g * weight;
-                blend->color2.b = material_override->color2.b * weight;
-                blend->color2_power = material_override->color2_power;
-            } else {
-                Material_BlendColor(&blend->color2, &material_override->color2, weight);
-                blend->color2_power = sh4_fmac(one_minus_weight, blend->color2_power,
-                                               material_override->color2_power * weight);
-            }
-        }
-
-        if ((material_override->flags & MATERIAL_ALPHA) != 0) {
-            if ((blend->flags & MATERIAL_ALPHA) == 0) {
-                blend->alpha = 1.0f;
-            }
-            blend->alpha = sh4_fmac(one_minus_weight, blend->alpha,
-                                    material_override->alpha * weight);
-        }
-
-        if ((material_override->flags & MATERIAL_VALUE30) != 0) {
-            if ((blend->flags & MATERIAL_VALUE30) == 0) {
-                blend->value30 = 1.0f;
-            }
-            blend->value30 = sh4_fmac(one_minus_weight, blend->value30,
-                                      material_override->value30 * weight);
-        }
-
-        blend->flags = blend->flags | material_override->flags;
-    } else {
+    override = g_materialOverride;
+    if (override == NULL || !(g_materialOverrideWeight > 0.0f) || override->flags == 0) {
         g_curMaterial = group->material;
+    } else {
+        Material *blended = &g_blendedMaterial;
+        f32 weight = g_materialOverrideWeight;
+        f32 keep;
+
+        if (weight > 1.0f)
+            weight = 1.0f;
+        *blended = *group->material;
+        g_curMaterial = blended;
+
+        if (override->flags & MATERIAL_COLOR0) {
+            if (texture == NULL || (blended->flags & MATERIAL_VALUE30))
+                Mesh_BlendColor(&blended->color0, &override->color0, weight);
+            else
+                blended->color0 = override->color0;
+        }
+        if (override->flags & MATERIAL_COLOR1) {
+            if (texture == NULL || (blended->flags & MATERIAL_VALUE30))
+                Mesh_BlendColor(&blended->color1, &override->color1, weight);
+            else
+                blended->color1 = override->color1;
+        }
+
+        keep = 1.0f - weight;
+        if (override->flags & MATERIAL_COLOR2) {
+            if (blended->flags & MATERIAL_COLOR2) {
+                Mesh_BlendColor(&blended->color2, &override->color2, weight);
+                blended->color2_power = sh4_fmac(keep, blended->color2_power, override->color2_power * weight);
+            } else {
+                f32 r = override->color2.r * weight;
+                f32 g = override->color2.g * weight;
+                f32 b = override->color2.b * weight;
+                blended->color2.b = b;
+                blended->color2.g = g;
+                blended->color2.r = r;
+                blended->color2_power = override->color2_power;
+            }
+        }
+        if (override->flags & MATERIAL_ALPHA) {
+            if (!(blended->flags & MATERIAL_ALPHA))
+                blended->alpha = 1.0f;
+            blended->alpha = sh4_fmac(keep, blended->alpha, override->alpha * weight);
+        }
+        if (override->flags & MATERIAL_VALUE30) {
+            if (!(blended->flags & MATERIAL_VALUE30))
+                blended->value30 = 1.0f;
+            blended->value30 = sh4_fmac(keep, blended->value30, override->value30 * weight);
+        }
+        blended->flags |= override->flags;
     }
 
     g_vtxAlpha = 1.0f;
-    g_materialAlphaArgb = PVR_OFFSET_ARGB_NONE;
+    g_materialAlphaArgb = LIB_ARGB_ALPHA_MASK;
     g_pvrListType = PVR_LIST_OPAQUE;
 
-    /* A translucent material gives the sprite its alpha byte; nearly opaque ones stay opaque. */
-    current = g_curMaterial;
-    if ((current->flags & MATERIAL_ALPHA) != 0) {
-        f32 alpha = current->alpha;
+    material = g_curMaterial;
+    if ((material->flags & MATERIAL_ALPHA) && MATERIAL_ALPHA_OPAQUE_MIN > material->alpha) {
+        f32 alpha = material->alpha;
+        u32 argb = 0;
 
-        if (MATERIAL_ALPHA_OPAQUE_MIN > alpha) {
-            g_vtxAlpha = alpha;
-            if (alpha > MATERIAL_ALPHA_ZERO_MAX) {
-                s32 alpha_byte = sh4_ftrc(alpha * 256.0f);
-                g_materialAlphaArgb = (u32)alpha_byte << COLOR_ALPHA_SHIFT;
-            } else {
-                g_materialAlphaArgb = 0;
-            }
-            g_pvrListType = PVR_LIST_TRANSLUCENT;
-        }
+        g_vtxAlpha = alpha;
+        if (alpha > 0.0019599998f)
+            argb = (u32)sh4_ftrc(alpha * 256.0f) << COLOR_ALPHA_SHIFT;
+        g_materialAlphaArgb = argb;
+        g_pvrListType = PVR_LIST_TRANSLUCENT;
     }
 
-    if (texture != 0) {
-        if ((g_meshGroupFlags & MESH_GROUP_ALT_LIGHT) != 0) {
-            g_meshLightTexFn = Lib_MeshLightTexFlat;
-        } else if ((g_curMaterial->flags & MATERIAL_VALUE30) != 0) {
-            g_meshLightTexFn = Lib_MeshLightTexAlt;
-        } else {
-            g_meshLightTexFn = Lib_MeshLightTexVertex;
-        }
-    } else {
-        if ((g_meshGroupFlags & MESH_GROUP_ALT_LIGHT) != 0) {
+    if (texture == NULL) {
+        if (g_meshGroupFlags & MESH_GROUP_ALT_LIGHT)
             g_meshLightFn = Lib_MeshLightFlat;
-        } else {
+        else
             g_meshLightFn = Lib_MeshLightVertex;
-        }
+    } else {
+        if (g_meshGroupFlags & MESH_GROUP_ALT_LIGHT)
+            lightFn = Lib_MeshLightTexFlat;
+        else if (g_curMaterial->flags & MATERIAL_VALUE30)
+            lightFn = Lib_MeshLightTexAlt;
+        else
+            lightFn = Lib_MeshLightTexVertex;
+        g_meshLightTexFn = lightFn;
     }
-
     return texture;
 }

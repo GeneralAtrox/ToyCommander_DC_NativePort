@@ -1,56 +1,82 @@
 #include "game.h"
 
-/* Str_CompareNames is registered as void, but it returns 0 when the name matches (a string compare). */
-typedef s32 (*NameCompareFn)(u32 param_r4, u32 param_r5);
-
-/*
- * Opens a stream on one track of a movie file. The track is picked by name (arg1 != 0), by 1-based index
- * (arg2, kind 0), or as the arg2-th track of the given kind. Returns the 0x18-byte stream handle (from the
- * shared handle table when there is one, else allocated), or NULL.
- */
+/* Opens a stream on one track of a movie file: the track is chosen by name (arg1), else by index (arg2, 1-based)
+ * when kind is 0, else as the arg2-th track of that kind. The stream record comes from the preallocated pool
+ * (g_cdSkipEntries[4]) when there is one, else from Mem_Calloc. Returns the record, or NULL. */
 void *Sdk_MovieStreamOpen(void *file, s32 arg1, s32 arg2, s32 kind)
 {
-    u8 *movie = (u8 *)file;
-    u8 *table = *(u8 **)(g_libGripIconPvr + 0x288);
-    u32 *stream;
-    u8 *track = NULL;
+    typedef struct MovieTrack {
+        s32 kind;                /* 0x00 */
+        u8 unknown_04[0x10];
+        u8 name[0x48];           /* 0x14 */
+        void *stream;            /* 0x5c: the open stream record */
+        u32 open;                /* 0x60 */
+        u8 unknown_64[0xc];
+    } MovieTrack; /* 0x70 bytes */
+
+    typedef struct MovieFile {
+        u32 unknown_00;
+        s32 track_count;         /* 0x04 */
+        u8 unknown_08[0xc8];
+        MovieTrack tracks[1];    /* 0xd0: track_count tracks */
+    } MovieFile;
+
+    typedef struct StreamRecord {
+        s32 kind;                /* 0x00: the track's kind */
+        MovieTrack *track;       /* 0x04 */
+        void *prev_stream;       /* 0x08: the track's stream before this one */
+        u8 unknown_0c[0xc];
+    } StreamRecord; /* 0x18 bytes */
+
+    typedef struct StreamPool {
+        u32 unknown_00;
+        StreamRecord *records;   /* 0x04 */
+        u32 unknown_08;
+        s32 count;               /* 0x0c */
+    } StreamPool;
+
+    MovieFile *movie = (MovieFile *)file;
+    StreamPool *pool = (StreamPool *)(uintptr_t)g_cdSkipEntries[4];
+    StreamRecord *record;
+    MovieTrack *track = NULL;
     s32 i;
 
-    if (table != NULL && *(u32 **)(table + 4) != NULL) {
-        /* Take the first free handle of the table. */
-        stream = *(u32 **)(table + 4);
-        for (i = 0; i < *(s32 *)(table + 0xc); i++) {
-            if (stream[0] == 0)
-                break;
-            stream += 6;
+    if (pool != NULL && pool->records != NULL) {
+        /* take the first free record of the pool */
+        record = pool->records;
+        i = 0;
+        while (i < pool->count && record->kind != 0) {
+            i++;
+            record++;
         }
-        if (*(s32 *)(table + 0xc) == i)
+        if (i == pool->count) {
             return NULL;
+        }
     } else {
-        stream = (u32 *)Mem_Calloc(1, 0x18, 0);
-        if (stream == NULL)
+        record = (StreamRecord *)Mem_Calloc(1, sizeof(StreamRecord), 0);
+        if (record == NULL) {
             return NULL;
+        }
     }
 
     if (arg1 != 0) {
-        for (i = 0; i < *(s32 *)(movie + 4); i++) {
-            u8 *entry = movie + 0xd0 + 0x70 * i;
-            if (((NameCompareFn)Str_CompareNames)((u32)(uintptr_t)(entry + 0x14), (u32)arg1) == 0) {
-                track = entry;
+        for (i = 0; i < movie->track_count; i++) {
+            if (Str_CompareNames((u32)(uintptr_t)movie->tracks[i].name, (u32)arg1) == 0) {
+                track = &movie->tracks[i];
                 break;
             }
         }
     } else if (arg2 != -1 && kind == 0) {
-        track = movie + 0xd0 + 0x70 * (arg2 - 1);
+        track = &movie->tracks[arg2 - 1];
     } else if (kind != 0) {
         s32 wanted = arg2 >= 1 ? arg2 : 1;
         s32 found = 0;
-        for (i = 0; i < *(s32 *)(movie + 4); i++) {
-            u8 *entry = movie + 0xd0 + 0x70 * i;
-            if (*(s32 *)entry == kind) {
+
+        for (i = 0; i < movie->track_count; i++) {
+            if (movie->tracks[i].kind == kind) {
                 found++;
                 if (found == wanted) {
-                    track = entry;
+                    track = &movie->tracks[i];
                     break;
                 }
             }
@@ -58,17 +84,18 @@ void *Sdk_MovieStreamOpen(void *file, s32 arg1, s32 arg2, s32 kind)
     }
 
     if (track == NULL) {
-        table = *(u8 **)(g_libGripIconPvr + 0x288);
-        if (table == NULL || *(u32 *)(table + 4) == 0)
-            Mem_Free(stream);
+        pool = (StreamPool *)(uintptr_t)g_cdSkipEntries[4];
+        if (pool == NULL || pool->records == NULL) {
+            Mem_Free(record);
+        }
         return NULL;
     }
 
-    stream[1] = (u32)(uintptr_t)track;
-    stream[0] = *(u32 *)track;
-    stream[2] = *(u32 *)(track + 0x5c);
-    Lib_MovieFillStreamRecord((void *)(uintptr_t)((s32)(uintptr_t)stream));
-    *(u32 **)(track + 0x5c) = stream;
-    *(u32 *)(track + 0x60) = 1;
-    return stream;
+    record->track = track;
+    record->kind = track->kind;
+    record->prev_stream = track->stream;
+    Lib_MovieFillStreamRecord(record);
+    track->stream = record;
+    track->open = 1;
+    return record;
 }

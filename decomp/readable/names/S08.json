@@ -18,9 +18,9 @@
   "8c05d814": {"proto": "void Box_GetCorners(Vec3 *corners, const Mat3 *axes, const Vec3 *half_size, const Vec3 *center)"},
 
   "8c05d9f4": {"proto": "s32 Shape_BoundContainsPoint(const Vec3 *p, const Vec3 *origin, const ShapeBound *bound)"},
-  "8c05da54": {"proto": "u32 Shape_BoxContainsPoint(const Vec3 *p, const Vec3 *origin, const BoxBody *box)"},
-  "8c05db36": {"proto": "u32 Shape_CylinderContainsPoint(const Vec3 *p, const Vec3 *origin, const CylinderBody *cylinder)"},
-  "8c05db96": {"proto": "u32 Shape_HullContainsPoint(const Vec3 *p, const Vec3 *origin, const HullBody *hull)"},
+  "8c05da54": {"proto": "u32 Shape_BoxContainsPoint(const Vec3 *p, const Vec3 *origin, const BoxBody *box)", "raw_ret": "u32"},
+  "8c05db36": {"proto": "u32 Shape_CylinderContainsPoint(const Vec3 *p, const Vec3 *origin, const CylinderBody *cylinder)", "raw_ret": "u32"},
+  "8c05db96": {"proto": "u32 Shape_HullContainsPoint(const Vec3 *p, const Vec3 *origin, const HullBody *hull)", "raw_ret": "u32"},
   "8c05dbc2": {"proto": "u32 Shape_ContainsPoint(const Vec3 *p, const Vec3 *origin, const BodyShape *shape)"},
 
   "8c05dc42": {"proto": "s32 Shape_RayNearBound(const Vec3 *origin, const Vec3 *dir, const ShapeBound *bound, f32 *t_closest, f32 *disc)"},
@@ -28,7 +28,7 @@
   "8c05dd10": {"proto": "f32 Shape_RayHit(Vec3 *hit, const Vec3 *origin, const Vec3 *dir, const BodyShape *shape)", "raw_ret": "f32"},
   "8c05dda2": {"proto": "f32 Shape_RayHitSphere(Vec3 *hit, const Vec3 *origin, const Vec3 *dir, const ShapeBound *sphere)"},
   "8c05ddee": {"proto": "f32 Shape_RayHitHull(Vec3 *hit, const Vec3 *origin, const Vec3 *dir, const HullBody *hull)"},
-  "8c05dff0": {"proto": "f32 Shape_RayHitBox(Vec3 *hit, const Vec3 *origin, const Vec3 *dir, const BoxBody *box)"},
+  "8c05dff0": {"proto": "f32 Shape_RayHitBox(Vec3 *hit, const Vec3 *origin, const Vec3 *dir, const BoxBody *box)", "raw_ret": "f32"},
   "8c05e074": {"proto": "f32 Shape_RayHitCylinder(Vec3 *hit, const Vec3 *origin, const Vec3 *dir, const CylinderBody *cylinder)"},
 
   "8c05e374": {"proto": "u32 Shape_ContactBoxBox(LibContact *out, const ShapeRef *a, const ShapeRef *b)"},

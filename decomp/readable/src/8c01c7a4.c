@@ -1,7 +1,7 @@
 #include "game.h"
 
-/* Skips one integer expression in a script: evaluates it and discards the result. */
+/* Evaluates one integer operand and discards its value. */
 void ScriptOp_SkipOneInt(ScriptCtx *ctx)
 {
-    Script_EvalInt(ctx);
+    (void)Script_EvalInt(ctx);
 }

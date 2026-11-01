@@ -85,7 +85,7 @@
     "8c04ed54": {"proto": "u32 File_Save(const char *path, const void *src, s32 size)"},
     "8c04edec": {"proto": "void *Mem_Fill(void *dst, s32 value, u32 size)"},
     "8c04f854": {"proto": "s32 HostFile_Close(FileHandle file)"},
-    "8c04f89c": {"proto": "s32 HostFile_Seek(FileHandle file, s32 offset, s32 whence)"},
+    "8c04f89c": {"proto": "s32 HostFile_Seek(FileHandle file, s32 offset, s32 whence)", "raw_ret": "u32"},
     "8c056368": {"proto": "u32 Texture_LoadFromMemory(SpriteTexture *tex, const void *image, u32 flags)"},
     "8c056818": {"proto": "u32 Screenshot_Save(const char *path, const void *pixels)"},
     "8c05c710": {"proto": "void Mesh_ResolveRefs(Mesh *mesh, RefResolveFn tex_fn, void *tex_arg, RefResolveFn mat_fn, void *mat_arg, RefErrorFn on_error)"},

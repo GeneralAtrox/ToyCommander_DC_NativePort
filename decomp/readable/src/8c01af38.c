@@ -1,111 +1,104 @@
 #include "game.h"
 
-/* Secondary fire input of a player's viewport. Analog presets read the pressed action bit. Otherwise the trigger
- * must pass 0.6 to fire, and its latch bit stops a held trigger firing again until it falls below 0.1. */
-static s32 Player_SecondaryPressed(Viewport *vp)
-{
-    PadState *pad = vp->pad;
-    f32 trigger;
-    u32 latch_bit;
-
-    if (g_inputPresetKind & INPUT_PRESET_ANALOG) {
-        return (vp->input_map->pressed & INPUT_ACTION_SECONDARY) != 0u;
-    }
-    if (g_inputPresetKind & INPUT_PRESET_SWAP_TRIGGERS) {
-        trigger = pad->trigger;
-        latch_bit = TRIGGER_LATCH_A;
-    } else {
-        trigger = pad->trigger_b;
-        latch_bit = TRIGGER_LATCH_B;
-    }
-    if (trigger > 0.6f) {
-        if ((vp->trigger_latch & latch_bit) != 0u) {
-            return 0;
-        }
-        vp->trigger_latch |= latch_bit;
-        return 1;
-    }
-    if (0.1f > trigger) {
-        vp->trigger_latch &= ~latch_bit;
-    }
-    return 0;
-}
-
-/* Fires the selected weapon slot of the unit for viewport `index`: slot 1 launches from the unit's launchers,
- * slot 2 spawns a projectile and slot 3 a mine at the unit's launch points. Subject to the fire input, the
- * launch delay and the slot's ammo. */
+/* Fires the unit's selected secondary weapon (slots 1..3) when the player presses the fire input:
+ * slot 1 runs the launchers, slot 2 launches a projectile, slot 3 drops a mine unless its point
+ * is inside another body. Shots are spaced by PLAYER_LAUNCH_DELAY(_SLOT1) ticks. */
 void Player_FireSecondary(s32 index, Entity *unit)
 {
-    Viewport *vp = &g_viewports[index];
+    Viewport *player = &g_viewports[index];
     UnitExt *ext = unit->ext.unit;
     WeaponSlot *slot = &ext->slots[ext->weapon];
-    const UnitLaunchPoints *launch = NULL;
-    Entity *target;
-    RigidBody *body;
-    BodyModel *model;
-    Transform *mine;
-    Vec3 pos;
+    u32 preset;
+    s32 fire;
     u32 now;
-    u32 delay;
+    const UnitLaunchPoints *launch_points = NULL;
+    UnitDef *def;
     s32 point;
 
-    if (slot->enabled == NULL) {
+    if (slot->enabled == NULL)
         return;
-    }
     if (ext->weapon == 1) {
-        if (!(unit->state_flags & ENTITY_STATE_SLOT1_LOCKED) && slot->ammo <= 0) {
+        if ((unit->state_flags & ENTITY_STATE_SLOT1_LOCKED) == 0 && slot->ammo <= 0)
             return;
-        }
     } else if (slot->ammo <= 0) {
         return;
     }
 
-    if (!Player_SecondaryPressed(vp)) {
-        return;
+    preset = g_inputPresetKind;
+    if (preset & INPUT_PRESET_ANALOG) {
+        fire = (player->input_map->pressed & INPUT_ACTION_SECONDARY) != 0;
+    } else {
+        PadState *pad = player->pad;
+        f32 trigger;
+        u32 latch_bit;
+
+        if (preset & INPUT_PRESET_SWAP_TRIGGERS) {
+            trigger = pad->trigger;
+            latch_bit = TRIGGER_LATCH_A;
+        } else {
+            trigger = pad->trigger_b;
+            latch_bit = TRIGGER_LATCH_B;
+        }
+        fire = 0;
+        if (trigger > 0.59999996f) {
+            /* counts once per press */
+            if ((player->trigger_latch & latch_bit) == 0) {
+                player->trigger_latch |= latch_bit;
+                fire = 1;
+            }
+        } else if (0.099999994f > trigger && (player->trigger_latch & latch_bit) != 0) {
+            player->trigger_latch &= ~latch_bit;
+        }
     }
+    if (!fire)
+        return;
 
     now = g_gameTime;
-    if (vp->last_launch != 0u) {
-        delay = (ext->weapon == 1) ? PLAYER_LAUNCH_DELAY_SLOT1 : PLAYER_LAUNCH_DELAY;
-        if (now < vp->last_launch + delay) {
+    if (player->last_launch > 0) {
+        u32 delay = ext->weapon == 1 ? PLAYER_LAUNCH_DELAY_SLOT1 : PLAYER_LAUNCH_DELAY;
+        if (now < player->last_launch + delay)
             return;
-        }
     }
-    vp->last_launch = now;
+    player->last_launch = now;
 
-    if (ext->def != NULL && (ext->def->flags & UNIT_DEF_HAS_LAUNCH_POINTS) != 0u) {
-        launch = UNIT_DEF_LAUNCH_POINTS(ext->def);
-    }
-    target = (Entity *)(uintptr_t)vp->lock;
+    def = ext->def;
+    if (def != NULL && (def->flags & UNIT_DEF_HAS_LAUNCH_POINTS) != 0)
+        launch_points = UNIT_DEF_LAUNCH_POINTS(def);
 
-    if (ext->weapon == 1) {
-        Unit_FireLaunchers(unit, slot, target);
-    } else if (ext->weapon == 2) {
-        point = (launch != NULL) ? launch->projectile : 0;
-        Projectile_Spawn(unit, point, slot, target, 1);
-        slot->ammo -= 1;
-    } else if (ext->weapon == 3) {
-        point = (launch != NULL) ? launch->mine : 0;
+    switch (ext->weapon) {
+    case 1:
+        Unit_FireLaunchers(unit, slot, (Entity *)(uintptr_t)player->lock);
+        break;
+    case 2:
+        point = launch_points != NULL ? launch_points->projectile : 0;
+        Projectile_Spawn(unit, point, slot, (Entity *)(uintptr_t)player->lock, 1);
+        slot->ammo--;
+        break;
+    case 3: {
+        RigidBody *body;
+        Transform *point_xf;
+        Vec3 pos;
+
+        point = launch_points != NULL ? launch_points->mine : 0;
         body = unit->body;
-        model = body->model;
-        if ((u32)point >= (u32)model->point_count) {
+        if ((u32)point >= (u32)body->model->point_count)
+            point_xf = NULL;
+        else
+            point_xf = &body->points[point];
+        if (point_xf == NULL)
             return;
-        }
-        mine = body->points + point;
-        if (mine == NULL) {
-            return;
-        }
-
-        /* the mine's spot in the world: the body's position plus the launch point's offset */
-        pos.x = body->xform.pos.x + mine->pos.x;
-        pos.y = body->xform.pos.y + mine->pos.y;
-        pos.z = body->xform.pos.z + mine->pos.z;
-
-        if (Grid_PointInOtherBody(unit, &pos) != 0) {
+        pos.x = body->xform.pos.x + point_xf->pos.x;
+        pos.y = body->xform.pos.y + point_xf->pos.y;
+        pos.z = body->xform.pos.z + point_xf->pos.z;
+        if (Grid_PointInOtherBody(unit, &pos)) {
             Entity_PlaySoundAt(unit, UNIT_SOUND_LAUNCH_BLOCKED, &body->xform.pos);
-        } else {
-            Projectile_Spawn(unit, point, slot, target, 1);
-            slot->ammo -= 1;
+            return;
         }
+        Projectile_Spawn(unit, point, slot, (Entity *)(uintptr_t)player->lock, 1);
+        slot->ammo--;
+        break;
+    }
+    default:
+        break;
     }
 }

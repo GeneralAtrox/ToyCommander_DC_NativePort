@@ -1,18 +1,19 @@
 #include "game.h"
 
-/* Script op: evaluates six int operands in order, then moves the menu actor to the first two. The other four
- * are evaluated only for their effect on the script position. */
+/* Script op: reads six int operands and places the menu actor at the first two;
+ * the remaining four operands are evaluated (consumed) but unused. */
 s32 ScriptOp_SetMenuActorPos(ScriptCtx *ctx)
 {
-    s32 x;
-    s32 y;
+    s32 x = Script_EvalInt(ctx);
+    s32 y = Script_EvalInt(ctx);
+    s32 unused;
 
-    x = Script_EvalInt(ctx);
-    y = Script_EvalInt(ctx);
-    (void)Script_EvalInt(ctx);
-    (void)Script_EvalInt(ctx);
-    (void)Script_EvalInt(ctx);
-    (void)Script_EvalInt(ctx);
+    unused = Script_EvalInt(ctx);
+    unused = Script_EvalInt(ctx);
+    unused = Script_EvalInt(ctx);
+    unused = Script_EvalInt(ctx);
+    (void)unused;
+
     Menu_SetActorPos(x, y);
     return 0;
 }

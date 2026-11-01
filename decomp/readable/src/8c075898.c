@@ -1,6 +1,83 @@
 #include "game.h"
 
-/* Stores one word or float at a guest address (TA window addresses included). */
+enum {
+    SQ_LINE_SIZE = 0x20,  /* bytes a store queue sends */
+    SQ_LINE_WORDS = 8
+};
+
+/* The two SH-4 store queues: SQ0 and SQ1, picked by bit 5 of the address. */
+typedef struct StoreQueues {
+    u32 line[2][SQ_LINE_WORDS];
+} StoreQueues;
+
+static u32 sq_index(u32 addr)
+{
+    return (addr >> 5) & 1u;
+}
+
+static u32 sq_word(u32 addr)
+{
+    return (addr >> 2) & (SQ_LINE_WORDS - 1u);
+}
+
+/* A store into the store-queue window: it lands in its queue, and (the port maps the window onto RAM) in memory. */
+static void sq_store(StoreQueues *sq, u32 addr, u32 value)
+{
+    sq->line[sq_index(addr)][sq_word(addr)] = value;
+    *(u32 *)(uintptr_t)addr = value;
+}
+
+static void sq_store_f32(StoreQueues *sq, u32 addr, f32 value)
+{
+    u32 bits = *(u32 *)&value;
+
+    sq_store(sq, addr, bits);
+}
+
+/* pref: the queue sends its whole 32-byte line to the line holding addr. */
+static void sq_send(const StoreQueues *sq, u32 addr)
+{
+    u32 *dest = (u32 *)(uintptr_t)(addr & ~(SQ_LINE_SIZE - 1u));
+    const u32 *src = sq->line[sq_index(addr)];
+    u32 i;
+
+    for (i = 0; i < SQ_LINE_WORDS; i++) {
+        dest[i] = src[i];
+    }
+}
+
+/* The queues as the vertex stream left them: each holds the block it sent last (the line 0x40 below the one it
+ * fills next), and the queue of strip's own line also holds the stream's earlier stores below strip. */
+static void sq_init(StoreQueues *sq, u32 strip)
+{
+    u32 first = strip & ~(SQ_LINE_SIZE - 1u);
+    const u32 *older = (const u32 *)(uintptr_t)(first - 2u * SQ_LINE_SIZE);
+    const u32 *previous = (const u32 *)(uintptr_t)(first - SQ_LINE_SIZE);
+    const u32 *current = (const u32 *)(uintptr_t)first;
+    u32 *own = sq->line[sq_index(first)];
+    u32 *other = sq->line[sq_index(first) ^ 1u];
+    u32 pending = (strip - first) >> 2;
+    u32 i;
+
+    for (i = 0; i < SQ_LINE_WORDS; i++) {
+        own[i] = (i < pending) ? current[i] : older[i];
+        other[i] = previous[i];
+    }
+}
+
+/* The colour block: base colour, then a zero offset colour. */
+static void sq_store_colour(StoreQueues *sq, u32 block, f32 alpha, f32 red, f32 green, f32 blue)
+{
+    sq_store_f32(sq, block, alpha);
+    sq_store_f32(sq, block + 4u, red);
+    sq_store_f32(sq, block + 8u, green);
+    sq_store_f32(sq, block + 12u, blue);
+    sq_store(sq, block + 16u, 0u);
+    sq_store(sq, block + 20u, 0u);
+    sq_store(sq, block + 24u, 0u);
+    sq_store(sq, block + 28u, 0u);
+}
+
 static void put_u32(u32 addr, u32 value)
 {
     *(u32 *)(uintptr_t)addr = value;
@@ -11,48 +88,14 @@ static void put_f32(u32 addr, f32 value)
     *(f32 *)(uintptr_t)addr = value;
 }
 
-static u32 get_u32(u32 addr)
-{
-    return *(u32 *)(uintptr_t)addr;
-}
-
-/* A 32-byte colour block: the base colour, then a zero offset colour. */
-static void put_colour_block(u32 block, f32 alpha, f32 red, f32 green, f32 blue)
-{
-    put_f32(block, alpha);
-    put_f32(block + 4u, red);
-    put_f32(block + 8u, green);
-    put_f32(block + 12u, blue);
-    put_u32(block + 16u, 0u);
-    put_u32(block + 20u, 0u);
-    put_u32(block + 24u, 0u);
-    put_u32(block + 28u, 0u);
-}
-
-/* The control word and position of a vertex block. */
-static void put_vertex_xy(u32 block, u32 pcw, f32 x, f32 y)
-{
-    put_u32(block, pcw);
-    put_f32(block + 4u, x);
-    put_f32(block + 8u, y);
-}
-
-/* Words 6 and 7 of a vertex block: the words the store queue kept from the previous block. */
-static void put_vertex_keep(u32 block, u32 keep6, u32 keep7)
-{
-    put_u32(block + 24u, keep6);
-    put_u32(block + 28u, keep7);
-}
-
-/* Emits a textured quad as a four-vertex TA strip, with the same colour on every vertex.
- * xy4 holds x0, y0 .. x3, y3; rgb the colour; uvRect u0, v0, u1, v1. The blocks go out
- * back to front: in the store-queue window every word of each block is written. */
+/* Emits a textured quad as a four-vertex TA strip at r14, with the same colour on every vertex.
+ * xy4 holds x0, y0 .. x3, y3; rgb the colour; uvRect u0, v0, u1, v1. The blocks are written back to front
+ * through the store queues; each vertex's colour half is the one colour block the queue keeps resending. */
 void Lib_VtxEmitTexQuad(const f32 *xy4, const f32 *rgb, const f32 *uvRect, f32 z)
 {
     u32 strip = sh4_r(14);
-    u32 in_window;
-    u32 keep6 = 0u;
-    u32 keep7 = 0u;
+    u32 in_window = ((strip & 0xfc000000u) == 0xe0000000u) ? 1u : 0u;
+    StoreQueues sq;
     f32 alpha;
     f32 red;
     f32 green;
@@ -70,13 +113,6 @@ void Lib_VtxEmitTexQuad(const f32 *xy4, const f32 *rgb, const f32 *uvRect, f32 z
     f32 u1;
     f32 v1;
 
-    in_window = ((strip & 0xfc000000u) == 0xe0000000u) ? 1u : 0u;
-
-    if (in_window) {
-        keep6 = get_u32(strip - 0x28u);
-        keep7 = get_u32(strip - 0x24u);
-    }
-
     alpha = g_vtxAlpha;
     red = rgb[0];
     green = rgb[1];
@@ -88,8 +124,6 @@ void Lib_VtxEmitTexQuad(const f32 *xy4, const f32 *rgb, const f32 *uvRect, f32 z
     u1 = uvRect[2];
     v1 = uvRect[3];
 
-    put_colour_block(strip + 0xe0u, alpha, red, green, blue);
-
     x0 = xy4[0];
     y0 = xy4[1];
     x1 = xy4[2];
@@ -100,52 +134,78 @@ void Lib_VtxEmitTexQuad(const f32 *xy4, const f32 *rgb, const f32 *uvRect, f32 z
     y3 = xy4[7];
     sh4_fschg();
 
-    /* Vertex 3 (u1, v1) */
-    put_vertex_xy(strip + 0xc0u, PVR_PCW_VERTEX_END, x3, y3);
-    put_f32(strip + 0xccu, z);
-    put_f32(strip + 0xd0u, u1);
-    put_f32(strip + 0xd4u, v1);
     if (in_window) {
-        put_vertex_keep(strip + 0xc0u, keep6, keep7);
-    }
+        sq_init(&sq, strip);
 
-    if (in_window) {
-        put_colour_block(strip + 0xa0u, alpha, red, green, blue);
-    }
+        sq_store_colour(&sq, strip + 0xe0u, alpha, red, green, blue);
+        sq_send(&sq, strip + 0xe0u);
 
-    /* Vertex 2 (u1, v0) */
-    put_vertex_xy(strip + 0x80u, PVR_PCW_VERTEX, x2, y2);
-    put_f32(strip + 0x94u, v0);
-    if (in_window) {
-        put_f32(strip + 0x8cu, z);
-        put_f32(strip + 0x90u, u1);
-        put_vertex_keep(strip + 0x80u, keep6, keep7);
-    }
+        /* Vertex 3 (u1, v1) */
+        sq_store(&sq, strip + 0xc0u, PVR_PCW_VERTEX_END);
+        sq_store_f32(&sq, strip + 0xc4u, x3);
+        sq_store_f32(&sq, strip + 0xc8u, y3);
+        sq_store_f32(&sq, strip + 0xccu, z);
+        sq_store_f32(&sq, strip + 0xd0u, u1);
+        sq_store_f32(&sq, strip + 0xd4u, v1);
+        sq_send(&sq, strip + 0xc0u);
+        sq_send(&sq, strip + 0xa0u);
 
-    if (in_window) {
-        put_colour_block(strip + 0x60u, alpha, red, green, blue);
-    }
+        /* Vertex 2 (u1, v0): z and u1 stay in the queue */
+        sq_store(&sq, strip + 0x80u, PVR_PCW_VERTEX);
+        sq_store_f32(&sq, strip + 0x84u, x2);
+        sq_store_f32(&sq, strip + 0x88u, y2);
+        sq_store_f32(&sq, strip + 0x94u, v0);
+        sq_send(&sq, strip + 0x80u);
+        sq_send(&sq, strip + 0x60u);
 
-    /* Vertex 1 (u0, v1) */
-    put_vertex_xy(strip + 0x40u, PVR_PCW_VERTEX, x1, y1);
-    put_f32(strip + 0x50u, u0);
-    put_f32(strip + 0x54u, v1);
-    if (in_window) {
-        put_f32(strip + 0x4cu, z);
-        put_vertex_keep(strip + 0x40u, keep6, keep7);
-    }
+        /* Vertex 1 (u0, v1): z stays in the queue */
+        sq_store(&sq, strip + 0x40u, PVR_PCW_VERTEX);
+        sq_store_f32(&sq, strip + 0x44u, x1);
+        sq_store_f32(&sq, strip + 0x48u, y1);
+        sq_store_f32(&sq, strip + 0x50u, u0);
+        sq_store_f32(&sq, strip + 0x54u, v1);
+        sq_send(&sq, strip + 0x40u);
+        sq_send(&sq, strip + 0x20u);
 
-    if (in_window) {
-        put_colour_block(strip + 0x20u, alpha, red, green, blue);
-    }
+        /* Vertex 0 (u0, v0): z and u0 stay in the queue */
+        sq_store(&sq, strip + 0x00u, PVR_PCW_VERTEX);
+        sq_store_f32(&sq, strip + 0x04u, x0);
+        sq_store_f32(&sq, strip + 0x08u, y0);
+        sq_store_f32(&sq, strip + 0x14u, v0);
+        sq_send(&sq, strip + 0x00u);
+    } else {
+        /* Plain memory: only the words stored */
+        put_f32(strip + 0xe0u, alpha);
+        put_f32(strip + 0xe4u, red);
+        put_f32(strip + 0xe8u, green);
+        put_f32(strip + 0xecu, blue);
+        put_u32(strip + 0xf0u, 0u);
+        put_u32(strip + 0xf4u, 0u);
+        put_u32(strip + 0xf8u, 0u);
+        put_u32(strip + 0xfcu, 0u);
 
-    /* Vertex 0 (u0, v0) */
-    put_vertex_xy(strip + 0x00u, PVR_PCW_VERTEX, x0, y0);
-    put_f32(strip + 0x14u, v0);
-    if (in_window) {
-        put_f32(strip + 0x0cu, z);
-        put_f32(strip + 0x10u, u0);
-        put_vertex_keep(strip + 0x00u, keep6, keep7);
+        put_u32(strip + 0xc0u, PVR_PCW_VERTEX_END);
+        put_f32(strip + 0xc4u, x3);
+        put_f32(strip + 0xc8u, y3);
+        put_f32(strip + 0xccu, z);
+        put_f32(strip + 0xd0u, u1);
+        put_f32(strip + 0xd4u, v1);
+
+        put_u32(strip + 0x80u, PVR_PCW_VERTEX);
+        put_f32(strip + 0x84u, x2);
+        put_f32(strip + 0x88u, y2);
+        put_f32(strip + 0x94u, v0);
+
+        put_u32(strip + 0x40u, PVR_PCW_VERTEX);
+        put_f32(strip + 0x44u, x1);
+        put_f32(strip + 0x48u, y1);
+        put_f32(strip + 0x50u, u0);
+        put_f32(strip + 0x54u, v1);
+
+        put_u32(strip + 0x00u, PVR_PCW_VERTEX);
+        put_f32(strip + 0x04u, x0);
+        put_f32(strip + 0x08u, y0);
+        put_f32(strip + 0x14u, v0);
     }
 
     sh4_set_r(14, strip + 0x100u);
