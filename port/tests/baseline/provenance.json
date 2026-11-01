@@ -1,0 +1,26 @@
+{
+ "attract_movie.txt": {
+  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "source": "native-baseline"
+ },
+ "boot.txt": {
+  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "source": "native-baseline"
+ },
+ "frontend.txt": {
+  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "source": "native-baseline"
+ },
+ "mission1.txt": {
+  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "source": "native-baseline"
+ },
+ "newgame.txt": {
+  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "source": "native-baseline"
+ },
+ "novmu.txt": {
+  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "source": "native-baseline"
+ }
+}
