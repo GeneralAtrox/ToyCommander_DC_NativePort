@@ -1,0 +1,26 @@
+{
+ "attract_movie.txt": {
+  "evidence": "native-baseline: the port's own log classes from regress --accept-log. Catches a change; supports no fidelity claim.",
+  "source": "native-baseline"
+ },
+ "boot.txt": {
+  "evidence": "native-baseline: the port's own log classes from regress --accept-log. Catches a change; supports no fidelity claim.",
+  "source": "native-baseline"
+ },
+ "frontend.txt": {
+  "evidence": "native-baseline: the port's own log classes from regress --accept-log. Catches a change; supports no fidelity claim.",
+  "source": "native-baseline"
+ },
+ "mission1.txt": {
+  "evidence": "native-baseline: the port's own log classes from regress --accept-log. Catches a change; supports no fidelity claim.",
+  "source": "native-baseline"
+ },
+ "newgame.txt": {
+  "evidence": "native-baseline: the port's own log classes from regress --accept-log. Catches a change; supports no fidelity claim.",
+  "source": "native-baseline"
+ },
+ "novmu.txt": {
+  "evidence": "native-baseline: the port's own log classes from regress --accept-log. Catches a change; supports no fidelity claim.",
+  "source": "native-baseline"
+ }
+}
