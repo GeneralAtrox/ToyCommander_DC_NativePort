@@ -809,5 +809,5 @@
       "evidence": "Lib_ScreenReadPixel: mov.w @r4,r6 at 8c092440, r4 = 0xa5000000 | (base + 2 * index): one pixel of the frame buffer in the PVR memory window"
     }
   },
-  "sq_unaligned": true
+  "sq_unaligned": false
 }

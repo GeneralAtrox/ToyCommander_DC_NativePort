@@ -32,6 +32,9 @@ void Entity_UpdateMesh(Entity *e, u32 parts)
         g_scratchCur = ENTITY_SCRATCH_A(e);
         pass_regs(carried_r5, carried_r6, carried_r7);
         MeshNode_PoseJoints(node, poses);
+        carried_r5 = sh4_r(5);
+        carried_r6 += sh4_r(6);
+        carried_r7 += sh4_r(7);
 
         g_scratchCur = ENTITY_SCRATCH_SHAPES(e);
         pass_regs(carried_r5, carried_r6, carried_r7);

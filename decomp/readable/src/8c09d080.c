@@ -1,128 +1,108 @@
 #include "game.h"
 
-/* A pref of the store-queue block holding addr sends that 32-byte block to memory. Words from addr to the
- * line's end are not stored yet: they take the block sent 0x40 bytes earlier. The words below addr in the
- * line are the stream's earlier stores and stay. */
-static void sq_pref_flush(u32 addr)
+/* One 8-byte record of a pref-flush stream. */
+typedef struct PrefFlushRecord {
+    s16 code;                /* 0x00: bit 0 = start a new source block; code >> 1 = byte offset into handlers */
+    u8 count;                /* 0x02: number of word pairs */
+    u8 unknown_03;
+    u32 src_offset;          /* 0x04: byte offset of the source words from the destination */
+} PrefFlushRecord;
+
+typedef struct PrefFlushStream {
+    u8 *base;                /* 0x00: code blocks, 8 bytes each */
+    PrefFlushRecord *rec;    /* 0x04: current record */
+    const u8 *handlers;      /* 0x08: handler table, indexed by byte offset */
+    u32 unknown_0c;
+    u32 handler;             /* 0x10: handler of the next record */
+} PrefFlushStream;
+
+typedef void (*PrefFlushFn)(PrefFlushStream *stream, u32 count, u32 handler, u32 last);
+
+/* pref on a store-queue address: the 32-byte block holding dst is sent to memory. Words of that block
+ * not stored to yet (outside [start, dst)) still hold the block sent 0x40 bytes earlier. */
+static void sq_pref(u32 *dst, const u32 *start)
 {
-    u32 block;
-    u32 offset;
-    u32 word;
+    uintptr_t addr = (uintptr_t)dst;
+    u32 *line;
+    u32 i;
 
     if ((addr & 0xfc000000u) != 0xe0000000u) {
         return;
     }
-    block = addr & 0xffffffe0u;
-    for (offset = 0u; offset < 32u; offset += 4u) {
-        word = block + offset;
-        if (word >= addr) {
-            *(u32 *)(uintptr_t)word = *(u32 *)(uintptr_t)(word - 0x40u);
+    line = (u32 *)(addr & ~(uintptr_t)0x1f);
+    for (i = 0; i < 8; i++) {
+        u32 *word = line + i;
+        if (word < start || word >= dst) {
+            *word = word[-16];
         }
     }
 }
 
-/* Scans a list of 8-byte records from params[1]: records whose table entry equals param_2 are skipped and
- * their +2 counts added up; the first other record gives the handler (params[4]). Then count pairs of output
- * words are written, each a running sum of table deltas and input words. Each op byte has bit 0 set to take
- * its next record from the record-select stream; its upper bits index the delta table. The handler is
- * tail-called with the block, the remaining count and the last record pointer. */
+/* Merges the following records that use the same handler as `first`, then writes count pairs of words
+ * (source word + running sum of deltas) to the store queue at r14, and tail-calls the next handler. */
 void Sq_PrefFlush(u32 addr, u32 first)
 {
-    typedef void (*RecordHandler)(u32 block, u32 count, u32 handler, u32 cursor);
-    u32 *params;
-    u32 key;
-    u32 *deltas;
-    u32 *scan_table;
-    u8 *record;
-    s16 header;
-    u32 previous;
-    u32 count;
-    u32 entry;
-    u32 *in_words;
-    u8 *select;
-    u8 *op_ptr;
-    u32 *out;
-    u32 running;
-    u32 tail_ptr;
+    PrefFlushStream *stream = (PrefFlushStream *)(uintptr_t)addr;
+    const u32 *deltas = (const u32 *)(uintptr_t)sh4_r(8);
+    const s8 *jumps = (const s8 *)(uintptr_t)sh4_r(9);
+    const s8 *codes = (const s8 *)(uintptr_t)sh4_r(10);
+    u32 acc = sh4_r(11);
+    const u32 *src = (const u32 *)(uintptr_t)sh4_r(13);
+    u32 *dst = (u32 *)(uintptr_t)sh4_r(14);
+    const u32 *dst_start = dst;
+    PrefFlushRecord *rec;
     u32 handler;
-    s32 op_a;
-    s32 op_b;
-    u32 in_a;
-    u32 in_b;
-    u32 delta_a;
-    u32 delta_b;
+    u32 count;
+    u32 last;
+    s32 code;
+    u32 value;
 
-    params = (u32 *)(uintptr_t)addr;
-    key = first;
-    deltas = (u32 *)(uintptr_t)sh4_r(8);
-    select = (u8 *)(uintptr_t)sh4_r(9);
-    op_ptr = (u8 *)(uintptr_t)sh4_r(10);
-    running = sh4_r(11);
-    in_words = (u32 *)(uintptr_t)sh4_r(13);
-    out = (u32 *)(uintptr_t)sh4_r(14);
-
-    record = (u8 *)(uintptr_t)params[1];
-    count = record[2];
-    header = *(s16 *)record;
-    scan_table = (u32 *)(uintptr_t)params[2];
-    if ((header & 1) != 0) {
-        in_words = (u32 *)((u8 *)out + *(u32 *)(record + 4));
+    rec = stream->rec;
+    count = rec->count;
+    if (rec->code & 1) {
+        src = (const u32 *)((const u8 *)dst + rec->src_offset);
     }
-
-    previous = 0u;
     for (;;) {
-        count += previous;
-        record += 8;
-        header = *(s16 *)record;
-        entry = *(u32 *)((u8 *)scan_table + (header >> 1));
-        if (((header & 1) != 0) || (entry != key)) {
+        rec++;
+        handler = *(const u32 *)(stream->handlers + (rec->code >> 1));
+        if ((rec->code & 1) || handler != first) {
             break;
         }
-        previous = record[2];
+        count += rec->count;
     }
-    params[1] = (u32)(uintptr_t)record;
-    params[4] = entry;
-    tail_ptr = (u32)(uintptr_t)record;
+    stream->rec = rec;
+    stream->handler = handler;
+    last = (u32)(uintptr_t)rec;
 
     do {
-        op_a = (s8)*op_ptr;
-        op_ptr++;
-        sq_pref_flush((u32)(uintptr_t)out);
-        in_a = *in_words;
-        in_words++;
-        if ((op_a & 1) != 0) {
-            op_ptr = (u8 *)(uintptr_t)params[0] + 8 * (s8)*select;
-            select++;
+        code = *codes++;
+        sq_pref(dst, dst_start);
+        value = *src++;
+        if (code & 1) {
+            codes = (const s8 *)(stream->base + *jumps++ * 8);
         }
-        delta_a = deltas[op_a >> 1];
-        in_a += running;
-        op_b = (s8)*op_ptr;
-        op_ptr++;
-        in_a += delta_a;
-        running += delta_a;
-        out[0] = in_a;
-        if ((op_b & 1) != 0) {
-            tail_ptr = params[0];
-            op_ptr = (u8 *)(uintptr_t)tail_ptr + 8 * (s8)*select;
-            select++;
-        }
-        in_b = *in_words;
-        in_words++;
-        count--;
-        delta_b = deltas[op_b >> 1];
-        running += delta_b;
-        in_b += running;
-        out[1] = in_b;
-        out += 2;
-    } while (count != 0u);
+        acc += deltas[code >> 1];
+        code = *codes++;
+        dst[0] = value + acc;
 
-    sh4_set_r(12, 0u);
-    handler = params[4];
+        if (code & 1) {
+            u8 *base = stream->base;
+            codes = (const s8 *)(base + *jumps++ * 8);
+            last = (u32)(uintptr_t)base;
+        }
+        value = *src++;
+        count--;
+        acc += deltas[code >> 1];
+        dst[1] = value + acc;
+        dst += 2;
+    } while (count != 0);
+
+    sh4_set_r(12, 0);
     sh4_set_r(8, (u32)(uintptr_t)deltas);
-    sh4_set_r(9, (u32)(uintptr_t)select);
-    sh4_set_r(10, (u32)(uintptr_t)op_ptr);
-    sh4_set_r(11, running);
-    sh4_set_r(13, (u32)(uintptr_t)in_words);
-    sh4_set_r(14, (u32)(uintptr_t)out);
-    ((RecordHandler)(uintptr_t)handler)(addr, count, handler, tail_ptr);
+    sh4_set_r(9, (u32)(uintptr_t)jumps);
+    sh4_set_r(10, (u32)(uintptr_t)codes);
+    sh4_set_r(11, acc);
+    sh4_set_r(13, (u32)(uintptr_t)src);
+    sh4_set_r(14, (u32)(uintptr_t)dst);
+    ((PrefFlushFn)(uintptr_t)stream->handler)(stream, count, stream->handler, last);
 }

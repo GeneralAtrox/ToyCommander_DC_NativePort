@@ -1,0 +1,5 @@
+# hints for fn_8c023b0c (bind an animation to a menu slot)
+# r4 must be above 0 or nothing runs; r5 is the slot: a row block 0x47..0x66 and a switch over 6..0x84, 11 of 40
+# blocks reached before. The range keeps one value below and one above the switch.
+range r4 1 4
+range r5 5 0x85
