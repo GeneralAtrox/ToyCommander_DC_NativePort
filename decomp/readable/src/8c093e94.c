@@ -1,91 +1,133 @@
 #include "game.h"
 
-static u32 f2u(f32 x) { union { u32 u; f32 f; } v; v.f = x; return v.u; }
-static f32 u2f(u32 x) { union { u32 u; f32 f; } v; v.u = x; return v.f; }
+/* Float classes (classify_float). */
+enum {
+    POW_CLASS_NAN = 0x1,
+    POW_CLASS_INF = 0x2,
+    POW_CLASS_ZERO = 0x4,
+    POW_CLASS_NEG = 0x8
+};
 
-/* Flags of a float: 1 = NaN, 2 = infinity, 4 = zero, 8 = sign bit set. */
-static u32 classifyFloat(f32 x)
+/* IEEE single-precision bit patterns. */
+enum {
+    FLOAT_EXP_MASK = 0x7f800000,
+    FLOAT_ABS_MASK = 0x7fffffff,
+    FLOAT_BITS_2POW32 = 0x4f800000 /* 2^32 */
+};
+
+static u32 float_bits(f32 value)
 {
-    u32 bits = f2u(x);
-    u32 flags = 0u;
+    union { u32 u; f32 f; } v;
+    v.f = value;
+    return v.u;
+}
 
-    if ((bits & 0x80000000u) != 0u) {
-        flags |= 8u;
+static f32 bits_float(u32 bits)
+{
+    union { u32 u; f32 f; } v;
+    v.u = bits;
+    return v.f;
+}
+
+/* Classify a float: sign bit, then zero, infinity or NaN. */
+static u32 classify_float(f32 value)
+{
+    u32 flags = 0;
+
+    if ((s32)float_bits(value) < 0) {
+        flags = POW_CLASS_NEG;
     }
-    if (x == 0.0f) {
-        flags |= 4u;
-    } else if ((bits & 0x7fffffffu) == 0x7f800000u) {
-        flags |= 2u;
-    } else if ((bits & 0x7fffffffu) > 0x7f800000u) {
-        flags |= 1u;
+    if (value == 0.0f) {
+        flags |= POW_CLASS_ZERO;
+    } else if ((float_bits(value) & FLOAT_ABS_MASK) == FLOAT_EXP_MASK) {
+        flags |= POW_CLASS_INF;
+    } else if (value != value) {
+        flags |= POW_CLASS_NAN;
     }
     return flags;
 }
 
-/* x truncated to an integer (when its exponent is small enough), with x's sign kept. */
-static f32 truncateKeepSign(f32 x)
+/* Truncate toward zero, keeping the sign (values too big to have a fraction are returned as is). */
+static f32 truncate_float(f32 value)
 {
-    u32 bits = f2u(x);
+    u32 bits = float_bits(value);
     u32 sign = bits & 0x80000000u;
 
-    if ((s32)(bits & 0x7f800000u) < (s32)0x4f800000u) {
-        bits = f2u((f32)(s32)sh4_ftrc(x));
+    if ((s32)(bits & FLOAT_EXP_MASK) < (s32)FLOAT_BITS_2POW32) {
+        bits = float_bits((f32)sh4_ftrc(value));
     }
-    return u2f(bits | sign);
+    return bits_float(bits | sign);
 }
 
-/* Calls Lib_ComputeLog on x, then Lib_MathEvalCosPi on that result times param_fr5. Returns the second result. */
-static f32 callScaled(f32 x, f32 param_fr5, u32 flags4, u32 flags5)
+static f32 pow_compute(f32 base, f32 exponent)
 {
-    f32 base;
-    f32 scale;
-
-    sh4_set_r(12, 0x7f800000u);
-    sh4_set_r(13, flags4);
-    sh4_set_r(14, flags5);
-    sh4_set_fr(VACC_X, x);
-    sh4_set_fr(15, param_fr5);
-    base = Lib_ComputeLog(x);
-    scale = sh4_fr(15);
-    return Lib_MathEvalCosPi(base * scale);
-}
-
-/* Negative param_fr4: the scaled call on -param_fr4, then Lib_FloatScaleByPow2 on the scale. */
-static void callNegative(f32 param_fr4, f32 param_fr5, u32 flags4, u32 flags5)
-{
+    u32 baseClass = classify_float(base);
+    u32 expClass = classify_float(exponent);
+    f32 logValue;
     f32 result;
+    f32 half;
 
-    if (truncateKeepSign(param_fr5) != param_fr5 || (flags5 & 2u) != 0u) {
-        return;
+    if ((baseClass | expClass) & POW_CLASS_NAN) {
+        return g_libmConsts[7];
     }
-    result = callScaled(-param_fr4, param_fr5, flags4, flags5);
-    sh4_set_fr(VACC_X, result);
-    Lib_FloatScaleByPow2(-1, sh4_fr(15));
+    if (baseClass & POW_CLASS_ZERO) {
+        if (expClass & (POW_CLASS_ZERO | POW_CLASS_NEG)) {
+            return g_libmConsts[7];
+        }
+        return g_libmConsts[8];
+    }
+    if (expClass & POW_CLASS_ZERO) {
+        return g_libmConsts[10];
+    }
+    if ((baseClass & POW_CLASS_NEG) == 0) {
+        sh4_set_r(12, FLOAT_EXP_MASK);
+        sh4_set_r(13, baseClass);
+        sh4_set_r(14, expClass);
+        sh4_set_fr(14, base);
+        sh4_set_fr(15, exponent);
+        logValue = Lib_ComputeLog(base);
+        exponent = sh4_fr(15);
+        return Lib_MathEvalCosPi(logValue * exponent);
+    }
+
+    /* Negative base: only defined for integral exponents. */
+    if (truncate_float(exponent) != exponent || (expClass & POW_CLASS_INF) != 0) {
+        return g_libmConsts[7];
+    }
+    base = -base;
+    sh4_set_r(12, FLOAT_EXP_MASK);
+    sh4_set_r(13, baseClass);
+    sh4_set_r(14, expClass);
+    sh4_set_fr(14, base);
+    sh4_set_fr(15, exponent);
+    logValue = Lib_ComputeLog(base);
+    exponent = sh4_fr(15);
+    result = Lib_MathEvalCosPi(logValue * exponent);
+    exponent = sh4_fr(15);
+    sh4_set_fr(14, result);
+    half = Lib_FloatScaleByPow2(-1, exponent);
+    result = sh4_fr(14);
+    /* Odd exponent: the result is negative. */
+    if (truncate_float(half) != half) {
+        result = -result;
+    }
+    return result;
 }
 
-/* Scales param_fr4 by param_fr5 through the callees; does nothing for NaN, zero or infinite inputs
- * that the callees do not handle. The registers r12..r14 and fr14, fr15 are restored at the end. */
-void Lib_MathPow(f32 base, f32 exponent)
+/* powf: base raised to exponent, with the special cases for zero, infinity, NaN and negative bases. */
+f32 Lib_MathPow(f32 base, f32 exponent)
 {
-    u32 entryR12 = sh4_r(12);
-    u32 entryR13 = sh4_r(13);
-    u32 entryR14 = sh4_r(14);
-    f32 entryFr14 = sh4_fr(VACC_X);
-    f32 entryFr15 = sh4_fr(15);
-    u32 flags4 = classifyFloat(base);
-    u32 flags5 = classifyFloat(exponent);
+    u32 savedR12 = sh4_r(12);
+    u32 savedR13 = sh4_r(13);
+    u32 savedR14 = sh4_r(14);
+    f32 savedFr14 = sh4_fr(14);
+    f32 savedFr15 = sh4_fr(15);
+    f32 result = pow_compute(base, exponent);
 
-    if (((flags4 | flags5) & 1u) == 0u && (flags4 & 4u) == 0u && (flags5 & 4u) == 0u) {
-        if ((flags4 & 8u) == 0u) {
-            callScaled(base, exponent, flags4, flags5);
-        } else {
-            callNegative(base, exponent, flags4, flags5);
-        }
-    }
-
-    sh4_set_r(12, entryR12);
-    sh4_set_r(13, entryR13);
-    sh4_set_r(14, entryR14);
-    sh4_set_fr(VACC_X, entryFr14);
-    sh4_set_fr(15, entryFr15);
+    sh4_set_r(12, savedR12);
+    sh4_set_r(13, savedR13);
+    sh4_set_r(14, savedR14);
+    sh4_set_fr(14, savedFr14);
+    sh4_set_fr(15, savedFr15);
+    return result;
 }

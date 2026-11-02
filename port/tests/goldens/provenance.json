@@ -1,142 +1,142 @@
 {
  "boot/frame_000300.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "boot/frame_000900.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "boot/frame_001500.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "boot/frame_002100.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "boot/frame_003000.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "boot/frame_004500.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "boot/frame_006000.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "frontend/frame_002850.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "frontend/frame_003300.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "frontend/frame_003600.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "frontend/frame_003900.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "frontend/frame_004400.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "frontend/frame_004700.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "frontend/frame_005000.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "mission1/frame_007080.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "mission1/frame_007160.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "mission1/frame_007200.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "mission1/frame_007320.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "mission1/frame_007560.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "mission1/frame_007800.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "mission1/frame_008280.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "newgame/frame_001650.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "newgame/frame_002250.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "newgame/frame_002850.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "newgame/frame_003750.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "newgame/frame_004000.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "newgame/frame_006000.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "newgame/frame_007200.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "novmu/frame_000950.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "novmu/frame_001200.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "novmu/frame_001500.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "novmu/frame_001900.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "novmu/frame_002300.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "novmu/frame_002500.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  },
  "novmu/frame_003000.png": {
-  "evidence": "regress --accept: the port's own output, approved by the user (ToyCommander 5319bb1; refreshed d467c6e, b86bbcc)",
+  "evidence": "native-baseline: the port's own frames, re-accepted at df18be0 on the movie-noise fix (build m, kit tcmagnus 0e053d5). Catches a change; supports no fidelity claim.",
   "source": "native-baseline"
  }
 }

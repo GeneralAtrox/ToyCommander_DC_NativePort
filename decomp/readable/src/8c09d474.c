@@ -31,6 +31,7 @@ void Gfx_DecodePixelRun(void *record, s32 key)
     s32 pending = 0;
     u32 target = 0u;
     s32 i = 0;
+    s32 first = 1;
 
     u32 *codebook = (u32 *)(uintptr_t)sh4_r(8);
     s8 *escape_src = (s8 *)(uintptr_t)sh4_r(9);
@@ -73,12 +74,16 @@ void Gfx_DecodePixelRun(void *record, s32 key)
         u32 part;
         s32 code;
 
-        /* A store-queue block that starts at the window's base is copied from the block 0x40 bytes earlier. */
-        if (((u32)(uintptr_t)out & 0xfc000000u) == 0xe0000000u && ((u32)(uintptr_t)out & 0x1fu) == 0u) {
-            for (i = 0; i < 8; i++) {
+        /* pref: a store-queue line not stored to yet still holds the queue's old contents, the line 0x40 bytes
+         * earlier; the words from out to the line's end are sent as they are. */
+        if (((u32)(uintptr_t)out & 0xfc000000u) == 0xe0000000u && (first || ((u32)(uintptr_t)out & 0x1fu) < 8u)) {
+            s32 words = (s32)((0x20u - ((u32)(uintptr_t)out & 0x1fu)) >> 2);
+
+            for (i = 0; i < words; i++) {
                 out[i] = out[i - 16];
             }
         }
+        first = 0;
 
         code = read_code(record_local, &code_src, &escape_src);
         part = codebook[(code >> 1) - 0x80];

@@ -11,7 +11,7 @@
   "8c04f748": {"proto": "s32 StrList_CountSeparators(const char *data, u32 size)"},
   "8c04f77c": {"proto": "char *Str_ToUpper(char *s)"},
   "8c04f7b0": {"proto": "s32 Str_CompareNoCase(const char *a, const char *b)", "raw_ret": "s32"},
-  "8c04f804": {"proto": "s32 Str_CompareNoCaseN(u32 n, const char *a, const char *b)"},
+  "8c04f804": {"proto": "s32 Str_CompareNoCaseN(u32 n, const char *a, const char *b)", "raw_ret": "s32"},
   "8c067ee0": {"proto": "s32 Str_Compare(const char *a, const char *b)"},
   "8c04cc28": {"proto": "void Path_Split(const char *path, char *drive, char *dir, char *fname, char *ext)"},
   "8c04ce18": {"proto": "void Path_Make(char *out, const char *drive, const char *dir, const char *fname, const char *ext)"},

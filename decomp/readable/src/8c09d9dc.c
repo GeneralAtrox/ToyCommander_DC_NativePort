@@ -23,19 +23,6 @@ static void sq_held(SqQueues *q, u32 b)
     }
 }
 
-static void sq_start(SqQueues *q, u32 p)
-{
-    q->from[0] = 0;
-    q->from[1] = 0;
-    q->marked[0] = 0;
-    q->marked[1] = 0;
-    p &= 0xffffffe0u;
-    if (sq_in(p)) {
-        sq_held(q, p - 0x40u);
-        sq_held(q, p - 0x20u);
-    }
-}
-
 static void sq_put(SqQueues *q, u32 a, u32 n, u32 v)
 {
     u32 i;
@@ -44,6 +31,23 @@ static void sq_put(SqQueues *q, u32 a, u32 n, u32 v)
             q->marked[((a + i) >> 5) & 1u] |= 1u << ((a + i) & 31u);
             q->bytes[((a + i) >> 5) & 1u][(a + i) & 31u] = (u8)(v >> (8u * i));
         }
+    }
+}
+
+static void sq_start(SqQueues *q, u32 p)
+{
+    u32 line, a;
+    q->from[0] = 0;
+    q->from[1] = 0;
+    q->marked[0] = 0;
+    q->marked[1] = 0;
+    line = p & 0xffffffe0u;
+    if (sq_in(line)) {
+        sq_held(q, line - 0x40u);
+        sq_held(q, line - 0x20u);
+        /* Mid-line, the bytes below p are the stream's earlier stores into the queue. */
+        for (a = line; a < p; a++)
+            sq_put(q, a, 1u, *(const u8 *)(uintptr_t)(ram_addr(a) + (a & 31u)));
     }
 }
 

@@ -141,14 +141,14 @@ s32 FrontEnd_Command(s32 cmd)
             result = Menu_DeleteVmuFile(drive, g_vmuFileNames[g_vmuFileIndex], NULL, NULL);
             if (result != 0) {
                 for (j = g_vmuFileIndex; j < g_vmuFileCount; j = j + 1) {
-                    Shc_StrCpyUnaligned((char *)(uintptr_t)drive, NULL, 0u);
+                    Shc_StrCpyUnaligned(g_vmuFileNames[j], g_vmuFileNames[j + 1], 0u);
                 }
                 g_vmuFileCount = g_vmuFileCount - 1;
             }
         }
         break;
     case 0x1b:
-        Shc_StrCpyUnaligned((char *)(uintptr_t)cmd, NULL, 0u);
+        Shc_StrCpyUnaligned(g_vmuPlayerName, g_nameEntryName, 0u);
         Save_NewGame();
         break;
     case 0x1c:

@@ -1,84 +1,119 @@
 #include "game.h"
 
-/* A store-queue block keeps the words it sent 0x40 bytes earlier; a RAM block is left alone. */
-static void copy_queue_word(int in_queue, u32 *block, s32 word)
+/* The two 32-byte store queues, with the window mapped onto RAM: a store goes to memory and to word
+ * (addr >> 2) & 15 of the queues; a pref sends the queue selected by bit 5 of its address to the 32-byte line
+ * it names, so the words of that line no store reached get the queue's old contents. queue is NULL when the
+ * writer is not in the store-queue window: then a pref does nothing. */
+typedef struct ListWriter {
+    u32 *queue;
+    u32 words[16];
+} ListWriter;
+
+typedef union FloatBits {
+    f32 f;
+    u32 u;
+} FloatBits;
+
+static void writer_put(ListWriter *writer, u32 addr, u32 value)
 {
-    if (in_queue) {
-        block[word] = block[word - 16];
+    if (writer->queue != NULL) {
+        writer->queue[(addr >> 2) & 15u] = value;
+    }
+    *(u32 *)(uintptr_t)addr = value;
+}
+
+static void writer_put_float(ListWriter *writer, u32 addr, f32 value)
+{
+    FloatBits bits;
+
+    bits.f = value;
+    writer_put(writer, addr, bits.u);
+}
+
+/* pref: send the queue that holds addr's line to that line. */
+static void writer_send(ListWriter *writer, u32 addr)
+{
+    u32 *line;
+    const u32 *src;
+    int i;
+
+    if (writer->queue == NULL) {
+        return;
+    }
+    line = (u32 *)(uintptr_t)(addr & ~0x1fu);
+    src = writer->queue + ((addr >> 2) & 8u);
+    for (i = 0; i < 8; i++) {
+        line[i] = src[i];
     }
 }
 
-/* Writes one clip record (a 32-byte block at r14) for a clip rectangle. Only the words the
- * original stores are written; the other words keep the store queue's old contents. */
+/* The queues hold what the stream sent before: the words below the start in the start's own line, then the
+ * line each queue sent last (0x40 bytes back for the start's queue, 0x20 back for the other one). */
+static void writer_init(ListWriter *writer, u32 start)
+{
+    u32 *line;
+    u32 own;
+    u32 other;
+    u32 first_slot;
+    u32 i;
+
+    if ((start & 0xfc000000u) != 0xe0000000u) {
+        writer->queue = NULL;
+        return;
+    }
+    writer->queue = writer->words;
+    line = (u32 *)(uintptr_t)(start & ~0x1fu);
+    own = (start >> 2) & 8u;
+    other = own ^ 8u;
+    first_slot = (start >> 2) & 7u;
+    for (i = 0; i < 8; i++) {
+        if (i < first_slot) {
+            writer->words[own + i] = line[i];
+        } else {
+            writer->words[own + i] = line[(s32)i - 16];
+        }
+        writer->words[other + i] = line[(s32)i - 8];
+    }
+}
+
+/* Writes the PVR user-clip list record (a global parameter word, a clip triangle strip that hides nothing,
+ * then the tile rectangle x0, y0, x1, y1) at the list pointer in r14 and advances it by 0xc0. */
 void Pvr_EmitListClip(u32 pcw, s32 x0, s32 y0, s32 x1, s32 y1)
 {
-    u32 block_addr;
-    u32 *block;
-    f32 *block_f;
-    int in_queue;
-    u32 y1_word;
+    ListWriter writer;
+    u32 out;
 
-    block_addr = sh4_r(14);
-    in_queue = (block_addr & 0xfc000000u) == 0xe0000000u;
-    block = (u32 *)(uintptr_t)block_addr;
-    block_f = (f32 *)(uintptr_t)block_addr;
+    out = sh4_r(14);
+    writer_init(&writer, out);
 
-    block[3] = 0;
-    block[2] = 0;
-    block[1] = 0;
-    block[0] = pcw;
+    writer_put(&writer, out + 0x0c, 0);
+    writer_put(&writer, out + 0x08, 0);
+    writer_put(&writer, out + 0x04, 0);
+    writer_put(&writer, out + 0x00, pcw);
+    writer_send(&writer, out);
 
-    copy_queue_word(in_queue, block, 4);
-    copy_queue_word(in_queue, block, 5);
-    copy_queue_word(in_queue, block, 6);
-    copy_queue_word(in_queue, block, 7);
+    writer_put_float(&writer, out + 0x4c, -0.5f);
+    writer_put_float(&writer, out + 0x48, -1.5f);
+    writer_put_float(&writer, out + 0x44, 0.099999994f);
+    writer_put_float(&writer, out + 0x40, -0.5f);
+    writer_put_float(&writer, out + 0x3c, -0.5f);
+    writer_put_float(&writer, out + 0x38, 0.099999994f);
+    writer_put_float(&writer, out + 0x34, -1.0f);
+    writer_put_float(&writer, out + 0x30, -0.5f);
+    writer_put_float(&writer, out + 0x2c, 0.099999994f);
+    writer_put_float(&writer, out + 0x28, -1.0f);
+    writer_put_float(&writer, out + 0x24, -1.5f);
+    writer_put(&writer, out + 0x20, 0xf0000000u);
+    writer_send(&writer, out + 0x20);
+    writer_send(&writer, out + 0x40);
+    writer_send(&writer, out + 0x60);
+    writer_send(&writer, out + 0x80);
 
-    block_f[9] = -1.5f;
-    block_f[10] = -1.0f;
-    block_f[11] = 0.099999994f;
-    block_f[12] = -0.5f;
-    block_f[13] = -1.0f;
-    block_f[14] = 0.099999994f;
-    block_f[15] = -0.5f;
-    block_f[16] = -0.5f;
-    block_f[17] = 0.099999994f;
-    block_f[18] = -1.5f;
-    block_f[19] = -0.5f;
-    block[8] = 0xf0000000u;
-
-    copy_queue_word(in_queue, block + 16, 4);
-    copy_queue_word(in_queue, block + 16, 5);
-    copy_queue_word(in_queue, block + 16, 6);
-    copy_queue_word(in_queue, block + 16, 7);
-
-    copy_queue_word(in_queue, block + 24, 0);
-    copy_queue_word(in_queue, block + 24, 1);
-    copy_queue_word(in_queue, block + 24, 2);
-    copy_queue_word(in_queue, block + 24, 3);
-    copy_queue_word(in_queue, block + 24, 4);
-    copy_queue_word(in_queue, block + 24, 5);
-    copy_queue_word(in_queue, block + 24, 6);
-    copy_queue_word(in_queue, block + 24, 7);
-
-    copy_queue_word(in_queue, block + 32, 0);
-    copy_queue_word(in_queue, block + 32, 1);
-    copy_queue_word(in_queue, block + 32, 2);
-    copy_queue_word(in_queue, block + 32, 3);
-    copy_queue_word(in_queue, block + 32, 4);
-    copy_queue_word(in_queue, block + 32, 5);
-    copy_queue_word(in_queue, block + 32, 6);
-    copy_queue_word(in_queue, block + 32, 7);
-
-    block[40] = 0x20000000u;
-
-    y1_word = (u32)y1;
-    sh4_set_r(14, block_addr + 0xc0u);
-    block[47] = y1_word;
-    block[46] = (u32)x1;
-    block[45] = (u32)y0;
-    block[44] = (u32)x0;
-
-    copy_queue_word(in_queue, block + 40, 1);
-    copy_queue_word(in_queue, block + 40, 2);
-    copy_queue_word(in_queue, block + 40, 3);
+    writer_put(&writer, out + 0xa0, 0x20000000u);
+    sh4_set_r(14, out + 0xc0u);
+    writer_put(&writer, out + 0xbc, (u32)y1);
+    writer_put(&writer, out + 0xb8, (u32)x1);
+    writer_put(&writer, out + 0xb4, (u32)y0);
+    writer_put(&writer, out + 0xb0, (u32)x0);
+    writer_send(&writer, out + 0xb0);
 }

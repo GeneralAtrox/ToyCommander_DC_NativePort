@@ -12,5 +12,4 @@ ta: list 2: polygon vertex type 5
 ta: list 2: sprite vertex type 15
 ta: list 3: polygon vertex type 17
 ta: list 4: polygon vertex type 3
-ta: list 4: polygon vertex type 5
 ta: list 4: sprite vertex type 15

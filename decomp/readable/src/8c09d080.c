@@ -1,8 +1,9 @@
 #include "game.h"
 
-/* A pref of the store-queue block holding addr sends that 32-byte block to memory. Words this call has not
- * stored yet (outside [first, addr)) take the block sent 0x40 bytes earlier. */
-static void sq_pref_flush(u32 addr, u32 first)
+/* A pref of the store-queue block holding addr sends that 32-byte block to memory. Words from addr to the
+ * line's end are not stored yet: they take the block sent 0x40 bytes earlier. The words below addr in the
+ * line are the stream's earlier stores and stay. */
+static void sq_pref_flush(u32 addr)
 {
     u32 block;
     u32 offset;
@@ -14,7 +15,7 @@ static void sq_pref_flush(u32 addr, u32 first)
     block = addr & 0xffffffe0u;
     for (offset = 0u; offset < 32u; offset += 4u) {
         word = block + offset;
-        if ((word < first) || (word >= addr)) {
+        if (word >= addr) {
             *(u32 *)(uintptr_t)word = *(u32 *)(uintptr_t)(word - 0x40u);
         }
     }
@@ -41,7 +42,6 @@ void Sq_PrefFlush(u32 addr, u32 first)
     u8 *select;
     u8 *op_ptr;
     u32 *out;
-    u32 out_start;
     u32 running;
     u32 tail_ptr;
     u32 handler;
@@ -60,7 +60,6 @@ void Sq_PrefFlush(u32 addr, u32 first)
     running = sh4_r(11);
     in_words = (u32 *)(uintptr_t)sh4_r(13);
     out = (u32 *)(uintptr_t)sh4_r(14);
-    out_start = (u32)(uintptr_t)out;
 
     record = (u8 *)(uintptr_t)params[1];
     count = record[2];
@@ -88,7 +87,7 @@ void Sq_PrefFlush(u32 addr, u32 first)
     do {
         op_a = (s8)*op_ptr;
         op_ptr++;
-        sq_pref_flush((u32)(uintptr_t)out, out_start);
+        sq_pref_flush((u32)(uintptr_t)out);
         in_a = *in_words;
         in_words++;
         if ((op_a & 1) != 0) {

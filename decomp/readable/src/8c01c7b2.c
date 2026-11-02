@@ -1,8 +1,11 @@
 #include "game.h"
 
-/* Skips two integer operands of the script expression at ctx. */
+/* Script op taking two integer operands it ignores: evaluates both and discards the results. */
 void ScriptOp_SkipTwoInts(ScriptCtx *ctx)
 {
-    Script_EvalInt(ctx);
+    s32 first;
+
+    first = Script_EvalInt(ctx);
+    (void)first;
     Script_EvalInt(ctx);
 }

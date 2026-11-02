@@ -118,7 +118,7 @@
    "proto": "u32 Gfx_ClassifyKind(void *record)"
   },
   "8c08e608": {
-   "proto": "u32 Lib_MovieAudioComputeCount(void *stream, void *rate_source)"
+   "proto": "u32 Lib_MovieAudioComputeCount(void *stream, void *rate_source)", "raw_ret": "u32"
   },
   "8c08e6ea": {
    "proto": "u32 Lib_MovieParseChunk(void *reader, u32 chunk_id, void *chunk_data, s32 chunk_size)"
@@ -145,7 +145,7 @@
    "proto": "void Lib_MemFill(void *dst, s32 value, u32 size)"
   },
   "8c08eda0": {
-   "proto": "void Str_CompareNames(u32 firstEntry, u32 secondEntry)"
+   "proto": "s32 Str_CompareNames(u32 firstEntry, u32 secondEntry)", "raw_ret": "s32"
   },
   "8c097180": {
    "proto": "void Gd_FileClose(u32 fileHandle)"
@@ -388,7 +388,7 @@
    "proto": "f32 Lib_EvalCos(f32 angle)"
   },
   "8c093e94": {
-   "proto": "void Lib_MathPow(f32 base, f32 exponent)"
+   "proto": "f32 Lib_MathPow(f32 base, f32 exponent)", "raw_ret": "f32"
   },
   "8c0995b4": {
    "proto": "f32 Fn_PolyHorner5(f32 x)"

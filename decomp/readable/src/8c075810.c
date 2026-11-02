@@ -25,26 +25,37 @@ void Lib_VtxEmitTexF(const LibClipPos *pos, const LibClipTexAttr *attr, f32 offs
 
     sh4_set_r(14, blockAddr + 2u * PVR_VERTEX_SIZE);
 
-    words[0] = PVR_PCW_VERTEX;
-    floats[1] = posX;
-    floats[2] = posY;
-    floats[3] = posInvW;
-    floats[4] = uv0;
-    floats[5] = uv1;
-    floats[8] = alpha;
-    floats[9] = baseRgb0;
-    floats[10] = baseRgb1;
-    floats[11] = baseRgb2;
-    floats[12] = offsetAlpha;
-    floats[13] = offsetRgb0;
+    /* Stored from the end down, as pairs: with an unaligned r14 the words alias in the store queue,
+       so the order decides which value wins. */
     floats[14] = offsetRgb1;
     floats[15] = offsetRgb2;
+    floats[12] = offsetAlpha;
+    floats[13] = offsetRgb0;
+    floats[10] = baseRgb1;
+    floats[11] = baseRgb2;
+    floats[8] = alpha;
+    floats[9] = baseRgb0;
+    floats[4] = uv0;
+    floats[5] = uv1;
+    floats[2] = posY;
+    floats[3] = posInvW;
+    floats[1] = posX;
+    words[0] = PVR_PCW_VERTEX;
 
     if (blockAddr >= 0xe0000000u && blockAddr < 0xe4000000u) {
         u32 *previousWords = (u32 *)(uintptr_t)(blockAddr - 0x40u);
 
+        u32 lineAddr = blockAddr & ~0x1fu;
+        u32 addr;
+
         words[6] = previousWords[6];
         words[7] = previousWords[7];
+
+        /* With r14 inside its line, the block's tail lands in the same store queue as the head's line,
+           and the final pref sends it there, below r14. */
+        for (addr = lineAddr; addr < blockAddr; addr += 4u) {
+            *(u32 *)(uintptr_t)addr = *(u32 *)(uintptr_t)(addr + 0x40u);
+        }
     }
 
     sh4_set_fr(0, alpha);

@@ -12,6 +12,7 @@ void Draw_PutLineVertex(const ScreenPoint *pt, u32 color)
     u32 x;
     u32 y;
     u32 w;
+    u32 line_offset;
 
     block = sh4_r(14);
     sh4_set_r(14, block + 0x20u);
@@ -26,9 +27,17 @@ void Draw_PutLineVertex(const ScreenPoint *pt, u32 color)
     vertex[1] = x;
     vertex[0] = 0xe0000000u;
     if ((block >> 26) == 0x38u) {
+        /* the pref sends only the 32-byte line holding the block: words past its end are not sent */
+        line_offset = block & 0x1fu;
         previous = (const u32 *)(uintptr_t)(block - 0x40u);
-        vertex[4] = previous[4];
-        vertex[5] = previous[5];
-        vertex[7] = previous[7];
+        if (line_offset + 0x10u < 0x20u) {
+            vertex[4] = previous[4];
+        }
+        if (line_offset + 0x14u < 0x20u) {
+            vertex[5] = previous[5];
+        }
+        if (line_offset + 0x1cu < 0x20u) {
+            vertex[7] = previous[7];
+        }
     }
 }

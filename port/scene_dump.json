@@ -1,27 +1,222 @@
 {
   "root": "..",
   "fields": [
-    {"key": "scene", "global": "g_loadedScenePath"},
-    {"key": "scene_wanted", "global": "g_scenePath"},
-    {"key": "scene_group", "global": "g_sceneGroup"},
-    {"key": "scene_number", "global": "g_sceneNumber"},
-    {"key": "scene_index", "global": "g_sceneIndex"},
-    {"key": "game_mode", "global": "g_gameMode", "enum_prefix": "GAME_MODE_"},
-    {"key": "menu_seq", "global": "g_menuSeqState", "enum_prefix": "MENU_SEQ_"},
-    {"key": "menu_choice", "global": "g_menuChoice", "enum_prefix": "MENU_CHOICE_"},
-    {"key": "front_end_hidden", "global": "g_frontEndHidden"},
-    {"key": "level_select_last", "global": "g_levelSelectLast"},
-    {"key": "control_preset", "global": "g_controlPreset"},
-    {"key": "input_preset_kind", "global": "g_inputPresetKind"}
+    {
+      "key": "scene",
+      "global": "g_loadedScenePath",
+      "log": true
+    },
+    {
+      "key": "scene_wanted",
+      "global": "g_scenePath"
+    },
+    {
+      "key": "scene_group",
+      "global": "g_sceneGroup"
+    },
+    {
+      "key": "scene_number",
+      "global": "g_sceneNumber"
+    },
+    {
+      "key": "scene_index",
+      "global": "g_sceneIndex"
+    },
+    {
+      "key": "game_mode",
+      "global": "g_gameMode",
+      "enum_prefix": "GAME_MODE_",
+      "log": true
+    },
+    {
+      "key": "menu_seq",
+      "global": "g_menuSeqState",
+      "enum_prefix": "MENU_SEQ_"
+    },
+    {
+      "key": "menu_choice",
+      "global": "g_menuChoice",
+      "enum_prefix": "MENU_CHOICE_",
+      "log": true
+    },
+    {
+      "key": "front_end_hidden",
+      "global": "g_frontEndHidden"
+    },
+    {
+      "key": "level_select_last",
+      "global": "g_levelSelectLast"
+    },
+    {
+      "key": "control_preset",
+      "global": "g_controlPreset",
+      "log": true
+    },
+    {
+      "key": "input_preset_kind",
+      "global": "g_inputPresetKind"
+    },
+    {
+      "key": "menu_flags",
+      "global": "g_menuFlags"
+    },
+    {
+      "key": "menu_button",
+      "global": "g_overlaySelectedButton",
+      "log": true
+    },
+    {
+      "key": "menu_buttons",
+      "global": "g_overlayButtonCount"
+    },
+    {
+      "key": "progress_mask",
+      "global": "g_progressMask",
+      "log": true
+    },
+    {
+      "key": "help_page",
+      "global": "g_helpPage",
+      "log": true
+    },
+    {
+      "key": "opt_widescreen",
+      "global": "g_optWidescreen",
+      "log": true
+    },
+    {
+      "key": "opt_widescreen_edit",
+      "global": "g_optWidescreenEdit",
+      "log": true
+    },
+    {
+      "key": "opt_split_vertical",
+      "global": "g_optSplitVertical",
+      "log": true
+    },
+    {
+      "key": "opt_split_vertical_edit",
+      "global": "g_optSplitVerticalEdit",
+      "log": true
+    },
+    {
+      "key": "opt_music_track",
+      "global": "g_optMusicTrack",
+      "log": true
+    },
+    {
+      "key": "opt_music_track_edit",
+      "global": "g_optMusicTrackEdit",
+      "log": true
+    },
+    {
+      "key": "opt_music_volume",
+      "global": "g_optMusicVolume",
+      "log": true
+    },
+    {
+      "key": "opt_music_volume_edit",
+      "global": "g_optMusicVolumeEdit",
+      "log": true
+    },
+    {
+      "key": "opt_sound_fx",
+      "global": "g_optSoundFx",
+      "log": true
+    },
+    {
+      "key": "opt_sound_fx_edit",
+      "global": "g_optSoundFxEdit",
+      "log": true
+    },
+    {
+      "key": "opt_stereo",
+      "global": "g_optStereo",
+      "log": true
+    },
+    {
+      "key": "opt_alt_display",
+      "global": "g_optAltDisplay",
+      "log": true
+    },
+    {
+      "key": "opt_reverse_steer",
+      "global": "g_optReverseSteer",
+      "log": true
+    },
+    {
+      "key": "opt_invert_ya",
+      "global": "g_optInvertYA",
+      "log": true
+    },
+    {
+      "key": "opt_invert_yb",
+      "global": "g_optInvertYB",
+      "log": true
+    },
+    {
+      "key": "language",
+      "global": "g_language",
+      "log": true
+    },
+    {
+      "key": "vmu_drive",
+      "global": "g_vmuSelectedDrive",
+      "log": true
+    },
+    {
+      "key": "save_status",
+      "global": "g_saveStatus",
+      "log": true
+    },
+    {
+      "key": "pad_missing",
+      "global": "g_padMissing",
+      "log": true
+    }
   ],
-  "task": ["scene", "game_mode", "menu_seq"],
-  "read_always": ["port/README.md", "port/game.json", "decomp/readable/include/game.h",
-                  "decomp/readable/include/sys/s24.h"],
+  "task": [
+    "scene",
+    "game_mode",
+    "menu_seq"
+  ],
+  "read_always": [
+    "port/README.md",
+    "port/game.json",
+    "decomp/readable/include/game.h",
+    "decomp/readable/include/sys/s24.h"
+  ],
   "rules": [
-    {"key": "menu_seq", "values": [1, 2, 3, 4], "read": ["decomp/readable/include/sys/s22.h"]},
-    {"key": "game_mode", "values": [2], "read": ["decomp/readable/include/sys/s21.h"],
-     "edit": ["port/src/frame_interp.c"]},
-    {"key": "control_preset", "read": ["decomp/readable/include/sys/s09.h",
-                                                     "decomp/readable/include/sys/s14.h"]}
+    {
+      "key": "menu_seq",
+      "values": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "read": [
+        "decomp/readable/include/sys/s22.h"
+      ]
+    },
+    {
+      "key": "game_mode",
+      "values": [
+        2
+      ],
+      "read": [
+        "decomp/readable/include/sys/s21.h"
+      ],
+      "edit": [
+        "port/src/frame_interp.c"
+      ]
+    },
+    {
+      "key": "control_preset",
+      "read": [
+        "decomp/readable/include/sys/s09.h",
+        "decomp/readable/include/sys/s14.h"
+      ]
+    }
   ]
 }

@@ -29,17 +29,23 @@ static void sq_held(SqQueues *q, u32 b)
     q->marked[k] = 0;
 }
 
+static void sq_put(SqQueues *q, u32 a, u32 n, u32 v);
+
 static void sq_start(SqQueues *q, u32 p)
 {
     q->from[0] = 0;
     q->from[1] = 0;
     q->marked[0] = 0;
     q->marked[1] = 0;
-    p &= 0xffffffe0u;
-    if (sq_in(p)) {
-        sq_held(q, p - 0x40u);
-        sq_held(q, p - 0x20u);
-    }
+    u32 line = p & 0xffffffe0u;
+    u32 j;
+    if (!sq_in(line))
+        return;
+    sq_held(q, line - 0x40u);
+    sq_held(q, line - 0x20u);
+    /* inside a line: its queue still holds the stream's earlier stores below p */
+    for (j = line; j < p; j++)
+        sq_put(q, j, 1u, *(u8 *)(uintptr_t)(sq_block_of(j) + (j & 31u)));
 }
 
 static void sq_put(SqQueues *q, u32 a, u32 n, u32 v)
@@ -138,6 +144,7 @@ void Lib_ModVolEnd(void)
 
     sh4_set_r(10, (u32)(uintptr_t)Mem_CopyBlocks32);
     copy_blocks(&sq, cursor, cursor - 32u, 1u);
+    cursor = sh4_r(14);
     copy_blocks(&sq, cursor - 32u, cursor - 64u, 1u);
     cursor = sh4_r(14) - 64u;
 

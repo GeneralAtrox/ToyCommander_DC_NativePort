@@ -1,115 +1,132 @@
 #include "game.h"
 
-/* The count slot of the undirected edge a-b: an edge is counted at [min][max]. */
-static u32 *Occluder_EdgeCountSlot(u32 counts[OCCLUDER_MAX_CORNERS][OCCLUDER_MAX_CORNERS], s32 a, s32 b)
+/* The function's stack frame, in the original's order. A broken edge chain makes the original index
+ * the link table out of range into its neighbours (mid before it, counts after it), so the locals are
+ * kept together and links are read through the frame's words. */
+typedef struct SilhouetteFrame {
+    u32 edge;                                       /* 0x00 */
+    Vec3 debug;                                     /* 0x04: never read (left-over debug) */
+    Vec3 b_rel;                                     /* 0x10: edge end - camera */
+    Vec3 a_rel;                                     /* 0x1c: edge start - camera */
+    Vec3 normal;                                    /* 0x28: a_rel x b_rel */
+    Vec3 mid;                                       /* 0x34: edge midpoint, never read */
+    s32 next[OCCLUDER_MAX_CORNERS];                 /* 0x40: end corner of the edge starting at a corner */
+    s32 counts[OCCLUDER_MAX_CORNERS][OCCLUDER_MAX_CORNERS]; /* 0x60: visible faces using edge [lo][hi] */
+} SilhouetteFrame;
+
+/* next[corner], read like the original (no bounds). */
+static s32 link_of(SilhouetteFrame *frame, s32 corner)
 {
-    if (a < b) {
-        return &counts[a][b];
-    }
-    return &counts[b][a];
+    s32 *words = (s32 *)frame;
+    s32 next_word = (s32)(((u8 *)frame->next - (u8 *)frame) / 4);
+    return words[next_word + corner];
 }
 
-/* The corner after corner on the silhouette loop. A chain that is not closed ends in a corner with no next, so the
- * walk can step to -1 and beyond: the original reads index -1 as the word just below next_corner (the z of the
- * corner it copied last, which for -1 is the corner count), and 8..15 as the edge counts that follow it. */
-static s32 Occluder_NextCorner(const s32 next_corner[OCCLUDER_MAX_CORNERS],
-                               u32 counts[OCCLUDER_MAX_CORNERS][OCCLUDER_MAX_CORNERS],
-                               const Occluder *occ, s32 corner)
+/* Counts the edge (a, b) of a visible face, indexed by the lower corner first. */
+static void count_edge(SilhouetteFrame *frame, s32 a, s32 b)
 {
-    s32 count_index;
-
-    if (corner == -1) {
-        return occ->corner_count;
+    if (a > b) {
+        frame->counts[b][a]++;
+    } else {
+        frame->counts[a][b]++;
     }
-    if (corner >= OCCLUDER_MAX_CORNERS && corner < 2 * OCCLUDER_MAX_CORNERS) {
-        count_index = corner - OCCLUDER_MAX_CORNERS;
-        return (s32)counts[count_index / OCCLUDER_MAX_CORNERS][count_index % OCCLUDER_MAX_CORNERS];
-    }
-    return next_corner[corner];
 }
 
-/* Finds the silhouette of an occluder seen from the camera. An edge of a visible face that no other visible face
- * shares is on the silhouette. These edges form a loop in winding order; each one gets the unit normal of the
- * plane through the camera and the edge. */
+/* Number of visible faces using the edge (a, b). */
+static s32 edge_uses(SilhouetteFrame *frame, s32 a, s32 b)
+{
+    if (a > b) {
+        return frame->counts[b][a];
+    }
+    return frame->counts[a][b];
+}
+
+/* Finds the silhouette edges of the occluder (edges used by exactly one visible face), chains them
+ * corner to corner, and stores the unit normal of the plane through the camera and each edge. */
 void Occluder_BuildSilhouette(Occluder *occ)
 {
-    u32 edge_counts[OCCLUDER_MAX_CORNERS][OCCLUDER_MAX_CORNERS];
-    s32 next_corner[OCCLUDER_MAX_CORNERS];
-    const Vec3 *eye = &g_cameraTransform.pos;
-    s32 face;
-    s32 side;
-    s32 edge_total = 0;
-    s32 edge;
-    s32 corner;
+    SilhouetteFrame frame;
+    u32 edge_count;
+    u32 face;
+    u32 i;
+    s32 cur;
+    s32 k;
 
-    Mem_Zero(edge_counts, sizeof(edge_counts));
-    /* Clear the local copy as well, so the counts start at zero whatever Mem_Zero did to it. */
-    for (face = 0; face < OCCLUDER_MAX_CORNERS; face++) {
-        for (side = 0; side < OCCLUDER_MAX_CORNERS; side++) {
-            edge_counts[face][side] = 0u;
-        }
-    }
-    /* Only the occluder's own corners start unlinked. */
-    for (corner = 0; corner < OCCLUDER_MAX_CORNERS; corner++) {
-        next_corner[corner] = (corner < occ->corner_count) ? -1 : 0;
-    }
+    Mem_Zero(frame.counts, sizeof(frame.counts));
 
-    for (face = 0; face < occ->face_count; face++) {
-        if (occ->face_visible[face] == 0u) {
+    for (face = 0; face < (u32)occ->face_count; face++) {
+        if (occ->face_visible[face] == 0) {
             continue;
         }
-        for (side = 0; side < 4; side++) {
-            s32 a = occ->faces[face][side];
-            s32 b = occ->faces[face][(side + 1) & 3];
-            u32 *count = Occluder_EdgeCountSlot(edge_counts, a, b);
-
-            *count += 1u;
+        for (k = 0; k < 4; k++) {
+            count_edge(&frame, occ->faces[face][k], occ->faces[face][(k + 1) & 3]);
         }
     }
 
-    for (face = 0; face < occ->face_count; face++) {
-        if (occ->face_visible[face] == 0u) {
+    for (i = 0; i < (u32)occ->corner_count; i++) {
+        frame.next[i] = -1;
+    }
+
+    /* Link each silhouette edge's start corner to its end corner. */
+    edge_count = 0;
+    for (face = 0; face < (u32)occ->face_count; face++) {
+        if (occ->face_visible[face] == 0) {
             continue;
         }
-        for (side = 0; side < 4; side++) {
-            s32 a = occ->faces[face][side];
-            s32 b = occ->faces[face][(side + 1) & 3];
-
-            if (*Occluder_EdgeCountSlot(edge_counts, a, b) == 1u) {
-                next_corner[a] = b;
-                edge_total += 1;
+        for (k = 0; k < 4; k++) {
+            s32 a = occ->faces[face][k];
+            s32 b = occ->faces[face][(k + 1) & 3];
+            if (edge_uses(&frame, a, b) == 1) {
+                edge_count++;
+                frame.next[a] = b;
             }
         }
     }
 
-    occ->edge_count = edge_total;
-    if (edge_total == 0) {
+    occ->edge_count = (s32)edge_count;
+    if (edge_count == 0) {
         return;
     }
 
-    corner = 0;
-    while (next_corner[corner] == -1) {
-        corner++;
+    cur = 0;
+    while (link_of(&frame, cur) == -1) {
+        cur++;
     }
 
-    for (edge = 0; edge < edge_total; edge++) {
-        s32 following = Occluder_NextCorner(next_corner, edge_counts, occ, corner);
-        Vec3 cam_to_a;
-        Vec3 cam_to_b;
-        Vec3 normal;
+    for (frame.edge = 0; frame.edge < edge_count; frame.edge++) {
+        const Vec3 *cam = &g_cameraTransform.pos;
+        const Vec3 *end;
+        Vec3 *normal_out;
 
-        cam_to_a.x = occ->corners[corner].x - eye->x;
-        cam_to_a.y = occ->corners[corner].y - eye->y;
-        cam_to_a.z = occ->corners[corner].z - eye->z;
-        cam_to_b.x = occ->corners[following].x - eye->x;
-        cam_to_b.y = occ->corners[following].y - eye->y;
-        cam_to_b.z = occ->corners[following].z - eye->z;
+        frame.mid = occ->corners[cur];
+        frame.a_rel.x = occ->corners[cur].x - cam->x;
+        frame.a_rel.y = occ->corners[cur].y - cam->y;
+        frame.a_rel.z = occ->corners[cur].z - cam->z;
 
-        normal.x = cam_to_a.y * cam_to_b.z - cam_to_a.z * cam_to_b.y;
-        normal.y = cam_to_a.z * cam_to_b.x - cam_to_a.x * cam_to_b.z;
-        normal.z = cam_to_a.x * cam_to_b.y - cam_to_a.y * cam_to_b.x;
+        cur = link_of(&frame, cur);
+        end = &occ->corners[cur];
+        frame.b_rel.x = end->x - cam->x;
+        frame.b_rel.y = end->y - cam->y;
+        frame.b_rel.z = end->z - cam->z;
 
-        Vec3_Normalize(&occ->edge_normals[edge], &normal);
-        corner = following;
+        frame.mid.x = frame.mid.x + end->x;
+        frame.mid.y = frame.mid.y + end->y;
+        frame.mid.z = frame.mid.z + end->z;
+        frame.mid.x = frame.mid.x * 0.5f;
+        frame.mid.y = frame.mid.y * 0.5f;
+        frame.mid.z = frame.mid.z * 0.5f;
+
+        frame.normal.x = frame.a_rel.y * frame.b_rel.z - frame.a_rel.z * frame.b_rel.y;
+        frame.normal.y = frame.a_rel.z * frame.b_rel.x - frame.a_rel.x * frame.b_rel.z;
+        frame.normal.z = frame.a_rel.x * frame.b_rel.y - frame.a_rel.y * frame.b_rel.x;
+        normal_out = &occ->edge_normals[frame.edge];
+        Vec3_Normalize(normal_out, &frame.normal);
+
+        frame.debug.x = normal_out->x * 250.0f;
+        frame.debug.y = normal_out->y * 250.0f;
+        frame.debug.z = normal_out->z * 250.0f;
+        frame.debug.x = frame.debug.x + frame.mid.x;
+        frame.debug.y = frame.debug.y + frame.mid.y;
+        frame.debug.z = frame.debug.z + frame.mid.z;
     }
 }
