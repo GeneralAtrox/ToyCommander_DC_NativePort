@@ -1,255 +1,205 @@
 #include "game.h"
 
-/* Store queues: a store into the 0xe0000000 window also fills its bytes of queue (address bit 5); a pref
- * sends that queue to its RAM block. */
-typedef struct { u32 from[2]; u32 marked[2]; u8 bytes[2][32]; } SqQueues;
+/* The run decoder's tail: the next decoder, called with the block, a zero count, itself and the colour mask. */
+typedef void (*RunDecodeFn)(u32 block, u32 count, u32 self, u32 mask,
+                            f32 f4, f32 f5, f32 f6, f32 f7, f32 f8, f32 f9, f32 f10, f32 f11);
 
-typedef void (*TailFn)(u32, u32, u32, u32, f32, f32, f32, f32, f32, f32, f32, f32);
+/* The code stream: each byte is (value << 1) | jump; a jump continues the stream at a record
+ * of the block's code table chosen by the next index byte. */
+typedef struct CodeStream {
+    const s8 *codes;
+    const s8 *indices;
+    const u32 *block;   /* word 0: the code table (read at each jump) */
+} CodeStream;
 
-static u32 load8s(u32 a) { return (u32)(s32)*(const s8 *)(uintptr_t)a; }
-static u32 load16s(u32 a) { return (u32)(s32)*(const s16 *)(uintptr_t)a; }
-static u32 load32(u32 a) { return *(const u32 *)(uintptr_t)a; }
+/* The SH-4 store queues, for an output pointer in the store-queue window: a pref sends a queue to its
+ * 32-byte block, the bytes not stored since coming from the block the queue held before. */
+typedef struct StoreQueues {
+    u8 *held[2];
+    u32 written[2];
+    u8 bytes[2][32];
+} StoreQueues;
 
-/* The RAM address a store-queue address lands on. */
-static u32 ram_addr(u32 a) { return (0x8cu << 24) | (a & 0x00ffffe0u); }
-
-static u32 sq_in(u32 a) { return a - 0xe0000000u < 0x04000000u; }
-
-static void sq_held(SqQueues *q, u32 b)
+static int sq_in_window(const void *p)
 {
-    if (sq_in(b)) {
-        q->from[(b >> 5) & 1u] = ram_addr(b);
-        q->marked[(b >> 5) & 1u] = 0;
+    return (u32)(uintptr_t)p - 0xe0000000u < 0x04000000u;
+}
+
+static u32 sq_index(const u8 *p)
+{
+    return ((u32)(uintptr_t)p >> 5) & 1u;
+}
+
+static u8 *sq_block(u8 *p)
+{
+    return p - ((u32)(uintptr_t)p & 31u);
+}
+
+static void sq_start(StoreQueues *q, u8 *out)
+{
+    u8 *block = sq_block(out);
+    q->held[0] = NULL;
+    q->held[1] = NULL;
+    q->written[0] = 0;
+    q->written[1] = 0;
+    if (!sq_in_window(block))
+        return;
+    if (sq_in_window(block - 0x40)) {
+        q->held[sq_index(block - 0x40)] = block - 0x40;
+    }
+    if (sq_in_window(block - 0x20)) {
+        q->held[sq_index(block - 0x20)] = block - 0x20;
     }
 }
 
-static void sq_put(SqQueues *q, u32 a, u32 n, u32 v)
+static void sq_store(StoreQueues *q, u32 *dst, u32 value)
 {
     u32 i;
-    for (i = 0; i < n; i++) {
-        if (sq_in(a + i)) {
-            q->marked[((a + i) >> 5) & 1u] |= 1u << ((a + i) & 31u);
-            q->bytes[((a + i) >> 5) & 1u][(a + i) & 31u] = (u8)(v >> (8u * i));
+    u8 *p = (u8 *)dst;
+    *dst = value;
+    for (i = 0; i < 4; i++) {
+        if (sq_in_window(p + i)) {
+            u32 k = sq_index(p + i);
+            u32 slot = (u32)(uintptr_t)(p + i) & 31u;
+            q->written[k] |= 1u << slot;
+            q->bytes[k][slot] = (u8)(value >> (8 * i));
         }
     }
 }
 
-static void sq_start(SqQueues *q, u32 p)
+static void sq_pref(StoreQueues *q, u8 *p)
 {
-    u32 line, a;
-    q->from[0] = 0;
-    q->from[1] = 0;
-    q->marked[0] = 0;
-    q->marked[1] = 0;
-    line = p & 0xffffffe0u;
-    if (sq_in(line)) {
-        sq_held(q, line - 0x40u);
-        sq_held(q, line - 0x20u);
-        /* Mid-line, the bytes below p are the stream's earlier stores into the queue. */
-        for (a = line; a < p; a++)
-            sq_put(q, a, 1u, *(const u8 *)(uintptr_t)(ram_addr(a) + (a & 31u)));
-    }
-}
-
-static void sq_store32(SqQueues *q, u32 a, u32 v)
-{
-    *(u32 *)(uintptr_t)a = v;
-    sq_put(q, a, 4u, v);
-}
-
-static void sq_pref(SqQueues *q, u32 a)
-{
-    u8 b[32];
-    u32 k, to, from, j;
-    if (!sq_in(a))
+    u32 k;
+    u32 j;
+    u8 *block;
+    u8 *from;
+    if (!sq_in_window(p))
         return;
-    k = (a >> 5) & 1u;
-    to = ram_addr(a);
-    from = q->from[k] ? q->from[k] : to;
-    for (j = 0; j < 32u; j++) {
-        if ((q->marked[k] >> j) & 1u)
-            b[j] = q->bytes[k][j];
-        else if (from != to)
-            b[j] = *(const u8 *)(uintptr_t)(from + j);
-        else
-            b[j] = 0;
+    k = sq_index(p);
+    block = sq_block(p);
+    from = q->held[k] ? q->held[k] : block;
+    if (from != block) {
+        u8 data[32];
+        for (j = 0; j < 32; j++)
+            data[j] = ((q->written[k] >> j) & 1u) ? q->bytes[k][j] : from[j];
+        for (j = 0; j < 32; j++)
+            block[j] = data[j];
     }
-    for (j = 0; j < 32u; j++) {
-        if (((q->marked[k] >> j) & 1u) || from != to)
-            *(u8 *)(uintptr_t)(to + j) = b[j];
+    q->held[k] = block;
+    q->written[k] = 0;
+}
+
+static s32 read_code(CodeStream *s)
+{
+    s8 code = *s->codes++;
+    if (code & 1) {
+        const u8 *table = (const u8 *)(uintptr_t)*s->block;
+        s->codes = (const s8 *)(table + *s->indices++ * 8);
     }
-    q->from[k] = to;
-    q->marked[k] = 0;
+    return code >> 1;
 }
 
-/* The next code: the byte at *refs (signed) selects a 8-byte record from the table at param_1's first word. */
-static u32 next_code(u32 param_1, u32 *refs)
-{
-    u32 index = load8s(*refs);
-    *refs += 1u;
-    return load32(param_1) + index * 8u;
-}
-
-/* Reads the code byte at *codes and steps past it; when its low bit is set, the code moves to next_code. */
-static void take_code(u32 param_1, u32 *codes, u32 *refs)
-{
-    u32 code = load8s(*codes);
-    *codes += 1u;
-    if (code & 1u)
-        *codes = next_code(param_1, refs);
-}
-
-/* Decodes the packed code run of the record at param_1 + 4 into 16-byte output rows (through the store queue),
- * then tail-calls the handler stored at param_1 + 16. */
+/* Decodes a run of packed vertices: positions as delta codes (r10/r9 streams, r8 delta table), colours from
+ * r13, written four words at a time to r14; then tail-calls the next decoder. */
 void Lib_DecodeRun3(u32 block, s32 entry_key)
 {
-    SqQueues sq;
-    u32 record, count, table, key, found, prev_byte, link, mask;
-    u32 lut, refs, codes, out, words, sum_a, sum_b;
-    u32 value, index, entry, word_a, word_b, word_s, done;
-    s8 spill_lo, spill_hi;
-    TailFn tail;
+    u8 *blk = (u8 *)(uintptr_t)block;
+    const s32 *deltas = (const s32 *)(uintptr_t)sh4_r(8);
+    CodeStream stream;
+    u32 accum_y = sh4_r(11);
+    u32 accum_xz = sh4_r(12);
+    const u32 *colors = (const u32 *)(uintptr_t)sh4_r(13);
+    u32 *out = (u32 *)(uintptr_t)sh4_r(14);
+    const u8 *cursor = (const u8 *)(uintptr_t)*(u32 *)(blk + 4);
+    const u8 *keys = (const u8 *)(uintptr_t)*(u32 *)(blk + 8);
+    u32 count = cursor[2];
+    u32 next;
+    StoreQueues sq;
+    RunDecodeFn next_fn;
 
-    sq_start(&sq, sh4_r(14));
-    key = (u32)entry_key;
-    lut = sh4_r(8);
-    refs = sh4_r(9);
-    codes = sh4_r(10);
-    sum_a = sh4_r(11);
-    sum_b = sh4_r(12);
-    words = sh4_r(13);
-    out = sh4_r(14);
+    sq_start(&sq, (u8 *)out);
+    stream.indices = (const s8 *)(uintptr_t)sh4_r(9);
+    stream.codes = (const s8 *)(uintptr_t)sh4_r(10);
 
-    record = load32(block + 4u);
-    count = load8s(record + 2u) & 0xffu;
-    link = load16s(record);
-    table = load32(block + 8u);
-    if (link & 1u)
-        words = out + load32(record + 4u);
-
-    prev_byte = 0;
-    do {
-        count += prev_byte & 0xffu;
-        link = load16s(record + 8u);
-        found = load32((u32)((s32)link >> 1) + table);
-        record += 8u;
-        if (link & 1u)
-            break;
-        prev_byte = load8s(record + 2u);
-    } while (key == found);
-
-    sq_store32(&sq, block + 4u, record);
-    sq_store32(&sq, block + 16u, found);
-    mask = 0x00ff00ffu;
-    count = (u32)((s32)count >> 1);
-
-    for (;;) {
-        value = load8s(codes);
-        sq_pref(&sq, out);
-        take_code(block, &codes, &refs);
-        value = (u32)((s32)value >> 1);
-        index = (u32)(s32)(s8)value;
-
-        value = load8s(codes);
-        index = (index - 128u) << 2;
-        value = (u32)((s32)value >> 1);
-        sum_b += load32(lut + index);
-        take_code(block, &codes, &refs);
-        index = (u32)(s32)(s8)value;
-
-        value = load8s(codes);
-        index = (index - 128u) << 2;
-        entry = load32(lut + index);
-        value = (u32)((s32)value >> 1);
-        take_code(block, &codes, &refs);
-        sum_b += entry << 16;
-        index = (u32)(s32)(s8)value;
-
-        index <<= 2;
-        word_a = load32(words);
-        words += 4u;
-        entry = load32(lut + index);
-        sum_a += entry;
-        value = load8s(codes);
-        spill_lo = (s8)((s32)value >> 1);
-        take_code(block, &codes, &refs);
-        word_a += sum_a;
-
-        entry = load32(lut + ((u32)(s32)spill_lo << 2));
-        sum_a += entry;
-        word_a += (entry << 16) + sum_b;
-        sq_store32(&sq, out, word_a);
-        word_a &= mask;
-        word_b = load32(words) & 0xff00ff00u;
-        value = load8s(codes);
-        word_a += word_b;
-        spill_lo = (s8)((s32)value >> 1);
-        take_code(block, &codes, &refs);
-        words += 4u;
-
-        entry = load32(lut + ((u32)(s32)spill_lo << 2));
-        sum_a += entry;
-        value = load8s(codes);
-        spill_lo = (s8)((s32)value >> 1);
-        take_code(block, &codes, &refs);
-        word_a += sum_a;
-
-        entry = load32(lut + ((u32)(s32)spill_lo << 2));
-        sum_a += entry;
-        word_s = (entry << 16) + word_a;
-        word_a &= mask;
-        sq_store32(&sq, out + 4u, word_s);
-        word_b = load32(words) & 0xff00ff00u;
-        value = load8s(codes);
-        word_a += word_b;
-        spill_lo = (s8)((s32)value >> 1);
-        take_code(block, &codes, &refs);
-        words += 4u;
-
-        entry = load32(lut + ((u32)(s32)spill_lo << 2));
-        sum_a += entry;
-        value = load8s(codes);
-        spill_lo = (s8)((s32)value >> 1);
-        take_code(block, &codes, &refs);
-        word_a += sum_a;
-
-        entry = load32(lut + ((u32)(s32)spill_lo << 2));
-        sum_a += entry;
-        word_s = (entry << 16) + word_a;
-        word_a &= mask;
-        sq_store32(&sq, out + 8u, word_s);
-        word_b = load32(words) & 0xff00ff00u;
-        value = load8s(codes);
-        word_a += word_b;
-        spill_lo = (s8)((s32)value >> 1);
-        take_code(block, &codes, &refs);
-        words += 4u;
-
-        entry = load32(lut + ((u32)(s32)spill_lo << 2));
-        sum_a += entry;
-        value = load8s(codes);
-        spill_hi = (s8)((s32)value >> 1);
-        take_code(block, &codes, &refs);
-        word_a += sum_a;
-
-        entry = load32(lut + ((u32)(s32)spill_hi << 2));
-        count -= 1u;
-        done = count == 0u;
-        sum_a += entry;
-        word_s = (entry << 16) + word_a;
-        sq_store32(&sq, out + 12u, word_s);
-        out += 16u;
-        if (done)
-            break;
+    if (*(const s16 *)cursor & 1) {
+        colors = (const u32 *)((u8 *)out + *(const u32 *)(cursor + 4));
     }
+    /* Merge the following records while they have the same key. */
+    for (;;) {
+        s16 word = *(const s16 *)(cursor + 8);
+        cursor += 8;
+        next = *(const u32 *)(keys + (word >> 1));
+        if (word & 1)
+            break;
+        if ((u32)entry_key != next)
+            break;
+        count += cursor[2];
+    }
+    *(u32 *)(blk + 4) = (u32)(uintptr_t)cursor;
+    *(u32 *)(blk + 16) = next;
+    count >>= 1;
+    stream.block = (const u32 *)blk;
 
-    tail = (TailFn)(uintptr_t)load32(block + 16u);
-    sh4_set_r(9, refs);
-    sh4_set_r(10, codes);
-    sh4_set_r(11, sum_a);
-    sh4_set_r(12, sum_b);
-    sh4_set_r(13, words);
-    sh4_set_r(14, out);
-    tail(block, count, (u32)(uintptr_t)tail, mask, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-    return;
+    do {
+        s32 code;
+        u32 delta;
+        u32 color;
+
+        /* The first code's value is read before the pref, its jump bit after it. */
+        code = *stream.codes >> 1;
+        sq_pref(&sq, (u8 *)out);
+        read_code(&stream);
+        accum_xz += (u32)deltas[code - 128];
+        code = read_code(&stream);
+        accum_xz += (u32)deltas[code - 128] << 16;
+
+        code = read_code(&stream);
+        color = *colors++;
+        accum_y += (u32)deltas[code];
+        code = read_code(&stream);
+        color += accum_y;
+        delta = (u32)deltas[code];
+        accum_y += delta;
+        color += (delta << 16) + accum_xz;
+        sq_store(&sq, &out[0], color);
+        color = (color & 0x00ff00ffu) + (*colors++ & 0xff00ff00u);
+
+        code = read_code(&stream);
+        accum_y += (u32)deltas[code];
+        code = read_code(&stream);
+        color += accum_y;
+        delta = (u32)deltas[code];
+        accum_y += delta;
+        sq_store(&sq, &out[1], (delta << 16) + color);
+        color = (color & 0x00ff00ffu) + (*colors++ & 0xff00ff00u);
+
+        code = read_code(&stream);
+        accum_y += (u32)deltas[code];
+        code = read_code(&stream);
+        color += accum_y;
+        delta = (u32)deltas[code];
+        accum_y += delta;
+        sq_store(&sq, &out[2], (delta << 16) + color);
+        color = (color & 0x00ff00ffu) + (*colors++ & 0xff00ff00u);
+
+        code = read_code(&stream);
+        accum_y += (u32)deltas[code];
+        code = read_code(&stream);
+        color += accum_y;
+        delta = (u32)deltas[code];
+        accum_y += delta;
+        sq_store(&sq, &out[3], (delta << 16) + color);
+        out += 4;
+    } while (--count != 0);
+
+    next = *(u32 *)(blk + 16);
+    next_fn = (RunDecodeFn)(uintptr_t)next;
+    sh4_set_r(9, (u32)(uintptr_t)stream.indices);
+    sh4_set_r(10, (u32)(uintptr_t)stream.codes);
+    sh4_set_r(11, accum_y);
+    sh4_set_r(12, accum_xz);
+    sh4_set_r(13, (u32)(uintptr_t)colors);
+    sh4_set_r(14, (u32)(uintptr_t)out);
+    next_fn(block, count, next, 0x00ff00ffu,
+            0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
 }

@@ -1,0 +1,5 @@
+# hints for fn_8c0253f8 (the front end command dispatcher)
+# r4 is the command: a jump table over 0..0x3a, of which the vectors reached 33 of 92 blocks. Commands 0x1a and 0x1b
+# copy strings through 8c067e88 (r0, r1); no vector ran them, so readable C that passed the wrong pointers matched.
+# The range keeps one value above the table, which goes on to the default.
+range r4 0 0x3b

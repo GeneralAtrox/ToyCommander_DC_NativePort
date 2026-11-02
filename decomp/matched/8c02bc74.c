@@ -29,15 +29,15 @@ void fn_8c02bc74(void)
     f32 bf48 = 350.0f;
     f32 bf4c = 45.0f;
     f32 bf50 = 295.0f;
-    f32 bf54 = 0.0f;
-    f32 bf58 = 0.0f;
-    f32 bf5c = 0.0f;
-    f32 bf60 = 0.0f;
-    f32 bf64 = 0.0f;
-    f32 bf6c = 0.0f;
-    f32 bf70 = 0.0f;
-    f32 bf74 = 0.0f;
-    f32 bf78 = 0.0f;
+    f32 bf54 = rdf32(0x8c02bf54u);
+    f32 bf58 = rdf32(0x8c02bf58u);
+    f32 bf5c = rdf32(0x8c02bf5cu);
+    f32 bf60 = rdf32(0x8c02bf60u);
+    f32 bf64 = rdf32(0x8c02bf64u);
+    f32 bf6c = rdf32(0x8c02bf6cu);
+    f32 bf70 = rdf32(0x8c02bf70u);
+    f32 bf74 = rdf32(0x8c02bf74u);
+    f32 bf78 = rdf32(0x8c02bf78u);
 
     {
         TcArgs a = {{0u, 0u, 0u, 0u}, {0.0f}, {0u}};

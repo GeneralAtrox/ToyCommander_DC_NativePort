@@ -49,12 +49,11 @@ void fn_8c0479bc(u32 param_2, u32 param_3, u32 param_4, u32 param_5)
     f32 fr5;
     TcArgs a;
 
-    /* Float literal-pool constants that asm.txt does not annotate (mova + fmov.s loads).
-     * Their values are not known from the listing; these are placeholders. */
-    f32 c58 = 0.0f;   /* 0x8c047c58 */
-    f32 b7c = 0.0f;   /* 0x8c047d7c */
-    f32 c80 = 1.0f;   /* 0x8c047d80 */
-    f32 d84 = 0.5f;   /* 0x8c047d84 */
+    /* Float literal-pool constants that asm.txt does not annotate (mova + fmov.s loads). */
+    f32 c58 = rdf32(0x8c047c58u);   /* 0x8c047c58 */
+    f32 b7c = rdf32(0x8c047d7cu);   /* 0x8c047d7c */
+    f32 c80 = rdf32(0x8c047d80u);   /* 0x8c047d80 */
+    f32 d84 = rdf32(0x8c047d84u);   /* 0x8c047d84 */
 
     wr32(sp + 0x14, param_2);
     wr32(sp + 0x0c, param_4);

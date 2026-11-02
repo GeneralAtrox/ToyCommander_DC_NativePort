@@ -16,4 +16,7 @@ void Xmtrx_LoadScaleXyz(const Vec3 *scale)
     sh4_set_fr(4, 0.0f);
 
     Xmtrx_FinishLoad();
+
+    /* callers find r4 left pointing at scale->z */
+    sh4_set_r(4, (u32)(uintptr_t)&scale->z);
 }
