@@ -1,0 +1,4 @@
+# The game's own button icons recoloured for an Xbox pad (A green, B red, X blue). Only with an Xbox pad in use; every other pad, and no pad, shows the original. Replace a PNG to change one.
+d7d363644403fd34 a_xbox.png xbox
+d6ddd5b8f9169ce2 b_xbox.png xbox
+3efb680d67ca542a x_xbox.png xbox
