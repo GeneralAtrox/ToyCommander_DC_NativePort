@@ -1,54 +1,115 @@
 /* Widescreen (Hor+, the kit's port_widescreen): the frame is wider than 4:3 and the 640x480 screen is its middle, so
- * a full-screen view sees further to each side with the same vertical field of view. Projection_Apply derives the
- * frustum the game culls with from the projection; the wrapper widens its horizontal slope by the frame's width over
- * a 4:3 frame's, for views that fill the screen's width (a split-screen viewport keeps its 4:3 frustum). The screen
- * mapping (centre, scale) is unchanged, so what the 4:3 picture showed is drawn in the same place. With widescreen
- * off (checks, --widescreen off) the wrappers change nothing. */
+ * a full-screen view sees further to each side with the same vertical field of view. The game's projection and its
+ * mesh triangle test run here as native code that takes the frame's shape as a parameter; nothing is patched into
+ * the game's memory and put back. A view that fills the screen's width gets a frustum whose horizontal slope is
+ * widened by the frame's width over a 4:3 frame's (a split-screen viewport keeps its 4:3 frustum). The screen mapping
+ * (centre, scale) is unchanged, so what the 4:3 picture showed is drawn in the same place. At 4:3 (checks,
+ * --widescreen off) both compute exactly what the game's own functions do.
+ *
+ * The frustum only culls drawing: Camera_UpdateFrustum turns the slope into the planes that Grid_VisitVisibleCells,
+ * Occluder_InFrustum and MeshNode_CullToFrustum test, and those only pick what is drawn (each visible entity's
+ * frame_fn is a draw function). The grid stamp that the walk bumps is bumped again by every gameplay walk before use. */
 #include "game.h"
 #include "platform.h"
+
+/* Projection_Apply (8c060f04) with the horizontal frustum slope multiplied by wide (1: the game's own). */
+static void Projection_ApplyWide(Projection *p, f32 wide)
+{
+    f32 inv;
+
+    p->size = PROJECTION_SIZE;
+    p->offset_x = -((f32)p->width * 0.5f);
+    p->offset_y = -((f32)p->height * 0.5f);
+
+    g_curProjection = p;
+    g_screenCenterX = (f32)p->x - p->offset_x - 0.5f;
+    g_screenCenterY = (f32)p->y - p->offset_y - 0.5f;
+
+    g_screenScaleX = (f32)p->width / p->scale_x;
+    g_screenScaleY = (f32)p->height / p->scale_y;
+    g_invScreenScaleX = 1.0f / g_screenScaleX;
+    g_invScreenScaleY = 1.0f / g_screenScaleY;
+
+    g_farZ = p->far_z;
+    g_nearZ = p->near_z;
+    g_invNearZ = 1.0f / p->near_z;
+
+    g_frustumSlopeX = p->scale_x * 0.5f;
+    if (wide != 1.0f) {
+        g_frustumSlopeX *= wide;
+    }
+    g_frustumSlopeY = p->scale_y * 0.5f;
+
+    /* The edge directions, normalised as the game's Vec2_Normalize does. */
+    inv = sh4_fsrra(sh4_fmac(g_frustumSlopeX, g_frustumSlopeX, 1.0f * 1.0f));
+    g_frustumEdgeX.x = 1.0f * inv;
+    g_frustumEdgeX.y = g_frustumSlopeX * inv;
+
+    inv = sh4_fsrra(sh4_fmac(g_frustumSlopeY, g_frustumSlopeY, 1.0f * 1.0f));
+    g_frustumEdgeY.x = 1.0f * inv;
+    g_frustumEdgeY.y = g_frustumSlopeY * inv;
+
+    /* The original leaves these addresses in r4..r6. */
+    sh4_set_r(4, (u32)(uintptr_t)&g_frustumEdgeY.y);
+    sh4_set_r(5, (u32)(uintptr_t)&g_frustumEdgeY.y);
+    sh4_set_r(6, (u32)(uintptr_t)&g_frustumSlopeY);
+}
 
 void Widescreen_ApplyProjection(Projection *p)
 {
     f32 k = port_widescreen();
-    f32 inv;
-    Projection_Apply(p);
-    if (k <= 1.0f || p->x != 0 || p->width != 640) {
-        return;
-    }
-    g_frustumSlopeX *= k;
-    inv = sh4_fsrra(1.0f + g_frustumSlopeX * g_frustumSlopeX);
-    g_frustumEdgeX.x = inv;
-    g_frustumEdgeX.y = g_frustumSlopeX * inv;
+
+    Projection_ApplyWide(p, (k > 1.0f && p->x == 0 && p->width == 640) ? k : 1.0f);
 }
 
-/* Lib_MeshTriTest0 skips a mesh triangle whose three screen x are all negative: wholly left of the 640-pixel screen.
- * Widescreen draws left of it, so the wrapper moves the test to the frame's left edge: the three points' x move
- * right by the side's width for the call (the facing test, a cross product, does not change) and get their own
- * values back after it. */
+static u32 f32_bits(f32 f)
+{
+    union { f32 f; u32 u; } v;
+    v.f = f;
+    return v.u;
+}
+
+/* Lib_MeshTriTest0 (8c070ac0) with the frame's left edge as a parameter: a triangle is skipped when its three screen
+ * x are all left of left (0: the game's own test, the sign bits of x) or its three y all negative, and otherwise
+ * classified by the sign of its cross product, from the triangle's own x. */
+static s32 Lib_MeshTriTestFrom(s32 flip, const f32 *v0, const f32 *v1, const f32 *v2, f32 left)
+{
+    u32 xSignAll;
+    u32 ySignAll;
+    f32 leftTerm;
+    f32 rightTerm;
+    f32 cross;
+    f32 eps;
+
+    if (left == 0.0f) {
+        xSignAll = f32_bits(v0[1]) & f32_bits(v1[1]) & f32_bits(v2[1]);
+    } else {
+        xSignAll = f32_bits(v0[1] - left) & f32_bits(v1[1] - left) & f32_bits(v2[1] - left);
+    }
+    ySignAll = f32_bits(v0[2]) & f32_bits(v1[2]) & f32_bits(v2[2]);
+    if (((xSignAll | ySignAll) & 0x80000000u) != 0u) {
+        return LIB_TRI_SKIP;
+    }
+
+    /* Term by term as the original, so the compiler rounds each product the same way. */
+    leftTerm = (v1[1] - v0[1]) * (v2[2] - v0[2]);
+    rightTerm = (v1[2] - v0[2]) * (v2[1] - v0[1]);
+    cross = leftTerm - rightTerm;
+    eps = g_meshCullEpsilon;
+    if (cross > eps) {
+        return flip != 0 ? LIB_TRI_BACK : LIB_TRI_FRONT;
+    }
+    if (-eps > cross) {
+        return flip != 0 ? LIB_TRI_FRONT : LIB_TRI_BACK;
+    }
+    return LIB_TRI_SKIP;
+}
+
 s32 Widescreen_MeshTriTest0(s32 flip, const f32 *v0, const f32 *v1, const f32 *v2)
 {
     f32 side = 320.0f * (port_widescreen() - 1.0f);
-    f32 *v[3];
-    f32 x[3];
-    s32 result;
-    s32 i;
-    if (side <= 0.0f) {
-        return Lib_MeshTriTest0(flip, v0, v1, v2);
-    }
-    v[0] = (f32 *)v0;
-    v[1] = (f32 *)v1;
-    v[2] = (f32 *)v2;
-    for (i = 0; i < 3; i++) {
-        x[i] = v[i][1];
-    }
-    for (i = 0; i < 3; i++) {
-        v[i][1] = x[i] + side;
-    }
-    result = Lib_MeshTriTest0(flip, v0, v1, v2);
-    for (i = 2; i >= 0; i--) {
-        v[i][1] = x[i];
-    }
-    return result;
+
+    return Lib_MeshTriTestFrom(flip, v0, v1, v2, side > 0.0f ? -side : 0.0f);
 }
 
 /* Draw_Disc, the blue circle behind the title, the help page, player select, the loading screen and the pause menu. Its 36 steps of
