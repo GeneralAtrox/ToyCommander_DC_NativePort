@@ -18,6 +18,8 @@
            "8c060f04": "Widescreen_ApplyProjection",
            "8c070ac0": "Widescreen_MeshTriTest0",
            "8c029034": "Widescreen_DrawDisc",
+           "8c028f9a": "Widescreen_DrawGradient", "8c02993c": "Widescreen_GouraudRectAlpha",
+           "8c029308": "Widescreen_DrawSprite", "8c02bbc2": "Widescreen_DrawBackdrop",
            "8c010838": "Widescreen_SnapshotCapture", "8c01096e": "Widescreen_FrameBeginWithSnapshot",
            "8c019e60": "SceneStart_Select",
            "8c09cf44": "MovieCopy_RunChainStep"},

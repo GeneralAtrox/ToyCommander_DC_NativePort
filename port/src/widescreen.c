@@ -159,3 +159,123 @@ s32 Widescreen_FrameBeginWithSnapshot(void)
     g_spriteDepthNoAlpha = saved_depth;
     return 1;
 }
+
+/* Full-screen menu backgrounds stop at the 4:3 screen's edges, leaving bars at a wider or taller frame. The menus'
+ * blue gradient (main menu, options, level select, the briefing: Menu_DrawGradient) and the overlay's fade-in of it
+ * (Draw_GouraudRectAlpha) run from top to bottom only, so a rectangle that spans the screen's width is drawn out to
+ * the frame's sides as it is; at a taller frame the top and bottom colours carry on flat above and below, so the
+ * gradient keeps its height. Nothing in the picture moves or changes size. A check at 4:3 draws the game's own. */
+typedef void (*WideRectFn)(u32 argb_tl, u32 argb_tr, u32 argb_br, u32 argb_bl, f32 x0, f32 y0, f32 x1, f32 y1, f32 z);
+
+static s32 wide_rect(WideRectFn draw, u32 argb_tl, u32 argb_tr, u32 argb_br, u32 argb_bl, f32 x0, f32 y0, f32 x1, f32 y1,
+                     f32 z)
+{
+    f32 side = 320.0f * port_widescreen();
+    f32 over = 240.0f * port_tallscreen();
+    if (!port_shape_chosen() || (side <= 320.0f && over <= 240.0f) || x0 > 0.0f || x1 < g_screenWidth - 1.0f) {
+        return 0;
+    }
+    x0 = 320.0f - side;
+    x1 = 320.0f + side;
+    if (over > 240.0f && y0 <= 0.0f) {
+        draw(argb_tl, argb_tr, argb_tr, argb_tl, x0, 240.0f - over, x1, y0, z);
+    }
+    if (y1 >= g_screenHeight - 1.0f) { /* the game stops a row short of the bottom (479): the frame's last row too */
+        if (over > 240.0f) {
+            draw(argb_bl, argb_br, argb_br, argb_bl, x0, y1, x1, 240.0f + over, z);
+        } else {
+            y1 = 240.0f + over;
+        }
+    }
+    draw(argb_tl, argb_tr, argb_br, argb_bl, x0, y0, x1, y1, z);
+    return 1;
+}
+
+void Widescreen_DrawGradient(u32 argb_top, u32 argb_mid, u32 argb_bottom, f32 split_y)
+{
+    if (!wide_rect(Draw_GouraudRect, argb_top, argb_top, argb_mid, argb_mid, 0.0f, 0.0f, g_screenWidth - 1.0f, split_y,
+                   1e-5f)) {
+        Menu_DrawGradient(argb_top, argb_mid, argb_bottom, split_y);
+        return;
+    }
+    wide_rect(Draw_GouraudRect, argb_mid, argb_mid, argb_bottom, argb_bottom, 0.0f, split_y, g_screenWidth - 1.0f,
+              g_screenHeight - 1.0f, 1e-5f);
+}
+
+void Widescreen_GouraudRectAlpha(u32 argb_tl, u32 argb_tr, u32 argb_br, u32 argb_bl, f32 x0, f32 y0, f32 x1, f32 y1, f32 z)
+{
+    if (!wide_rect(Draw_GouraudRectAlpha, argb_tl, argb_tr, argb_br, argb_bl, x0, y0, x1, y1, z)) {
+        Draw_GouraudRectAlpha(argb_tl, argb_tr, argb_br, argb_bl, x0, y0, x1, y1, z);
+    }
+}
+
+/* A full-screen picture behind a menu (the orange main menu, level select's glow): an opaque overlay image covering
+ * the 640x480 screen, unturned. The wrapper draws it once across the whole frame at the same scale and place, with the
+ * texture clamped past its edges (the PVR's clamp mode), so each edge's colours carry on into the sides: the picture
+ * itself is neither stretched nor repeated. The sprite's header gets the same changes Menu_DrawSprite makes; the clamp
+ * bits go only on the copy sent. Anything else (a picture with alpha, turned, smaller, or flipped) is the game's own. */
+#define WIDE_TSP_CLAMP_U 0x00010000u
+#define WIDE_TSP_CLAMP_V 0x00008000u
+
+void Widescreen_DrawSprite(OverlaySprite *sprite, SpriteTexture *texture, u32 argb, s32 angle, f32 x0, f32 y0, f32 x1,
+                           f32 y1, f32 depth)
+{
+    f32 side = 320.0f * port_widescreen();
+    f32 over = 240.0f * port_tallscreen();
+    f32 left = x0, right = x1, top = y0, bottom = y1;
+    f32 u0, u1, v0, v1;
+    PvrPolyHeader header;
+    if (!port_shape_chosen() || (side <= 320.0f && over <= 240.0f) || texture == NULL || texture->has_alpha != 0u ||
+        angle != 0 || x0 > 0.0f || y0 > 0.0f || x1 < 640.0f || y1 < 480.0f ||
+        (sprite->header.tsp & (PVR_TSP_FLIP_U | PVR_TSP_FLIP_V)) != 0u) {
+        Menu_DrawSprite(sprite, texture, argb, angle, x0, y0, x1, y1, depth);
+        return;
+    }
+    sprite->header.pcw |= PVR_PCW_TEXTURE;
+    sprite->header.texture = texture;
+    sprite->header.tsp |= PVR_TSP_IGNORE_TEX_ALPHA;
+    header = sprite->header;
+    if (320.0f - side < left) {
+        left = 320.0f - side;
+        right = 320.0f + side;
+        header.tsp |= WIDE_TSP_CLAMP_U;
+    }
+    if (240.0f - over < top) {
+        top = 240.0f - over;
+        bottom = 240.0f + over;
+        header.tsp |= WIDE_TSP_CLAMP_V;
+    }
+    u0 = (left - x0) / (x1 - x0);
+    u1 = (right - x0) / (x1 - x0);
+    v0 = (top - y0) / (y1 - y0);
+    v1 = (bottom - y0) / (y1 - y0);
+    PvrHeader_Submit(&header);
+    Menu_WriteTexVertex(left, top, depth, u0, v0, argb, 0xff000000u);
+    Menu_WriteTexVertex(right, top, depth, u1, v0, argb, 0xff000000u);
+    Menu_WriteTexVertex(left, bottom, depth, u0, v1, argb, 0xff000000u);
+    Menu_WriteTexVertexEnd(right, bottom, depth, u1, v1, argb, 0xff000000u);
+}
+
+/* The backdrop of the VM menu's screens is a repeating pattern (2.67 by 2 repeats over the screen). The wrapper draws
+ * the same quad out to the frame's edges with its texture coordinates carried on at the same rate, so the pattern
+ * continues at its own size, to the frame's last row (the game's quad stops a row short). */
+#define BACKDROP_U_PER_X (2.6699998f / 639.0f)
+#define BACKDROP_V_PER_Y (2.0f / 479.0f)
+
+void Widescreen_DrawBackdrop(void)
+{
+    f32 side = 320.0f * port_widescreen();
+    f32 over = 240.0f * port_tallscreen();
+    f32 left = 320.0f - side, right = 320.0f + side, top = 240.0f - over, bottom = 240.0f + over;
+    if (!port_shape_chosen() || (side <= 320.0f && over <= 240.0f)) {
+        Menu_DrawBackdrop();
+        return;
+    }
+    PvrHeader_Submit(&g_menuBackdropSprite.header);
+    Menu_WriteTexVertex(left, top, 1e-05f, left * BACKDROP_U_PER_X, top * BACKDROP_V_PER_Y, 0xffffffffu, 0xff000000u);
+    Menu_WriteTexVertex(right, top, 1e-05f, right * BACKDROP_U_PER_X, top * BACKDROP_V_PER_Y, 0xffffffffu, 0xff000000u);
+    Menu_WriteTexVertex(left, bottom, 1e-05f, left * BACKDROP_U_PER_X, bottom * BACKDROP_V_PER_Y, 0xffffffffu,
+                        0xff000000u);
+    Menu_WriteTexVertexEnd(right, bottom, 1e-05f, right * BACKDROP_U_PER_X, bottom * BACKDROP_V_PER_Y, 0xffffffffu,
+                           0xff000000u);
+}
