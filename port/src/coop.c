@@ -1,4 +1,4 @@
-/* Toy Commander's co-op campaign (docs/IDEA_VAULT.md, "Co-op campaign"; the mission table docs/COOP_MISSIONS.md).
+/* Toy Commander's co-op campaign (docs/IDEA_VAULT.md, "Co-op campaign"; the mission table port/COOP_MISSIONS.md).
  *
  * Level_Begin (8c026d90) is wrapped through game.json "wrap". With --coop-probe 1 the wrapper logs, once the level's
  * entities have spawned and their start scripts have run, the units the player can drive (the active viewport's

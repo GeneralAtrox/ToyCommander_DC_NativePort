@@ -7,6 +7,12 @@ Scene_ApplyHeader (8c0265a0) and SpawnEntity (8c0269d2) do. Disc data is read fr
 never written anywhere but the caller's scratch folder, which is emptied archive by archive.
 
     py -3.12 -I tools/coop_table.py GHQ_DIR GUTH.LST GUTH_ENG.TXT SCRATCH --out-md MD --out-json JSON
+    py -3.12 -I tools/coop_table.py --static-json JSON --probe PROBE.json --out-md MD --out-json JSON
+
+The second form takes an earlier table instead of the disc, and the co-op probe's log lines per mission (the probe
+build's --coop-probe 1 runs, one per mission with --start-scene G,N, kept as [{"group", "number", "lines"}]). The
+probe is what decides the vehicles and the boss: the units in the player's viewport list once Level_Begin has run,
+and the other units of kinds 10..12 with their health.
 
 What it reads, per mission (GUTH.LST entries, groups 1..7 numbers 1..7, and group 8):
 - Vehicles: entities of kind 10..12 whose kind data has meter_shown > 0 (UnitExt +0x144), as Entity_InitKinds
@@ -157,17 +163,73 @@ def coop_mode(m):
     return "copies"
 
 
+PROBE_UNIT = re.compile(r"coop-probe: (player\*|player|other) id=(\d+) kind=(\d+) v148=(-?\d+) v150=(\d+) "
+                        r"pidx=(-?\d+) health=(-?\d+)/(-?\d+) fuel=(-?\d+)/(-?\d+) team=(-?\d+) halted=(\d)")
+
+
+def read_probe(path):
+    """{(group, number): (player units, other units)} from the probe runs' log lines."""
+    out = {}
+    for run in json.load(open(path)):
+        players, others = [], []
+        for line in run["lines"]:
+            m = PROBE_UNIT.search(line)
+            if not m:
+                continue
+            what, uid, kind, _, v150, _, _, max_health, _, fuel_max, team, _ = m.groups()
+            unit = {"id": int(uid), "kind": int(kind), "max_health": int(max_health), "fuel_max": int(fuel_max),
+                    "team": int(team)}
+            if what == "other":
+                others.append(unit)
+            else:
+                unit["start"] = what == "player*"
+                unit["driveable"] = v150 != "0"
+                players.append(unit)
+        out[(run["group"], run["number"])] = (players, others)
+    return out
+
+
+def apply_probe(table, probe):
+    """The vehicles, mode and boss from the probe: vehicles are the player's viewport list (a locked one is unlocked
+    later by the script, Entity_SetValue150); with two or more driveable at the start players pick among them, and a
+    player beyond them gets a copy of player 1's; with one, every player gets a copy; a race always gives copies.
+    The boss is the other unit with the most health in a boss mission (number 7, and 8,1)."""
+    for m in table:
+        players, others = probe[(m["group"], m["number"])]
+        m["vehicles"] = players
+        driveable = [u for u in players if u["driveable"]]
+        m["mode"] = "race-copies" if m["race"] else "pick" if len(driveable) >= 2 else "copies"
+        m["enemy_units"] = len(others)
+        m["boss"] = m["boss_max_health"] = None
+        m["boss_from"] = ""
+        if m["number"] == 7 or (m["group"], m["number"]) == (8, 1):
+            if others:
+                top = max(u["max_health"] for u in others)
+                ids = [u["id"] for u in others if u["max_health"] == top]
+                m["boss"], m["boss_max_health"] = ids, top
+                m["boss_from"] = "the only other unit" if len(others) == 1 else "the most health"
+            else:
+                m["boss_from"] = "not a unit of kinds 10..12: still to find"
+
+
 def main(argv):
     ap = argparse.ArgumentParser()
-    ap.add_argument("ghq_dir")
-    ap.add_argument("guth_lst")
-    ap.add_argument("texts")
-    ap.add_argument("scratch")
+    ap.add_argument("ghq_dir", nargs="?")
+    ap.add_argument("guth_lst", nargs="?")
+    ap.add_argument("texts", nargs="?")
+    ap.add_argument("scratch", nargs="?")
+    ap.add_argument("--static-json")
+    ap.add_argument("--probe")
     ap.add_argument("--toy-ghq", default=os.path.join(os.path.dirname(__file__), "..", "dist", "toy_ghq.exe"))
     ap.add_argument("--out-md")
     ap.add_argument("--out-json")
     a = ap.parse_args(argv)
 
+    if a.static_json:
+        table = json.load(open(a.static_json))["missions"]
+        if a.probe:
+            apply_probe(table, read_probe(a.probe))
+        return write(a, table)
     texts = load_texts(a.texts)
     missions = []
     for group, number, name in load_missions(a.guth_lst):
@@ -208,9 +270,14 @@ def main(argv):
                                                           if u["id"] == m["boss"]), None),
               "boss_from": m["boss_from"], "ends": m["ends"], "player_ops": m["player_ops"],
               "enemy_units": sum(1 for u in m["units"] if not u["player"])} for m in missions]
+    return write(a, table)
+
+
+def write(a, table):
     if a.out_json:
         with open(a.out_json, "w", newline="\n") as f:
-            json.dump({"source": "tools/coop_table.py", "missions": table}, f, indent=1)
+            json.dump({"source": "tools/coop_table.py" + (" --probe" if a.probe else ""), "missions": table}, f,
+                      indent=1)
             f.write("\n")
     if a.out_md:
         with open(a.out_md, "w", encoding="utf-8", newline="\n") as f:
@@ -220,11 +287,14 @@ def main(argv):
 
 
 def render_md(table):
-    lines = ["| Mission | Scene | Mode | Vehicles (entity: kind) | Boss (health) | Player ops | Ends (success: text) |",
+    lines = ["| Mission | Scene | Mode | Vehicles (entity: kind; * the start one, locked: the script unlocks it) | "
+             "Boss (health) | Player ops | Ends (success: text) |",
              "|---|---|---|---|---|---|---|"]
     for m in table:
-        veh = ", ".join(f"{v['id']}: {UNIT_KINDS.get(v['kind'], v['kind'])}" for v in m["vehicles"]) or "none"
-        boss = f"{m['boss']} ({m['boss_max_health']}, {m['boss_from']})" if m["boss"] else ""
+        veh = ", ".join(f"{v['id']}: {UNIT_KINDS.get(v['kind'], v['kind'])}{'*' if v.get('start') else ''}"
+                        f"{'' if v.get('driveable', True) else ' locked'}" for v in m["vehicles"]) or "none"
+        boss = (f"{', '.join(map(str, m['boss']))} ({m['boss_max_health']}, {m['boss_from']})" if m["boss"]
+                else m["boss_from"])
         ends = "; ".join(f"{e['success']}: {e['text'] or e['text_id']}" for e in m["ends"])
         lines.append(f"| {m['group']},{m['number']} | {m['name']} | {m['mode']} | {veh} | {boss} | "
                      f"{', '.join(m['player_ops'])} | {ends} |")
