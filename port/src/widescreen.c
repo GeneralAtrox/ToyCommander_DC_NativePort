@@ -340,3 +340,20 @@ void Widescreen_DrawBackdrop(void)
     Menu_WriteTexVertexEnd(right, bottom, 1e-05f, right * BACKDROP_U_PER_X, bottom * BACKDROP_V_PER_Y, 0xffffffffu,
                            0xff000000u);
 }
+
+/* The game's vertical-blank callback (Debug_SetBorderColorForState) paints the border a debug colour every blank: pale
+ * yellow, or red or green in two states. On the console nobody saw it, as the 640x480 picture filled a 60 Hz screen. In
+ * a wider or taller frame the kit shows the border around a picture that draws nothing past the screen, so the movies
+ * had yellow bars. Here the border keeps the colour the game's display set-up gives it (Display_InitHardware: black).
+ * The game reads nothing back, so nothing else changes. --border-debug on keeps the debug colours. */
+void Widescreen_DebugBorder(const s32 *state)
+{
+    static int keep = -1;
+    if (keep < 0) {
+        const char *v = host_arg("--border-debug");
+        keep = v != NULL && v[0] == 'o' && v[1] == 'n';
+    }
+    if (keep) {
+        Debug_SetBorderColorForState(state);
+    }
+}
