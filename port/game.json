@@ -24,8 +24,9 @@
            "8c010838": "Widescreen_SnapshotCapture", "8c01096e": "Widescreen_FrameBeginWithSnapshot",
            "8c019e60": "SceneStart_Select",
            "8c09cf44": "MovieCopy_RunChainStep",
-           "8c0275da": "Widescreen_DebugBorder",
-           "8c026d90": "Coop_LevelBegin"},
+            "8c0275da": "Widescreen_DebugBorder",
+           "8c026d90": "Coop_LevelBegin",
+           "8c031de0": "Coop_MenuHandleInput"},
   "hardware": {
     "8c049e1c": "SoundRam_Write", "8c04a0f2": "Sound_InitDriver", "8c04e8ce": "Sys_Init", "8c04e9e0": "Sys_Shutdown",
     "8c04edec": "Mem_Fill", "8c04eed8": "Mem_Zero", "8c04efa8": "Mem_Copy", "8c04f090": "Mem_CopyBlocks32",

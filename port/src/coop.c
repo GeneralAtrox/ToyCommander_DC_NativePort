@@ -4,11 +4,13 @@
  * entities have spawned and their start scripts have run, the units the player can drive (the active viewport's
  * sorted list, Viewport_AddSortedEntity) and every other unit of kinds 10..12 with its health: what
  * tools/coop_table.py cannot see in the scene data, because start scripts set it. Without the option the wrapper
- * calls Level_Begin and changes nothing. */
+ * calls Level_Begin and changes nothing. Menu_HandleInput (8c031de0) is wrapped the same way, to log the menu's
+ * screens as they change. */
 #include "game.h"
 #include "platform.h"
 
 u8 *Coop_LevelBegin(void);
+void Coop_MenuHandleInput(void);
 
 static int coop_probe_on(void)
 {
@@ -54,6 +56,32 @@ static void coop_probe(void)
             coop_probe_unit("other", e);
         }
     }
+}
+
+/* With --coop-probe 1: each change of the menu's screen (its flags but the per-frame slider bits), button count,
+ * selection or record group, with the pressed bits that came with it, so the briefing's state can be named. */
+void Coop_MenuHandleInput(void)
+{
+    static u32 last_flags, last_pressed;
+    static s32 last_count = -1, last_button = -1, last_group = -1;
+    u32 flags = g_menuFlags & ~(MENU_FLAG_SLIDER | MENU_FLAG_OPTION_SELECTED);
+    u32 pressed = g_activeViewport != NULL ? g_activeViewport->input_map->pressed : 0u;
+
+    if (coop_probe_on() && (flags != last_flags || g_overlayButtonCount != last_count ||
+                            g_overlaySelectedButton != last_button || g_menuRecordGroup != last_group ||
+                            (pressed != 0u && pressed != last_pressed))) {
+        port_log("coop-probe: menu flags=%08x buttons=%d selected=%d group=%d record=%d marker=%d result_mode=%d "
+                 "pressed=%04x choice=%d\n",
+                 (unsigned)flags, (int)g_overlayButtonCount, (int)g_overlaySelectedButton, (int)g_menuRecordGroup,
+                 (int)g_menuRecordIndex, g_menuDrawMarkerNode != 0, (int)g_levelResultMode, (unsigned)pressed,
+                 (int)g_menuChoice);
+        last_flags = flags;
+        last_count = g_overlayButtonCount;
+        last_button = g_overlaySelectedButton;
+        last_group = g_menuRecordGroup;
+    }
+    last_pressed = pressed;
+    Menu_HandleInput();
 }
 
 u8 *Coop_LevelBegin(void)
