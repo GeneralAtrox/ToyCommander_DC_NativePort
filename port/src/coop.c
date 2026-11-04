@@ -1,21 +1,459 @@
-/* Toy Commander's co-op campaign (docs/IDEA_VAULT.md, "Co-op campaign"; the mission table port/COOP_MISSIONS.md).
+/* Toy Commander's co-op campaign (docs/IDEA_VAULT.md, "Co-op campaign"; the mission table port/COOP_MISSIONS.md,
+ * port/src/coop_missions.h). 2..4 players play a campaign mission together, split screen, started with Y on its
+ * briefing. The kit keeps the join screen and who plays (port/base/coop_join.c); this file wires them into the game
+ * through game.json "wrap", never through the decompiled C:
  *
- * Level_Begin (8c026d90) is wrapped through game.json "wrap". With --coop-probe 1 the wrapper logs, once the level's
- * entities have spawned and their start scripts have run, the units the player can drive (the active viewport's
- * sorted list, Viewport_AddSortedEntity) and every other unit of kinds 10..12 with its health: what
- * tools/coop_table.py cannot see in the scene data, because start scripts set it. Without the option the wrapper
- * calls Level_Begin and changes nothing. Menu_HandleInput (8c031de0) is wrapped the same way, to log the menu's
- * screens as they change. */
+ *   Menu_HandleInput (8c031de0)    remembers the mission picked on the level select; on the briefing, Y opens the
+ *                                  join screen, which then takes every pad's presses until it closes or starts.
+ *   Menu_DrawFrontEnd (8c030cf4)   draws "Y Co-op" on the briefing, and the join screen over it.
+ *   World_SpawnEntities (8c0269d2) in a copies or race mission, spawns a copy of the start vehicle per extra player:
+ *                                  extra entity ids past the scene's own, sharing the start vehicle's description,
+ *                                  set beside it, without its entity script (the mission's script follows player 1's).
+ *   Level_Begin (8c026d90)         turns on a viewport per extra player (the pad's own, laid out as battle mode does
+ *                                  with the saved split direction), gives each its pick or its copy, raises the boss's
+ *                                  health by half for each extra player.
+ *   Viewport_Update (8c03d4e4)     X (and the switch after a vehicle is lost) moves only to vehicles no other player
+ *                                  holds.
+ *   Players_UpdateControls (8c01ba36) keeps the copies on one pool of health, fuel and ammo: each tick the copies'
+ *                                  changes since the last are summed and every copy gets the result.
+ *   Level_RecordResult (8c022e04)  a co-op win leaves the level records, Hall of Fame and progress as they were; the
+ *                                  co-op time goes in the port's settings (game.coop_best_G_N_Pp).
+ *   Scene_Finish (8c025bd8)        ends the level's co-op wiring.
+ *
+ * With no session (co-op off, or Y never pressed) every wrapper calls the game's function and changes nothing, so
+ * play, checks and recordings are the game's own. --coop-probe 1 logs each level's player units and other units
+ * (what tools/coop_table.py --probe reads) and the menu's screens as they change. */
 #include "game.h"
 #include "platform.h"
+#include "game_log.h"
+#include "coop_missions.h"
 
 u8 *Coop_LevelBegin(void);
 void Coop_MenuHandleInput(void);
+void Coop_MenuDrawFrontEnd(void);
+u8 *Coop_SpawnEntities(f32 pass_fr6, f32 pass_fr7, f32 pass_fr8);
+Entity *Coop_ViewportUpdate(s32 index);
+void Coop_PlayersUpdateControls(void);
+u32 Coop_LevelRecordResult(u32 unused_r4, s32 player);
+void Coop_SceneFinish(void);
+
+/* The menu's pressed bits (Menu_HandleInput's own tests): OK, BACK, the four directions; Y is action 0x8, which the
+ * menu never tests (the preset table at 8c0a5444). */
+#define MENU_OK (PAD_UP | PAD_B)
+#define MENU_BACK PAD_DOWN
+#define MENU_LEFT 0x0440u
+#define MENU_RIGHT 0x0880u
+#define MENU_Y 0x8u
+
+#define COOP_MAX 4
+#define COPY_SPACING 2.5f /* copies stand this many of the vehicle's bounding radii apart, beside it */
+#define DESCS_MAX 1024
+
+static const CoopMission *g_pickedMission; /* the level select's choice, for the join screen */
+static int g_levelRan;                     /* a level began with this session: back on the menu, it ends */
+
+/* The level's co-op wiring, from Level_Begin to Scene_Finish. */
+static int g_live;
+static const CoopMission *g_mission;
+static Entity *g_copies[COOP_MAX]; /* [player]: player 0's is the start vehicle itself */
+static int g_copyCount;            /* copies spawned (players - 1, or 0) */
+static GameWorld *g_descsWorld;    /* the world whose description table is g_descs */
+static s32 g_savedCount;
+static const EntityDesc **g_savedDescs;
+static const EntityDesc *g_descs[DESCS_MAX];
+
+typedef struct Pool {
+    s32 health, fuel;
+    WeaponSlot slots[WEAPON_SLOT_COUNT];
+} Pool;
+static Pool g_pool;
 
 static int coop_probe_on(void)
 {
     const char *v = host_arg("--coop-probe");
     return v != NULL && v[0] == '1';
+}
+
+static const CoopMission *mission_for(s32 group, s32 number)
+{
+    for (u32 i = 0; i < sizeof g_coopMissions / sizeof g_coopMissions[0]; i++) {
+        if (g_coopMissions[i].group == group && g_coopMissions[i].number == number) {
+            return &g_coopMissions[i];
+        }
+    }
+    return NULL;
+}
+
+/* The mission briefing: the slot viewer with the Hall of Fame marker and no overlay buttons (the probe's
+ * flags 0x18000023, marker 1, buttons 0). */
+static int on_briefing(void)
+{
+    return (g_menuFlags & MENU_FLAG_SLOT_VIEWER) != 0 && g_menuDrawMarkerNode != 0 && g_overlayButtonCount == 0;
+}
+
+static int pad_ready(const Viewport *vp)
+{
+    return vp->pad_status == PAD_STATUS_READY && vp->input_map != NULL;
+}
+
+/* ---- The menu: Y on the briefing, the join screen ---- */
+
+static const char *g_names[COOP_VEHICLES_MAX];
+static char g_nameText[COOP_VEHICLES_MAX][16];
+
+static void name_vehicles(const CoopMission *m)
+{
+    static const char *const kinds[3] = {"CAR", "PLANE", "HELICOPTER"};
+    for (int i = 0; i < m->vehicle_count; i++) {
+        int kind = m->vehicles[i], same = 0, nth = 0;
+        const char *k = kind >= 10 && kind <= 12 ? kinds[kind - 10] : "VEHICLE";
+        for (int j = 0; j < m->vehicle_count; j++) {
+            same += m->vehicles[j] == kind;
+            nth += j <= i && m->vehicles[j] == kind;
+        }
+        if (same > 1) {
+            snprintf(g_nameText[i], sizeof g_nameText[i], "%s %d", k, nth);
+        } else {
+            snprintf(g_nameText[i], sizeof g_nameText[i], "%s", k);
+        }
+        g_names[i] = g_nameText[i];
+    }
+}
+
+static u32 page_press(u32 pressed)
+{
+    u32 b = 0;
+    if (pressed & MENU_OK) b |= PORT_PAD_PAGE_OK;
+    if (pressed & MENU_BACK) b |= PORT_PAD_PAGE_BACK;
+    if (pressed & MENU_LEFT) b |= PORT_PAD_PAGE_LEFT;
+    if (pressed & MENU_RIGHT) b |= PORT_PAD_PAGE_RIGHT;
+    return b;
+}
+
+/* Feeds every pad's presses to the join screen and hides them from the menu; when the session starts, the opener's
+ * OK goes to the menu as the briefing's own Ok. */
+static void join_input(void)
+{
+    u32 kept[VIEWPORT_COUNT];
+    int started = 0;
+
+    for (int p = 0; p < VIEWPORT_COUNT; p++) {
+        Viewport *vp = &g_viewports[p];
+        kept[p] = 0;
+        if (!pad_ready(vp)) continue;
+        kept[p] = vp->input_map->pressed;
+        started |= port_coop_join_press(p, page_press(kept[p])) == 1;
+        vp->input_map->pressed = 0;
+    }
+    if (started && g_activeViewport != NULL) {
+        g_activeViewport->input_map->pressed = PAD_UP;
+    }
+    Menu_HandleInput();
+    for (int p = 0; p < VIEWPORT_COUNT; p++) {
+        if (pad_ready(&g_viewports[p])) g_viewports[p].input_map->pressed = kept[p];
+    }
+}
+
+static void probe_menu(void)
+{
+    static u32 last_flags, last_pressed;
+    static s32 last_count = -1, last_button = -1, last_group = -1;
+    u32 flags = g_menuFlags & ~(MENU_FLAG_SLIDER | MENU_FLAG_OPTION_SELECTED);
+    u32 pressed = g_activeViewport != NULL ? g_activeViewport->input_map->pressed : 0u;
+
+    if (flags != last_flags || g_overlayButtonCount != last_count || g_overlaySelectedButton != last_button ||
+        g_menuRecordGroup != last_group || (pressed != 0u && pressed != last_pressed)) {
+        port_log("coop-probe: menu flags=%08x buttons=%d selected=%d group=%d record=%d marker=%d result_mode=%d "
+                 "pressed=%04x choice=%d\n",
+                 (unsigned)flags, (int)g_overlayButtonCount, (int)g_overlaySelectedButton, (int)g_menuRecordGroup,
+                 (int)g_menuRecordIndex, g_menuDrawMarkerNode != 0, (int)g_levelResultMode, (unsigned)pressed,
+                 (int)g_menuChoice);
+        last_flags = flags;
+        last_count = g_overlayButtonCount;
+        last_button = g_overlaySelectedButton;
+        last_group = g_menuRecordGroup;
+    }
+    last_pressed = pressed;
+}
+
+void Coop_MenuHandleInput(void)
+{
+    Viewport *active = g_activeViewport;
+
+    if (coop_probe_on()) {
+        probe_menu();
+    }
+    if (port_coop_max() < 2) {
+        Menu_HandleInput();
+        return;
+    }
+    if ((g_menuFlags & MENU_FLAG_LEVEL_SELECT) != 0) {
+        g_pickedMission = mission_for(g_menuRecordGroup, g_overlaySelectedButton + 1);
+    }
+    if (port_coop_players() != 0 && ((g_menuFlags & MENU_FLAG_LEVEL_SELECT) != 0 || (g_levelRan && on_briefing()))) {
+        port_coop_end();
+        g_levelRan = 0;
+    }
+    if (port_coop_join_showing()) {
+        join_input();
+        return;
+    }
+    if (on_briefing() && active != NULL && pad_ready(active) && (active->input_map->pressed & MENU_Y) != 0 &&
+        g_pickedMission != NULL && port_coop_players() == 0) {
+        name_vehicles(g_pickedMission);
+        port_coop_join_open((int)(active - g_viewports), g_names, g_pickedMission->vehicle_count,
+                            g_pickedMission->mode != COOP_PICK);
+    }
+    Menu_HandleInput();
+}
+
+void Coop_MenuDrawFrontEnd(void)
+{
+    int briefing = on_briefing(); /* the draw clears the screen bits it reads */
+    char line[48];
+
+    Menu_DrawFrontEnd();
+    if (port_coop_join_showing()) {
+        Draw_GouraudRect(0xd0102040u, 0xd0102040u, 0xd0102040u, 0xd0102040u, 140.0f, 130.0f, 500.0f, 350.0f,
+                         0.995f);
+        Menu_DrawShadowText("CO-OP", 0, 1u, TEXTBOX_COLOR_HIGHLIGHT, TEXTBOX_COLOR_SHADOW, 1, 0.9f, 320.0f, 150.0f,
+                            0.999f);
+        for (int p = 0; p < COOP_MAX; p++) {
+            int state = port_coop_join_line(p, line, sizeof line);
+            Menu_DrawShadowText(line, 0, 1u, state == 2 ? TEXTBOX_COLOR_HIGHLIGHT : TEXTBOX_COLOR_WHITE,
+                                TEXTBOX_COLOR_SHADOW, 1, 0.7f, 320.0f, 195.0f + 30.0f * (f32)p, 0.999f);
+        }
+        Menu_DrawShadowText("A JOIN, READY   B LEAVE   P1 A: START", 0, 1u, TEXTBOX_COLOR_DEFAULT,
+                            TEXTBOX_COLOR_SHADOW, 1, 0.5f, 320.0f, 325.0f, 0.999f);
+    } else if (briefing && g_pickedMission != NULL && port_coop_enabled()) {
+        Menu_DrawShadowText("Y  Co-op", 0, 0u, TEXTBOX_COLOR_DEFAULT, TEXTBOX_COLOR_SHADOW, 1, 0.5f, 260.0f, 445.0f,
+                            0.98999995f);
+    }
+}
+
+/* ---- The level ---- */
+
+/* A session plays this level: 2+ players, the campaign (not battle mode, a demo or the attract views), and a
+ * mission of the table. */
+static const CoopMission *session_mission(void)
+{
+    if (port_coop_players() < 2 || g_gameMode != 0 || g_sceneIsGroup9 != 0 || g_useFirstViewport != 0 ||
+        g_world != &g_levelWorld) {
+        return NULL;
+    }
+    return mission_for(g_sceneGroup, g_sceneNumber);
+}
+
+static void restore_descs(void)
+{
+    if (g_descsWorld != NULL) {
+        WORLD_ENTITY_COUNT(g_descsWorld) = g_savedCount;
+        WORLD_ENTITY_DESCS(g_descsWorld) = g_savedDescs;
+        g_descsWorld = NULL;
+    }
+}
+
+static s32 start_vehicle_id(const CoopMission *m)
+{
+    return m != NULL ? m->start : 0;
+}
+
+/* Sets a copy beside the start vehicle: alternately right and left of it, further out for each pair. */
+static void place_copy(Entity *copy, const Entity *original, int nth)
+{
+    RigidBody *body = copy->body;
+    const RigidBody *ob = original->body;
+    const BodyShape *shape;
+    f32 radius = 150.0f, side;
+
+    if (body == NULL || ob == NULL) return;
+    if (ob->model != NULL) {
+        shape = (const BodyShape *)((const u8 *)ob->model + ob->model->shape_offset);
+        if (shape->radius > 1.0f) radius = shape->radius;
+    }
+    side = COPY_SPACING * radius * (f32)((nth + 1) / 2) * ((nth & 1) ? 1.0f : -1.0f);
+    body->xform.pos.x = ob->xform.pos.x + side * ob->xform.rot.row[0].x;
+    body->xform.pos.y = ob->xform.pos.y + side * ob->xform.rot.row[0].y;
+    body->xform.pos.z = ob->xform.pos.z + side * ob->xform.rot.row[0].z;
+    body->rest_pos = body->xform.pos;
+}
+
+/* The copy runs no entity script: the mission's scripts follow player 1's vehicle. */
+static void drop_script(Entity *e)
+{
+    const EntityDesc *desc = e->desc;
+    s32 offset = ENTITY_DESC_SCRIPT_VAR(desc);
+    u32 source = ENTITY_DESC_SCRIPT_SOURCE(desc);
+
+    if (offset < 0) return;
+    if (source == SCRIPT_SOURCE_EXT) {
+        *(s32 *)((u8 *)e->ext.base + offset) = 0;
+    } else if (source == SCRIPT_SOURCE_VARS) {
+        *(s32 *)(e->vars + offset) = 0;
+    }
+}
+
+u8 *Coop_SpawnEntities(f32 pass_fr6, f32 pass_fr7, f32 pass_fr8)
+{
+    GameWorld *world = g_world;
+    const CoopMission *m;
+    s32 count, start;
+    u8 *next;
+    int copies = 0;
+
+    restore_descs(); /* a reload of the same scene spawns from its own table again */
+    g_copyCount = 0;
+    m = session_mission();
+    start = start_vehicle_id(m);
+    count = WORLD_ENTITY_COUNT(world);
+    if (m != NULL && m->mode != COOP_PICK && start > 0 && start <= count &&
+        count + port_coop_players() - 1 <= DESCS_MAX) {
+        copies = port_coop_players() - 1;
+        for (s32 i = 0; i < count; i++) {
+            g_descs[i] = WORLD_ENTITY_DESCS(world)[i];
+        }
+        for (int c = 0; c < copies; c++) {
+            g_descs[count + c] = g_descs[start - 1];
+        }
+        g_descsWorld = world;
+        g_savedCount = count;
+        g_savedDescs = WORLD_ENTITY_DESCS(world);
+        WORLD_ENTITY_DESCS(world) = g_descs;
+        WORLD_ENTITY_COUNT(world) = count + copies;
+    }
+    next = World_SpawnEntities(pass_fr6, pass_fr7, pass_fr8);
+    if (copies > 0) {
+        Entity *original = world->entities[start - 1];
+        g_copies[0] = original;
+        for (int c = 0; c < copies; c++) {
+            Entity *copy = world->entities[count + c];
+            place_copy(copy, original, c + 1);
+            drop_script(copy);
+            g_copies[c + 1] = copy;
+        }
+        g_copyCount = copies;
+    }
+    return next;
+}
+
+static int unit_index(const Viewport *vp, const Entity *e)
+{
+    for (s32 i = 0; i < vp->unit_count; i++) {
+        if (vp->units[i] == e) return i;
+    }
+    return -1;
+}
+
+/* Makes viewport vpi follow target, through the game's own switch (Viewport_Update) with every other unit of the
+ * list hidden for the call, and the target shown (a start vehicle the script unlocks later, as in 8,1, is followed
+ * from the start as the game follows player 1's). */
+static void follow(int vpi, Entity *target)
+{
+    Viewport *vp = &g_viewports[vpi];
+    u32 kept[sizeof vp->units / sizeof vp->units[0]];
+
+    if (target == NULL || vp->followed == target) return;
+    for (s32 i = 0; i < vp->unit_count; i++) {
+        UnitExt *u = ENTITY_UNIT(vp->units[i]);
+        kept[i] = u->value_150;
+        u->value_150 = vp->units[i] == target ? (kept[i] != 0 ? kept[i] : 1u) : 0u;
+    }
+    (void)Viewport_Update(vpi);
+    for (s32 i = 0; i < vp->unit_count; i++) {
+        ENTITY_UNIT(vp->units[i])->value_150 = kept[i];
+    }
+}
+
+static void pool_take(const Entity *e)
+{
+    const UnitExt *u = ENTITY_UNIT(e);
+    g_pool.health = u->health;
+    g_pool.fuel = u->fuel;
+    for (int s = 0; s < WEAPON_SLOT_COUNT; s++) g_pool.slots[s] = u->slots[s];
+}
+
+static void scale_boss(const CoopMission *m, int players)
+{
+    for (int b = 0; b < 2; b++) {
+        s32 id = m->boss[b];
+        Entity *e;
+        UnitExt *u;
+        if (id <= 0 || id > WORLD_ENTITY_COUNT(g_world)) continue;
+        e = g_world->entities[id - 1];
+        if (e->desc->kind < 10 || e->desc->kind > 12) continue;
+        u = ENTITY_UNIT(e);
+        /* base * (1 + 0.5 * (players - 1)) */
+        u->max_health = u->max_health * (players + 1) / 2;
+        u->health = u->health * (players + 1) / 2;
+        game_log_line("coop: boss %d health %d/%d for %d players", (int)id, (int)u->health, (int)u->max_health,
+                      players);
+    }
+}
+
+static void level_setup(const CoopMission *m, const u8 *end)
+{
+    Viewport *lead = g_activeViewport;
+    int players = port_coop_players(), lead_i = (int)(lead - g_viewports);
+    Entity *base[sizeof lead->units / sizeof lead->units[0]];
+    s32 base_count = 0;
+    Entity *driveable[COOP_VEHICLES_MAX];
+    int driveable_count = 0;
+
+    /* The lead's list without the copies is every player's list. */
+    for (s32 i = 0; i < lead->unit_count; i++) {
+        int copy = 0;
+        for (int c = 1; c <= g_copyCount; c++) copy |= lead->units[i] == g_copies[c];
+        if (!copy) base[base_count++] = lead->units[i];
+    }
+    for (s32 i = 0; i < base_count && driveable_count < COOP_VEHICLES_MAX; i++) {
+        if ((base[i]->state_flags & ENTITY_STATE_HALTED) == 0 && ENTITY_UNIT(base[i])->value_150 != 0) {
+            driveable[driveable_count++] = base[i];
+        }
+    }
+
+    /* The views first, laid out as battle mode lays them out, so each camera starts on its own rectangle. */
+    for (int p = 0; p < players; p++) {
+        int vpi = port_coop_port(p);
+        if (vpi >= 0 && vpi < VIEWPORT_COUNT && vpi != lead_i) g_viewports[vpi].flags |= VIEWPORT_ACTIVE;
+    }
+    g_viewCount = players;
+    Viewports_Layout();
+
+    for (int p = 0; p < players; p++) {
+        int vpi = port_coop_port(p);
+        Viewport *vp;
+        Entity *mine = NULL;
+        if (vpi < 0 || vpi >= VIEWPORT_COUNT) continue;
+        vp = &g_viewports[vpi];
+        for (s32 i = 0; i < base_count; i++) vp->units[i] = base[i];
+        vp->unit_count = base_count;
+        if (m->mode == COOP_PICK) {
+            int pick = port_coop_pick(p);
+            mine = pick >= 0 && pick < driveable_count ? driveable[pick] : NULL;
+        } else if (p <= g_copyCount) {
+            mine = g_copies[p];
+            if (p > 0) {
+                int at = unit_index(vp, g_copies[0]);
+                if (at >= 0) vp->units[at] = mine; /* this player's copy stands where the start vehicle is */
+            }
+        }
+        follow(vpi, mine);
+        game_log_line("coop: player %d on pad %d follows unit %d", p + 1, vpi + 1,
+                      vp->followed != NULL ? (int)vp->followed->value_84 : 0);
+    }
+    if (m->number == 7 || (m->group == 8 && m->number == 1)) {
+        scale_boss(m, players);
+    }
+    if (g_copyCount > 0) {
+        pool_take(g_copies[0]);
+    }
+    g_mission = m;
+    g_live = 1;
+    g_levelRan = 1;
+    game_log_line("coop: mission %d,%d with %d players (%s), entities end %u bytes before the buffer's end",
+                  (int)m->group, (int)m->number, players,
+                  m->mode == COOP_PICK ? "picks" : m->mode == COOP_RACE ? "race copies" : "copies",
+                  (unsigned)(g_world->mem.buffer_d8 + g_world->mem.buffer_d8_size - end));
 }
 
 static void coop_probe_unit(const char *what, Entity *e)
@@ -27,15 +465,16 @@ static void coop_probe_unit(const char *what, Entity *e)
              (e->state_flags & ENTITY_STATE_HALTED) != 0);
 }
 
-static void coop_probe(void)
+static void coop_probe(u8 *end)
 {
     Viewport *vp = g_activeViewport;
     Entity *e;
     s32 i;
 
-    port_log("coop-probe: scene=(%d,%d) %s mode=%d views=%d mask=%u active=%d\n", (int)g_sceneGroup,
+    port_log("coop-probe: scene=(%d,%d) %s mode=%d views=%d mask=%u active=%d buffer_free=%d\n", (int)g_sceneGroup,
              (int)g_sceneNumber, (const char *)g_loadedScenePath, (int)g_gameMode, (int)g_viewCount,
-             (unsigned)g_playerUnitMask, vp != NULL ? (int)(vp - g_viewports) : -1);
+             (unsigned)g_playerUnitMask, vp != NULL ? (int)(vp - g_viewports) : -1,
+             (int)(g_world->mem.buffer_d8 + g_world->mem.buffer_d8_size - end));
     if (vp != NULL) {
         for (i = 0; i < vp->unit_count; i++) {
             coop_probe_unit(vp->units[i] == vp->followed ? "player*" : "player", vp->units[i]);
@@ -58,37 +497,152 @@ static void coop_probe(void)
     }
 }
 
-/* With --coop-probe 1: each change of the menu's screen (its flags but the per-frame slider bits), button count,
- * selection or record group, with the pressed bits that came with it, so the briefing's state can be named. */
-void Coop_MenuHandleInput(void)
-{
-    static u32 last_flags, last_pressed;
-    static s32 last_count = -1, last_button = -1, last_group = -1;
-    u32 flags = g_menuFlags & ~(MENU_FLAG_SLIDER | MENU_FLAG_OPTION_SELECTED);
-    u32 pressed = g_activeViewport != NULL ? g_activeViewport->input_map->pressed : 0u;
-
-    if (coop_probe_on() && (flags != last_flags || g_overlayButtonCount != last_count ||
-                            g_overlaySelectedButton != last_button || g_menuRecordGroup != last_group ||
-                            (pressed != 0u && pressed != last_pressed))) {
-        port_log("coop-probe: menu flags=%08x buttons=%d selected=%d group=%d record=%d marker=%d result_mode=%d "
-                 "pressed=%04x choice=%d\n",
-                 (unsigned)flags, (int)g_overlayButtonCount, (int)g_overlaySelectedButton, (int)g_menuRecordGroup,
-                 (int)g_menuRecordIndex, g_menuDrawMarkerNode != 0, (int)g_levelResultMode, (unsigned)pressed,
-                 (int)g_menuChoice);
-        last_flags = flags;
-        last_count = g_overlayButtonCount;
-        last_button = g_overlaySelectedButton;
-        last_group = g_menuRecordGroup;
-    }
-    last_pressed = pressed;
-    Menu_HandleInput();
-}
-
 u8 *Coop_LevelBegin(void)
 {
     u8 *result = Level_Begin();
+    const CoopMission *m;
+
     if (coop_probe_on()) {
-        coop_probe();
+        coop_probe(result);
+    }
+    g_live = 0;
+    m = session_mission();
+    if (m != NULL && g_activeViewport != NULL) {
+        level_setup(m, result);
     }
     return result;
+}
+
+/* X, and the switch after a vehicle is lost: the vehicles other players follow are hidden for the call. */
+Entity *Coop_ViewportUpdate(s32 index)
+{
+    u32 kept[VIEWPORT_COUNT];
+    Entity *held[VIEWPORT_COUNT];
+    Entity *next;
+
+    if (!g_live) {
+        return Viewport_Update(index);
+    }
+    for (int v = 0; v < VIEWPORT_COUNT; v++) {
+        Entity *e = g_viewports[v].followed;
+        held[v] = NULL;
+        if (v == index || (g_viewports[v].flags & VIEWPORT_IN_USE) == 0 || e == NULL) continue;
+        held[v] = e;
+        kept[v] = ENTITY_UNIT(e)->value_150;
+        ENTITY_UNIT(e)->value_150 = 0;
+    }
+    next = Viewport_Update(index);
+    for (int v = VIEWPORT_COUNT - 1; v >= 0; v--) {
+        if (held[v] != NULL) ENTITY_UNIT(held[v])->value_150 = kept[v];
+    }
+    return next;
+}
+
+static s32 clamp(s32 v, s32 lo, s32 hi)
+{
+    return v < lo ? lo : v > hi ? hi : v;
+}
+
+/* One pool for the copies: each value becomes the pool's plus every live copy's change since the last tick. A
+ * weapon picked up by one copy (a new weapon in a slot) goes to every copy. */
+static void pool_sync(void)
+{
+    Pool next = g_pool;
+    int live = 0;
+
+    for (int c = 0; c <= g_copyCount; c++) {
+        const Entity *e = g_copies[c];
+        const UnitExt *u = ENTITY_UNIT(e);
+        if ((e->state_flags & ENTITY_STATE_HALTED) != 0) continue;
+        live++;
+        next.health += u->health - g_pool.health;
+        next.fuel += u->fuel - g_pool.fuel;
+        for (int s = 0; s < WEAPON_SLOT_COUNT; s++) {
+            const WeaponSlot *w = &u->slots[s];
+            if (w->weapon != g_pool.slots[s].weapon || w->enabled != g_pool.slots[s].enabled) {
+                next.slots[s] = *w;
+            } else if (next.slots[s].weapon == w->weapon) {
+                next.slots[s].ammo += w->ammo - g_pool.slots[s].ammo;
+                next.slots[s].level += w->level - g_pool.slots[s].level;
+            }
+        }
+    }
+    if (live == 0) return;
+    for (int c = 0; c <= g_copyCount; c++) {
+        Entity *e = g_copies[c];
+        UnitExt *u = ENTITY_UNIT(e);
+        if ((e->state_flags & ENTITY_STATE_HALTED) != 0) continue;
+        next.health = next.health > u->max_health ? u->max_health : next.health;
+        next.fuel = clamp(next.fuel, 0, u->fuel_max);
+    }
+    for (int s = 0; s < WEAPON_SLOT_COUNT; s++) {
+        next.slots[s].ammo = next.slots[s].ammo < 0 ? 0 : next.slots[s].ammo;
+        next.slots[s].level = next.slots[s].level < 0 ? 0 : next.slots[s].level;
+    }
+    for (int c = 0; c <= g_copyCount; c++) {
+        Entity *e = g_copies[c];
+        UnitExt *u = ENTITY_UNIT(e);
+        if ((e->state_flags & ENTITY_STATE_HALTED) != 0) continue;
+        u->health = next.health;
+        u->fuel = next.fuel;
+        for (int s = 0; s < WEAPON_SLOT_COUNT; s++) u->slots[s] = next.slots[s];
+    }
+    g_pool = next;
+}
+
+void Coop_PlayersUpdateControls(void)
+{
+    if (g_live && g_copyCount > 0) {
+        pool_sync();
+    }
+    Players_UpdateControls();
+}
+
+/* A co-op win: the game's own end (its time text, the end text, the exit code), with the level records and progress
+ * put back as they were; the co-op best time is kept in the port's settings. */
+u32 Coop_LevelRecordResult(u32 unused_r4, s32 player)
+{
+    LevelRecord record;
+    u16 flags[8];
+    u16 mask;
+    s32 hint;
+    u32 bonus, result;
+    s32 index = g_sceneIndex;
+    Viewport *lead = g_activeViewport;
+
+    if (!g_live || index < 0 || index >= (s32)(sizeof g_levelRecords / sizeof g_levelRecords[0])) {
+        return Level_RecordResult(unused_r4, player);
+    }
+    record = g_levelRecords[index];
+    for (int i = 0; i < 8; i++) flags[i] = g_progressFlags[i];
+    mask = g_progressMask;
+    hint = g_levelSelectHint;
+    bonus = g_bonusWeaponUnlocked;
+    result = Level_RecordResult(unused_r4, player);
+    if ((g_gameFlags & GAME_FLAG_EXIT_CODE_2) != 0 && lead != NULL) {
+        char key[48];
+        int players = port_coop_players();
+        int ms = (int)(lead->time_11c - lead->time_118);
+        int best;
+        snprintf(key, sizeof key, "game.coop_best_%d_%d_%dp", (int)g_sceneGroup, (int)g_sceneNumber, players);
+        best = port_setting_get_int(key, 0);
+        if (best <= 0 || ms < best) port_setting_set_int(key, ms);
+        game_log_line("coop: mission %d,%d won by %d players in %d ms (best %d)", (int)g_sceneGroup,
+                      (int)g_sceneNumber, players, ms, best <= 0 || ms < best ? ms : best);
+    }
+    g_levelRecords[index] = record;
+    for (int i = 0; i < 8; i++) g_progressFlags[i] = flags[i];
+    g_progressMask = mask;
+    g_levelSelectHint = hint;
+    g_bonusWeaponUnlocked = bonus;
+    g_levelResultHighlight = -1;
+    return result;
+}
+
+void Coop_SceneFinish(void)
+{
+    Scene_Finish();
+    g_live = 0;
+    g_copyCount = 0;
+    restore_descs();
 }

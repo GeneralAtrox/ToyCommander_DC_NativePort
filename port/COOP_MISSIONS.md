@@ -29,53 +29,53 @@ follows player 1), and end-scene ops with a constant text where it found one.
 
 | Mission | Scene | Mode | Vehicles (entity: kind; * the start one, locked: the script unlocks it) | Boss (health) | Player ops | Ends (success: text) |
 |---|---|---|---|---|---|---|
-| 1,1 | training | copies | 224: kind11*, 215: kind12 locked, 133: ground locked |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 1,2 | aire1bouillir | pick | 212: kind11*, 138: ground |  | followed(0), has_input(0), stamp118(0), stamp11c(0) |  |
-| 1,3 | wild_race | race-copies | 119: kind11* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 1,4 | Uboat | copies | 196: kind11* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 1,5 | DestroyBridge | pick | 235: kind11*, 236: ground |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 1,6 | alertealerte | pick | 206: kind11*, 374: ground |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) | 1: Press START button |
-| 1,7 | aire1Boss | copies | 161: ground* | 135 (10000, the only other unit) | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 2,1 | area02gentilsVSmechants | copies | 148: ground* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 2,2 | gp | race-copies | 221: ground* |  | followed(0), has_input(0), stamp118(0), stamp11c(0) |  |
-| 2,3 | aire2savepriso | copies | 266: ground* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 2,4 | EteindreBougies | copies | 188: kind12* |  | followed(0), has_input(0), stamp118(0), stamp11c(0) |  |
-| 2,5 | Godzilla | pick | 407: ground*, 406: kind12 |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 2,6 | MaisonPoupee2 | copies | 71: ground* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 2,7 | aire2Boss | copies | 80: kind12* | not a unit of kinds 10..12: still to find | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 3,1 | pipi | copies | 278: ground* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) | 1: Press START button |
-| 3,2 | aire3_odeur | copies | 222: ground* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 3,3 | Patrouille_france | copies | 221: kind11* |  | followed(0), has_input(0), stamp118(0), stamp11c(0) |  |
-| 3,4 | FireFire2 | pick | 205: ground*, 206: kind12 |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 3,5 | grocs | copies | 220: kind11* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 3,6 | gokiburi | copies | 261: ground*, 262: kind12 locked |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) | 1: Press START button |
-| 3,7 | aire3Boss | copies | 211: ground* | 205 (10000, the only other unit) | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 4,1 | planeracing | race-copies | 37: kind11*, 187: kind11 locked, 188: kind11 locked, 196: kind11 locked |  | followed(0), has_input(0), stamp118(0), stamp11c(0) |  |
-| 4,2 | Runaway_train | copies | 204: kind11* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 4,3 | backdraft | copies | 90: kind11* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 4,4 | 12salopards | copies | 81: ground* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 4,5 | portlabeur | pick | 143: kind11*, 251: kind11, 252: kind11, 253: kind11 |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 4,6 | Convoi | pick | 174: ground*, 175: kind11 |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) | 1: Press START button |
-| 4,7 | aire4Boss | copies | 73: kind11* | 67 (10000, the only other unit) | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 5,1 | gravity_racing | race-copies | 55: ground* |  | followed(0), has_input(0), stamp118(0), stamp11c(0) |  |
-| 5,2 | Xfiles | copies | 66: ground* |  | followed(0), has_input(0), stamp118(0), stamp11c(0) |  |
-| 5,3 | pirate | pick | 77: ground*, 212: kind12 |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) | 1: Press START button |
-| 5,4 | eagle_dar | pick | 168: ground*, 128: ground, 180: kind11 |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 5,5 | liberator | pick | 157: ground*, 201: kind12 |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 5,6 | Xfiles_second_season | pick | 103: ground*, 116: kind12 |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 5,7 | aire5Boss | copies | 126: kind11* | 112 (10000, the only other unit) | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 6,1 | helico_race | race-copies | 218: kind11 locked, 219: kind12*, 220: kind11 locked, 221: kind11 locked |  | followed(0), has_input(0), stamp118(0), stamp11c(0) |  |
-| 6,2 | HurryUp | copies | 251: ground* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) | 1: Press START button |
-| 6,3 | madguth | copies | 192: ground*, 199: kind11 locked |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 6,4 | holdup | pick | 220: ground*, 343: ground |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 6,5 | Lapd | copies | 213: ground* |  | followed(0), has_input(0), stamp118(0), stamp11c(0) |  |
-| 6,6 | oungawa | pick | 50: kind11*, 178: kind11 |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 6,7 | aire6Boss | copies | 53: kind12* | 189, 193 (10000, the most health) | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 7,1 | racing_aero | race-copies | 85: kind11*, 245: kind11 locked, 247: kind11 locked, 253: kind11 locked |  | followed(0), has_input(0), stamp118(0), stamp11c(0) |  |
-| 7,2 | combat_aero | copies | 221: kind11* |  | followed(0), has_input(0), stamp118(0), stamp11c(0) |  |
-| 7,3 | space | pick | 221: kind12 locked, 271: kind11*, 228: kind12 |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) | 1: Press START button |
-| 7,4 | bombardement | pick | 385: kind11*, 216: kind11, 375: kind11, 384: kind11 |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 7,5 | milo | pick | 202: ground*, 203: ground, 305: ground |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 7,6 | space_revenge | pick | 308: kind11*, 226: kind12 |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 7,7 | aire7Boss | copies | 204: kind11* | 193 (20000, the only other unit) | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
-| 8,1 | aire08Boss | copies | 117: ground* locked, 118: ground locked, 120: ground locked, 121: kind11 locked, 122: ground locked, 123: kind12 locked, 124: kind11 locked | 112 (100000, the most health) | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 1,1 | training | copies | 224: plane*, 215: helicopter locked, 133: car locked |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 1,2 | aire1bouillir | pick | 212: plane*, 138: car |  | followed(0), has_input(0), stamp118(0), stamp11c(0) |  |
+| 1,3 | wild_race | race-copies | 119: plane* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 1,4 | Uboat | copies | 196: plane* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 1,5 | DestroyBridge | pick | 235: plane*, 236: car |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 1,6 | alertealerte | pick | 206: plane*, 374: car |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) | 1: Press START button |
+| 1,7 | aire1Boss | copies | 161: car* | 135 (10000, the only other unit) | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 2,1 | area02gentilsVSmechants | copies | 148: car* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 2,2 | gp | race-copies | 221: car* |  | followed(0), has_input(0), stamp118(0), stamp11c(0) |  |
+| 2,3 | aire2savepriso | copies | 266: car* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 2,4 | EteindreBougies | copies | 188: helicopter* |  | followed(0), has_input(0), stamp118(0), stamp11c(0) |  |
+| 2,5 | Godzilla | pick | 407: car*, 406: helicopter |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 2,6 | MaisonPoupee2 | copies | 71: car* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 2,7 | aire2Boss | copies | 80: helicopter* | not a unit of kinds 10..12: still to find | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 3,1 | pipi | copies | 278: car* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) | 1: Press START button |
+| 3,2 | aire3_odeur | copies | 222: car* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 3,3 | Patrouille_france | copies | 221: plane* |  | followed(0), has_input(0), stamp118(0), stamp11c(0) |  |
+| 3,4 | FireFire2 | pick | 205: car*, 206: helicopter |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 3,5 | grocs | copies | 220: plane* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 3,6 | gokiburi | copies | 261: car*, 262: helicopter locked |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) | 1: Press START button |
+| 3,7 | aire3Boss | copies | 211: car* | 205 (10000, the only other unit) | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 4,1 | planeracing | race-copies | 37: plane*, 187: plane locked, 188: plane locked, 196: plane locked |  | followed(0), has_input(0), stamp118(0), stamp11c(0) |  |
+| 4,2 | Runaway_train | copies | 204: plane* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 4,3 | backdraft | copies | 90: plane* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 4,4 | 12salopards | copies | 81: car* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 4,5 | portlabeur | pick | 143: plane*, 251: plane, 252: plane, 253: plane |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 4,6 | Convoi | pick | 174: car*, 175: plane |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) | 1: Press START button |
+| 4,7 | aire4Boss | copies | 73: plane* | 67 (10000, the only other unit) | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 5,1 | gravity_racing | race-copies | 55: car* |  | followed(0), has_input(0), stamp118(0), stamp11c(0) |  |
+| 5,2 | Xfiles | copies | 66: car* |  | followed(0), has_input(0), stamp118(0), stamp11c(0) |  |
+| 5,3 | pirate | pick | 77: car*, 212: helicopter |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) | 1: Press START button |
+| 5,4 | eagle_dar | pick | 168: car*, 128: car, 180: plane |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 5,5 | liberator | pick | 157: car*, 201: helicopter |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 5,6 | Xfiles_second_season | pick | 103: car*, 116: helicopter |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 5,7 | aire5Boss | copies | 126: plane* | 112 (10000, the only other unit) | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 6,1 | helico_race | race-copies | 218: plane locked, 219: helicopter*, 220: plane locked, 221: plane locked |  | followed(0), has_input(0), stamp118(0), stamp11c(0) |  |
+| 6,2 | HurryUp | copies | 251: car* |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) | 1: Press START button |
+| 6,3 | madguth | copies | 192: car*, 199: plane locked |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 6,4 | holdup | pick | 220: car*, 343: car |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 6,5 | Lapd | copies | 213: car* |  | followed(0), has_input(0), stamp118(0), stamp11c(0) |  |
+| 6,6 | oungawa | pick | 50: plane*, 178: plane |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 6,7 | aire6Boss | copies | 53: helicopter* | 189, 193 (10000, the most health) | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 7,1 | racing_aero | race-copies | 85: plane*, 245: plane locked, 247: plane locked, 253: plane locked |  | followed(0), has_input(0), stamp118(0), stamp11c(0) |  |
+| 7,2 | combat_aero | copies | 221: plane* |  | followed(0), has_input(0), stamp118(0), stamp11c(0) |  |
+| 7,3 | space | pick | 221: helicopter locked, 271: plane*, 228: helicopter |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) | 1: Press START button |
+| 7,4 | bombardement | pick | 385: plane*, 216: plane, 375: plane, 384: plane |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 7,5 | milo | pick | 202: car*, 203: car, 305: car |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 7,6 | space_revenge | pick | 308: plane*, 226: helicopter |  | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 7,7 | aire7Boss | copies | 204: plane* | 193 (20000, the only other unit) | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
+| 8,1 | aire08Boss | copies | 117: car* locked, 118: car locked, 120: car locked, 121: plane locked, 122: car locked, 123: helicopter locked, 124: plane locked | 112 (100000, the most health) | followed(0), has_input(0), has_input(1), stamp118(0), stamp11c(0) |  |
