@@ -10,7 +10,8 @@
  * so a recording replays with the mode it was played with; the stick itself is recorded per player by the kit.
  * Off, nothing here runs.
  *
- * Camera + turret turns the camera as Camera does until the tank's turret joint is wired in (the vault's step 3). */
+ * Camera + turret turns a tank's turret joint with stick X (RightStick_ApplyAimJoints, on the tick, so the shots go
+ * where it points) and the camera along it; stick Y still pitches the camera. Other vehicles get Camera. */
 #include "game.h"
 #include "platform.h"
 #include "game_log.h"
@@ -34,6 +35,19 @@ typedef struct Look {
     int turned;       /* cam_xf holds the turned camera */
 } Look;
 static Look g_look[VIEWPORT_COUNT];
+
+/* Camera + turret: the followed vehicle's turret joint, found from its rig (the gun pitch joint's parent, when that is
+ * not the hull, the joint with the most vertices), turned by stick X at a rate; the camera then looks where it points.
+ * A vehicle without one (planes, boats, cars, the hull-mounted guns) gets Camera. */
+#define TURRET_RATE 600.0f /* full stick: angle units a tick, a full turn in about 1.8 s */
+#define TURRET_CAM_SIGN 1.0f /* the camera's look yaw for a turret yaw (both turn the same way on screen) */
+typedef struct Turret {
+    Entity *unit;   /* the vehicle the view followed when the joint was found */
+    s32 joint;      /* its turret joint, -1 for none */
+    s16 base;       /* the joint's own yaw then */
+    f32 yaw;        /* angle units, -0x8000..0x8000 */
+} Turret;
+static Turret g_turret[VIEWPORT_COUNT];
 
 static int same(const char *a, const char *b)
 {
@@ -111,6 +125,9 @@ void RightStick_LevelBegin(void)
     for (int v = 0; v < VIEWPORT_COUNT; v++) {
         g_look[v].yaw = g_look[v].pitch = 0.0f;
         g_look[v].turned = 0;
+        g_turret[v].unit = NULL;
+        g_turret[v].joint = -1;
+        g_turret[v].yaw = 0.0f;
     }
     if (g_mode != MODE_OFF) game_log_line("right stick: %s this level", g_mode == MODE_CAMERA ? "camera" : "camera + turret");
 }
@@ -121,6 +138,66 @@ static f32 axis(s8 raw)
     s32 v = raw < -127 ? -127 : raw;
     if (v > -DEAD_ZONE && v < DEAD_ZONE) return 0.0f;
     return (f32)(v > 0 ? v - DEAD_ZONE : v + DEAD_ZONE) / (f32)(127 - DEAD_ZONE);
+}
+
+static void read_stick(const Viewport *vp, s32 view, s8 *x, s8 *y)
+{
+    s32 pad = vp->port >= 0 && vp->port < VIEWPORT_COUNT ? vp->port : view;
+    host_pad_right_stick((u32)pad, x, y);
+}
+
+static s32 turret_joint(Entity *e)
+{
+    const UnitDef *def;
+    const BodyModel *model;
+    const MeshJoint *j;
+    s32 gun, t, hull = 0;
+    if (e->desc == NULL || e->desc->kind < 10 || e->desc->kind > 12 || e->body == NULL) return -1;
+    def = ENTITY_UNIT(e)->def;
+    model = e->body->model;
+    if (def == NULL || model == NULL || def->gun_pitch_count <= 0) return -1;
+    j = MESH_JOINTS(model);
+    gun = def->gun_pitch[0].joint;
+    if (gun <= 0 || gun >= model->count_18) return -1;
+    for (s32 k = 1; k < model->count_18; k++) {
+        if (j[k].vertex_count > j[hull].vertex_count) hull = k;
+    }
+    t = j[gun].parent;
+    if (t <= 0 || t >= model->count_18 || t == hull || j[t].vertex_count == 0) return -1;
+    return t;
+}
+
+void RightStick_ApplyAimJoints(Entity *e)
+{
+    Entity_ApplyAimJoints(e);
+    if (g_mode != MODE_TURRET) return;
+    for (s32 v = 0; v < VIEWPORT_COUNT; v++) {
+        Viewport *vp = &g_viewports[v];
+        Turret *t = &g_turret[v];
+        JointPose *poses;
+        s8 x, y;
+        s16 angle;
+        if (vp->followed != e || vp->hud_off != 0) continue;
+        poses = Entity_GetJointPoses(e);
+        if (t->unit != e) {
+            t->unit = e;
+            t->joint = poses != NULL ? turret_joint(e) : -1;
+            t->yaw = 0.0f;
+            if (t->joint >= 0) t->base = poses[t->joint + 1].rot_y;
+            game_log_line("right stick: view %d turret joint %d (vehicle %u)", (int)v, (int)t->joint, (unsigned)e->value_84);
+        }
+        if (t->joint < 0) return;
+        read_stick(vp, v, &x, &y);
+        t->yaw += axis(x) * TURRET_RATE;
+        if (t->yaw > 32768.0f) t->yaw -= 65536.0f;
+        if (t->yaw < -32768.0f) t->yaw += 65536.0f;
+        angle = (s16)(t->base + (s32)t->yaw);
+        if (poses[t->joint + 1].rot_y != angle) {
+            poses[t->joint + 1].rot_y = angle;
+            e->event_flags |= ENTITY_EVENT_POSE;
+        }
+        return;
+    }
 }
 
 void RightStick_BeforeCamera(s32 view)
@@ -180,14 +257,17 @@ void RightStick_AfterCamera(s32 view)
     Viewport *vp;
     Look *l;
     s8 x, y;
-    s32 pad, yaw, pitch;
+    s32 yaw, pitch;
     if (g_mode == MODE_OFF || view < 0 || view >= VIEWPORT_COUNT) return;
     vp = &g_viewports[view];
     l = &g_look[view];
     if (vp->followed == NULL || vp->followed->body == NULL || vp->hud_off != 0) return;
-    pad = vp->port >= 0 && vp->port < VIEWPORT_COUNT ? vp->port : view;
-    host_pad_right_stick((u32)pad, &x, &y);
-    l->yaw += (axis(x) * (f32)LOOK_YAW - l->yaw) * LOOK_EASE;
+    read_stick(vp, view, &x, &y);
+    if (g_mode == MODE_TURRET && g_turret[view].unit == vp->followed && g_turret[view].joint >= 0) {
+        l->yaw = TURRET_CAM_SIGN * g_turret[view].yaw; /* the camera looks along the turret */
+    } else {
+        l->yaw += (axis(x) * (f32)LOOK_YAW - l->yaw) * LOOK_EASE;
+    }
     l->pitch += (axis(y) * (f32)LOOK_PITCH - l->pitch) * LOOK_EASE;
     yaw = (s32)l->yaw;
     pitch = (s32)l->pitch;
