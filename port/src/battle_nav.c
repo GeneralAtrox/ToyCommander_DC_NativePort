@@ -5,10 +5,12 @@
  *   ground  for kind-10 cars and tanks: a flood over a lattice of columns from the floor under each locator; a ray
  *           down in the next column finds the floor there, a ray up and two inside tests check the car's height
  *           fits, a ray at half its height that nothing is in the way, and the step (sampled half way when it is
- *           more than a step) is one a car climbs. Points at the map's edge need half a car's width clear.
+ *           more than a step) is one a car climbs. Points at the map's edge need half a car's width clear, and
+ *           floor a quarter of a car on.
  *   air     for kind-11 planes and kind-12 helicopters: a flood over a 3D lattice from above each locator, points
  *           pushed clear of every surface by the aircraft's radius and kept indoors (something above and below),
- *           linked where a tube of five parallel rays is clear.
+ *           linked where a tube of five parallel rays is clear, across a wall's thickness where the next point is
+ *           shut; the ground map's nodes, lifted to flying height, join it through doorways too low for it.
  *
  * Flooding from the locators (where vehicles spawn and respawn) samples only where a vehicle can get to, never
  * the top of a ceiling or the house's outer walls, and keeps the bake short.
@@ -34,7 +36,7 @@
 #define NAV_FINE_MAX 65536    /* fine lattice nodes of one layer */
 #define NAV_EDGE_MAX 262144   /* fine links of one layer */
 #define NAV_CELLS_MAX 131072  /* lattice cells over the grid, ground columns or air points (the spacing grows to fit) */
-#define NAV_AIR_TARGET 4000   /* air lattice points wanted over the ground map's area and height */
+#define NAV_AIR_TARGET 6000   /* air lattice points wanted over the ground map's area and height */
 #define NAV_NODE_MAX 1024     /* thinned nodes of one layer */
 #define NAV_LINK_MAX 8192
 #define NAV_SEED_TARGET 240   /* clusters wanted per layer: with doorway points, a few hundred nodes */
@@ -901,16 +903,19 @@ static void ground_expand(const Lattice *l, int a)
     }
 }
 
-/* Room for the car's width: a node with no link some way shuts when something solid is within half a car that
- * way (a node linked every way has a lattice step clear all round). */
+/* Room for the car's width at the map's edge: a node with no link some way shuts when something solid is within
+ * half a car that way, or when the floor does not go on for a quarter of a car that way (the top of a fence or a
+ * beam is no road). A node linked every way has a lattice step clear all round. */
 static void edge_room(int n)
 {
-    f32 r = g_p.car_w * 0.5f, y = g_fpos[n][1] + g_p.car_h * 0.5f;
+    f32 r = g_p.car_w * 0.5f, x = g_fpos[n][0], y = g_fpos[n][1], z = g_fpos[n][2], h = y + g_p.car_h * 0.5f, fy;
     int k;
     for (k = 0; k < 4; k++) {
         const int *a = k_axis[k_flat[k]];
+        f32 ax = (f32)a[0] * r, az = (f32)a[2] * r;
         if (g_flinked[n] & (1 << k_flat[k])) continue;
-        if (ray_xyz(g_fpos[n][0], y, g_fpos[n][2], g_fpos[n][0] + (f32)a[0] * r, y, g_fpos[n][2] + (f32)a[2] * r, NULL)) {
+        if (ray_xyz(x, h, z, x + ax, h, z + az, NULL) ||
+            !floor_at(x + ax * 0.5f, z + az * 0.5f, y + g_p.step, y - g_p.step, &fy)) {
             g_fbad[n] = 1;
             return;
         }
@@ -1001,6 +1006,50 @@ static int air_node(int cell, f32 *p)
     return n;
 }
 
+/* Doorways a car drives through are mostly too low or narrow for the air lattice: the ground map's nodes, lifted
+ * an aircraft's radius above their floor, join the air map along the ground map's links and to the nearest air
+ * points around them. */
+static void air_lift(const Lattice *l)
+{
+    static int s_lift[NAV_NODE_MAX];
+    const NavMap *m = &g_maps[NAV_GROUND];
+    int i, k;
+    for (i = 0; i < m->nodes; i++) {
+        f32 p[3];
+        p[0] = m->pos[i][0], p[1] = m->pos[i][1] + g_p.fly_r * 1.2f, p[2] = m->pos[i][2];
+        s_lift[i] = air_point(p) && roofed(p) ? fine_node(p[0], p[1], p[2], -1) : -1;
+    }
+    for (k = 0; k < m->links; k++) {
+        int a = s_lift[m->la[k]], b = s_lift[m->lb[k]];
+        if (a >= 0 && b >= 0 && air_clear(NULL, g_fpos[a], g_fpos[b])) fine_edge(a, b, 0);
+    }
+    for (i = 0; i < m->nodes; i++) {
+        int a = s_lift[i], cand[27], count = 0, c[3], dx, dy, dz, j, joined = 0;
+        f32 q[3], dist[27];
+        if (a < 0) continue;
+        q[0] = g_fpos[a][0], q[1] = g_fpos[a][1], q[2] = g_fpos[a][2];
+        k = lattice_cell(l, q);
+        c[0] = k % l->n[0], c[1] = (k / l->n[0]) % l->n[1], c[2] = k / (l->n[0] * l->n[1]);
+        for (dz = -1; dz <= 1; dz++) { /* the air points of the 27 cells about it, nearest first */
+            for (dy = -1; dy <= 1; dy++) {
+                for (dx = -1; dx <= 1; dx++) {
+                    int x = c[0] + dx, y = c[1] + dy, z = c[2] + dz, n;
+                    f32 dn;
+                    if (x < 0 || x >= l->n[0] || y < 0 || y >= l->n[1] || z < 0 || z >= l->n[2]) continue;
+                    n = g_cellHead[(z * l->n[1] + y) * l->n[0] + x];
+                    if (n < 0) continue;
+                    dn = nav_dist(g_fpos[a], g_fpos[n]);
+                    for (j = count++; j > 0 && dist[j - 1] > dn; j--) dist[j] = dist[j - 1], cand[j] = cand[j - 1];
+                    dist[j] = dn, cand[j] = n;
+                }
+            }
+        }
+        for (j = 0; j < count && joined < 2; j++) {
+            if (air_clear(NULL, g_fpos[a], g_fpos[cand[j]])) fine_edge(a, cand[j], 0), joined++;
+        }
+    }
+}
+
 static void bake_air(void)
 {
     SpatialGrid *grid = g_world->mem.grid;
@@ -1041,7 +1090,14 @@ static void bake_air(void)
                 int cell, b;
                 if (g_ftried[n] & (1 << d)) continue;
                 cell = lattice_step(&l, g_fcell[n], d, p);
-                if (cell < 0 || (b = air_node(cell, p)) < 0) continue;
+                if (cell < 0) continue;
+                if ((b = air_node(cell, p)) < 0) { /* shut (a wall): the cell past it, for an opening in a thick wall */
+                    cell = lattice_step(&l, cell, d, p);
+                    if (cell >= 0 && (b = air_node(cell, p)) >= 0 && air_clear(NULL, g_fpos[n], g_fpos[b])) {
+                        fine_edge(n, b, d);
+                    }
+                    continue;
+                }
                 g_ftried[b] |= (unsigned char)(1 << (d ^ 1));
                 if (air_clear(NULL, g_fpos[n], g_fpos[b])) fine_edge(n, b, d);
             }
@@ -1049,6 +1105,7 @@ static void bake_air(void)
         if (g_fcount < NAV_FINE_MAX) break;
     }
     g_p.air_fine = l.s;
+    air_lift(&l);
     g = fine_graph();
     drop_small(&g, NAV_AIR_MIN, st);
     thin_layer(NAV_AIR, &g, l.s, st->kept);
