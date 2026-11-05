@@ -1,6 +1,6 @@
 {
   "name": "Toy Commander",
-  "contract": "1.15.0",
+  "contract": "1.17.0",
   "decomp": "../decomp",
   "entry": {"name": "Game_Main", "addr": "8c02796a"},
   "image_base": "8c010000",
@@ -49,6 +49,7 @@
   "interp_scene": true,
   "present_thread": true,
   "audio_catchup": true,
+  "border_edges": true,
   "lockstep_sample_pcs": ["8c06cc48", "8c06c090"],
   "lockstep_rtc_pcs": ["8c0b42a6"],
   "lockstep_scene_pcs": ["8c06c278"],
