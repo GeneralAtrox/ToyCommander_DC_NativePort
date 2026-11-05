@@ -7,8 +7,8 @@
  *           fits, a ray at half its height that nothing is in the way, and the step (sampled half way when it is
  *           more than a step) is one a car climbs. Points at the map's edge need half a car's width clear.
  *   air     for kind-11 planes and kind-12 helicopters: a flood over a 3D lattice from above each locator, points
- *           pushed clear of every surface by the aircraft's radius, linked where a tube of five parallel rays is
- *           clear.
+ *           pushed clear of every surface by the aircraft's radius and kept indoors (something above and below),
+ *           linked where a tube of five parallel rays is clear.
  *
  * Flooding from the locators (where vehicles spawn and respawn) samples only where a vehicle can get to, never
  * the top of a ceiling or the house's outer walls, and keeps the bake short.
@@ -980,12 +980,20 @@ static int air_point(f32 *p)
     return 0;
 }
 
+/* Indoors: something solid straight above p and straight below it. Without this the flood leaves through an open
+ * doorway and fills the grid's whole sky, over the ceiling and under the floor. */
+static int roofed(const f32 *p)
+{
+    SpatialGrid *grid = g_world->mem.grid;
+    return ray_xyz(p[0], p[1], p[2], p[0], grid->min.y, p[2], NULL) && ray_xyz(p[0], p[1], p[2], p[0], grid->max.y, p[2], NULL);
+}
+
 /* The air node of a lattice cell, its centre p pushed clear first; -1 when the cell is shut. */
 static int air_node(int cell, f32 *p)
 {
     int n;
     if (g_cellHead[cell] != -1) return g_cellHead[cell] >= 0 ? g_cellHead[cell] : -1;
-    if (!air_point(p) || (n = fine_node(p[0], p[1], p[2], cell)) < 0) {
+    if (!air_point(p) || !roofed(p) || (n = fine_node(p[0], p[1], p[2], cell)) < 0) {
         g_cellHead[cell] = -2;
         return -1;
     }
