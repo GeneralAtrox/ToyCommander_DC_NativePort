@@ -22,7 +22,8 @@
  *
  * With no session (co-op off, or Y never pressed) every wrapper calls the game's function and changes nothing, so
  * play, checks and recordings are the game's own. --coop-probe 1 logs each level's player units and other units
- * (what tools/coop_table.py --probe reads) and the menu's screens as they change. */
+ * (what tools/coop_table.py --probe reads) and the menu's screens as they change. --coop-mission G,N (tests, with
+ * --start-scene G,N) makes the join screen offer mission G,N's vehicles whatever the level select picked. */
 #include "game.h"
 #include "platform.h"
 #include "game_log.h"
@@ -83,6 +84,14 @@ static const CoopMission *mission_for(s32 group, s32 number)
         }
     }
     return NULL;
+}
+
+/* --coop-mission G,N: the mission a test's --start-scene plays, for the join screen; NULL without it. */
+static const CoopMission *test_mission(void)
+{
+    const char *v = host_arg("--coop-mission");
+    if (v == NULL || v[0] < '1' || v[0] > '9' || v[1] != ',' || v[2] < '1' || v[2] > '9') return NULL;
+    return mission_for(v[0] - '0', v[2] - '0');
 }
 
 /* The mission briefing: the slot viewer with the Hall of Fame marker and no overlay buttons (the probe's
@@ -189,7 +198,8 @@ void Coop_MenuHandleInput(void)
         return;
     }
     if ((g_menuFlags & MENU_FLAG_LEVEL_SELECT) != 0) {
-        g_pickedMission = mission_for(g_menuRecordGroup, g_overlaySelectedButton + 1);
+        const CoopMission *test = test_mission();
+        g_pickedMission = test != NULL ? test : mission_for(g_menuRecordGroup, g_overlaySelectedButton + 1);
     }
     if (port_coop_players() != 0 && ((g_menuFlags & MENU_FLAG_LEVEL_SELECT) != 0 || (g_levelRan && on_briefing()))) {
         port_coop_end();
