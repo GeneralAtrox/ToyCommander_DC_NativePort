@@ -1135,7 +1135,9 @@ static void bake_air(void)
 #define NAV_SNAP 12 /* map nodes tried when joining a point to the map */
 
 /* The node of the map nearest p that the layer's test reaches from p (or, toward, from the node to p), of the
- * nearest few; failing that, the nearest a single ray at the vehicle's middle reaches. -1 if none. */
+ * nearest few; failing that, the nearest a single ray at the vehicle's middle reaches; failing that, in the air, the
+ * nearest (an aircraft close to a wall or the ground, or a goal on the ground: the feelers steer the first leg).
+ * -1 if none. */
 static int snap(int layer, const NavMap *m, const float *p, int toward)
 {
     int best[NAV_SNAP] = {0}, count = 0, i, j, pass;
@@ -1158,7 +1160,7 @@ static int snap(int layer, const NavMap *m, const float *p, int toward)
             if (ok) return best[i];
         }
     }
-    return -1;
+    return layer == NAV_AIR && count > 0 ? best[0] : -1;
 }
 
 static int find_path(int layer, const float *from, const float *to, float (*out)[3], int max)
