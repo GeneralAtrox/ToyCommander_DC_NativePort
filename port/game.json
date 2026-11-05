@@ -44,7 +44,7 @@
   "arrows": "stick",
   "coop": 4,
   "game_menu": true,
-  "texture_pack": "packs/pad_buttons",
+  "texture_pack": "packs/tc_art",
   "widescreen": true,
   "present_thread": true,
   "audio_catchup": true,

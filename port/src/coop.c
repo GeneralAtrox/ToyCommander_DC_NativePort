@@ -5,7 +5,7 @@
  *
  *   Menu_HandleInput (8c031de0)    remembers the mission picked on the level select; on the briefing, Y opens the
  *                                  join screen, which then takes every pad's presses until it closes or starts.
- *   Menu_DrawFrontEnd (8c030cf4)   draws "Y Co-op" on the briefing, and the join screen over it.
+ *   Menu_DrawFrontEnd (8c030cf4)   draws "Co-op" beside the Y coin on the briefing, and the join screen over it.
  *   World_SpawnEntities (8c0269d2) in a copies or race mission, spawns a copy of the start vehicle per extra player:
  *                                  extra entity ids past the scene's own, sharing the start vehicle's description,
  *                                  set beside it, without its entity script (the mission's script follows player 1's).
@@ -389,7 +389,7 @@ void Coop_MenuDrawFrontEnd(void)
                             TEXTBOX_COLOR_SHADOW, 1, 0.5f, 320.0f, 325.0f, 0.999f);
     } else if (briefing && g_pickedMission != NULL && port_coop_enabled()) {
         draw_y_coin(200, 410); /* 40 below the X coin: a coin is taller than a line */
-        Menu_DrawShadowText("Y  Co-op", 0, 0u, TEXTBOX_COLOR_DEFAULT, TEXTBOX_COLOR_SHADOW, 1, 0.5f, 260.0f, 460.0f,
+        Menu_DrawShadowText("Co-op", 0, 0u, TEXTBOX_COLOR_DEFAULT, TEXTBOX_COLOR_SHADOW, 1, 0.5f, 260.0f, 460.0f,
                             0.98999995f);
     } else {
         y_face_free();

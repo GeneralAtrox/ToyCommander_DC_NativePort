@@ -1,0 +1,7 @@
+The new lettering in this pack shows by default; Display > Texture pack > Off shows the original art. Unofficial and not affiliated with or endorsed by the rights holders.
+Toy Commander belongs to No Cliché and SEGA. SEGA and the SEGA logo are trademarks of SEGA Corporation.
+The SEGA logo is drawn from SEGA_logo.svg, Wikimedia Commons:
+https://upload.wikimedia.org/wikipedia/commons/1/13/SEGA_logo.svg
+The game font is a vector rebuild of Toy Commander's own lettering.
+Times New Roman and Arial are trademarks of The Monotype Corporation.
+No rights are claimed. You need your own copy of the game.
