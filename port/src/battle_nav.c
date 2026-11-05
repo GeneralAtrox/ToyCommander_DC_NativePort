@@ -1049,24 +1049,31 @@ static void bake_air(void)
 
 /* ---- Routes ---- */
 
-/* The node of the map nearest p that the layer's test reaches from p (of the 8 nearest); -1 if none. */
+#define NAV_SNAP 12 /* map nodes tried when joining a point to the map */
+
+/* The node of the map nearest p that the layer's test reaches from p (or, toward, from the node to p), of the
+ * nearest few; failing that, the nearest a single ray at the vehicle's middle reaches. -1 if none. */
 static int snap(int layer, const NavMap *m, const float *p, int toward)
 {
-    int best[8] = {0}, count = 0, i, j;
-    f32 d[8] = {0};
+    int best[NAV_SNAP] = {0}, count = 0, i, j, pass;
+    f32 d[NAV_SNAP] = {0}, lift = layer == NAV_GROUND ? g_p.car_h * 0.5f : 0.0f;
     for (i = 0; i < m->nodes; i++) {
         f32 di = nav_dist(p, m->pos[i]);
-        if (count < 8) {
+        if (count < NAV_SNAP) {
             count++;
-        } else if (di >= d[7]) {
+        } else if (di >= d[NAV_SNAP - 1]) {
             continue;
         }
         for (j = count - 1; j > 0 && d[j - 1] > di; j--) d[j] = d[j - 1], best[j] = best[j - 1];
         d[j] = di, best[j] = i;
     }
-    for (i = 0; i < count; i++) {
-        int ok = toward ? layer_clear(layer)(NULL, m->pos[best[i]], p) : layer_clear(layer)(NULL, p, m->pos[best[i]]);
-        if (ok) return best[i];
+    for (pass = 0; pass < 2; pass++) {
+        for (i = 0; i < count; i++) {
+            const float *a = toward ? m->pos[best[i]] : p, *b = toward ? p : m->pos[best[i]];
+            int ok = pass == 0 ? layer_clear(layer)(NULL, a, b)
+                               : !ray_xyz(a[0], a[1] + lift, a[2], b[0], b[1] + lift, b[2], NULL);
+            if (ok) return best[i];
+        }
     }
     return -1;
 }
@@ -1137,7 +1144,7 @@ static void check_paths(int layer, FILE *f)
 
 /* ---- Dump ---- */
 
-/* A box or hull shape's eight corners, x and z, for the plots (a turned wall's footprint is not its box). */
+/* A box or hull shape's eight corners, for the plots and check_nav.py (a turned wall's footprint is not its box). */
 static void dump_corners(FILE *f, u32 id, const Vec3 *pos, const BodyShape *s)
 {
     const ShapeBody *sb = SHAPE_BODY(s);
@@ -1145,17 +1152,18 @@ static void dump_corners(FILE *f, u32 id, const Vec3 *pos, const BodyShape *s)
     if (s->type != BODY_SHAPE_BOX && s->type != BODY_SHAPE_HULL) return;
     fprintf(f, "corners %u", (unsigned)id);
     for (i = 0; i < 8; i++) {
-        f32 x, z;
+        f32 x, y, z;
         if (s->type == BODY_SHAPE_BOX) {
             const BoxBody *b = &sb->box;
             f32 a = (i & 1) ? b->half_size.x : -b->half_size.x, c = (i & 2) ? b->half_size.y : -b->half_size.y;
             f32 e = (i & 4) ? b->half_size.z : -b->half_size.z;
             x = b->center.x + b->axes.row[0].x * a + b->axes.row[1].x * c + b->axes.row[2].x * e;
+            y = b->center.y + b->axes.row[0].y * a + b->axes.row[1].y * c + b->axes.row[2].y * e;
             z = b->center.z + b->axes.row[0].z * a + b->axes.row[1].z * c + b->axes.row[2].z * e;
         } else {
-            x = sb->hull.corners[i].x, z = sb->hull.corners[i].z;
+            x = sb->hull.corners[i].x, y = sb->hull.corners[i].y, z = sb->hull.corners[i].z;
         }
-        fprintf(f, " %.2f %.2f", pos->x + x, pos->z + z);
+        fprintf(f, " %.2f %.2f %.2f", pos->x + x, pos->y + y, pos->z + z);
     }
     fprintf(f, "\n");
 }
