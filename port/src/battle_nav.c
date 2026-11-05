@@ -979,7 +979,17 @@ static int air_point(f32 *p)
                 blocked = 1;
             }
         }
-        if (!blocked) return 1;
+        if (!blocked) {
+            /* the same rays cast inward: a ray from inside a body passes out unseen, so these find a point just
+             * inside a face (a tilted plate in arena 6 that the contains test let through) */
+            for (i = 0; i < 6; i++) {
+                if (ray_xyz(p[0] + k_axis[i][0] * r, p[1] + k_axis[i][1] * r, p[2] + k_axis[i][2] * r, p[0], p[1], p[2],
+                            NULL)) {
+                    return 0;
+                }
+            }
+            return 1;
+        }
         p[0] += push[0], p[1] += push[1], p[2] += push[2];
     }
     return 0;
