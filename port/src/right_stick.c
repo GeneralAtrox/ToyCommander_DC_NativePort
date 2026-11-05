@@ -273,11 +273,17 @@ static void after_camera(s32 view)
     pitch = (s32)l->pitch;
     if (yaw == 0 && pitch == 0) return;
     l->game = vp->cam_xf;
-    /* yaw about the camera's own up axis, then pitch about its (turned) right axis */
-    if (yaw != 0) turn_camera(&vp->cam_xf, &vp->followed->body->xform.pos, column(&vp->cam_xf.rot, 1), -yaw);
+    /* yaw about the camera's own up axis (a positive turn heads right, as the turret's rot_y does: the probe
+     * measured both), then pitch about its (turned) right axis */
+    if (yaw != 0) turn_camera(&vp->cam_xf, &vp->followed->body->xform.pos, column(&vp->cam_xf.rot, 1), yaw);
     if (pitch != 0) turn_camera(&vp->cam_xf, &vp->followed->body->xform.pos, column(&vp->cam_xf.rot, 0), pitch);
     l->turned = 1;
     Camera_SetTransform(&vp->cam_xf);
+}
+
+static f32 elevation(const Mat3 *m) /* degrees: how far a matrix's z column points up (y) */
+{
+    return Math_Atan2(m->row[1].z, sh4_fsqrt_rm(m->row[0].z * m->row[0].z + m->row[2].z * m->row[2].z)) * 57.29578f;
 }
 
 static f32 heading(const Mat3 *m) /* degrees: the yaw of a matrix's z column */
@@ -285,7 +291,7 @@ static f32 heading(const Mat3 *m) /* degrees: the yaw of a matrix's z column */
     return Math_Atan2(m->row[0].z, m->row[2].z) * 57.29578f;
 }
 
-/* --right-stick-probe 1, Camera + turret: every 30 ticks, where the hull, the camera, the turret and the shots point. */
+/* --right-stick-probe 1: every 30 ticks, where the hull, the camera, the turret and the shots point. */
 static void probe_aim(s32 view)
 {
     static int s_tick[VIEWPORT_COUNT];
@@ -296,15 +302,17 @@ static void probe_aim(s32 view)
     const UnitDef *def;
     Transform gun, shell;
     JointPose *poses;
-    if (v == NULL || v[0] != '1' || g_mode != MODE_TURRET || e == NULL || t->unit != e || t->joint < 0) return;
+    if (v == NULL || v[0] != '1' || g_mode == MODE_OFF || e == NULL || e->body == NULL) return;
     if (s_tick[view]++ % 30 != 0) return;
     def = ENTITY_UNIT(e)->def;
     poses = Entity_GetJointPoses(e);
+    if (def == NULL || poses == NULL) return;
     RigidBody_GetPointTransform(&gun, e->body, def->gun_count > 0 ? def->guns[0].point : -1);
     RigidBody_GetPointTransform(&shell, e->body, def->launcher_count > 0 ? def->launchers[0].point : -1);
-    port_log("right-stick-probe: view %d turret yaw %.0f pose %d hull %.1f camera %.1f gun %.1f shell %.1f\n", (int)view,
-             t->yaw, (int)poses[t->joint + 1].rot_y, heading(&e->body->xform.rot), heading(&vp->cam_xf.rot),
-             heading(&gun.rot), heading(&shell.rot));
+    port_log("right-stick-probe: view %d turret yaw %.0f pose %d hull %.1f camera %.1f (up %.1f, %.1f above) gun %.1f "
+             "shell %.1f\n", (int)view, t->unit == e && t->joint >= 0 ? t->yaw : 0.0f, t->unit == e && t->joint >= 0 ? (int)poses[t->joint + 1].rot_y : 0,
+             heading(&e->body->xform.rot), heading(&vp->cam_xf.rot), elevation(&vp->cam_xf.rot),
+             vp->cam_xf.pos.y - e->body->xform.pos.y, heading(&gun.rot), heading(&shell.rot));
 }
 
 void RightStick_AfterCamera(s32 view)
