@@ -1,6 +1,6 @@
 {
   "name": "Toy Commander",
-  "contract": "1.17.0",
+  "contract": "1.18.0",
   "decomp": "../decomp",
   "entry": {"name": "Game_Main", "addr": "8c02796a"},
   "image_base": "8c010000",
@@ -29,7 +29,7 @@
            "8c031de0": "Coop_MenuHandleInput",
            "8c030cf4": "Coop_MenuDrawFrontEnd",
            "8c0269d2": "Coop_SpawnEntities",
-           "8c03d4e4": "Coop_ViewportUpdate",
+           "8c03d4e4": "Coop_ViewportUpdate", "8c048658": "Coop_TextBoxDraw",
            "8c01ba36": "Coop_PlayersUpdateControls",
            "8c01a49c": "RightStick_ApplyAimJoints",
            "8c022e04": "Coop_LevelRecordResult",

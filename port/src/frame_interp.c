@@ -89,6 +89,7 @@ static int extra_draw(f32 alpha)
         return 0;
     }
     FrameBlend_Apply(alpha);
+    Coop_ViewsBegin();
     Game_DrawViewports();
     Coop_ViewsDone();
     FrameBlend_End();
@@ -110,6 +111,7 @@ void FrameInterp_DrawViewports(void)
     port_set_extra_draw(extra_draw, extra_ready);
     g_menu_frame = 0;
     FrameBlend_Snapshot(1);
+    Coop_ViewsBegin();
     Game_DrawViewports();
     Coop_ViewsDone();
     g_world_drawn = 1;

@@ -18,6 +18,7 @@
  *                                  changes since the last are summed and every copy gets the result.
  *   Level_RecordResult (8c022e04)  a co-op win leaves the level records, Hall of Fame and progress as they were; the
  *                                  co-op time goes in the port's settings (game.coop_best_G_N_Pp).
+ *   TextBox_Draw (8c048658)        at 3 or 4 views waits for the last render, over the views (Coop_ViewClip).
  *   Scene_Finish (8c025bd8)        ends the level's co-op wiring.
  *
  * With no session (co-op off, or Y never pressed) every wrapper calls the game's function and changes nothing, so
@@ -398,19 +399,66 @@ void Coop_MenuDrawFrontEnd(void)
 /* ---- The level ---- */
 
 /* The game clips a view to its rectangle only in battle scenes (Viewport_UpdateCamera, group 9); a co-op level's
- * views get the same clip, and the whole screen back after them for what is drawn over the views. */
+ * views get the same clip, and the whole screen back after them for what is drawn over the views.
+ * Three or four views do not fit one render's vertex lists (the opaque list overflows and the game stops on its own
+ * error screen), so there each view after the first gets its own render, as a battle scene's views do
+ * (Game_DrawViewports, group 9): the render before ends (Frame_Finish(0): drawn into the frame, not shown) and the
+ * next begins, clipped to its view. The first render keeps the whole screen, so the screen is cleared as the one render
+ * of two views clears it. What goes over the views (the text box, which the game draws before them, the fade, the
+ * shared world) goes in a last render that keeps the frame (port_render_keep_frame). */
+static int g_in_views;        /* between Coop_ViewsBegin and Coop_ViewsDone */
+static int g_views_rendered;  /* views drawn this frame, in their own renders */
+static int g_textbox_waiting; /* the text box waits for the last render */
+
+static int own_renders(void) { return g_live && g_viewCount >= 3; }
+
+void Coop_ViewsBegin(void)
+{
+    g_in_views = g_live;
+    g_views_rendered = 0;
+}
+
 void Coop_ViewClip(s32 view)
 {
     const Viewport *vp;
     if (!g_live || g_viewCount < 2 || view < 0 || view >= VIEWPORT_COUNT) return;
     vp = &g_viewports[view];
     if ((vp->flags & VIEWPORT_IN_USE) == 0) return;
+    if (own_renders() && g_in_views) {
+        if (g_views_rendered == 1) Pvr_SetClipRect(0, 0, 0x280, 0x1e0); /* the first render: the whole screen */
+        if (g_views_rendered > 0) {
+            Frame_Finish(0);
+            g_frameBeginFn();
+        }
+        g_views_rendered++;
+    }
     Pvr_SetClipRect(vp->screen_x, vp->screen_y, vp->screen_x + vp->screen_w, vp->screen_y + vp->screen_h);
+}
+
+/* game.json wrap 8c048658, Game_DrawViewports' first call: at 3+ views the text box is drawn after the views. */
+void Coop_TextBoxDraw(void)
+{
+    if (own_renders() && g_in_views) {
+        g_textbox_waiting = 1;
+        return;
+    }
+    TextBox_Draw();
 }
 
 void Coop_ViewsDone(void)
 {
-    if (g_live && g_viewCount >= 2) Pvr_SetClipRect(0, 0, 0x280, 0x1e0);
+    if (g_live && g_viewCount >= 2) {
+        if (g_views_rendered > 1) {
+            Frame_Finish(0);
+            g_frameBeginFn();
+            port_render_keep_frame();
+        }
+        Pvr_SetClipRect(0, 0, 0x280, 0x1e0);
+    }
+    if (g_textbox_waiting) TextBox_Draw();
+    g_textbox_waiting = 0;
+    g_in_views = 0;
+    g_views_rendered = 0;
 }
 
 /* A session plays this level: 2+ players, the campaign (not battle mode, a demo or the attract views), and a
