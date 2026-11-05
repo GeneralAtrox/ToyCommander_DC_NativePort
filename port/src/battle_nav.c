@@ -25,13 +25,15 @@
  * code keeps vectors in the emulated FPU registers (VecAcc_*, XMTRX), so they are saved before and put back after.
  *
  * Built only with --battle-nav-dump DIR (which writes DIR\arenaN.txt: the maps, the static bodies' boxes, the
- * locators and a path check) or once a bot option calls BattleNav_Request. Otherwise the wrapper only calls
+ * locators and a path check), with computer opponents on (battle_ai.c, --battle-bots) or once a bot option calls
+ * BattleNav_Request. Otherwise the wrapper only calls
  * Scripts_StartAll, and the game is unchanged. Wired in through game.json "wrap" (Scripts_StartAll, 8c0431de), which
  * Level_Begin calls once the grid holds the arena. */
 #include "game.h"
 #include "platform.h"
 #include "game_log.h"
 #include "battle_nav.h"
+#include "battle_ai.h"
 
 #define NAV_FINE_MAX 65536    /* fine lattice nodes of one layer */
 #define NAV_EDGE_MAX 262144   /* fine links of one layer */
@@ -347,9 +349,7 @@ extern u32 port_sh4_xf[16];
 extern u32 port_sh4_gs[7];
 extern u32 port_sh4_ro[4];
 
-typedef struct FpuSave {
-    u32 fr[16], xf[16], gs[7], ro[4];
-} FpuSave;
+typedef BattleNavRegs FpuSave;
 
 static void fpu_save(FpuSave *s)
 {
@@ -366,6 +366,9 @@ static void fpu_restore(const FpuSave *s)
     for (i = 0; i < 7; i++) port_sh4_gs[i] = s->gs[i];
     for (i = 0; i < 4; i++) port_sh4_ro[i] = s->ro[i];
 }
+
+void BattleNav_SaveRegs(BattleNavRegs *s) { fpu_save(s); }
+void BattleNav_RestoreRegs(const BattleNavRegs *s) { fpu_restore(s); }
 
 __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long *count);
 __declspec(dllimport) int __stdcall QueryPerformanceFrequency(long long *freq);
@@ -634,7 +637,10 @@ static NavParams g_p;
 static KindSize g_sizes[3];
 static NavMap g_maps[NAV_LAYERS];
 static LayerStats g_stats[NAV_LAYERS];
-static int g_ready, g_requested;
+static int g_ready, g_requested, g_bakes;
+static int g_mapPart[NAV_LAYERS][NAV_NODE_MAX];  /* the connected part of each map node */
+static int g_partNodes[NAV_LAYERS][NAV_NODE_MAX]; /* nodes in each part */
+static int g_parts[NAV_LAYERS], g_mainPart[NAV_LAYERS];
 
 /* The fine graph of the layer being built. Both layers are flood fills over a lattice, started from the arena's
  * locators (where vehicles spawn and respawn), so only places a vehicle can get to are sampled: the tops of a
@@ -1173,16 +1179,95 @@ static int find_path(int layer, const float *from, const float *to, float (*out)
     return nav_pull((const float (*)[3])s_pts, n + 2, layer_clear(layer), NULL, out, max);
 }
 
+/* A ground point dropped onto the floor under it (within a few car heights); unchanged when there is none. */
+static void to_floor(int layer, const float *p, float *out)
+{
+    SpatialGrid *grid = g_world->mem.grid;
+    f32 y;
+    out[0] = p[0], out[1] = p[1], out[2] = p[2];
+    if (layer == NAV_GROUND && floor_at(p[0], p[2], p[1] + g_p.car_h * 0.5f, grid->min.y, &y) &&
+        p[1] - y < g_p.car_h * 6.0f) {
+        out[1] = y;
+    }
+}
+
+/* Each map's connected parts, for the bots: which part a node is in, and how many nodes each part has. */
+static void map_parts(void)
+{
+    int l, i;
+    for (l = 0; l < NAV_LAYERS; l++) {
+        NavGraph g = map_graph(&g_maps[l]);
+        g_parts[l] = g.count > 0 ? nav_components(&g, NULL, g_mapPart[l], g_scratch) : 0;
+        g_mainPart[l] = -1;
+        for (i = 0; i < g_parts[l]; i++) g_partNodes[l][i] = 0;
+        for (i = 0; i < g.count; i++) g_partNodes[l][g_mapPart[l][i]]++;
+        for (i = 0; i < g_parts[l]; i++) {
+            if (g_mainPart[l] < 0 || g_partNodes[l][i] > g_partNodes[l][g_mainPart[l]]) g_mainPart[l] = i;
+        }
+    }
+}
+
 int BattleNav_FindPath(int layer, const float from[3], const float to[3], float (*out)[3], int max)
 {
     FpuSave saved;
+    float a[3], b[3];
     int n;
     if (!g_ready || layer < 0 || layer >= NAV_LAYERS) return -1;
     fpu_save(&saved);
-    n = find_path(layer, from, to, out, max);
+    to_floor(layer, from, a);
+    to_floor(layer, to, b);
+    n = find_path(layer, a, b, out, max);
     fpu_restore(&saved);
     return n;
 }
+
+int BattleNav_Ray(const float a[3], const float b[3], float hit[3])
+{
+    FpuSave saved;
+    Vec3 va, vb, h;
+    int r;
+    if (!g_ready) return 0;
+    fpu_save(&saved);
+    va.x = a[0], va.y = a[1], va.z = a[2], vb.x = b[0], vb.y = b[1], vb.z = b[2];
+    r = ray(&va, &vb, &h);
+    if (r && hit != NULL) hit[0] = h.x, hit[1] = h.y, hit[2] = h.z;
+    fpu_restore(&saved);
+    return r;
+}
+
+int BattleNav_Part(int layer, const float p[3])
+{
+    FpuSave saved;
+    float a[3];
+    int n;
+    if (!g_ready || layer < 0 || layer >= NAV_LAYERS || g_maps[layer].nodes == 0) return -1;
+    fpu_save(&saved);
+    to_floor(layer, p, a);
+    n = snap(layer, &g_maps[layer], a, 0);
+    fpu_restore(&saved);
+    return n < 0 ? -1 : g_mapPart[layer][n];
+}
+
+int BattleNav_MainPart(int layer) { return g_ready && layer >= 0 && layer < NAV_LAYERS ? g_mainPart[layer] : -1; }
+
+int BattleNav_PartNodes(int layer, int part)
+{
+    if (!g_ready || layer < 0 || layer >= NAV_LAYERS || part < 0 || part >= g_parts[layer]) return 0;
+    return g_partNodes[layer][part];
+}
+
+int BattleNav_NodeCount(int layer) { return g_ready && layer >= 0 && layer < NAV_LAYERS ? g_maps[layer].nodes : 0; }
+
+int BattleNav_Node(int layer, int i, float out[3])
+{
+    if (!g_ready || layer < 0 || layer >= NAV_LAYERS || i < 0 || i >= g_maps[layer].nodes) return -1;
+    out[0] = g_maps[layer].pos[i][0], out[1] = g_maps[layer].pos[i][1], out[2] = g_maps[layer].pos[i][2];
+    return g_mapPart[layer][i];
+}
+
+float BattleNav_Size(int layer) { return layer == NAV_GROUND ? g_p.car_w : g_p.fly_r; }
+
+int BattleNav_Bakes(void) { return g_bakes; }
 
 /* The path check (dump only): random start and goal points on the fine nodes of the layer's biggest part, each
  * routed by BattleNav_FindPath's code; the first few routes go in the dump. */
@@ -1348,7 +1433,9 @@ static void bake(void)
     if (f != NULL) check_paths(NAV_GROUND, f);
     bake_air();
     if (f != NULL) check_paths(NAV_AIR, f);
+    map_parts();
     g_ready = 1;
+    g_bakes++;
     if (f != NULL) {
         fprintf(f, "arena %d scene %s\n", (int)g_sceneNumber, g_scenePath);
         fprintf(f, "grid min %.2f %.2f %.2f max %.2f %.2f %.2f cell %.2f %.2f %.2f dims %d %d %d\n", grid->min.x,
@@ -1387,7 +1474,8 @@ void BattleNav_ScriptsStartAll(void)
 {
     Scripts_StartAll();
     g_ready = 0;
-    if (g_world == &g_levelWorld && g_sceneIsGroup9 != 0 && (g_requested || host_arg("--battle-nav-dump") != NULL)) {
+    if (g_world == &g_levelWorld && g_sceneIsGroup9 != 0 &&
+        (g_requested || BattleAi_Count() > 0 || host_arg("--battle-nav-dump") != NULL)) {
         bake();
     }
 }
