@@ -18,7 +18,8 @@
 #include "right_stick.h"
 
 #define LOOK_YAW 27306    /* full stick: 150 degrees either way (0x10000 a turn) */
-#define LOOK_PITCH 8192   /* full stick: 45 degrees up or down */
+#define LOOK_DOWN 8192    /* full stick down: the camera rises 45 degrees about the vehicle, looking down */
+#define LOOK_UP 2185      /* full stick up: 12 degrees; the camera orbits down, and further puts it under the floor */
 #define LOOK_EASE 0.25f   /* each tick the look moves this part of the way to where the stick points */
 #define DEAD_ZONE 24      /* of 127: a resting stick's drift is no look */
 
@@ -268,7 +269,10 @@ static void after_camera(s32 view)
     } else {
         l->yaw += (axis(x) * (f32)LOOK_YAW - l->yaw) * LOOK_EASE;
     }
-    l->pitch += (axis(y) * (f32)LOOK_PITCH - l->pitch) * LOOK_EASE;
+    {
+        f32 a = axis(y); /* stick up is negative, and a negative pitch looks up */
+        l->pitch += (a * (f32)(a < 0.0f ? LOOK_UP : LOOK_DOWN) - l->pitch) * LOOK_EASE;
+    }
     yaw = (s32)l->yaw;
     pitch = (s32)l->pitch;
     if (yaw == 0 && pitch == 0) return;
