@@ -2,11 +2,16 @@
  * detail"). The game has no path finding, so when an arena (scene group 9) loads, this builds two maps from the
  * game's own collision, the same way every time, and ships no file:
  *
- *   ground  for kind-10 cars and tanks: rays down on a lattice find each floor under a point (a table and the floor
- *           under it are two), a ray up and two inside tests check the vehicle's height fits, four short rays its
- *           width; neighbours link when the step between them, sampled half way, is one a car climbs.
- *   air     for kind-11 planes and kind-12 helicopters: lattice points pushed clear of every surface by the
- *           aircraft's radius, linked where a tube of five parallel rays is clear.
+ *   ground  for kind-10 cars and tanks: a flood over a lattice of columns from the floor under each locator; a ray
+ *           down in the next column finds the floor there, a ray up and two inside tests check the car's height
+ *           fits, a ray at half its height that nothing is in the way, and the step (sampled half way when it is
+ *           more than a step) is one a car climbs. Points at the map's edge need half a car's width clear.
+ *   air     for kind-11 planes and kind-12 helicopters: a flood over a 3D lattice from above each locator, points
+ *           pushed clear of every surface by the aircraft's radius, linked where a tube of five parallel rays is
+ *           clear.
+ *
+ * Flooding from the locators (where vehicles spawn and respawn) samples only where a vehicle can get to, never
+ * the top of a ceiling or the house's outer walls, and keeps the bake short.
  *
  * Each layer is then thinned to a few hundred nodes: clusters grown over the fine graph, their centres linked where
  * the layer's own test passes along the straight line, else through doorway points string-pulled from the fine path.
@@ -28,9 +33,8 @@
 
 #define NAV_FINE_MAX 65536    /* fine lattice nodes of one layer */
 #define NAV_EDGE_MAX 262144   /* fine links of one layer */
-#define NAV_COLS_MAX 40000    /* ground lattice columns (the spacing grows to fit) */
-#define NAV_AIR_CELLS 12000   /* air lattice points tried (the spacing grows to fit) */
-#define NAV_LEVELS 8          /* floors found under one ground point */
+#define NAV_CELLS_MAX 131072  /* lattice cells over the grid, ground columns or air points (the spacing grows to fit) */
+#define NAV_AIR_TARGET 6000   /* air lattice points wanted over the ground map's area and height */
 #define NAV_NODE_MAX 1024     /* thinned nodes of one layer */
 #define NAV_LINK_MAX 8192
 #define NAV_SEED_TARGET 240   /* clusters wanted per layer: with doorway points, a few hundred nodes */
@@ -607,48 +611,59 @@ static NavMap g_maps[NAV_LAYERS];
 static LayerStats g_stats[NAV_LAYERS];
 static int g_ready, g_requested;
 
-/* The fine graph of the layer being built. */
+/* The fine graph of the layer being built. Both layers are flood fills over a lattice, started from the arena's
+ * locators (where vehicles spawn and respawn), so only places a vehicle can get to are sampled: the tops of a
+ * ceiling or of the house's outer walls never are. Lattice directions: 0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z (d ^ 1
+ * is the way back). */
+static const int k_axis[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+static const int k_flat[4] = {0, 1, 4, 5}; /* the ground's four */
 static float g_fpos[NAV_FINE_MAX][3];
-static unsigned char g_fflag[NAV_FINE_MAX]; /* air: 1 when something is above */
 static int g_fcount;
 static int g_ea[NAV_EDGE_MAX], g_eb[NAV_EDGE_MAX], g_ecount;
 static int g_first[NAV_FINE_MAX + 1], g_to[2 * NAV_EDGE_MAX], g_fill[NAV_FINE_MAX];
 static float g_len[2 * NAV_EDGE_MAX];
 static char g_skip[NAV_FINE_MAX], g_covered[NAV_FINE_MAX];
+static char g_fbad[NAV_FINE_MAX]; /* a lattice point that turned out shut (no vehicle fits there) */
+static unsigned char g_ftried[NAV_FINE_MAX], g_flinked[NAV_FINE_MAX]; /* directions tested, and joined (bit d) */
+static int g_fnext[NAV_FINE_MAX], g_fcell[NAV_FINE_MAX]; /* ground: the next node in the same column; the cell */
 static int g_comp[NAV_FINE_MAX], g_owner[NAV_FINE_MAX], g_scratch[NAV_FINE_MAX], g_seeds[NAV_NODE_MAX];
-static int g_colFirst[NAV_COLS_MAX], g_colCount[NAV_COLS_MAX];
-static int g_airNode[NAV_AIR_CELLS];
+static int g_cellHead[NAV_CELLS_MAX]; /* ground: a column's first node (-1 none); air: a cell's node (-1 untried, -2 shut) */
 
-static int fine_node(f32 x, f32 y, f32 z)
+static int fine_node(f32 x, f32 y, f32 z, int cell)
 {
-    if (g_fcount == NAV_FINE_MAX) return -1;
-    g_fpos[g_fcount][0] = x, g_fpos[g_fcount][1] = y, g_fpos[g_fcount][2] = z;
-    g_fflag[g_fcount] = 0;
+    int n = g_fcount;
+    if (n == NAV_FINE_MAX) return -1;
+    g_fpos[n][0] = x, g_fpos[n][1] = y, g_fpos[n][2] = z;
+    g_fcell[n] = cell, g_fnext[n] = -1, g_fbad[n] = 0, g_ftried[n] = g_flinked[n] = 0;
     return g_fcount++;
 }
 
-static void fine_edge(int a, int b)
+static void fine_edge(int a, int b, int d)
 {
     if (g_ecount < NAV_EDGE_MAX) g_ea[g_ecount] = a, g_eb[g_ecount++] = b;
+    g_flinked[a] |= (unsigned char)(1 << d), g_flinked[b] |= (unsigned char)(1 << (d ^ 1));
 }
 
+/* The fine graph without its shut points. */
 static NavGraph fine_graph(void)
 {
     NavGraph g;
+    int i, kept = 0;
+    for (i = 0; i < g_ecount; i++) {
+        if (!g_fbad[g_ea[i]] && !g_fbad[g_eb[i]]) g_ea[kept] = g_ea[i], g_eb[kept++] = g_eb[i];
+    }
+    g_ecount = kept;
     nav_csr(g_fcount, (const float (*)[3])g_fpos, g_ea, g_eb, g_ecount, g_first, g_to, g_len, g_fill);
     g.count = g_fcount, g.pos = (const float (*)[3])g_fpos, g.first = g_first, g.to = g_to, g.len = g_len;
     return g;
 }
 
 /* A car fits standing on the floor at (x, y, z): nothing solid at its feet or middle, nothing above within its
- * height, nothing within half its width at its middle. */
+ * height. (Its width is checked by the links and, at the edges of the map, by edge_room.) */
 static int ground_fits(f32 x, f32 y, f32 z)
 {
-    f32 foot = y + g_p.car_h * 0.05f, mid = y + g_p.car_h * 0.5f, r = g_p.car_w * 0.5f;
-    if (inside(x, foot, z) || inside(x, mid, z)) return 0;
-    if (ray_xyz(x, foot, z, x, y + g_p.car_h, z, NULL)) return 0;
-    return !ray_xyz(x, mid, z, x + r, mid, z, NULL) && !ray_xyz(x, mid, z, x - r, mid, z, NULL) &&
-           !ray_xyz(x, mid, z, x, mid, z + r, NULL) && !ray_xyz(x, mid, z, x, mid, z - r, NULL);
+    f32 foot = y + g_p.car_h * 0.05f;
+    return !inside(x, foot, z) && !inside(x, y + g_p.car_h * 0.5f, z) && !ray_xyz(x, foot, z, x, y + g_p.car_h, z, NULL);
 }
 
 /* The floor under (x, z) between heights top and bottom: 1 and *y when there is one. */
@@ -728,14 +743,17 @@ static int air_clear(void *ctx, const float *a, const float *b)
 
 static NavClearFn layer_clear(int layer) { return layer == NAV_GROUND ? ground_clear : air_clear; }
 
-/* Leaves out the fine nodes of parts smaller than min; fills the layer's part counts. */
+/* Leaves out the shut points and the fine nodes of parts smaller than min; fills the layer's part counts. */
 static void drop_small(const NavGraph *g, int min, LayerStats *st)
 {
-    int parts = nav_components(g, NULL, g_comp, g_scratch), n, p;
+    int parts = nav_components(g, g_fbad, g_comp, g_scratch), n, p;
     for (p = 0; p < parts; p++) g_fill[p] = 0;
-    for (n = 0; n < g->count; n++) g_fill[g_comp[n]]++;
-    st->kept = st->parts = st->biggest = st->small_parts = 0;
+    for (n = 0; n < g->count; n++) {
+        if (g_comp[n] >= 0) g_fill[g_comp[n]]++;
+    }
+    st->fine = st->kept = st->parts = st->biggest = st->small_parts = 0;
     for (p = 0; p < parts; p++) {
+        st->fine += g_fill[p];
         if (g_fill[p] < min) {
             st->small_parts++;
         } else {
@@ -744,7 +762,8 @@ static void drop_small(const NavGraph *g, int min, LayerStats *st)
             if (g_fill[p] > st->biggest) st->biggest = g_fill[p];
         }
     }
-    for (n = 0; n < g->count; n++) g_skip[n] = (char)(g_fill[g_comp[n]] < min);
+    for (n = 0; n < g->count; n++) g_skip[n] = (char)(g_comp[n] < 0 || g_fill[g_comp[n]] < min);
+    st->fine_links = g_ecount;
 }
 
 /* Thins the fine graph into the layer's map, the cluster size grown until the centres fit. */
@@ -760,72 +779,151 @@ static void thin_layer(int layer, const NavGraph *g, f32 spacing)
     nav_thin(g, g_skip, g_seeds, seeds, layer_clear(layer), NULL, &g_maps[layer], g_owner, g_scratch, g_fill);
 }
 
+/* A lattice over the grid: spacing s, the first cell's centre o, cells along each axis n (n[1] is 1 for the
+ * ground's columns). Cell (i, j, k) is number (k * n[1] + j) * n[0] + i. */
+typedef struct Lattice {
+    f32 s, o[3];
+    int n[3];
+} Lattice;
+
+/* A lattice of spacing at least s over the grid, grown until its cells fit; with flat, columns only. */
+static void lattice_fit(Lattice *l, f32 s, int flat)
+{
+    SpatialGrid *grid = g_world->mem.grid;
+    const f32 lo[3] = {grid->min.x, grid->min.y, grid->min.z}, hi[3] = {grid->max.x, grid->max.y, grid->max.z};
+    int i;
+    if (s <= 1.0f) s = 1.0f;
+    for (;; s *= 1.05f) {
+        for (i = 0; i < 3; i++) {
+            l->n[i] = (flat && i == 1) ? 1 : (int)((hi[i] - lo[i]) / s);
+            if (l->n[i] < 1) l->n[i] = 1;
+        }
+        if ((double)l->n[0] * l->n[1] * l->n[2] <= (double)NAV_CELLS_MAX) break;
+    }
+    l->s = s;
+    for (i = 0; i < 3; i++) l->o[i] = lo[i] + 0.5f * s;
+    for (i = 0; i < l->n[0] * l->n[1] * l->n[2]; i++) g_cellHead[i] = -1;
+}
+
+/* The cell holding p (clamped to the lattice), its centre written back into p. */
+static int lattice_cell(const Lattice *l, f32 *p)
+{
+    int i, c[3];
+    for (i = 0; i < 3; i++) {
+        c[i] = (int)((p[i] - l->o[i]) / l->s + 0.5f);
+        if (c[i] < 0) c[i] = 0;
+        if (c[i] >= l->n[i]) c[i] = l->n[i] - 1;
+        p[i] = l->o[i] + (f32)c[i] * l->s;
+    }
+    return (c[2] * l->n[1] + c[1]) * l->n[0] + c[0];
+}
+
+/* The neighbour of cell along direction d, or -1 off the lattice; its centre in p. */
+static int lattice_step(const Lattice *l, int cell, int d, f32 *p)
+{
+    int c[3], i;
+    c[0] = cell % l->n[0], c[1] = (cell / l->n[0]) % l->n[1], c[2] = cell / (l->n[0] * l->n[1]);
+    for (i = 0; i < 3; i++) {
+        c[i] += k_axis[d][i];
+        if (c[i] < 0 || c[i] >= l->n[i]) return -1;
+        p[i] = l->o[i] + (f32)c[i] * l->s;
+    }
+    return (c[2] * l->n[1] + c[1]) * l->n[0] + c[0];
+}
+
+/* The ground node of column col at floor height y: the one there already, else a new one (shut when no car fits);
+ * -1 when the fine graph is full. */
+static int ground_node(int col, f32 x, f32 y, f32 z)
+{
+    int n;
+    for (n = g_cellHead[col]; n >= 0; n = g_fnext[n]) {
+        f32 d = g_fpos[n][1] - y;
+        if (d < 0.0f) d = -d;
+        if (d <= g_p.car_h * 0.05f) return n;
+    }
+    n = fine_node(x, y, z, col);
+    if (n < 0) return -1;
+    g_fnext[n] = g_cellHead[col], g_cellHead[col] = n;
+    g_fbad[n] = (char)!ground_fits(x, y, z);
+    return n;
+}
+
+/* From ground node a to the next column each way: the floor there within a climb (sampled half way when it is
+ * more than a step off), with nothing in the way at half the car's height. */
+static void ground_expand(const Lattice *l, int a)
+{
+    f32 ya = g_fpos[a][1], rise = g_p.step + l->s * g_p.slope, half = g_p.step + l->s * 0.5f * g_p.slope;
+    f32 h = g_p.car_h * 0.5f;
+    int k;
+    for (k = 0; k < 4; k++) {
+        int d = k_flat[k], col, b;
+        f32 p[3], yb, ym;
+        if (g_ftried[a] & (1 << d)) continue;
+        col = lattice_step(l, g_fcell[a], d, p);
+        if (col < 0 || !floor_at(p[0], p[2], ya + rise, ya - rise, &yb)) continue;
+        b = ground_node(col, p[0], yb, p[2]);
+        if (b < 0) continue;
+        g_ftried[b] |= (unsigned char)(1 << (d ^ 1));
+        if (g_fbad[b]) continue;
+        if (yb - ya > g_p.step || ya - yb > g_p.step) {
+            f32 mx = (g_fpos[a][0] + p[0]) * 0.5f, mz = (g_fpos[a][2] + p[2]) * 0.5f;
+            if (!floor_at(mx, mz, (ya > yb ? ya : yb) + half, (ya < yb ? ya : yb) - half, &ym)) continue;
+            if (ym - ya > half || ya - ym > half || ym - yb > half || yb - ym > half) continue;
+        }
+        if (ray_xyz(g_fpos[a][0], ya + h, g_fpos[a][2], p[0], yb + h, p[2], NULL)) continue;
+        fine_edge(a, b, d);
+    }
+}
+
+/* Room for the car's width: a node with no link some way shuts when something solid is within half a car that
+ * way (a node linked every way has a lattice step clear all round). */
+static void edge_room(int n)
+{
+    f32 r = g_p.car_w * 0.5f, y = g_fpos[n][1] + g_p.car_h * 0.5f;
+    int k;
+    for (k = 0; k < 4; k++) {
+        const int *a = k_axis[k_flat[k]];
+        if (g_flinked[n] & (1 << k_flat[k])) continue;
+        if (ray_xyz(g_fpos[n][0], y, g_fpos[n][2], g_fpos[n][0] + (f32)a[0] * r, y, g_fpos[n][2] + (f32)a[2] * r, NULL)) {
+            g_fbad[n] = 1;
+            return;
+        }
+    }
+}
+
 static void bake_ground(void)
 {
     SpatialGrid *grid = g_world->mem.grid;
     LayerStats *st = &g_stats[NAV_GROUND];
-    f32 sx = grid->max.x - grid->min.x, sz = grid->max.z - grid->min.z, s = g_p.car_w * 0.5f;
-    f32 top = grid->max.y - grid->cell_len.y * 0.25f, bottom = grid->min.y + grid->cell_len.y * 0.01f;
-    f32 eps = g_p.car_h * 0.02f, rise, half;
-    int nx, nz, ix, iz, wall_ray;
+    Lattice l;
+    f32 s = g_p.car_w * 0.75f;
+    int i, n, tries;
     NavGraph g;
     double t0 = now_ms();
     u32 r0 = g_rays, i0 = g_insides;
-    if (s <= 0.0f) s = 1.0f;
-    while ((sx / s) * (sz / s) > (f32)NAV_COLS_MAX) s *= 1.05f;
-    g_p.fine = s;
-    wall_ray = s > g_p.car_w * 0.505f; /* two nodes further apart than half a car could stand either side of a wall */
-    rise = g_p.step + s * g_p.slope, half = g_p.step + s * 0.5f * g_p.slope;
-    nx = (int)(sx / s), nz = (int)(sz / s);
-    if (nx < 1) nx = 1;
-    if (nz < 1) nz = 1;
-    g_fcount = g_ecount = 0;
-    for (iz = 0; iz < nz; iz++) {
-        for (ix = 0; ix < nx; ix++) {
-            int col = iz * nx + ix, lv;
-            f32 x = grid->min.x + ((f32)ix + 0.5f) * s, z = grid->min.z + ((f32)iz + 0.5f) * s, from = top, y;
-            g_colFirst[col] = g_fcount, g_colCount[col] = 0;
-            for (lv = 0; lv < NAV_LEVELS && from > bottom && floor_at(x, z, from, bottom, &y); lv++) {
-                if (ground_fits(x, y, z) && fine_node(x, y, z) >= 0) g_colCount[col]++;
-                from = y - eps;
-            }
+    for (tries = 0; tries < 6; tries++, s *= 1.3f) { /* the spacing grows when the flood does not fit */
+        lattice_fit(&l, s, 1);
+        g_fcount = g_ecount = 0;
+        for (i = 0; i < g_world->locator_count; i++) { /* the floor under each locator */
+            const Vec3 *loc = &g_world->locators[i].pos;
+            f32 p[3], y;
+            int col;
+            p[0] = loc->x, p[1] = l.o[1], p[2] = loc->z;
+            col = lattice_cell(&l, p);
+            if (floor_at(p[0], p[2], loc->y + g_p.car_h, grid->min.y, &y)) ground_node(col, p[0], y, p[2]);
         }
+        for (n = 0; n < g_fcount; n++) {
+            if (!g_fbad[n]) ground_expand(&l, n);
+        }
+        if (g_fcount < NAV_FINE_MAX) break;
     }
-    /* links to the next column in x and in z: the floor there nearest in height, if the step half way is one */
-    for (iz = 0; iz < nz; iz++) {
-        for (ix = 0; ix < nx; ix++) {
-            int col = iz * nx + ix, k, side;
-            for (k = 0; k < g_colCount[col]; k++) {
-                int a = g_colFirst[col] + k;
-                for (side = 0; side < 2; side++) {
-                    int other = side == 0 ? (ix + 1 < nx ? col + 1 : -1) : (iz + 1 < nz ? col + nx : -1), j, b = -1;
-                    f32 best = NAV_FAR, ya = g_fpos[a][1], yb, ym, mx, mz;
-                    if (other < 0) continue;
-                    for (j = 0; j < g_colCount[other]; j++) {
-                        f32 d = g_fpos[g_colFirst[other] + j][1] - ya;
-                        if (d < 0.0f) d = -d;
-                        if (d < best) best = d, b = g_colFirst[other] + j;
-                    }
-                    if (b < 0 || best > rise) continue;
-                    yb = g_fpos[b][1];
-                    mx = (g_fpos[a][0] + g_fpos[b][0]) * 0.5f, mz = (g_fpos[a][2] + g_fpos[b][2]) * 0.5f;
-                    if (!floor_at(mx, mz, (ya > yb ? ya : yb) + g_p.car_h * 0.5f, (ya < yb ? ya : yb) - half - eps, &ym)) {
-                        continue;
-                    }
-                    if (ym - ya > half || ya - ym > half || ym - yb > half || yb - ym > half) continue;
-                    if (wall_ray && ray_xyz(g_fpos[a][0], ya + g_p.car_h * 0.5f, g_fpos[a][2], g_fpos[b][0],
-                                            yb + g_p.car_h * 0.5f, g_fpos[b][2], NULL)) {
-                        continue;
-                    }
-                    fine_edge(a, b);
-                }
-            }
-        }
+    g_p.fine = l.s;
+    for (n = 0; n < g_fcount; n++) {
+        if (!g_fbad[n]) edge_room(n);
     }
     g = fine_graph();
-    st->fine = g_fcount, st->fine_links = g_ecount;
     drop_small(&g, NAV_GROUND_MIN, st);
-    thin_layer(NAV_GROUND, &g, s);
+    thin_layer(NAV_GROUND, &g, l.s);
     st->rays = g_rays - r0, st->insides = g_insides - i0, st->ms = now_ms() - t0;
 }
 
@@ -833,7 +931,6 @@ static void bake_ground(void)
  * axes. 1 when it ends clear, with p moved. */
 static int air_point(f32 *p)
 {
-    static const f32 k_dirs[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
     f32 r = g_p.fly_r;
     int pass, i;
     for (pass = 0; pass < 3; pass++) {
@@ -842,7 +939,8 @@ static int air_point(f32 *p)
         if (inside(p[0], p[1], p[2])) return 0;
         for (i = 0; i < 6; i++) {
             Vec3 hit;
-            const f32 *d = k_dirs[i];
+            f32 d[3];
+            d[0] = (f32)k_axis[i][0], d[1] = (f32)k_axis[i][1], d[2] = (f32)k_axis[i][2];
             if (ray_xyz(p[0], p[1], p[2], p[0] + d[0] * r, p[1] + d[1] * r, p[2] + d[2] * r, &hit)) {
                 f32 gap = (hit.x - p[0]) * d[0] + (hit.y - p[1]) * d[1] + (hit.z - p[2]) * d[2];
                 f32 move = (r - gap) * 1.05f;
@@ -856,62 +954,70 @@ static int air_point(f32 *p)
     return 0;
 }
 
+/* The air node of a lattice cell, its centre p pushed clear first; -1 when the cell is shut. */
+static int air_node(int cell, f32 *p)
+{
+    int n;
+    if (g_cellHead[cell] != -1) return g_cellHead[cell] >= 0 ? g_cellHead[cell] : -1;
+    if (!air_point(p) || (n = fine_node(p[0], p[1], p[2], cell)) < 0) {
+        g_cellHead[cell] = -2;
+        return -1;
+    }
+    g_cellHead[cell] = n;
+    return n;
+}
+
 static void bake_air(void)
 {
-    static const int k_next[13][3] = {{1, 0, 0},  {-1, 1, 0}, {0, 1, 0},  {1, 1, 0},  {-1, -1, 1}, {0, -1, 1}, {1, -1, 1},
-                                      {-1, 0, 1}, {0, 0, 1},  {1, 0, 1},  {-1, 1, 1}, {0, 1, 1},   {1, 1, 1}};
     SpatialGrid *grid = g_world->mem.grid;
     LayerStats *st = &g_stats[NAV_AIR];
-    f32 sx = grid->max.x - grid->min.x, sy = grid->max.y - grid->min.y, sz = grid->max.z - grid->min.z;
-    f32 s = g_p.fly_r * 2.0f, bottom = grid->min.y + grid->cell_len.y * 0.01f, top = grid->max.y - grid->cell_len.y * 0.01f;
-    int nx, ny, nz, ix, iy, iz, k;
+    Lattice l;
+    f32 lo[3], hi[3], s, vol;
+    int i, n, d, tries, any = 0;
     NavGraph g;
     double t0 = now_ms();
     u32 r0 = g_rays, i0 = g_insides;
-    if (s <= 0.0f) s = 1.0f;
-    while ((sx / s) * (sy / s) * (sz / s) > (f32)NAV_AIR_CELLS) s *= 1.05f;
-    g_p.air_fine = s;
-    nx = (int)(sx / s), ny = (int)(sy / s), nz = (int)(sz / s);
-    if (nx < 1) nx = 1;
-    if (ny < 1) ny = 1;
-    if (nz < 1) nz = 1;
-    g_fcount = g_ecount = 0;
-    for (iy = 0; iy < ny; iy++) {
-        for (iz = 0; iz < nz; iz++) {
-            for (ix = 0; ix < nx; ix++) {
-                int cell = (iy * nz + iz) * nx + ix, n;
+    /* the spacing: about NAV_AIR_TARGET points over the ground map's area, from its lowest floor to the grid's top */
+    lo[0] = lo[1] = lo[2] = NAV_FAR, hi[0] = hi[1] = hi[2] = -NAV_FAR;
+    for (n = 0; n < g_fcount; n++) {
+        if (g_skip[n]) continue;
+        for (i = 0; i < 3; i++) {
+            if (g_fpos[n][i] < lo[i]) lo[i] = g_fpos[n][i];
+            if (g_fpos[n][i] > hi[i]) hi[i] = g_fpos[n][i];
+        }
+        any = 1;
+    }
+    if (!any) lo[0] = grid->min.x, lo[1] = grid->min.y, lo[2] = grid->min.z, hi[0] = grid->max.x, hi[2] = grid->max.z;
+    vol = (hi[0] - lo[0]) * (grid->max.y - lo[1]) * (hi[2] - lo[2]) / (f32)NAV_AIR_TARGET;
+    s = g_p.fly_r * 2.0f;
+    while (s * s * s < vol) s *= 1.05f;
+    for (tries = 0; tries < 6; tries++, s *= 1.3f) { /* the spacing grows when the flood does not fit */
+        lattice_fit(&l, s, 0);
+        g_fcount = g_ecount = 0;
+        for (i = 0; i < g_world->locator_count; i++) { /* a little above each locator */
+            const Vec3 *loc = &g_world->locators[i].pos;
+            f32 p[3];
+            p[0] = loc->x, p[1] = loc->y + g_p.fly_r * 2.0f, p[2] = loc->z;
+            n = lattice_cell(&l, p);
+            air_node(n, p);
+        }
+        for (n = 0; n < g_fcount; n++) {
+            for (d = 0; d < 6; d++) {
                 f32 p[3];
-                p[0] = grid->min.x + ((f32)ix + 0.5f) * s;
-                p[1] = grid->min.y + ((f32)iy + 0.5f) * s;
-                p[2] = grid->min.z + ((f32)iz + 0.5f) * s;
-                g_airNode[cell] = -1;
-                if (!air_point(p)) continue;
-                if (!ray_xyz(p[0], p[1], p[2], p[0], bottom, p[2], NULL)) continue; /* nothing below: outside */
-                n = fine_node(p[0], p[1], p[2]);
-                if (n < 0) continue;
-                g_fflag[n] = (unsigned char)ray_xyz(p[0], p[1], p[2], p[0], top, p[2], NULL);
-                g_airNode[cell] = n;
+                int cell, b;
+                if (g_ftried[n] & (1 << d)) continue;
+                cell = lattice_step(&l, g_fcell[n], d, p);
+                if (cell < 0 || (b = air_node(cell, p)) < 0) continue;
+                g_ftried[b] |= (unsigned char)(1 << (d ^ 1));
+                if (air_clear(NULL, g_fpos[n], g_fpos[b])) fine_edge(n, b, d);
             }
         }
+        if (g_fcount < NAV_FINE_MAX) break;
     }
-    for (iy = 0; iy < ny; iy++) {
-        for (iz = 0; iz < nz; iz++) {
-            for (ix = 0; ix < nx; ix++) {
-                int a = g_airNode[(iy * nz + iz) * nx + ix];
-                if (a < 0) continue;
-                for (k = 0; k < 13; k++) {
-                    int jx = ix + k_next[k][0], jy = iy + k_next[k][1], jz = iz + k_next[k][2], b;
-                    if (jx < 0 || jx >= nx || jy < 0 || jy >= ny || jz < 0 || jz >= nz) continue;
-                    b = g_airNode[(jy * nz + jz) * nx + jx];
-                    if (b >= 0 && air_clear(NULL, g_fpos[a], g_fpos[b])) fine_edge(a, b);
-                }
-            }
-        }
-    }
+    g_p.air_fine = l.s;
     g = fine_graph();
-    st->fine = g_fcount, st->fine_links = g_ecount;
     drop_small(&g, NAV_AIR_MIN, st);
-    thin_layer(NAV_AIR, &g, s);
+    thin_layer(NAV_AIR, &g, l.s);
     st->rays = g_rays - r0, st->insides = g_insides - i0, st->ms = now_ms() - t0;
 }
 
@@ -1005,6 +1111,29 @@ static void check_paths(int layer, FILE *f)
 
 /* ---- Dump ---- */
 
+/* A box or hull shape's eight corners, x and z, for the plots (a turned wall's footprint is not its box). */
+static void dump_corners(FILE *f, u32 id, const Vec3 *pos, const BodyShape *s)
+{
+    const ShapeBody *sb = SHAPE_BODY(s);
+    int i;
+    if (s->type != BODY_SHAPE_BOX && s->type != BODY_SHAPE_HULL) return;
+    fprintf(f, "corners %u", (unsigned)id);
+    for (i = 0; i < 8; i++) {
+        f32 x, z;
+        if (s->type == BODY_SHAPE_BOX) {
+            const BoxBody *b = &sb->box;
+            f32 a = (i & 1) ? b->half_size.x : -b->half_size.x, c = (i & 2) ? b->half_size.y : -b->half_size.y;
+            f32 e = (i & 4) ? b->half_size.z : -b->half_size.z;
+            x = b->center.x + b->axes.row[0].x * a + b->axes.row[1].x * c + b->axes.row[2].x * e;
+            z = b->center.z + b->axes.row[0].z * a + b->axes.row[1].z * c + b->axes.row[2].z * e;
+        } else {
+            x = sb->hull.corners[i].x, z = sb->hull.corners[i].z;
+        }
+        fprintf(f, " %.2f %.2f", pos->x + x, pos->z + z);
+    }
+    fprintf(f, "\n");
+}
+
 static void dump_statics(FILE *f)
 {
     s32 i;
@@ -1034,6 +1163,7 @@ static void dump_statics(FILE *f)
             fprintf(f, "shape %u %d %.2f %.2f %.2f %.2f %.2f %.2f\n", (unsigned)e->value_84, (int)shapes[j]->type,
                     body->xform.pos.x + b.lo[0], body->xform.pos.y + b.lo[1], body->xform.pos.z + b.lo[2],
                     body->xform.pos.x + b.hi[0], body->xform.pos.y + b.hi[1], body->xform.pos.z + b.hi[2]);
+            dump_corners(f, e->value_84, &body->xform.pos, shapes[j]);
         }
         fprintf(f, "static %u box active=%d shapes=%d %.2f %.2f %.2f %.2f %.2f %.2f\n", (unsigned)e->value_84,
                 (int)((e->state_flags & ENTITY_STATE_ACTIVE) != 0), n, body->xform.pos.x + all.lo[0],
@@ -1108,7 +1238,7 @@ static void bake(void)
     if (f != NULL) check_paths(NAV_AIR, f);
     g_ready = 1;
     if (f != NULL) {
-        fprintf(f, "arena %d scene %s\n", (int)g_sceneNumber, g_loadedScenePath);
+        fprintf(f, "arena %d scene %s\n", (int)g_sceneNumber, g_scenePath);
         fprintf(f, "grid min %.2f %.2f %.2f max %.2f %.2f %.2f cell %.2f %.2f %.2f dims %d %d %d\n", grid->min.x,
                 grid->min.y, grid->min.z, grid->max.x, grid->max.y, grid->max.z, grid->cell_len.x, grid->cell_len.y,
                 grid->cell_len.z, (int)grid->dim_x, (int)grid->dim_y, (int)grid->dim_z);
