@@ -906,8 +906,8 @@ static void ground_expand(const Lattice *l, int a)
 }
 
 /* Room for the car's width at the map's edge: a node with no link some way shuts when something solid is within
- * half a car that way, or when the floor does not go on for a quarter of a car that way (the top of a fence or a
- * beam is no road). A node linked every way has a lattice step clear all round. */
+ * half a car that way, or when the floor does not go on for half a car that way (the top of a fence or a beam
+ * narrower than a car is no road). A node linked every way has a lattice step clear all round. */
 static void edge_room(int n)
 {
     f32 r = g_p.car_w * 0.5f, x = g_fpos[n][0], y = g_fpos[n][1], z = g_fpos[n][2], h = y + g_p.car_h * 0.5f, fy;
@@ -917,7 +917,7 @@ static void edge_room(int n)
         f32 ax = (f32)a[0] * r, az = (f32)a[2] * r;
         if (g_flinked[n] & (1 << k_flat[k])) continue;
         if (ray_xyz(x, h, z, x + ax, h, z + az, NULL) ||
-            !floor_at(x + ax * 0.5f, z + az * 0.5f, y + g_p.step, y - g_p.step, &fy)) {
+            !floor_at(x + ax, z + az, y + g_p.step, y - g_p.step, &fy)) {
             g_fbad[n] = 1;
             return;
         }
