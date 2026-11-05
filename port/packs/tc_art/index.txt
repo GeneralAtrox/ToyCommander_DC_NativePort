@@ -5,4 +5,5 @@ d6ddd5b8f9169ce2 b_xbox.png xbox rim=e14141
 3efb680d67ca542a x_xbox.png xbox rim=1e82fa
 # The game's lettering redrawn from vectors at 8x (built by .work/tc/lettering/font/vector_font.py and logo/build_logo.py; vector sources in lettering_source/)
 1cc64e20a8795002 1cc64e20a8795002.png  # the game font (Press START button, menus): vector glyphs (lines and arc splines), no installed face matches
-82e70d572281b2b6 82e70d572281b2b6.png  # title: SEGA logo from SEGA's SVG paths, copyright line and TMs from Times New Roman / Arial outlines
+82e70d572281b2b6 82e70d572281b2b6.png  # title: the crisp toy COMMANDER logo (lettering_source/user_logo_crisp.png, placed by place_user_logo.py with the original's transparency), SEGA logo from SEGA's SVG paths, copyright line and TMs from Times New Roman / Arial outlines
+f80aad94a6763834 f80aad94a6763834.png  # the smaller toy COMMANDER logo: the same crisp logo, placed the same way
