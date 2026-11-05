@@ -383,7 +383,7 @@ static double now_ms(void)
     return (double)t * 1000.0 / (double)f;
 }
 
-static u32 g_rays, g_insides;
+static u32 g_rays, g_insides, g_casts; /* g_casts: RigidBody_CastRay calls, the rays' main cost */
 
 /* Solid scenery: a kind-5 static body or a kind-8 target (a team's building) a game ray would test (active, not
  * halted). */
@@ -434,6 +434,7 @@ static s32 ray_cell(s32 x, s32 y, s32 z, GridQuery *gq)
         }
         if (i < r->seen_count) continue;
         if (r->seen_count < NAV_SEEN) r->seen[r->seen_count++] = e;
+        g_casts++;
         d = RigidBody_CastRay(e->body, &hit, &gq->origin, &gq->dir);
         if (d >= 0.0f && d < gq->hit_dist) gq->hit_dist = d, gq->hit_pos = hit, gq->hit = (u32)(uintptr_t)e;
     }
@@ -1135,16 +1136,14 @@ static void bake_air(void)
 
 /* ---- Routes ---- */
 
-#define NAV_SNAP 12 /* map nodes tried when joining a point to the map */
+#define NAV_SNAP 12       /* map nodes tried when joining a point to the map */
+#define NAV_ROUTE_MAX 64  /* route points a search keeps */
 
-/* The node of the map nearest p that the layer's test reaches from p (or, toward, from the node to p), of the
- * nearest few; failing that, the nearest a single ray at the vehicle's middle reaches; failing that, in the air, the
- * nearest (an aircraft close to a wall or the ground, or a goal on the ground: the feelers steer the first leg).
- * -1 if none. */
-static int snap(int layer, const NavMap *m, const float *p, int toward)
+/* The nearest few map nodes to p, nearest first, into best: the ones snap tries. Returns how many. */
+static int snap_list(const NavMap *m, const float *p, int *best)
 {
-    int best[NAV_SNAP] = {0}, count = 0, i, j, pass;
-    f32 d[NAV_SNAP] = {0}, lift = layer == NAV_GROUND ? g_p.car_h * 0.5f : 0.0f;
+    int count = 0, i, j;
+    f32 d[NAV_SNAP] = {0};
     for (i = 0; i < m->nodes; i++) {
         f32 di = nav_dist(p, m->pos[i]);
         if (count < NAV_SNAP) {
@@ -1155,33 +1154,145 @@ static int snap(int layer, const NavMap *m, const float *p, int toward)
         for (j = count - 1; j > 0 && d[j - 1] > di; j--) d[j] = d[j - 1], best[j] = best[j - 1];
         d[j] = di, best[j] = i;
     }
+    return count;
+}
+
+/* One snap test of a node against p: pass 0 the layer's own test (from p to the node, or toward: from the node to
+ * p), pass 1 a single ray at the vehicle's middle. */
+static int snap_test(int layer, const NavMap *m, const float *p, int node, int toward, int pass)
+{
+    f32 lift = layer == NAV_GROUND ? g_p.car_h * 0.5f : 0.0f;
+    const float *a = toward ? m->pos[node] : p, *b = toward ? p : m->pos[node];
+    return pass == 0 ? layer_clear(layer)(NULL, a, b) : !ray_xyz(a[0], a[1] + lift, a[2], b[0], b[1] + lift, b[2], NULL);
+}
+
+/* The node of the map nearest p that the layer's test reaches from p (or, toward, from the node to p), of the
+ * nearest few; failing that, the nearest a single ray at the vehicle's middle reaches; failing that, in the air, the
+ * nearest (an aircraft close to a wall or the ground, or a goal on the ground: the feelers steer the first leg).
+ * -1 if none. */
+static int snap(int layer, const NavMap *m, const float *p, int toward)
+{
+    int best[NAV_SNAP] = {0}, count = snap_list(m, p, best), i, pass;
     for (pass = 0; pass < 2; pass++) {
         for (i = 0; i < count; i++) {
-            const float *a = toward ? m->pos[best[i]] : p, *b = toward ? p : m->pos[best[i]];
-            int ok = pass == 0 ? layer_clear(layer)(NULL, a, b)
-                               : !ray_xyz(a[0], a[1] + lift, a[2], b[0], b[1] + lift, b[2], NULL);
-            if (ok) return best[i];
+            if (snap_test(layer, m, p, best[i], toward, pass)) return best[i];
         }
     }
     return layer == NAV_AIR && count > 0 ? best[0] : -1;
 }
 
+/* ---- Route searches, a step at a time ----
+ * A route search is snap (from), snap (toward the goal), A* over the map, then string pulling: from each point on to
+ * the furthest later one the layer's test reaches. Its cost is the collision tests, one per step here, so a search
+ * can stop once it has spent a budget of body ray casts and go on where it was at the next call: the bots plan at
+ * most about a budget's worth per game tick, however long the route (a whole search in one tick was up to ~6 ms).
+ * The budget counts casts, never time, so the bots stay the same from run to run. */
+enum { JOB_DONE, JOB_SNAP_FROM, JOB_SNAP_TO, JOB_PULL };
+
+typedef struct PathJob {
+    int phase, layer, bake, result;        /* result: points kept, -1 for no route (once phase is JOB_DONE) */
+    float from[3], to[3];
+    int cand[NAV_SNAP], count, pass, i, a; /* snapping: candidates, pass and candidate tried next; a: from's node */
+    int n, k, j, kept;                     /* pulling: points, the one kept last, the one tried next, kept so far */
+    float pts[NAV_NODE_MAX + 2][3];
+    float out[NAV_ROUTE_MAX][3];
+} PathJob;
+
+static PathJob g_job;      /* the bots' search */
+static PathJob g_checkJob; /* the dump's path check */
+static int g_jobNodes[NAV_NODE_MAX];
+
+static void job_begin(PathJob *j, int layer, const float *from, const float *to)
+{
+    const NavMap *m = &g_maps[layer];
+    j->layer = layer, j->bake = g_bakes, j->result = -1;
+    j->from[0] = from[0], j->from[1] = from[1], j->from[2] = from[2];
+    j->to[0] = to[0], j->to[1] = to[1], j->to[2] = to[2];
+    j->phase = m->nodes == 0 ? JOB_DONE : JOB_SNAP_FROM;
+    if (j->phase != JOB_DONE) j->count = snap_list(m, j->from, j->cand), j->pass = j->i = 0;
+}
+
+/* One step of a search. Returns 1 when it made a collision test. */
+static int job_step(PathJob *j)
+{
+    const NavMap *m = &g_maps[j->layer];
+    if (j->phase == JOB_SNAP_FROM || j->phase == JOB_SNAP_TO) {
+        int toward = j->phase == JOB_SNAP_TO, node, n, i;
+        if (snap_test(j->layer, m, toward ? j->to : j->from, j->cand[j->i], toward, j->pass)) {
+            node = j->cand[j->i];
+        } else {
+            if (++j->i == j->count) j->i = 0, j->pass++;
+            if (j->pass < 2) return 1;
+            node = j->layer == NAV_AIR && j->count > 0 ? j->cand[0] : -1;
+        }
+        if (node < 0) {
+            j->phase = JOB_DONE;
+        } else if (!toward) {
+            j->a = node, j->phase = JOB_SNAP_TO, j->count = snap_list(m, j->to, j->cand), j->pass = j->i = 0;
+        } else if ((n = nav_astar(m, j->a, node, g_jobNodes, NAV_NODE_MAX)) < 0) {
+            j->phase = JOB_DONE;
+        } else {
+            j->pts[0][0] = j->from[0], j->pts[0][1] = j->from[1], j->pts[0][2] = j->from[2];
+            for (i = 0; i < n; i++) {
+                const float *q = m->pos[g_jobNodes[i]];
+                j->pts[i + 1][0] = q[0], j->pts[i + 1][1] = q[1], j->pts[i + 1][2] = q[2];
+            }
+            j->pts[n + 1][0] = j->to[0], j->pts[n + 1][1] = j->to[1], j->pts[n + 1][2] = j->to[2];
+            j->n = n + 2, j->k = 0, j->j = n + 1, j->kept = 0, j->phase = JOB_PULL;
+        }
+        return 1;
+    }
+    if (j->phase == JOB_PULL) {
+        int tested = 0;
+        if (j->k >= j->n - 1) {
+            j->result = j->kept, j->phase = JOB_DONE;
+            return 0;
+        }
+        if (j->j > j->k + 1) {
+            tested = 1;
+            if (!layer_clear(j->layer)(NULL, j->pts[j->k], j->pts[j->j])) {
+                j->j--;
+                return 1;
+            }
+        }
+        if (j->kept == NAV_ROUTE_MAX) {
+            j->result = -1, j->phase = JOB_DONE;
+            return tested;
+        }
+        j->out[j->kept][0] = j->pts[j->j][0], j->out[j->kept][1] = j->pts[j->j][1], j->out[j->kept][2] = j->pts[j->j][2];
+        j->kept++;
+        j->k = j->j, j->j = j->n - 1;
+        return tested;
+    }
+    return 0;
+}
+
+/* Steps until done, or until budget casts are spent (after at least one test). */
+static void job_run(PathJob *j, u32 budget)
+{
+    u32 c0 = g_casts;
+    int tested = 0;
+    while (j->phase != JOB_DONE) {
+        if (tested && g_casts - c0 >= budget) return;
+        tested |= job_step(j);
+    }
+}
+
+/* The finished search's route into out (at most max points): how many, or -1. */
+static int job_result(const PathJob *j, float (*out)[3], int max)
+{
+    int i;
+    if (j->result < 0 || j->result > max) return -1;
+    for (i = 0; i < j->result; i++) out[i][0] = j->out[i][0], out[i][1] = j->out[i][1], out[i][2] = j->out[i][2];
+    return j->result;
+}
+
+/* A whole search at once (the dump's path check). */
 static int find_path(int layer, const float *from, const float *to, float (*out)[3], int max)
 {
-    static int s_nodes[NAV_NODE_MAX];
-    static float s_pts[NAV_NODE_MAX + 2][3];
-    const NavMap *m = &g_maps[layer];
-    int a, b, n, i;
-    if (m->nodes == 0) return -1;
-    a = snap(layer, m, from, 0);
-    b = snap(layer, m, to, 1);
-    if (a < 0 || b < 0) return -1;
-    n = nav_astar(m, a, b, s_nodes, NAV_NODE_MAX);
-    if (n < 0) return -1;
-    s_pts[0][0] = from[0], s_pts[0][1] = from[1], s_pts[0][2] = from[2];
-    for (i = 0; i < n; i++) s_pts[i + 1][0] = m->pos[s_nodes[i]][0], s_pts[i + 1][1] = m->pos[s_nodes[i]][1], s_pts[i + 1][2] = m->pos[s_nodes[i]][2];
-    s_pts[n + 1][0] = to[0], s_pts[n + 1][1] = to[1], s_pts[n + 1][2] = to[2];
-    return nav_pull((const float (*)[3])s_pts, n + 2, layer_clear(layer), NULL, out, max);
+    job_begin(&g_checkJob, layer, from, to);
+    job_run(&g_checkJob, 0xffffffffu);
+    return job_result(&g_checkJob, out, max);
 }
 
 /* A ground point dropped onto the floor under it (within a few car heights); unchanged when there is none. */
@@ -1212,19 +1323,35 @@ static void map_parts(void)
     }
 }
 
-int BattleNav_FindPath(int layer, const float from[3], const float to[3], float (*out)[3], int max)
+void BattleNav_PathBegin(int layer, const float from[3], const float to[3])
 {
     FpuSave saved;
     float a[3], b[3];
-    int n;
-    if (!g_ready || layer < 0 || layer >= NAV_LAYERS) return -1;
+    g_job.phase = JOB_DONE, g_job.result = -1, g_job.bake = g_bakes;
+    if (!g_ready || layer < 0 || layer >= NAV_LAYERS) return;
     fpu_save(&saved);
     to_floor(layer, from, a);
     to_floor(layer, to, b);
-    n = find_path(layer, a, b, out, max);
+    job_begin(&g_job, layer, a, b);
     fpu_restore(&saved);
-    return n;
 }
+
+int BattleNav_PathWork(unsigned budget, float (*out)[3], int max)
+{
+    FpuSave saved;
+    if (!g_ready || g_job.bake != g_bakes) return -1;
+    if (g_job.phase != JOB_DONE) {
+        fpu_save(&saved);
+        job_run(&g_job, budget);
+        fpu_restore(&saved);
+        if (g_job.phase != JOB_DONE) return -2;
+    }
+    return job_result(&g_job, out, max);
+}
+
+unsigned BattleNav_Casts(void) { return g_casts; }
+
+double BattleNav_Ms(void) { return now_ms(); }
 
 int BattleNav_Ray(const float a[3], const float b[3], float hit[3])
 {
@@ -1275,7 +1402,7 @@ float BattleNav_Size(int layer) { return layer == NAV_GROUND ? g_p.car_w : g_p.f
 int BattleNav_Bakes(void) { return g_bakes; }
 
 /* The path check (dump only): random start and goal points on the fine nodes of the layer's biggest part, each
- * routed by BattleNav_FindPath's code; the first few routes go in the dump. */
+ * routed whole by the bots' route search; the first few routes go in the dump. */
 static void check_paths(int layer, FILE *f)
 {
     static float s_route[64][3];

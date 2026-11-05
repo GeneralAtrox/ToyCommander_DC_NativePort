@@ -10,9 +10,14 @@ int BattleNav_Ready(void);            /* 1 once this arena's maps are built */
 int BattleNav_Bakes(void);            /* maps built so far: a new value is a new arena */
 
 /* A route from one point to another on a layer, string-pulled: the points to steer through, the last one `to`.
- * Ground points are dropped onto the floor under them first. Returns how many were written to out (at most max),
- * or -1 when there is none. */
-int BattleNav_FindPath(int layer, const float from[3], const float to[3], float (*out)[3], int max);
+ * Ground points are dropped onto the floor under them first. One search at a time, done in steps: PathBegin starts
+ * it (dropping one under way), and each PathWork call goes on with it until it has spent about `budget` body ray
+ * casts (at least one test), then returns -2 while it is under way, -1 when there is no route (or none started, or
+ * the arena changed), else how many points it wrote to out (at most max). */
+void BattleNav_PathBegin(int layer, const float from[3], const float to[3]);
+int BattleNav_PathWork(unsigned budget, float (*out)[3], int max);
+unsigned BattleNav_Casts(void); /* body ray casts so far: a deterministic measure of the maps' work */
+double BattleNav_Ms(void);      /* the host's clock in ms: for profiling only, never a decision */
 
 /* 1 when the segment a..b enters the arena's solid scenery (the game's own grid rays, with no game state changed),
  * the point in hit when given. */
