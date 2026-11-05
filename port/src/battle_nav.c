@@ -385,6 +385,22 @@ static int solid(const Entity *e)
            (e->state_flags & (ENTITY_STATE_HALTED | ENTITY_STATE_ACTIVE)) == ENTITY_STATE_ACTIVE;
 }
 
+/* A shape list's first record is a bounding shape inside its bounding sphere (s08.h), so what misses the sphere
+ * misses the body: the game's own first test, done here before calling it. */
+static const ShapeBound *body_bound(const RigidBody *body) { return &SHAPE_BODY(body->shapes)->bound; }
+
+/* 0 when the ray of q, up to its nearest hit so far, misses the body's bounding sphere (padded a unit). */
+static int ray_near(const RigidBody *body, const GridQuery *q)
+{
+    const ShapeBound *b = body_bound(body);
+    f32 cx = body->xform.pos.x + b->center.x - q->origin.x, cy = body->xform.pos.y + b->center.y - q->origin.y;
+    f32 cz = body->xform.pos.z + b->center.z - q->origin.z, r = b->radius + 1.0f;
+    f32 t = cx * q->dir.x + cy * q->dir.y + cz * q->dir.z, cc = cx * cx + cy * cy + cz * cz;
+    if (cc <= r * r) return 1;
+    if (t + r < 0.0f || t - r > q->hit_dist) return 0;
+    return cc - t * t <= r * r;
+}
+
 typedef struct NavRay {
     GridQuery q;               /* first: the walk passes it to the callback */
     const Entity *seen[NAV_SEEN];
@@ -405,6 +421,7 @@ static s32 ray_cell(s32 x, s32 y, s32 z, GridQuery *gq)
         int i;
         if (link->type != GRID_LINK_ENTITY || !solid(link->entity)) continue;
         e = link->entity;
+        if (e->body->shapes == NULL || e->body->model == NULL || !ray_near(e->body, gq)) continue; /* a sure miss */
         for (i = 0; i < r->seen_count && r->seen[i] != e; i++) {
         }
         if (i < r->seen_count) continue;
@@ -492,6 +509,12 @@ static int inside(f32 x, f32 y, f32 z)
         if (link->type != GRID_LINK_ENTITY || !solid(link->entity)) continue;
         body = link->entity->body;
         if (body->shapes == NULL || body->model == NULL) continue;
+        {
+            const ShapeBound *b = body_bound(body);
+            f32 dx = x - body->xform.pos.x - b->center.x, dy = y - body->xform.pos.y - b->center.y;
+            f32 dz = z - body->xform.pos.z - b->center.z;
+            if (dx * dx + dy * dy + dz * dz > b->radius * b->radius + 1.0f) continue; /* outside its bounding sphere */
+        }
         if (body->model->shape_count > 0 && !Shape_ContainsPoint(&p, &body->xform.pos, body->shapes)) continue;
         n = shape_list(body, shapes, 64);
         for (i = 0; i < n; i++) {
@@ -600,7 +623,7 @@ typedef struct NavParams {
 typedef struct LayerStats {
     int fine, fine_links, kept, parts, biggest, small_parts;
     u32 rays, insides;
-    double ms;
+    double ms, thin_ms; /* the whole layer; of which thinning */
     int check_pairs, check_reached;
     double check_ms;
 } LayerStats;
@@ -767,16 +790,19 @@ static void drop_small(const NavGraph *g, int min, LayerStats *st)
 }
 
 /* Thins the fine graph into the layer's map, the cluster size grown until the centres fit. */
-static void thin_layer(int layer, const NavGraph *g, f32 spacing)
+static void thin_layer(int layer, const NavGraph *g, f32 spacing, int kept)
 {
-    f32 radius = spacing * 3.0f;
+    f32 radius = spacing * nav_sqrt((f32)kept / (3.14159f * (f32)NAV_SEED_TARGET)); /* a cluster per target, if round */
     int seeds = -1, tries;
+    double t0 = now_ms();
+    if (radius < spacing * 3.0f) radius = spacing * 3.0f;
     for (tries = 0; tries < 40; tries++, radius *= 1.2f) {
         seeds = nav_seed(g, g_skip, radius, g_seeds, NAV_SEED_TARGET, g_covered);
         if (seeds >= 0) break;
     }
     if (seeds < 0) seeds = 0;
     nav_thin(g, g_skip, g_seeds, seeds, layer_clear(layer), NULL, &g_maps[layer], g_owner, g_scratch, g_fill);
+    g_stats[layer].thin_ms = now_ms() - t0;
 }
 
 /* A lattice over the grid: spacing s, the first cell's centre o, cells along each axis n (n[1] is 1 for the
@@ -923,7 +949,7 @@ static void bake_ground(void)
     }
     g = fine_graph();
     drop_small(&g, NAV_GROUND_MIN, st);
-    thin_layer(NAV_GROUND, &g, l.s);
+    thin_layer(NAV_GROUND, &g, l.s, st->kept);
     st->rays = g_rays - r0, st->insides = g_insides - i0, st->ms = now_ms() - t0;
 }
 
@@ -1017,7 +1043,7 @@ static void bake_air(void)
     g_p.air_fine = l.s;
     g = fine_graph();
     drop_small(&g, NAV_AIR_MIN, st);
-    thin_layer(NAV_AIR, &g, l.s);
+    thin_layer(NAV_AIR, &g, l.s, st->kept);
     st->rays = g_rays - r0, st->insides = g_insides - i0, st->ms = now_ms() - t0;
 }
 
@@ -1186,10 +1212,10 @@ static void dump_layer(FILE *f, int layer, const char *name)
         if (g_fill[p] > biggest) biggest = g_fill[p];
     }
     fprintf(f, "layer %d %s nodes %d links %d seeds %d overflow %d components %d biggest %d fine %d fine_links %d "
-               "fine_kept %d fine_parts %d fine_biggest %d fine_small_parts %d rays %u inside_tests %u ms %.2f "
+               "fine_kept %d fine_parts %d fine_biggest %d fine_small_parts %d rays %u inside_tests %u ms %.2f thin_ms %.2f "
                "check_pairs %d check_reached %d check_ms %.2f\n",
             layer, name, m->nodes, m->links, m->seeds, m->overflow, parts, biggest, st->fine, st->fine_links, st->kept,
-            st->parts, st->biggest, st->small_parts, (unsigned)st->rays, (unsigned)st->insides, st->ms, st->check_pairs,
+            st->parts, st->biggest, st->small_parts, (unsigned)st->rays, (unsigned)st->insides, st->ms, st->thin_ms, st->check_pairs,
             st->check_reached, st->check_ms);
     for (i = 0; i < m->nodes; i++) {
         fprintf(f, "node %d %d %.2f %.2f %.2f %d\n", layer, i, m->pos[i][0], m->pos[i][1], m->pos[i][2], g_comp[i]);
