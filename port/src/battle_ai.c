@@ -53,8 +53,8 @@
 #define SPAWN_CLEAR 200.0f
 #define PICKUP_MS 20000     /* a pickup not reached in this long is given up for as long */
 #define AMMO_NEAR 1200.0f   /* with a target in sight, ammo is fetched only from this near */
-#define TRIP_SPOT 300.0f    /* Unstuck trips this close together, within TRIP_MS, are one spot */
-#define TRIP_MS 20000
+#define TRIP_SPOT 600.0f    /* Unstuck trips this close to the last one, within TRIP_MS, are one spot (a corner, */
+#define TRIP_MS 25000       /* or a wall it slides along) */
 
 enum { ST_DEAD, ST_ROAM, ST_PICKUP, ST_ENGAGE, ST_EVADE, ST_UNSTUCK };
 static const char *const k_states[] = {"dead", "roam", "pickup", "engage", "evade", "unstuck"};
@@ -806,7 +806,7 @@ static int progress(Bot *b, const float *pos, u32 now)
         return 1;
     }
     if (b->state != ST_UNSTUCK && now >= b->unstuck_ok) {
-        if (dist3(pos, b->trip_pos) < TRIP_SPOT && now - b->trip_at < TRIP_MS) b->trip_repeat++;
+        if (dist3(pos, b->trip_pos) < TRIP_SPOT && now - b->trip_at < TRIP_MS && b->trip_at != 0) b->trip_repeat++;
         else b->trip_repeat = 0;
         b->trip_pos[0] = pos[0], b->trip_pos[1] = pos[1], b->trip_pos[2] = pos[2];
         b->trip_at = now;
