@@ -14,6 +14,7 @@
 #include "game.h"
 #include "platform.h"
 #include "frame_blend.h"
+#include "coop.h"
 
 void FrameInterp_DrawViewports(void);
 void FrameInterp_UseShared(void);
@@ -89,6 +90,7 @@ static int extra_draw(f32 alpha)
     }
     FrameBlend_Apply(alpha);
     Game_DrawViewports();
+    Coop_ViewsDone();
     FrameBlend_End();
     Screen_UpdateFade();
     if ((g_gameFlags & GAME_FLAG_SHARED_WORLD) != 0) {
@@ -109,6 +111,7 @@ void FrameInterp_DrawViewports(void)
     g_menu_frame = 0;
     FrameBlend_Snapshot(1);
     Game_DrawViewports();
+    Coop_ViewsDone();
     g_world_drawn = 1;
 }
 

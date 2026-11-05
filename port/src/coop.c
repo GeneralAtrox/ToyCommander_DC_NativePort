@@ -27,6 +27,7 @@
 #include "platform.h"
 #include "game_log.h"
 #include "coop_missions.h"
+#include "coop.h"
 
 u8 *Coop_LevelBegin(void);
 void Coop_MenuHandleInput(void);
@@ -232,6 +233,22 @@ void Coop_MenuDrawFrontEnd(void)
 }
 
 /* ---- The level ---- */
+
+/* The game clips a view to its rectangle only in battle scenes (Viewport_UpdateCamera, group 9); a co-op level's
+ * views get the same clip, and the whole screen back after them for what is drawn over the views. */
+void Coop_ViewClip(s32 view)
+{
+    const Viewport *vp;
+    if (!g_live || g_viewCount < 2 || view < 0 || view >= VIEWPORT_COUNT) return;
+    vp = &g_viewports[view];
+    if ((vp->flags & VIEWPORT_IN_USE) == 0) return;
+    Pvr_SetClipRect(vp->screen_x, vp->screen_y, vp->screen_x + vp->screen_w, vp->screen_y + vp->screen_h);
+}
+
+void Coop_ViewsDone(void)
+{
+    if (g_live && g_viewCount >= 2) Pvr_SetClipRect(0, 0, 0x280, 0x1e0);
+}
 
 /* A session plays this level: 2+ players, the campaign (not battle mode, a demo or the attract views), and a
  * mission of the table. */
