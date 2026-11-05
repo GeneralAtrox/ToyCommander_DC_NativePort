@@ -724,6 +724,7 @@ static int ground_way(const float *a, const float *b, int tube)
         f32 h1 = g_p.car_h * 0.5f, h2 = g_p.car_h * 0.9f, sx = 0.0f, sz = 0.0f;
         if (run > 0.0f) sx = -dz / run * g_p.car_w * 0.45f, sz = dx / run * g_p.car_w * 0.45f;
         if (ray_xyz(a[0], a[1] + h1, a[2], b[0], b[1] + h1, b[2], NULL)) return 0;
+        if (ray_xyz(b[0], b[1] + h1, b[2], a[0], a[1] + h1, a[2], NULL)) return 0; /* back too: a may sit in a face */
         if (ray_xyz(a[0], a[1] + h2, a[2], b[0], b[1] + h2, b[2], NULL)) return 0;
         if (ray_xyz(a[0] + sx, a[1] + h1, a[2] + sz, b[0] + sx, b[1] + h1, b[2] + sz, NULL)) return 0;
         if (ray_xyz(a[0] - sx, a[1] + h1, a[2] - sz, b[0] - sx, b[1] + h1, b[2] - sz, NULL)) return 0;
@@ -744,6 +745,7 @@ static int air_clear(void *ctx, const float *a, const float *b)
     int i;
     (void)ctx;
     if (ray_xyz(a[0], a[1], a[2], b[0], b[1], b[2], NULL)) return 0;
+    if (ray_xyz(b[0], b[1], b[2], a[0], a[1], a[2], NULL)) return 0; /* back too: a may sit in a face */
     d[0] = b[0] - a[0], d[1] = b[1] - a[1], d[2] = b[2] - a[2];
     len = nav_sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
     if (len <= 0.0f) return 1;
