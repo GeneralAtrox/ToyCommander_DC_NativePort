@@ -24,7 +24,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 MISSIONS = json.loads((HERE.parent / "coop_missions.json").read_text())["missions"]
 MENU = "START@900,START@1200,A@1500,A@1800,A@2100,A@2400,A@2700,A@3000,A@3600,A@3900,A@4200"
 STOP = 12000        # vertical blanks: the level is in play from about 10200
-FRAME = 8100        # presented frame kept, inside the level
+FRAME = 7400        # presented frame kept, inside the level (12000 blanks present about 7900)
 FAULT = re.compile(r"fatal|crash|exception|halt|assert|FAULT", re.I)
 
 
