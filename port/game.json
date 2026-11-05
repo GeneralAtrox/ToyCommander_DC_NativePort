@@ -24,7 +24,7 @@
            "8c010838": "Widescreen_SnapshotCapture", "8c01096e": "Widescreen_FrameBeginWithSnapshot",
            "8c019e60": "SceneStart_Select",
            "8c09cf44": "MovieCopy_RunChainStep",
-            "8c0275da": "Widescreen_DebugBorder",
+           "8c0275da": "Widescreen_DebugBorder",
            "8c026d90": "Coop_LevelBegin",
            "8c031de0": "Coop_MenuHandleInput",
            "8c030cf4": "Coop_MenuDrawFrontEnd",
