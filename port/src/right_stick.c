@@ -11,7 +11,6 @@
  * Off, nothing here runs.
  *
  * Camera + turret turns the camera as Camera does until the tank's turret joint is wired in (the vault's step 3). */
-#include <string.h>
 #include "game.h"
 #include "platform.h"
 #include "game_log.h"
@@ -36,13 +35,19 @@ typedef struct Look {
 } Look;
 static Look g_look[VIEWPORT_COUNT];
 
+static int same(const char *a, const char *b)
+{
+    while (*a != 0 && *a == *b) a++, b++;
+    return *a == *b;
+}
+
 static int chosen(void)
 {
     if (g_chosen < 0) {
         const char *v = host_arg("--right-stick");
         if (v != NULL) {
-            g_chosen = !strcmp(v, "camera") || !strcmp(v, "1") ? MODE_CAMERA
-                       : !strcmp(v, "turret") || !strcmp(v, "2") ? MODE_TURRET : MODE_OFF;
+            g_chosen = same(v, "camera") || same(v, "1") ? MODE_CAMERA
+                       : same(v, "turret") || same(v, "2") ? MODE_TURRET : MODE_OFF;
         } else {
             g_chosen = port_setting_get_int("game.right_stick", MODE_OFF);
             if (g_chosen < MODE_OFF || g_chosen >= MODE_COUNT) g_chosen = MODE_OFF;
@@ -83,12 +88,10 @@ static void probe_joints(void)
         port_log("right-stick-probe: id=%u kind=%d joints=%d gun_pitch=%d", (unsigned)e->value_84, (int)e->desc->kind,
                  (int)model->count_18, (int)def->gun_pitch_count);
         for (s32 g = 0; g < def->gun_pitch_count; g++) port_log(" gun%d=joint%d", (int)g, (int)def->gun_pitch[g].joint);
-        port_log("
-");
+        port_log("\n");
         j = MESH_JOINTS(model);
         for (s32 k = 0; k < model->count_18 && k < 64; k++) {
-            port_log("right-stick-probe:   joint %d parent=%d offset=(%.1f,%.1f,%.1f) vertices=%d
-", (int)k,
+            port_log("right-stick-probe:   joint %d parent=%d offset=(%.1f,%.1f,%.1f) vertices=%d\n", (int)k,
                      k ? (int)j[k].parent : -1, j[k].offset.x, j[k].offset.y, j[k].offset.z, (int)j[k].vertex_count);
         }
     }
