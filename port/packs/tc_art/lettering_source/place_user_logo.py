@@ -3,8 +3,8 @@
 # copyright line and SEGA logo below) and the small logo texture f80aad94a6763834 (256).
 # Transparency comes from the original texture's alpha (decoded from MENU.GHQ), with the new art registered to it:
 # x and y scale and offset fitted so the art's non-black parts match the original's non-black opaque parts. The
-# original's own TM (a separate piece right of the "y") is left out, since the new art has no TM there; the new art's
-# own marks outside the original logo (the white dash) are kept as given. Writes the two PNGs into OUT and a fit
+# original's TM (right of the "y") is the pack's vector TM from the earlier title image, at the original's TM
+# position and size (the user's choice: "Restore the TM"); the art's own white box there is not used. Writes the two PNGs into OUT and a fit
 # sheet (original, new, alpha edge over the new art) beside this script.
 import sys, pathlib
 import numpy as np
@@ -14,9 +14,19 @@ from scipy import ndimage
 HERE = pathlib.Path(__file__).resolve().parent
 ORIG = HERE.parents[1] / "logo_original"
 USER = np.asarray(Image.open(HERE / "user/crisp_logo.png").convert("RGB")).astype(np.float32)
+# the art's small white box right of the "y" (where the original has its TM) painted black: the TM goes there instead.
+# It is the white piece lying inside the original TM's place in the art (title TM 375..399 x 249..263 by the title fit)
+_lab, _n = ndimage.label(USER.sum(2) > 150)
+_tm = ((375 - 0.81) / 0.2877 - 20, (249 - 62.73) / 0.2865 - 20, (399 - 0.81) / 0.2877 + 30, (263 - 62.73) / 0.2865 + 20)
+_ids = [i + 1 for i, o in enumerate(ndimage.find_objects(_lab)) if o[1].start >= _tm[0] and o[0].start >= _tm[1]
+        and o[1].stop <= _tm[2] and o[0].stop <= _tm[3]]
+assert len(_ids) == 1, _ids
+print("art piece painted black:", ndimage.find_objects(_lab)[_ids[0] - 1])
+USER[ndimage.binary_dilation(_lab == _ids[0], iterations=4)] = 0
 OUT = pathlib.Path(sys.argv[1])
 CUR_TITLE = pathlib.Path(sys.argv[2])  # the pack's current title image (redrawn copyright and SEGA)
 S = 8
+TM_TITLE = None  # the title texture's TM box, set below
 
 
 def main_mask(alpha_bool):
@@ -25,6 +35,18 @@ def main_mask(alpha_bool):
     sizes = ndimage.sum(np.ones_like(lab), lab, range(1, n + 1))
     keep = np.isin(lab, [i + 1 for i, s in enumerate(sizes) if s >= 0.05 * sizes.max()])
     return ndimage.binary_fill_holes(keep)
+
+
+def tm_box(orig_rgba, rows):
+    """(x0, y0, x1, y1) of the original's TM: the logo rows' smaller opaque piece (not the logo), 1-texel margin."""
+    m = np.zeros(orig_rgba.shape[:2], bool)
+    m[rows[0]:rows[1]] = orig_rgba[rows[0]:rows[1], :, 3] > 0
+    lab, n = ndimage.label(m)
+    sizes = ndimage.sum(np.ones_like(lab), lab, range(1, n + 1))
+    small = [i + 1 for i in np.argsort(sizes)[::-1][1:] if sizes[i] >= 20]
+    assert len(small) == 1, sizes
+    ys, xs = np.nonzero(lab == small[0])
+    return xs.min() - 1, ys.min() - 1, xs.max() + 2, ys.max() + 2
 
 
 def fit(orig_rgba, rows):
@@ -84,15 +106,22 @@ def place(orig_path, rows, size_out):
                      .filter(ImageFilter.GaussianBlur(k * 0.35))).astype(np.float32) / 255
     alpha = np.clip((big - 0.5) * 4 + 0.5, 0, 1)  # a smooth edge about a quarter of an original texel wide
     artn = np.asarray(art).astype(np.float32)
-    marks = (artn.sum(2) > 150) & (np.asarray(inside) > 0) & (alpha < 0.5)  # the art's own marks outside the logo
-    marks_soft = np.asarray(Image.fromarray(marks.astype(np.uint8) * 255).filter(ImageFilter.GaussianBlur(1.0))) / 255
-    alpha = np.maximum(alpha, marks_soft)
     out = np.dstack([artn, alpha * 255]).clip(0, 255).astype(np.uint8)
+    # the TM: the pack's vector TM (Arial Bold outlines, white with the black outline) from the earlier title image,
+    # at the original's TM position and size; the art's own white box there is not used
+    tm = tm_box(orig, rows)
+    src = Image.open(CUR_TITLE).convert("RGBA").crop(tuple(c * S for c in TM_TITLE))
+    dst = tuple(int(round(c * k)) for c in tm)
+    o = Image.fromarray(out)
+    o.alpha_composite(src.resize((dst[2] - dst[0], dst[3] - dst[1]), Image.LANCZOS), (dst[0], dst[1]))
+    out = np.asarray(o)
     rlo, rhi = rows[0] * size_out // n, rows[1] * size_out // n
     return out, (sx, sy, tx, ty, iou), (rlo, rhi), orig
 
 
 OUT.mkdir(parents=True, exist_ok=True)
+TM_TITLE = tm_box(np.asarray(Image.open(ORIG / "title_texture_512.png").convert("RGBA")), (56, 322))
+print("TM title box", TM_TITLE, "small box", tm_box(np.asarray(Image.open(ORIG / "logo_texture_256.png").convert("RGBA")), (58, 198)))
 title, ft, (r0, r1), orig_t = place(ORIG / "title_texture_512.png", (56, 322), 512 * S)
 cur = np.asarray(Image.open(CUR_TITLE).convert("RGBA")).copy()
 below = np.nonzero(cur[r1:, :, 3].max(1) > 0)[0]
