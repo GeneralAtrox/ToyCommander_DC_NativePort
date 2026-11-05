@@ -138,6 +138,7 @@ static void add_bad(const float *p)
     g_bad[0][0] = p[0], g_bad[0][1] = p[1], g_bad[0][2] = p[2];
 }
 static u32 g_nextSummary;
+static u32 g_planTick = 0xffffffffu; /* the game tick a route was last planned in: one route per tick, all bots */
 
 static int clamp_bots(int n) { return n < 0 ? 0 : n > BOT_MAX ? BOT_MAX : n; }
 
@@ -324,6 +325,7 @@ static void reset_motion(Bot *b, u32 now)
     b->has_goal = 0;
     b->next_plan = now;
     b->target = 0;
+    b->next_scan = now + (u32)(b - g_bots) * (SCAN_MS / BOT_MAX); /* the bots' scans in turn, not all in one tick */
     b->sample_n = 0;
     b->next_sample = now;
     b->last_move = now;
@@ -943,7 +945,10 @@ static void think(Bot *b, u32 now)
             }
             set_goal(b, g, now);
         }
-        if (now >= b->next_plan && now >= b->fail_until) plan(b, pos, now);
+        if (now >= b->next_plan && now >= b->fail_until && g_planTick != now) { /* the others wait a tick */
+            g_planTick = now;
+            plan(b, pos, now);
+        }
         while (b->route_i < b->route_n &&
                (b->layer == NAV_GROUND ? distxz(pos, b->route[b->route_i]) : dist3(pos, b->route[b->route_i])) < reach) {
             b->route_i++;
