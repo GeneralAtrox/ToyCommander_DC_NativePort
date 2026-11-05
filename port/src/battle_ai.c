@@ -43,6 +43,8 @@
 #include "game_fixes.h"
 
 #define BOT_MAX 4
+#define CHASE_DIRECT 1000.0f /* a car drives straight at a target this near, else a route to it */
+#define CHASE_REPLAN 800.0f  /* ... planned again once the target is this far from the route's end */
 #define ROUTE_MAX 48
 #define SAMPLES 7          /* position samples every 500 ms: 3 s */
 #define IDS_MAX 2048
@@ -626,6 +628,9 @@ static void plan_end(Bot *b, int n, u32 now)
         b->has_goal = 0;
         b->fail_until = now + 500;
         if (b->state == ST_PICKUP) give_up_pickup(b, now); /* not reachable from here: no retrying it */
+        if (b->state == ST_ENGAGE && b->target != 0) { /* a car with no way to it: another target */
+            b->ignore = b->target, b->ignore_until = now + 6000, b->target = 0, b->next_scan = now;
+        }
         return;
     }
     if (b->layer == NAV_GROUND) {
@@ -873,6 +878,7 @@ static int progress(Bot *b, const float *pos, u32 now)
     }
     if (b->layer == NAV_GROUND && b->fail_run >= 10) { /* off every route (no map node reaches it): start over */
         b->fail_run = 0;
+        if (BattleNav_Part(NAV_GROUND, pos) >= 0) return 0; /* on the map: only its goals were out of reach */
         b->stuck_respawns++;
         game_log_line("battle-ai: bot %d at %.0f %.0f %.0f has no route, respawns", (int)(b - g_bots), pos[0], pos[1], pos[2]);
         b->wait_from = now;
@@ -936,7 +942,7 @@ static void think(Bot *b, u32 now)
     Entity *e = b->e, *t;
     UnitExt *u = e->ext.unit;
     float pos[3], fwd[3], aim[3], tp[3] = {0, 0, 0}, g[3], dir[3], len, dot, throttle;
-    int hp, attack;
+    int hp, attack, wait = 0;
 
     if (!b->alive) {
         if (b->pending ||
@@ -1033,6 +1039,14 @@ static void think(Bot *b, u32 now)
         attack = b->layer == NAV_AIR && b->target_d < SIGHT;
         if (b->layer == NAV_GROUND) {
             aim[1] = pos[1];
+            if (b->target_d > CHASE_DIRECT) { /* far off: the route to it (straight at it, cars left arena 5's floor) */
+                float reach = 1.5f * BattleNav_Size(NAV_GROUND), at[3] = {tp[0], pos[1], tp[2]};
+                if (!b->has_goal || distxz(b->goal, tp) > CHASE_REPLAN) set_goal(b, at, now);
+                if (now >= b->next_plan && now >= b->fail_until && g_planBot < 0) plan_start(b, pos, now);
+                while (b->route_i < b->route_n && passed(b, pos, b->route[b->route_i], reach)) b->route_i++;
+                if (b->route_i < b->route_n) aim[0] = b->route[b->route_i][0], aim[2] = b->route[b->route_i][2];
+                else wait = b->route_n == 0;
+            }
         } else if (b->kind == 11) { /* a plane attacks in passes: run in, extend past, turn back */
             float dxz = distxz(pos, lp), up = 0.3f * dxz, to[3] = {lp[0] - pos[0], 0.0f, lp[2] - pos[2]}, ahead;
             float tl = sq(to[0] * to[0] + to[2] * to[2]), fl = sq(fwd[0] * fwd[0] + fwd[2] * fwd[2]);
@@ -1073,6 +1087,9 @@ static void think(Bot *b, u32 now)
         while (b->route_i < b->route_n && passed(b, pos, b->route[b->route_i], reach)) b->route_i++;
         if (b->route_i >= b->route_n) {
             aim[0] = b->goal[0], aim[1] = b->goal[1], aim[2] = b->goal[2];
+            /* a car with no route yet (its search runs over a few ticks) waits for it: straight at a far goal it
+             * drove off arena 5's floor, down where no route reaches */
+            wait = b->layer == NAV_GROUND && b->route_n == 0 && distxz(pos, b->goal) > reach * 2.0f;
             if (b->route_n > 0 && dist3(pos, b->goal) < reach * 2.0f) {
                 b->has_goal = 0, b->route_n = 0;
                 if (b->state == ST_PICKUP) b->skip_pickup = b->pickup, b->skip_until = now + 10000, b->state = ST_ROAM;
@@ -1090,6 +1107,7 @@ static void think(Bot *b, u32 now)
     else if (b->kind == 11) throttle = 1.0f;
     else throttle = dot > 0.7f ? 0.8f : len < 400.0f ? 0.15f : 0.3f; /* near a point: slow, a tight turn */
     if (b->state == ST_ENGAGE && b->kind == 10 && b->target_d < 500.0f) throttle = 0.3f;
+    if (wait) throttle = 0.0f;
     if (b->state == ST_ENGAGE && b->kind == 12) { /* stand off: close in, hold, back away */
         float dxz = distxz(pos, tp);
         throttle = dxz > 1000.0f ? 0.8f : dxz < 450.0f ? -0.4f : 0.1f;
