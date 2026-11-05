@@ -1248,7 +1248,7 @@ static void dump_corners(FILE *f, u32 id, const Vec3 *pos, const BodyShape *s)
 static void dump_statics(FILE *f)
 {
     s32 i;
-    int bodies = 0, no_ray = 0, idle = 0;
+    int bodies = 0, no_ray = 0, idle = 0, moving = 0;
     for (i = 0; i < WORLD_ENTITY_COUNT(g_world); i++) {
         Entity *e = g_world->entities[i];
         const BodyShape *shapes[64];
@@ -1259,6 +1259,7 @@ static void dump_statics(FILE *f)
         bodies++;
         body = e->body;
         if ((e->state_flags & (ENTITY_STATE_HALTED | ENTITY_STATE_ACTIVE)) != ENTITY_STATE_ACTIVE) idle++;
+        if (e->kind_fn != Entity_FrameKind5Static) moving++; /* moves or animates (a door, say): baked where it stood */
         if (body == NULL || body->shapes == NULL || body->model == NULL) {
             no_ray++;
             fprintf(f, "static %u noray active=%d\n", (unsigned)e->value_84, (int)((e->state_flags & ENTITY_STATE_ACTIVE) != 0));
@@ -1276,12 +1277,12 @@ static void dump_statics(FILE *f)
                     body->xform.pos.x + b.hi[0], body->xform.pos.y + b.hi[1], body->xform.pos.z + b.hi[2]);
             dump_corners(f, e->value_84, &body->xform.pos, shapes[j]);
         }
-        fprintf(f, "static %u box active=%d shapes=%d %.2f %.2f %.2f %.2f %.2f %.2f\n", (unsigned)e->value_84,
-                (int)((e->state_flags & ENTITY_STATE_ACTIVE) != 0), n, body->xform.pos.x + all.lo[0],
+        fprintf(f, "static %u box active=%d moves=%d shapes=%d %.2f %.2f %.2f %.2f %.2f %.2f\n", (unsigned)e->value_84,
+                (int)((e->state_flags & ENTITY_STATE_ACTIVE) != 0), (int)(e->kind_fn != Entity_FrameKind5Static), n, body->xform.pos.x + all.lo[0],
                 body->xform.pos.y + all.lo[1], body->xform.pos.z + all.lo[2], body->xform.pos.x + all.hi[0],
                 body->xform.pos.y + all.hi[1], body->xform.pos.z + all.hi[2]);
     }
-    fprintf(f, "statics %d no_ray_data %d inactive %d\n", bodies, no_ray, idle);
+    fprintf(f, "statics %d no_ray_data %d inactive %d moving %d\n", bodies, no_ray, idle, moving);
 }
 
 static void dump_layer(FILE *f, int layer, const char *name)
