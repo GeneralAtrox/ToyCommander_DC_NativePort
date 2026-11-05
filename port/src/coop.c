@@ -9,7 +9,7 @@
  *   World_SpawnEntities (8c0269d2) in a copies or race mission, spawns a copy of the start vehicle per extra player:
  *                                  extra entity ids past the scene's own, sharing the start vehicle's description,
  *                                  set beside it, without its entity script (the mission's script follows player 1's).
- *   Level_Begin (8c026d90)         turns on a viewport per extra player (the pad's own, laid out as battle mode does
+ *   Level_Begin (8c026d90)         (and the right stick's mode for the level, right_stick.c) turns on a viewport per extra player (the pad's own, laid out as battle mode does
  *                                  with the saved split direction), gives each its pick or its copy, raises the boss's
  *                                  health by half for each extra player.
  *   Viewport_Update (8c03d4e4)     X (and the switch after a vehicle is lost) moves only to vehicles no other player
@@ -29,6 +29,7 @@
 #include "game_log.h"
 #include "coop_missions.h"
 #include "coop.h"
+#include "right_stick.h"
 
 u8 *Coop_LevelBegin(void);
 void Coop_MenuHandleInput(void);
@@ -537,6 +538,7 @@ u8 *Coop_LevelBegin(void)
     if (m != NULL && g_activeViewport != NULL) {
         level_setup(m, result);
     }
+    RightStick_LevelBegin();
     return result;
 }
 

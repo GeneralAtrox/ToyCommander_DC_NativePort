@@ -17,6 +17,7 @@
 #include "platform.h"
 #include "frame_blend.h"
 #include "coop.h"
+#include "right_stick.h"
 
 #define MAX_NODES 1024
 #define MAX_JOINTS 8192
@@ -307,11 +308,15 @@ void FrameBlend_UpdateCamera(s32 view)
     Shot *cur = &g_shots[g_cur];
     const Shot *prev = &g_shots[g_cur ^ 1];
     Coop_ViewClip(view);
+    if (g_alpha < 0.0f) {
+        RightStick_BeforeCamera(view);
+    }
     Viewport_UpdateCamera(view);
     if (view < 0 || view >= VIEWPORT_COUNT) {
         return;
     }
     if (g_alpha < 0.0f) {
+        RightStick_AfterCamera(view);
         cur->cams[view] = vp->cam_xf;
         cur->cam_keys[view] = cam_key(vp);
         cur->cam_set[view] = 1;
