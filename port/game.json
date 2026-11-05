@@ -46,6 +46,7 @@
   "game_menu": true,
   "texture_pack": "packs/pad_buttons",
   "widescreen": true,
+  "interp_scene": true,
   "present_thread": true,
   "audio_catchup": true,
   "border_edges": true,
