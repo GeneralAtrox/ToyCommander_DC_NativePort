@@ -219,6 +219,155 @@ void Coop_MenuHandleInput(void)
     Menu_HandleInput();
 }
 
+/* ---- The Y coin ----
+ * The briefing shows its X button as a coin (g_menuMarkerNode: a textured face, group 0, and sides coloured by their
+ * material, group 1) beside "Hall of Fame". The game has no Y coin, so the Y prompt draws that coin again with a face
+ * made here (a green face with an engraved Y, lit from the top left like the X's) and green sides. Nothing is taken
+ * from the disc. The face's VRAM is held only while the briefing shows. */
+#define YCOIN_SIZE 64
+static SpriteTexture g_yFace;
+static int g_yFaceLive;
+static Material g_ySide;
+
+static f32 seg_dist(f32 px, f32 py, const f32 *s)
+{
+    f32 dx = s[2] - s[0], dy = s[3] - s[1];
+    f32 t = ((px - s[0]) * dx + (py - s[1]) * dy) / (dx * dx + dy * dy);
+    f32 qx, qy;
+    t = t < 0.0f ? 0.0f : t > 1.0f ? 1.0f : t;
+    qx = s[0] + t * dx - px;
+    qy = s[1] + t * dy - py;
+    return sh4_fsqrt_rm(qx * qx + qy * qy);
+}
+
+/* Distance from the Y's strokes (capsules 2.5 texels round): below 0 inside the engraving. */
+static f32 y_dist(f32 x, f32 y)
+{
+    static const f32 strokes[3][4] = {{20.5f, 6.5f, 32.0f, 31.0f}, {43.0f, 6.5f, 32.0f, 31.0f}, {32.0f, 31.0f, 32.0f, 56.5f}};
+    f32 d = 1e9f;
+    for (int i = 0; i < 3; i++) {
+        f32 s = seg_dist(x, y, strokes[i]);
+        if (s < d) d = s;
+    }
+    return d - 2.5f;
+}
+
+/* The face texels, RGB565 in rows: Texture_CreateSurface makes a 64x64 face Kamui's rectangle type (0x900, which s05.h
+ * calls KM_TEXTYPE_TWIDDLED), kept as stored. */
+static void y_face_texels(u16 *out)
+{
+    static const f32 face[3] = {24.0f, 204.0f, 53.0f};
+    const f32 floor_ = 0.86f, wall = 1.5f, k = 0.55f, hi = 0.85f, grey = 0.15f, e = 0.35f, lx = -0.7071f, ly = -0.7071f;
+    const f32 g = (face[0] + face[1] + face[2]) / 3.0f;
+    for (u32 y = 0; y < YCOIN_SIZE; y++) {
+        for (u32 x = 0; x < YCOIN_SIZE; x++) {
+            f32 cx = (f32)x + 0.5f, cy = (f32)y + 0.5f, dd = y_dist(cx, cy), f, n, dot, mix, c[3];
+            f32 gx = (y_dist(cx + e, cy) - y_dist(cx - e, cy)) / (2.0f * e);
+            f32 gy = (y_dist(cx, cy + e) - y_dist(cx, cy - e)) / (2.0f * e);
+            n = sh4_fsqrt_rm(gx * gx + gy * gy);
+            dot = (gx * lx + gy * ly) / (n > 0.0f ? n : 1.0f); /* above 0: a wall facing away from the light */
+            if (dd < 0.0f) {
+                f32 w = 1.0f + dd / wall;
+                w = w < 0.0f ? 0.0f : w > 1.0f ? 1.0f : w;
+                f = floor_ * (1.0f - k * w * dot);
+            } else if (dd < 1.2f) { /* the lip: lit on the lower right, a faint shadow on the upper left */
+                f32 w = 1.0f - dd / 1.2f, m = 0.5f - dd;
+                m = m < 0.0f ? 0.0f : m > 1.0f ? 1.0f : m;
+                f = 1.0f + hi * w * (dot < 0.0f ? -dot : 0.0f) - 0.05f * w * (dot > 0.0f ? dot : 0.0f);
+                f = f * (1.0f - m) + floor_ * m;
+            } else {
+                f = 1.0f;
+            }
+            mix = dd < 0.5f ? 1.0f : 1.0f - (dd - 0.5f) / 0.7f;
+            mix = mix < 0.0f ? 0.0f : mix;
+            for (int i = 0; i < 3; i++) {
+                f32 base = face[i] + (g - face[i]) * grey * mix;
+                f32 v = base * (f < 1.0f ? f : 1.0f) + (255.0f - base) * (f > 1.0f ? f - 1.0f : 0.0f);
+                c[i] = v < 0.0f ? 0.0f : v > 255.0f ? 255.0f : v;
+            }
+            out[y * YCOIN_SIZE + x] =
+                (u16)(((u32)c[0] >> 3) << 11 | ((u32)c[1] >> 2) << 5 | ((u32)c[2] >> 3));
+        }
+    }
+}
+
+/* A colour turned to the face's green hue, keeping its saturation and brightness. */
+static void to_green(ColorRgbF *c)
+{
+    f32 mx = c->r > c->g ? (c->r > c->b ? c->r : c->b) : (c->g > c->b ? c->g : c->b);
+    f32 mn = c->r < c->g ? (c->r < c->b ? c->r : c->b) : (c->g < c->b ? c->g : c->b);
+    f32 ch = mx - mn;
+    /* hue 0.36 is 2.16 sixths round: green full, blue 0.16 of the way up from the least */
+    c->r = mn;
+    c->g = mn + ch;
+    c->b = mn + 0.16f * ch;
+}
+
+static int y_face_make(void)
+{
+    static u16 texels[YCOIN_SIZE * YCOIN_SIZE];
+    LibImageInfo info;
+    if (g_yFaceLive) return 1;
+    memset(&info, 0, sizeof info);
+    info.width = YCOIN_SIZE;
+    info.height = YCOIN_SIZE;
+    info.redBits = 5;
+    info.greenBits = 6;
+    info.blueBits = 5;
+    memset(&g_yFace, 0, sizeof g_yFace);
+    if (!Texture_CreateSurface(&g_yFace, &info, 0)) {
+        port_log("coop: no texture memory for the Y coin\n");
+        return 0;
+    }
+    y_face_texels(texels);
+    while (Pvr_TextureQueueBusy() != 0) {
+    }
+    kmLoadTexture((KMSURFACEDESC *)TEX_SURFACE(&g_yFace), texels);
+    g_yFaceLive = 1;
+    return 1;
+}
+
+static void y_face_free(void)
+{
+    if (!g_yFaceLive) return;
+    Texture_FreeSurface(&g_yFace);
+    g_yFaceLive = 0;
+}
+
+/* The X coin drawn again at (x, y) with the Y face and green sides; its own face and sides put back after. */
+static void draw_y_coin(s32 x, s32 y)
+{
+    MeshNode *marker = &g_menuMarkerNode.node.node;
+    LibAnimCtrl *ctrl = (LibAnimCtrl *)g_menuMarkerNode.ctrl;
+    MeshGroup *groups[2] = {NULL, NULL};
+    SpriteTexture *face = NULL;
+    Material *side = NULL;
+    MeshIter it;
+    int n = 0;
+    if (marker->mesh == NULL || ctrl == NULL || !y_face_make()) return;
+    MeshIter_Init(&it, marker->mesh);
+    if (it.polys_left != 0) {
+        do groups[n++] = it.group;
+        while (n < 2 && MeshIter_NextGroup(&it, (MeshPolyFn)Menu_NoPolyFn) != 0);
+    }
+    if (n < 2 || groups[0]->texture == NULL || groups[1]->texture != NULL || groups[1]->material == NULL) return;
+    face = groups[0]->texture;
+    side = groups[1]->material;
+    g_ySide = *side;
+    to_green(&g_ySide.color0);
+    to_green(&g_ySide.color1);
+    to_green(&g_ySide.color2);
+    groups[0]->texture = &g_yFace;
+    groups[1]->material = &g_ySide;
+    Menu_SetPerspective(x, y, 100, 90, 4000);
+    Vec3_SetAll(&marker->xform.pos, 0.0f);
+    Camera_SetOrbit(&marker->xform.pos, 10000, 0x7fff, 0, 40.0f);
+    Menu_SetupLight(0x5555);
+    MeshNode_DrawShared(marker, LIB_ANIM_POSE_BUF_JOINTS(ctrl->out));
+    groups[0]->texture = face;
+    groups[1]->material = side;
+}
+
 void Coop_MenuDrawFrontEnd(void)
 {
     int briefing = on_briefing(); /* the draw clears the screen bits it reads */
@@ -238,8 +387,11 @@ void Coop_MenuDrawFrontEnd(void)
         Menu_DrawShadowText("A JOIN, READY   B LEAVE   P1 A: START", 0, 1u, TEXTBOX_COLOR_DEFAULT,
                             TEXTBOX_COLOR_SHADOW, 1, 0.5f, 320.0f, 325.0f, 0.999f);
     } else if (briefing && g_pickedMission != NULL && port_coop_enabled()) {
-        Menu_DrawShadowText("Y  Co-op", 0, 0u, TEXTBOX_COLOR_DEFAULT, TEXTBOX_COLOR_SHADOW, 1, 0.5f, 260.0f, 445.0f,
+        draw_y_coin(200, 410); /* 40 below the X coin: a coin is taller than a line */
+        Menu_DrawShadowText("Y  Co-op", 0, 0u, TEXTBOX_COLOR_DEFAULT, TEXTBOX_COLOR_SHADOW, 1, 0.5f, 260.0f, 460.0f,
                             0.98999995f);
+    } else {
+        y_face_free();
     }
 }
 
