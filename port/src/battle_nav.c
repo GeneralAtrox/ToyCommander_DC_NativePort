@@ -34,7 +34,7 @@
 #define NAV_FINE_MAX 65536    /* fine lattice nodes of one layer */
 #define NAV_EDGE_MAX 262144   /* fine links of one layer */
 #define NAV_CELLS_MAX 131072  /* lattice cells over the grid, ground columns or air points (the spacing grows to fit) */
-#define NAV_AIR_TARGET 6000   /* air lattice points wanted over the ground map's area and height */
+#define NAV_AIR_TARGET 4000   /* air lattice points wanted over the ground map's area and height */
 #define NAV_NODE_MAX 1024     /* thinned nodes of one layer */
 #define NAV_LINK_MAX 8192
 #define NAV_SEED_TARGET 240   /* clusters wanted per layer: with doorway points, a few hundred nodes */
@@ -896,7 +896,7 @@ static void bake_ground(void)
     SpatialGrid *grid = g_world->mem.grid;
     LayerStats *st = &g_stats[NAV_GROUND];
     Lattice l;
-    f32 s = g_p.car_w * 0.75f;
+    f32 s = g_p.car_w;
     int i, n, tries;
     NavGraph g;
     double t0 = now_ms();
