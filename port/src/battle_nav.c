@@ -20,7 +20,9 @@
  * Spacings and clearances come from the arena's own vehicle bodies (the units of every lobby choice are in it).
  *
  * The rays are the game's: Grid_WalkRayCells over the world's grid and RigidBody_CastRay on each body, against the
- * solid scenery only (kind-5 static bodies that are active, as the game's own ray callbacks test them). The callback
+ * solid scenery only: kind-5 static bodies, and kind-8 targets (the arena's team buildings: cars hit them as they hit
+ * walls, so a map that left them out ran roads through them, arena 6's (-1716, 196, 637) one), active ones, as the
+ * game's own ray callbacks test them. The callback
  * here keeps its own list of bodies tested, so grid->stamp and every entity's grid_stamp are never touched. The ray
  * code keeps vectors in the emulated FPU registers (VecAcc_*, XMTRX), so they are saved before and put back after.
  *
@@ -383,10 +385,11 @@ static double now_ms(void)
 
 static u32 g_rays, g_insides;
 
-/* Solid scenery: a kind-5 static body a game ray would test (active, not halted). */
+/* Solid scenery: a kind-5 static body or a kind-8 target (a team's building) a game ray would test (active, not
+ * halted). */
 static int solid(const Entity *e)
 {
-    return e->desc != NULL && e->desc->kind == ENTITY_KIND_STATIC && e->body != NULL &&
+    return e->desc != NULL && (e->desc->kind == ENTITY_KIND_STATIC || e->desc->kind == ENTITY_KIND_TARGET) && e->body != NULL &&
            (e->state_flags & (ENTITY_STATE_HALTED | ENTITY_STATE_ACTIVE)) == ENTITY_STATE_ACTIVE;
 }
 
@@ -1342,7 +1345,7 @@ static void dump_statics(FILE *f)
         RigidBody *body;
         Box3 all;
         int n, j;
-        if (e == NULL || e->desc == NULL || e->desc->kind != ENTITY_KIND_STATIC) continue;
+        if (e == NULL || !solid(e) && (e->desc == NULL || e->desc->kind != ENTITY_KIND_STATIC)) continue; /* and targets */
         bodies++;
         body = e->body;
         if ((e->state_flags & (ENTITY_STATE_HALTED | ENTITY_STATE_ACTIVE)) != ENTITY_STATE_ACTIVE) idle++;
