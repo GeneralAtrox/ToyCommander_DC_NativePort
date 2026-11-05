@@ -31,8 +31,10 @@
  *
  * The switch: the battle options page's "Computer opponents" row (Off, 1..4), a fifth row this file adds to the match
  * setup screen (Menu_WaitChoice's count 4 -> 5, the row drawn after Menu_DrawMatchSetup's four). The game's own
- * Menu_HandleInput changes it with left and right, as it does the other rows' values. It is saved in the port's
- * settings as game.battle_bots and read back at start. --battle-bots N (0..4) overrides it, for tests. */
+ * Menu_HandleInput changes it with left and right, as it does the other rows' values. Its text follows the game's
+ * language (g_language, as the disc's text files do): "Off" is the game's own text 419 (the Active Environment
+ * row's), the label one of four. It is saved in the port's settings as game.battle_bots and read back at start.
+ * --battle-bots N (0..4) overrides it, for tests. */
 #include "game.h"
 #include "platform.h"
 #include "game_log.h"
@@ -1247,8 +1249,11 @@ s32 BattleAi_WaitChoice(u32 flags, s32 count, s32 *cursor)
 
 void BattleAi_DrawMatchSetup(void)
 {
+    /* the label in each of the disc's languages (LANGUAGE_ENGLISH, _FRENCH, _GERMAN, _SPANISH) */
+    static const char *const k_labels[4] = {"Computer opponents", "Adversaires ordinateur", "Computergegner",
+                                            "Rivales de la consola"};
     static const char *const k_values[BOT_MAX + 1] = {"Off", "1", "2", "3", "4"};
-    static const char k_label[] = "Computer opponents";
+    const char *k_label = k_labels[g_language >= 0 && g_language < 4 ? g_language : 0];
     const char *labels[BOT_MAX + 1];
     Menu_DrawMatchSetup();
     if (g_overlayButtonCount != 5) return;
@@ -1262,6 +1267,7 @@ void BattleAi_DrawMatchSetup(void)
         }
     }
     for (int i = 0; i <= BOT_MAX; i++) labels[i] = k_values[i];
+    if (g_textStrings[419] != NULL) labels[0] = g_textStrings[419]; /* the game's own "Off" (Active Environment's) */
     Menu_DrawOptionSelector(&g_menuBots, BOT_MAX + 1, labels, 4, 600.0f, 313.0f + ROW_STEP, 0.7f);
     g_menuBots = clamp_bots(g_menuBots);
     if (g_menuBots != g_menuSaved) {
