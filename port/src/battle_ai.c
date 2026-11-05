@@ -40,6 +40,7 @@
 #include "game_log.h"
 #include "battle_nav.h"
 #include "battle_ai.h"
+#include "game_fixes.h"
 
 #define BOT_MAX 4
 #define ROUTE_MAX 48
@@ -130,7 +131,7 @@ static u32 parse_u32(const char *v)
     return n;
 }
 
-static int g_parsed, g_override = -1, g_menuBots, g_menuSaved, g_trace, g_teleportFixes;
+static int g_parsed, g_override = -1, g_menuBots, g_menuSaved, g_trace;
 static u32 g_nextTrace;
 static u32 g_seed0 = 0x5eed7c01u, g_rng;
 static int g_seenBakes = -1;
@@ -1127,7 +1128,7 @@ static void summary(u32 now)
     }
     game_log_line("battle-ai: t %u pools events %d/%d projectiles %d/%d teleports-fixed %d", (unsigned)now,
                   (int)m->events.used, (int)m->events.capacity, (int)m->pool_a.used, (int)m->pool_a.capacity,
-                  g_teleportFixes);
+                  GameFix_ProjectileTeleports());
 }
 
 /* --battle-bots-trace: each bot's state and controls every second (tests). */
@@ -1275,56 +1276,4 @@ void BattleAi_DrawMatchSetup(void)
         port_setting_set_int("game.battle_bots", g_menuBots);
         game_log_line("battle-ai: menu computer opponents %d", g_menuBots);
     }
-}
-
-/* ---- The original game's projectile teleport ----
- * Projectile_UpdateZones (8c045faa) teleports a projectile by copying the zone's Transform (0x30 bytes) to
- * &p->xform.pos (p + 0x24) instead of &p->xform, as the original's code does (its matched C: a 0x30-byte copy to
- * p + 0x24). That moves the projectile to (rot row 0) and overwrites its mesh, shapes and points words; the
- * GridNode_Update that follows then fails MeshNode_ComputeBoundingBox's assertion ("ComputeBoundingBox no collision
- * in this object") and the game stops. Bodies teleport correctly (8c046402 copies to &body->xform). With bots on,
- * missiles go through teleport zones (arenas 3, 4 and 5), so the bots' runs repair the copy: inside
- * Projectile_UpdateZones the projectile's words 0x30..0x53 are kept, and when GridNode_Update sees them changed
- * the zone's Transform is moved to p->xform, the words are put back, prev_pos follows and the launch velocity is
- * turned to the new heading (same length), all before the teleport's sound and effect read p->xform. Only with
- * bots on: with them off the game's behaviour is unchanged. */
-static Projectile *g_zoneProj;
-static u8 g_zoneKeep[0x24];
-
-s32 BattleAi_ProjectileZones(Projectile *p)
-{
-    s32 r;
-    if (BattleAi_Count() <= 0) return Projectile_UpdateZones(p);
-    for (int k = 0; k < 0x24; k++) g_zoneKeep[k] = ((const u8 *)p)[0x30 + k];
-    g_zoneProj = p;
-    r = Projectile_UpdateZones(p);
-    g_zoneProj = NULL;
-    return r;
-}
-
-s32 BattleAi_GridUpdate(GridNode *node)
-{
-    Projectile *p = g_zoneProj;
-    if (p != NULL && node == &p->grid) {
-        u8 *w = (u8 *)p;
-        int changed = 0;
-        for (int k = 0; k < 0x24; k++) changed |= w[0x30 + k] != g_zoneKeep[k];
-        if (changed) {
-            Transform t;
-            Vec3 dir;
-            u8 *tb = (u8 *)&t;
-            for (int k = 0; k < (int)sizeof t; k++) tb[k] = w[0x24 + k];
-            for (int k = 0; k < 0x24; k++) w[0x30 + k] = g_zoneKeep[k];
-            p->xform = t;
-            p->prev_pos = t.pos;
-            if ((p->flags & PROJECTILE_DYNAMICS) != 0) {
-                const Vec3 *v = &p->dyn.velocity;
-                dir.x = 0.0f, dir.y = 0.0f, dir.z = sh4_fsqrt_rm(v->x * v->x + v->y * v->y + v->z * v->z);
-                Mat3_MulVec3(&p->dyn.velocity, &p->xform.rot, &dir);
-            }
-            g_zoneProj = NULL;
-            g_teleportFixes++;
-        }
-    }
-    return GridNode_Update(node);
 }

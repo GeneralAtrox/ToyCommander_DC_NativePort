@@ -13,7 +13,8 @@
   "game_o2": true,
   "sources": ["src/hw.c", "src/display_hw.c", "src/frame_interp.c", "src/frame_blend.c", "src/frame_blend_math.c",
               "src/widescreen.c", "src/scene_start.c", "src/movie_copy.c",
-              "src/coop.c", "src/right_stick.c", "src/battle_nav.c", "src/battle_ai.c"],
+              "src/coop.c", "src/right_stick.c", "src/battle_nav.c", "src/battle_ai.c",
+              "src/game_fixes.c"],
   "wrap": {"8c01937c": "FrameInterp_DrawViewports", "8c03ec88": "FrameBlend_UpdateCamera",
            "8c027dba": "FrameInterp_UseShared",
            "8c060f04": "Widescreen_ApplyProjection",
@@ -36,7 +37,7 @@
            "8c025bd8": "Coop_SceneFinish",
            "8c0431de": "BattleNav_ScriptsStartAll",
            "8c03767e": "BattleAi_StepPhysics",
-           "8c045faa": "BattleAi_ProjectileZones", "8c04472a": "BattleAi_GridUpdate",
+           "8c045faa": "GameFix_ProjectileZones", "8c04472a": "GameFix_GridUpdate",
            "8c0234da": "BattleAi_WaitChoice", "8c02d368": "BattleAi_DrawMatchSetup"},
   "hardware": {
     "8c049e1c": "SoundRam_Write", "8c04a0f2": "Sound_InitDriver", "8c04e8ce": "Sys_Init", "8c04e9e0": "Sys_Shutdown",
