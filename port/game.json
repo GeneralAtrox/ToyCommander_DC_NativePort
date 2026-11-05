@@ -35,7 +35,8 @@
            "8c022e04": "Coop_LevelRecordResult",
            "8c025bd8": "Coop_SceneFinish",
            "8c0431de": "BattleNav_ScriptsStartAll",
-           "8c03767e": "BattleAi_StepPhysics"},
+           "8c03767e": "BattleAi_StepPhysics",
+           "8c045faa": "BattleAi_ProjectileZones", "8c04472a": "BattleAi_GridUpdate"},
   "hardware": {
     "8c049e1c": "SoundRam_Write", "8c04a0f2": "Sound_InitDriver", "8c04e8ce": "Sys_Init", "8c04e9e0": "Sys_Shutdown",
     "8c04edec": "Mem_Fill", "8c04eed8": "Mem_Zero", "8c04efa8": "Mem_Copy", "8c04f090": "Mem_CopyBlocks32",
