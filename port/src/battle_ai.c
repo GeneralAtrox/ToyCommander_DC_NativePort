@@ -1,0 +1,1279 @@
+/* Toy Commander's battle mode: computer opponents ("bots"), .work\battle-ai\DESIGN.md. Off unless asked for.
+ *
+ * A bot borrows a vehicle the arena already holds: every arena has 27 units per player slot (one per lobby choice), and
+ * the slots no one joined keep theirs halted. Bot i takes a unit of a free slot (ground, plane, helicopter in turn,
+ * the unit picked by the bots' own seeded generator), a team no human uses, and the arena's own spawn and respawn
+ * locators of that unit. It ends the unit's waiting script, so the arena's scripts no longer drive it, and drives it
+ * from here:
+ *
+ *   World_StepPhysics (8c03767e)  wrapped: before the game's physics substeps (Units_ControlListB reads the inputs),
+ *                                 each bot writes its unit's steer, pitch and track throttle (meter_shown 0, so
+ *                                 Unit_ApplyTrackThrottle ramps the throttle as it does for track-driven units).
+ *
+ * The brain, per bot, every game tick: Roam (a far node of its route map), Get pickup (low health or ammo), Engage
+ * (the nearest enemy in sight; aim with the game's Unit_SteerToward, fire guns and secondaries the way the player's
+ * fire functions do), Evade (low health, an enemy close), Unstuck (no progress for 2 s: reverse and turn, or climb).
+ * Routes come from battle_nav.c's maps, one search at a time across the bots and spread over game ticks (at most
+ * PLAN_CASTS body ray casts a tick, so a long route never makes one tick slow); short feeler rays steer around what
+ * is close. Aircraft lead their target (its speed from its last two positions). A plane attacks in passes: a run at
+ * the target with its guns, then straight on and up (extend) until it is well past, then a turn back for the next
+ * run, rather than circling over the target. Missiles home through the game's own Projectile_Spawn: a bot's unit is
+ * not a player's (no ENTITY_STATE_PLAYER), so Projectile_SetLockPlayer keeps the homing.
+ *
+ * Death: a bot's health reaching 0 starts the arena's own death script on it (the one the arena gives each spawned
+ * human unit in var[84]), so Deathmatch scoring, the kill table and the wreck are the game's: the attacker's team scores.
+ * A bot kill of a human runs the human's own death script, which credits the bot's team. 3 s later (once the script
+ * has halted the wreck) the bot respawns at one of its respawn locators with no unit within 200.
+ *
+ * Deterministic: the bots' own xorshift generator, seeded from a constant (or --battle-bots-seed) and the arena, never
+ * rand() or the clock; every bot state changes only here, in the game tick. With --battle-bots 0 (the default) the
+ * wrapper only calls World_StepPhysics.
+ *
+ * The switch: the battle options page's "Computer opponents" row (Off, 1..4), a fifth row this file adds to the match
+ * setup screen (Menu_WaitChoice's count 4 -> 5, the row drawn after Menu_DrawMatchSetup's four). The game's own
+ * Menu_HandleInput changes it with left and right, as it does the other rows' values. Its text follows the game's
+ * language (g_language, as the disc's text files do): "Off" is the game's own text 419 (the Active Environment
+ * row's), the label one of four. It is saved in the port's settings as game.battle_bots and read back at start.
+ * --battle-bots N (0..4) overrides it, for tests. */
+#include "game.h"
+#include "platform.h"
+#include "game_log.h"
+#include "battle_nav.h"
+#include "battle_ai.h"
+#include "game_fixes.h"
+
+#define BOT_MAX 4
+#define ROUTE_MAX 48
+#define SAMPLES 7          /* position samples every 500 ms: 3 s */
+#define IDS_MAX 2048
+#define SCAN_MS 250
+#define PLAN_MS 1000
+#define RESPAWN_MS 3000
+#define RESPAWN_MAX_MS 10000
+#define RELAX_MS 5000       /* after this long without a free locator, any will do */
+#define UNSTUCK_AFTER_MS 2000
+#define UNSTUCK_MS 1500
+#define STUCK_RESPAWN_MS 12000
+#define SUMMARY_MS 30000
+#define SIGHT 3500.0f
+#define GUN_RANGE 3000.0f
+#define LAUNCH_MS 1500
+#define SPAWN_CLEAR 200.0f
+#define PICKUP_MS 20000     /* a pickup not reached in this long is given up for as long */
+#define AMMO_NEAR 1200.0f   /* with a target in sight, ammo is fetched only from this near */
+#define TRIP_SPOT 600.0f    /* Unstuck trips this close to the last one, within TRIP_MS, are one spot (a corner, */
+#define TRIP_MS 25000       /* or a wall it slides along) */
+#define PLAN_CASTS 150      /* body ray casts the route search may spend in one game tick */
+#define LEAD_MAX_MS 600     /* an aircraft leads its target by up to this long */
+#define PASS_EXTEND_MS 4000 /* a plane's pass: straight on and up for this long at most, */
+#define PASS_CLEAR 1500.0f  /* or until this far (across) from the target, */
+#define PASS_TURN_MS 6000   /* then turns back for at most this long */
+
+enum { ST_DEAD, ST_ROAM, ST_PICKUP, ST_ENGAGE, ST_EVADE, ST_UNSTUCK };
+enum { PASS_RUN, PASS_EXTEND, PASS_TURN }; /* a plane's attack pass */
+static const char *const k_states[] = {"dead", "roam", "pickup", "engage", "evade", "unstuck"};
+
+typedef struct Bot {
+    Entity *e;
+    s32 id;
+    int slot, team, kind, layer;
+    int state, alive, pending;
+    u32 state_until, died_at, wait_from;
+    float goal[3];
+    int has_goal;
+    float route[ROUTE_MAX][3];
+    int route_n, route_i;
+    u32 next_plan;
+    s32 target;
+    float target_d;
+    u32 next_scan, next_launch;
+    float samples[SAMPLES][3]; /* [0] newest */
+    int sample_n;
+    u32 next_sample, last_move, unstuck_ok;
+    int turn_sign;
+    Entity *pickup, *skip_pickup;
+    u32 skip_until, fail_until;
+    s32 eng_target, eng_hp, ignore; /* the target engaged, its health when last hurt; one given up on */
+    u32 eng_since, ignore_until;
+    int shots, launches;
+    int kills, teamkills, deaths, trips, stuck_respawns, plans, plan_fails, aimed, fail_run;
+    u32 stuck_ms, pickup_since, fire_start, last_shot;
+    s32 dealt;
+    float trip_pos[3];
+    u32 trip_at;
+    int trip_repeat;
+    int pass;                  /* PASS_*: the plane's attack pass */
+    u32 pass_until;
+    float pass_dir[3];
+    s32 seen_id;               /* the target last seen, where and when: its speed (units per ms) for leading it */
+    float seen_pos[3], tvel[3];
+    u32 seen_at;
+    u32 open_at; /* an aircraft's way to its route point: when it was last tested, for which point, and open */
+    float open_aim[3];
+    int open_ok;
+} Bot;
+
+static float sq(float x) { return x > 0.0f ? sh4_fsqrt_rm(x) : 0.0f; }
+
+/* A number in decimal or 0x hex (game.h declares atoi but not strtoul). */
+static u32 parse_u32(const char *v)
+{
+    u32 n = 0;
+    if (v[0] == '0' && (v[1] == 'x' || v[1] == 'X')) {
+        for (v += 2; *v; v++) {
+            int d = *v >= '0' && *v <= '9' ? *v - '0' : *v >= 'a' && *v <= 'f' ? *v - 'a' + 10 : *v >= 'A' && *v <= 'F' ? *v - 'A' + 10 : -1;
+            if (d < 0) break;
+            n = n * 16u + (u32)d;
+        }
+        return n;
+    }
+    for (; *v >= '0' && *v <= '9'; v++) n = n * 10u + (u32)(*v - '0');
+    return n;
+}
+
+static int g_parsed, g_override = -1, g_menuBots, g_menuSaved, g_trace;
+static u32 g_nextTrace;
+static u32 g_seed0 = 0x5eed7c01u, g_rng;
+static int g_seenBakes = -1;
+static Bot g_bots[BOT_MAX];
+static int g_botCount;
+static s32 g_deathScript;
+static u8 g_wasAlive[IDS_MAX];
+static s32 g_lastHp[IDS_MAX];
+#define BAD_MAX 16
+static float g_bad[BAD_MAX][3]; /* ground spots where a bot kept getting stuck: goals and routes keep away */
+static int g_badCount;
+
+static int near_bad(const float *p, float r)
+{
+    for (int i = 0; i < g_badCount; i++) {
+        float x = p[0] - g_bad[i][0], y = p[1] - g_bad[i][1], z = p[2] - g_bad[i][2];
+        if (x * x + y * y + z * z < r * r) return 1;
+    }
+    return 0;
+}
+
+static void add_bad(const float *p)
+{
+    if (near_bad(p, 150.0f)) return;
+    if (g_badCount < BAD_MAX) g_badCount++;
+    for (int i = g_badCount - 1; i > 0; i--) g_bad[i][0] = g_bad[i - 1][0], g_bad[i][1] = g_bad[i - 1][1], g_bad[i][2] = g_bad[i - 1][2];
+    g_bad[0][0] = p[0], g_bad[0][1] = p[1], g_bad[0][2] = p[2];
+}
+static u32 g_nextSummary;
+static int g_planBot = -1;            /* the bot whose route search is under way (-1: none) */
+static float g_planGoal[3];             /* its goal when it started */
+static float g_planRoute[ROUTE_MAX][3]; /* the search's result */
+extern int g_prof_on;                   /* the kit's profiler (--prof on): time lines in the log, nothing else */
+#define PICK_MAX 128
+static Entity *g_pickEnt[PICK_MAX];     /* the ground map part each pickup is in (pickups stay put), once per arena */
+static int g_pickPart[PICK_MAX], g_pickCount;
+
+static int clamp_bots(int n) { return n < 0 ? 0 : n > BOT_MAX ? BOT_MAX : n; }
+
+/* The bots asked for: --battle-bots when given, else the menu's choice (saved as game.battle_bots; a run that reads no
+ * settings, such as a headless one, starts at 0). */
+int BattleAi_Count(void)
+{
+    if (!g_parsed) {
+        const char *v = host_arg("--battle-bots"), *s = host_arg("--battle-bots-seed");
+        g_parsed = 1;
+        if (v != NULL) g_override = clamp_bots(atoi(v));
+        g_menuBots = g_menuSaved = clamp_bots(port_setting_get_int("game.battle_bots", 0));
+        if (s != NULL) g_seed0 = parse_u32(s);
+        g_trace = host_arg("--battle-bots-trace") != NULL;
+    }
+    return g_override >= 0 ? g_override : g_menuBots;
+}
+
+static u32 rnd(void)
+{
+    u32 x = g_rng;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    return g_rng = x;
+}
+
+static int rnd_n(int n) { return n > 0 ? (int)(rnd() % (u32)n) : 0; }
+
+/* ---- Small helpers ---- */
+
+static s32 var_at(const Entity *e, int off) { return *(const s32 *)(e->vars + off); }
+
+static int is_unit(const Entity *e)
+{
+    return e != NULL && e->desc != NULL && e->desc->kind >= 10 && e->desc->kind <= 12 && e->body != NULL &&
+           e->ext.base != NULL;
+}
+
+static Entity *entity_at(s32 id)
+{
+    if (id <= 0 || id > WORLD_ENTITY_COUNT(g_world)) return NULL;
+    return g_world->entities[id - 1];
+}
+
+static int live(const Entity *e)
+{
+    return is_unit(e) && (e->state_flags & (ENTITY_STATE_HALTED | ENTITY_STATE_ACTIVE)) == ENTITY_STATE_ACTIVE &&
+           e->ext.unit->health > 0;
+}
+
+static void pos_of(const Entity *e, float p[3])
+{
+    const Vec3 *v = &e->body->xform.pos;
+    p[0] = v->x, p[1] = v->y, p[2] = v->z;
+}
+
+static void fwd_of(const Entity *e, float f[3])
+{
+    const Mat3 *m = &e->body->xform.rot;
+    f[0] = m->row[0].z, f[1] = m->row[1].z, f[2] = m->row[2].z;
+}
+
+static float dist3(const float *a, const float *b)
+{
+    float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
+    return sq(x * x + y * y + z * z);
+}
+
+static float distxz(const float *a, const float *b)
+{
+    float x = a[0] - b[0], z = a[2] - b[2];
+    return sq(x * x + z * z);
+}
+
+/* dir rotated about the vertical by deg degrees (0, 35, 60, 90 or 100 either way), flattened and normalised. */
+static void turn_xz(const float *dir, float deg, float *out)
+{
+    float a = deg < 0.0f ? -deg : deg, c, s, x = dir[0], z = dir[2], len;
+    if (a < 1.0f) c = 1.0f, s = 0.0f;
+    else if (a < 40.0f) c = 0.819152f, s = 0.573576f;
+    else if (a < 70.0f) c = 0.5f, s = 0.866025f;
+    else if (a < 95.0f) c = 0.0f, s = 1.0f;
+    else c = -0.173648f, s = 0.984808f;
+    if (deg < 0.0f) s = -s;
+    out[0] = x * c - z * s, out[1] = 0.0f, out[2] = x * s + z * c;
+    len = sq(out[0] * out[0] + out[2] * out[2]);
+    if (len > 1e-6f) out[0] /= len, out[2] /= len;
+}
+
+static float eye_h(const Bot *b) { return b->layer == NAV_GROUND ? 33.0f : 0.0f; }
+
+static int sight(const float *a, const float *b)
+{
+    float pa[3] = {a[0], a[1] + 30.0f, a[2]}, pb[3] = {b[0], b[1] + 30.0f, b[2]};
+    return !BattleNav_Ray(pa, pb, NULL);
+}
+
+static Bot *bot_of(s32 id)
+{
+    for (int i = 0; i < g_botCount; i++) {
+        if (g_bots[i].id == id) return &g_bots[i];
+    }
+    return NULL;
+}
+
+/* ---- Script threads ---- */
+
+/* Ends the unit's main script thread (and its children) through the thread's own end section. */
+static void end_thread(Entity *e)
+{
+    s32 t = ENTITY_SCRIPT_THREAD(e);
+    if (t >= 0 && g_slotPool != NULL && t < g_slotPool->capacity) {
+        ScriptThread *th = (ScriptThread *)(g_slotPool->items + t * SLOT_ITEM_SIZE);
+        if (th->flags != 0 && th->entity_id == (s32)e->value_84 && th->end != NULL) {
+            s32 was = g_currentEntityId;
+            g_currentEntityId = (s32)e->value_84;
+            (void)Script_Run(th->end, t);
+            g_currentEntityId = was;
+        }
+    }
+    ENTITY_SCRIPT_THREAD(e) = -1;
+}
+
+/* The arena's death script: what a spawned human unit has in var[84]. */
+static void find_death_script(void)
+{
+    for (s32 i = 0; i < WORLD_ENTITY_COUNT(g_world) && i < IDS_MAX; i++) {
+        Entity *e = g_world->entities[i];
+        s32 p;
+        if (!is_unit(e) || bot_of((s32)e->value_84) != NULL) continue;
+        p = e->ext.unit->player_index_init;
+        if (p < 0 || p > 3 || g_playerSetups[p].state != 3 || (e->state_flags & ENTITY_STATE_HALTED)) continue;
+        if (var_at(e, 84) > 0) {
+            g_deathScript = var_at(e, 84);
+            game_log_line("battle-ai: death script %d (from unit %d)", (int)g_deathScript, (int)e->value_84);
+            return;
+        }
+    }
+}
+
+/* ---- Spawning ---- */
+
+static int unit_near(const float *p, float r, const Entity *self)
+{
+    for (s32 i = 0; i < WORLD_ENTITY_COUNT(g_world); i++) {
+        Entity *e = g_world->entities[i];
+        float q[3];
+        if (e == self || !live(e)) continue;
+        pos_of(e, q);
+        if (dist3(p, q) < r) return 1;
+    }
+    return 0;
+}
+
+static s32 pick_locator(Bot *b, int relax)
+{
+    s32 c[6];
+    int n = 0, start, i;
+    s32 g = var_at(b->e, 444 + 4 * b->team);
+    if (g > 0) c[n++] = g;
+    for (i = 0; i < 5; i++) {
+        s32 v = var_at(b->e, 488 + 4 * i);
+        if (v > 0) c[n++] = v;
+    }
+    if (n == 0) return 0;
+    start = rnd_n(n);
+    for (i = 0; i < n; i++) {
+        s32 id = c[(start + i) % n];
+        const Vec3 *lp = &World_GetLocator(id)->pos;
+        float p[3] = {lp->x, lp->y, lp->z};
+        if (!relax) {
+            if (b->layer == NAV_GROUND && BattleNav_Part(NAV_GROUND, p) != BattleNav_MainPart(NAV_GROUND)) continue;
+            if (unit_near(p, SPAWN_CLEAR, b->e)) continue;
+        }
+        return id;
+    }
+    return relax ? c[start] : 0;
+}
+
+static void reset_motion(Bot *b, u32 now)
+{
+    b->route_n = b->route_i = 0;
+    b->has_goal = 0;
+    b->next_plan = now;
+    b->target = 0;
+    b->next_scan = now + (u32)(b - g_bots) * (SCAN_MS / BOT_MAX); /* the bots' scans in turn, not all in one tick */
+    b->sample_n = 0;
+    b->next_sample = now;
+    b->last_move = now;
+    b->unstuck_ok = now + UNSTUCK_AFTER_MS;
+    b->trip_repeat = 0;
+    b->fail_run = 0;
+    b->fire_start = 0;
+}
+
+static int spawn(Bot *b, u32 now)
+{
+    Entity *e = b->e;
+    UnitExt *u = e->ext.unit;
+    const s32 *ext = (const s32 *)e->ext.base;
+    s32 id = b->id, was = g_currentEntityId, loc = pick_locator(b, now - b->wait_from >= RELAX_MS);
+    if (loc == 0) return 0;
+    end_thread(e);
+    g_currentEntityId = id;
+    Entity_ResumeById(id);
+    Unit_ResetById(id);
+    Entity_SetValue124(id, (u32)b->team);
+    Entity_SetPosToLocator(id, loc);
+    Entity_ResetRot(id, ext[3], (s32)(rnd() & 0xffffu), ext[5]);
+    Unit_SetThrottleById(id, 0.0f);
+    Entity_SetValue158(id, 1); /* no pad rumbles for it */
+    Entity_SetValue150(id, 1);
+    Entity_SetBlocking(id, 1);
+    Entity_SetActive(id, 1);
+    g_currentEntityId = was;
+    u->meter_shown = 0;
+    u->track_throttle = 0.0f;
+    e->state_flags |= ENTITY_STATE_HALTED_A; /* steered: Unit_ApplyTrackThrottle ramps its throttle */
+    b->alive = 1, b->pending = 0, b->state = ST_ROAM;
+    reset_motion(b, now);
+    game_log_line("battle-ai: bot %d spawns unit %d kind %d team %d at locator %d", (int)(b - g_bots), (int)id,
+                  b->kind, b->team, (int)loc);
+    return 1;
+}
+
+static void die(Bot *b, u32 now)
+{
+    Entity *e = b->e;
+    s32 s = g_deathScript > 0 ? g_deathScript : var_at(e, 84), was = g_currentEntityId, t;
+    b->alive = 0, b->state = ST_DEAD, b->died_at = now, b->deaths++;
+    game_log_line("battle-ai: bot %d dies, attacker %d", (int)(b - g_bots), (int)Entity_GetAttackerId(b->id));
+    end_thread(e);
+    if (s <= 0) {
+        Entity_HaltById(b->id);
+        return;
+    }
+    g_currentEntityId = b->id;
+    t = Script_StartThread(b->id, s, SCRIPT_NO_THREAD, SCRIPT_START_CHILD);
+    g_currentEntityId = was;
+    if (ENTITY_SCRIPT_THREAD(e) < 0 && t >= 0 && t < g_slotPool->capacity) {
+        ScriptThread *th = (ScriptThread *)(g_slotPool->items + t * SLOT_ITEM_SIZE);
+        if (th->flags != 0 && th->entity_id == b->id) ENTITY_SCRIPT_THREAD(e) = t;
+    }
+}
+
+/* ---- Setup, once per arena ---- */
+
+static void setup(u32 now)
+{
+    int members[4] = {0, 0, 0, 0}, freeSlots[4], nfree = 0, count = BattleAi_Count(), i, p;
+    static u8 taken[IDS_MAX];
+    static Bot zero;
+    for (i = 0; i < BOT_MAX; i++) g_bots[i] = zero;
+    for (i = 0; i < IDS_MAX; i++) taken[i] = 0;
+    g_botCount = 0;
+    g_badCount = 0;
+    g_planBot = -1;
+    g_pickCount = 0;
+    g_deathScript = 0;
+    g_rng = g_seed0 ^ ((u32)(g_matchLevelChoice + 1) * 0x9e3779b9u);
+    if (g_rng == 0) g_rng = 1;
+    for (p = 0; p < 4; p++) {
+        if (g_playerSetups[p].state == 3) members[g_playerSetups[p].team & 3]++;
+        else freeSlots[nfree++] = p;
+    }
+    if (nfree == 0) {
+        game_log_line("battle-ai: no free player slot, no bots");
+        return;
+    }
+    for (i = 0; i < count; i++) {
+        Bot *b = &g_bots[g_botCount];
+        int want = 10 + i % 3, slot = freeSlots[i % nfree], n = 0, pass, team = 0;
+        s32 ids[64];
+        for (pass = 0; pass < 2 && n == 0; pass++) {
+            for (s32 k = 0; k < WORLD_ENTITY_COUNT(g_world) && k < IDS_MAX && n < 64; k++) {
+                Entity *e = g_world->entities[k];
+                if (!is_unit(e) || taken[k] || e->ext.unit->player_index_init != slot) continue;
+                if (pass == 0 && e->desc->kind != want) continue;
+                ids[n++] = k + 1;
+            }
+        }
+        if (n == 0) continue;
+        b->id = ids[rnd_n(n)];
+        taken[b->id - 1] = 1;
+        b->e = entity_at(b->id);
+        b->slot = slot;
+        for (p = 1; p < 4; p++) { /* each bot joins the smallest team, the lowest number of equals */
+            if (members[p] < members[team]) team = p;
+        }
+        members[team]++;
+        b->team = team;
+        b->kind = b->e->desc->kind;
+        b->layer = b->kind == 10 ? NAV_GROUND : NAV_AIR;
+        b->turn_sign = (i & 1) ? -1 : 1;
+        b->pending = 1;
+        b->wait_from = now;
+        g_botCount++;
+        game_log_line("battle-ai: bot %d takes unit %d (slot %d, kind %d, team %d)", i, (int)b->id, slot, b->kind,
+                      b->team);
+    }
+    for (i = 0; i < WORLD_ENTITY_COUNT(g_world) && i < IDS_MAX; i++) {
+        Entity *e = g_world->entities[i];
+        g_wasAlive[i] = (u8)(is_unit(e) && e->ext.unit->health > 0);
+        g_lastHp[i] = is_unit(e) ? e->ext.unit->health : 0;
+    }
+    g_nextSummary = now + SUMMARY_MS;
+    game_log_line("battle-ai: arena %d, %d bots, seed %08x", (int)g_matchLevelChoice + 1, g_botCount, (unsigned)g_rng);
+}
+
+/* ---- Kills ---- */
+
+static void track_kills(void)
+{
+    for (s32 i = 0; i < WORLD_ENTITY_COUNT(g_world) && i < IDS_MAX; i++) {
+        Entity *e = g_world->entities[i];
+        int alive;
+        if (!is_unit(e)) continue;
+        alive = e->ext.unit->health > 0;
+        if (e->ext.unit->health < g_lastHp[i]) { /* the damage each bot deals, by the game's own attacker record */
+            Bot *db = bot_of(Entity_GetAttackerId(i + 1));
+            if (db != NULL && db->id != i + 1) db->dealt += g_lastHp[i] - e->ext.unit->health;
+        }
+        g_lastHp[i] = e->ext.unit->health;
+        if (g_wasAlive[i] && !alive) {
+            s32 a = Entity_GetAttackerId(i + 1);
+            Bot *ab = bot_of(a);
+            Entity *ae = entity_at(a);
+            if (ab != NULL) {
+                if (a == i + 1 || (is_unit(ae) && ae->ext.unit->team == e->ext.unit->team)) ab->teamkills++;
+                else ab->kills++;
+            }
+            game_log_line("battle-ai: unit %d (team %d) killed by %d", (int)(i + 1), (int)e->ext.unit->team, (int)a);
+        }
+        g_wasAlive[i] = (u8)alive;
+    }
+}
+
+/* ---- Goals and routes ---- */
+
+/* The map part a point is in: the bot's own position's, or the main part's when it is in none. */
+static int part_at(Bot *b, const float *pos)
+{
+    int part = BattleNav_Part(b->layer, pos);
+    return part >= 0 ? part : BattleNav_MainPart(b->layer);
+}
+
+/* A random node of the part given, at least min_d from pos. */
+static int random_node(Bot *b, const float *pos, int part, float min_d, float *out)
+{
+    int n = BattleNav_NodeCount(b->layer), tries;
+    float p[3];
+    if (n <= 0) return 0;
+    for (tries = 0; tries < 24; tries++) {
+        int k = rnd_n(n), pk = BattleNav_Node(b->layer, k, p);
+        if ((part < 0 || pk == part) && dist3(p, pos) >= min_d && !(b->layer == NAV_GROUND && near_bad(p, 700.0f))) {
+            out[0] = p[0], out[1] = p[1], out[2] = p[2];
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int far_node(Bot *b, const float *pos, const float *threat, float *out)
+{
+    float best = -1.0f, p[3];
+    int found = 0, part = part_at(b, pos);
+    for (int k = 0; k < 8; k++) {
+        if (!random_node(b, pos, part, 600.0f, p)) continue;
+        if (dist3(p, threat) > best) best = dist3(p, threat), out[0] = p[0], out[1] = p[1], out[2] = p[2], found = 1;
+    }
+    return found;
+}
+
+static int out_of_ammo(const UnitExt *u)
+{
+    for (int k = 1; k < 3; k++) {
+        if (u->slots[k].enabled != NULL && u->slots[k].ammo > 0) return 0;
+    }
+    return 1;
+}
+
+static int pickup_part(Entity *p, const float *q)
+{
+    for (int i = 0; i < g_pickCount; i++) {
+        if (g_pickEnt[i] == p) return g_pickPart[i];
+    }
+    if (g_pickCount == PICK_MAX) return BattleNav_Part(NAV_GROUND, q);
+    g_pickEnt[g_pickCount] = p;
+    return g_pickPart[g_pickCount++] = BattleNav_Part(NAV_GROUND, q);
+}
+
+static int find_pickup(Bot *b, const float *pos, int want_health, float range, float *out, u32 now)
+{
+    float best = range;
+    int found = 0, part = -2; /* the bot's ground part, found when a pickup needs it */
+    Entity *p = g_world->pickups;
+    while (p != NULL) {
+        PickupExt *x = ENTITY_PICKUP_EXT(p);
+        if ((p->state_flags & ENTITY_STATE_HALTED) == 0 && x->respawn_time == 0 && p->body != NULL &&
+            !(p == b->skip_pickup && now < b->skip_until)) {
+            int useful = want_health ? x->type == PICKUP_HEALTH
+                                     : (x->type >= PICKUP_MAIN_LEVEL && x->type <= PICKUP_AMMO3);
+            const Vec3 *v = &((const Transform *)p->body)->pos;
+            float q[3] = {v->x, v->y, v->z};
+            if (useful && dist3(q, pos) < best && b->layer == NAV_GROUND && part == -2) part = BattleNav_Part(NAV_GROUND, pos);
+            if (useful && dist3(q, pos) < best && (part < 0 || pickup_part(p, q) == part)) {
+                best = dist3(q, pos), out[0] = q[0], out[1] = q[1], out[2] = q[2], found = 1, b->pickup = p;
+            }
+        }
+        p = x->next;
+    }
+    return found;
+}
+
+static void set_goal(Bot *b, const float *g, u32 now)
+{
+    b->goal[0] = g[0], b->goal[1] = g[1], b->goal[2] = g[2];
+    b->has_goal = 1;
+    b->route_n = b->route_i = 0;
+    b->next_plan = now;
+}
+
+static void give_up_pickup(Bot *b, u32 now)
+{
+    b->skip_pickup = b->pickup, b->skip_until = now + PICKUP_MS;
+    b->state = ST_ROAM, b->has_goal = 0, b->route_n = 0;
+}
+
+/* Starts the bot's route search (the one search under way, worked on in update() each tick). */
+static void plan_start(Bot *b, const float *pos, u32 now)
+{
+    BattleNav_PathBegin(b->layer, pos, b->goal);
+    g_planBot = (int)(b - g_bots);
+    g_planGoal[0] = b->goal[0], g_planGoal[1] = b->goal[1], g_planGoal[2] = b->goal[2];
+    b->next_plan = now + 0x40000000u; /* until it ends */
+    b->plans++;
+}
+
+/* The search ended with n route points (or -1): the bot's new route, unless its goal changed meanwhile (then it
+ * plans again). */
+static void plan_end(Bot *b, int n, u32 now)
+{
+    float pos[3];
+    g_planBot = -1;
+    if (!b->alive || !b->has_goal || b->goal[0] != g_planGoal[0] || b->goal[1] != g_planGoal[1] || b->goal[2] != g_planGoal[2]) {
+        b->next_plan = now;
+        return;
+    }
+    pos_of(b->e, pos);
+    b->route_i = 0;
+    if (n <= 0) {
+        b->plan_fails++;
+        b->fail_run++;
+        b->route_n = 0;
+        b->has_goal = 0;
+        b->fail_until = now + 500;
+        if (b->state == ST_PICKUP) give_up_pickup(b, now); /* not reachable from here: no retrying it */
+        return;
+    }
+    if (b->layer == NAV_GROUND) {
+        for (int i = 0; i < n; i++) { /* a route through a spot where bots get stuck: another goal */
+            if (dist3(pos, g_planRoute[i]) > 300.0f && near_bad(g_planRoute[i], 250.0f)) {
+                b->route_n = 0, b->has_goal = 0, b->fail_until = now + 250;
+                if (b->state == ST_PICKUP) give_up_pickup(b, now);
+                return;
+            }
+        }
+    }
+    for (int i = 0; i < n; i++) b->route[i][0] = g_planRoute[i][0], b->route[i][1] = g_planRoute[i][1], b->route[i][2] = g_planRoute[i][2];
+    b->route_n = n;
+    b->fail_run = 0;
+    b->next_plan = now + PLAN_MS + (u32)((b - g_bots) * 137 % 400);
+}
+
+/* A route point is passed: a car within reach of it across; an aircraft within reach, or over or under it within
+ * twice that (the feelers keep a helicopter off a low point, and it circled one for 40 s in arena 6). */
+static int passed(const Bot *b, const float *pos, const float *p, float reach)
+{
+    float dy = pos[1] - p[1];
+    if (b->layer == NAV_GROUND) return distxz(pos, p) < reach;
+    return dist3(pos, p) < reach || (distxz(pos, p) < reach * 0.75f && dy * dy < 4.0f * reach * reach);
+}
+
+/* ---- Targets ---- */
+
+static void scan(Bot *b, const float *pos, u32 now)
+{
+    float best = 1e30f;
+    s32 pick = 0;
+    b->next_scan = now + SCAN_MS;
+    if (b->kind == 11 && b->pass != PASS_RUN && live(entity_at(b->target))) return; /* a pass ends on its target */
+    for (s32 i = 0; i < WORLD_ENTITY_COUNT(g_world); i++) {
+        Entity *e = g_world->entities[i];
+        float q[3], d, score;
+        int chasers = 0;
+        if (e == b->e || !live(e) || e->ext.unit->team == b->team) continue;
+        if (i + 1 == b->ignore && now < b->ignore_until) continue;
+        pos_of(e, q);
+        d = dist3(pos, q);
+        if (d > SIGHT || !sight(pos, q)) continue;
+        for (int k = 0; k < g_botCount; k++) {
+            if (&g_bots[k] != b && g_bots[k].alive && g_bots[k].target == i + 1) chasers++;
+        }
+        score = d + 800.0f * (float)chasers;
+        if (i + 1 == b->target) score *= 0.6f; /* the one engaged stays, unless another is much nearer */
+        if (score < best) best = score, pick = i + 1;
+    }
+    b->target = pick;
+}
+
+/* ---- Driving ---- */
+
+static void steer_at(Bot *b, const float *pos, const float *aim)
+{
+    Vec3 facing, offset;
+    const Mat3 *m = &b->e->body->xform.rot;
+    facing.x = m->row[0].z, facing.y = m->row[1].z, facing.z = m->row[2].z;
+    if (b->e->ext.unit->track_throttle < 0.0f) facing.x = -facing.x, facing.y = -facing.y, facing.z = -facing.z;
+    offset.x = aim[0] - pos[0], offset.y = aim[1] - pos[1], offset.z = aim[2] - pos[2];
+    Unit_SteerToward(b->e, &facing, &offset, b->kind == 11);
+    if (b->kind == 12) { /* a helicopter's pitch input climbs (< 0) or descends (> 0) */
+        float pitch = (pos[1] - aim[1]) * (1.0f / 250.0f);
+        b->e->ext.unit->pitch_input = pitch > 1.0f ? 1.0f : pitch < -1.0f ? -1.0f : pitch;
+    }
+}
+
+/* Feeler rays ahead and to either side (and below and above for aircraft): moves aim away from what they hit. */
+static void feelers(Bot *b, const float *pos, const float *fwd, float *aim, int attack)
+{
+    float len = b->layer == NAV_GROUND ? 3.5f * BattleNav_Size(NAV_GROUND) : 8.0f * BattleNav_Size(NAV_AIR);
+    float eye[3] = {pos[0], pos[1] + eye_h(b), pos[2]}, d[3], c[3], l[3], r[3], end[3];
+    int hc, hl, hr;
+    if (b->layer == NAV_AIR && !attack) {
+        /* an aircraft on its route with the way to the point open: the map's link is clear for its size, so no
+         * feeler turns it aside (side feelers at a narrow gap kept a helicopter circling short of it for 45 s in
+         * arena 6). The long ray is cast again every quarter second or for a new point, not every tick. */
+        u32 now = g_gameTime;
+        if (now >= b->open_at || dist3(aim, b->open_aim) > 50.0f) {
+            b->open_ok = !BattleNav_Ray(eye, aim, NULL);
+            b->open_at = now + 250u;
+            b->open_aim[0] = aim[0], b->open_aim[1] = aim[1], b->open_aim[2] = aim[2];
+        }
+        if (b->open_ok) return;
+    }
+    turn_xz(fwd, 0.0f, c);
+    turn_xz(fwd, 35.0f, l);
+    turn_xz(fwd, -35.0f, r);
+#define HIT(dir) (end[0] = eye[0] + (dir)[0] * len, end[1] = eye[1], end[2] = eye[2] + (dir)[2] * len, \
+                  BattleNav_Ray(eye, end, NULL))
+    hc = HIT(c), hl = HIT(l), hr = HIT(r);
+#undef HIT
+    if (hc || hl || hr) {
+        float deg;
+        if (hl && !hr) deg = -60.0f;
+        else if (hr && !hl) deg = 60.0f;
+        else if (hl && hr && hc) deg = 100.0f * (float)b->turn_sign;
+        else deg = 60.0f * (float)b->turn_sign;
+        turn_xz(fwd, deg, d);
+        aim[0] = pos[0] + d[0] * len, aim[2] = pos[2] + d[2] * len;
+        if (b->layer == NAV_AIR && hl && hr && hc) aim[1] = pos[1] + len;
+    }
+    if (b->layer == NAV_AIR) {
+        float drop = b->kind == 11 ? 300.0f : 3.0f * BattleNav_Size(NAV_AIR), ahead = b->kind == 11 ? 600.0f : len * 0.5f;
+        if (attack) { /* attacking a target in sight: only the ground close below and ahead pulls it up */
+            drop = b->kind == 11 ? 120.0f : 1.2f * BattleNav_Size(NAV_AIR);
+            ahead = b->kind == 11 ? 250.0f : 0.0f;
+        }
+        float down[3] = {eye[0] + fwd[0] * ahead, eye[1] - drop, eye[2] + fwd[2] * ahead};
+        float up[3] = {eye[0], eye[1] + 3.0f * BattleNav_Size(NAV_AIR), eye[2]};
+        if (BattleNav_Ray(eye, down, NULL)) aim[1] = pos[1] + len;
+        else if (BattleNav_Ray(eye, up, NULL) && aim[1] > pos[1]) aim[1] = pos[1] - len * 0.5f;
+    }
+}
+
+static void set_throttle(Bot *b, float t)
+{
+    if (b->kind == 11 && t < 0.0f) t = 0.0f;
+    if (t > 1.0f) t = 1.0f;
+    if (t < -1.0f) t = -1.0f;
+    b->e->ext.unit->track_throttle = t;
+}
+
+/* The aircraft holds the game's player drive functions keep: a plane lets go of its landing hold once its thrust is
+ * up (or it is off the ground), a helicopter's tilt hold ends in the air and it cannot descend on the ground. */
+static void air_holds(Bot *b)
+{
+    Entity *e = b->e;
+    UnitExt *u = e->ext.unit;
+    RigidBody *body = e->body;
+    if (b->kind == 11 && (e->state_flags & ENTITY_STATE_HOLD_TILT) != 0) {
+        u->pitch_input = 0.0f;
+        if (Unit_FirstTwoWheelsOnGround(e) == 0 || !(BODY_K11_THRUST_LOW(body) > *(const f32 *)((const u8 *)body + 0x140))) {
+            e->state_flags &= ~ENTITY_STATE_HOLD_TILT;
+            Body_UseStabilizeStep(body);
+        }
+    } else if (b->kind == 12) {
+        if (Unit_AllWheelsOnGround(e) == 0) e->state_flags &= ~ENTITY_STATE_HOLD_TILT;
+        else if (u->pitch_input > 0.0f) u->pitch_input = 0.0f;
+    }
+}
+
+/* The first gun's tracer ray, as Tracer_Fire makes it: the gun point's transform, its z axis and the weapon's range.
+ * 0 when the unit has no gun. */
+static int gun_ray(Bot *b, float o[3], float dir[3], float *range)
+{
+    UnitExt *u = b->e->ext.unit;
+    const UnitDef *def = u->def;
+    WeaponSlot *s0 = &u->slots[0];
+    Transform xf;
+    if (def == NULL || def->gun_count <= 0 || def->guns == NULL || s0->enabled == NULL) return 0;
+    (void)RigidBody_GetPointTransform(&xf, b->e->body, def->guns[0].point);
+    o[0] = xf.pos.x, o[1] = xf.pos.y, o[2] = xf.pos.z;
+    dir[0] = xf.rot.row[0].z, dir[1] = xf.rot.row[1].z, dir[2] = xf.rot.row[2].z;
+    *range = WeaponDef_GetRange(s0->enabled, s0->level);
+    if (*range <= 0.0f || *range > GUN_RANGE) *range = GUN_RANGE;
+    return 1;
+}
+
+/* An aircraft's guns are on: the gun ray passes the target's middle within its size (plus the tracers' spread), in
+ * range, with nothing between. */
+static int gun_on(Bot *b, const float *tp)
+{
+    float o[3], dir[3], range, to[3], along, miss[3], m;
+    if (!gun_ray(b, o, dir, &range)) return 0;
+    to[0] = tp[0] - o[0], to[1] = tp[1] + 10.0f - o[1], to[2] = tp[2] - o[2];
+    along = to[0] * dir[0] + to[1] * dir[1] + to[2] * dir[2];
+    if (along <= 0.0f || along > range) return 0;
+    miss[0] = to[0] - dir[0] * along, miss[1] = to[1] - dir[1] * along, miss[2] = to[2] - dir[2] * along;
+    m = sq(miss[0] * miss[0] + miss[1] * miss[1] + miss[2] * miss[2]);
+    if (m > 60.0f + 0.03f * along) return 0;
+    to[0] = tp[0], to[1] = tp[1] + 10.0f, to[2] = tp[2];
+    return !BattleNav_Ray(o, to, NULL);
+}
+
+static void fire(Bot *b, Entity *t, float dot, float d, int guns, u32 now)
+{
+    float cone = b->layer == NAV_AIR ? 0.8f : 0.9f, min_d = b->layer == NAV_AIR ? 300.0f : 500.0f; /* missiles home */
+    Entity *e = b->e;
+    UnitExt *u = e->ext.unit;
+    WeaponSlot *s0 = &u->slots[0];
+    if (s0->enabled != NULL && guns) { /* held fire, as the player's: the period ramps from start to end */
+        const WeaponFireRate *r = WeaponDef_GetFireRate(s0->enabled, s0->level);
+        u32 ps = r != NULL && r->period_start > 0 ? (u32)r->period_start : 150u;
+        u32 pe = r != NULL && r->period_end > 0 ? (u32)r->period_end : ps, period = ps, held;
+        if (b->fire_start == 0 || now - b->last_shot > ps + 100u) {
+            b->fire_start = b->last_shot = now;
+            Unit_FireGuns(e, s0);
+            b->shots++;
+        } else {
+            held = now - b->fire_start;
+            if (r != NULL && r->ramp_ticks > 0 && held > (u32)r->delay) {
+                u32 n = held - (u32)r->delay;
+                period = n >= (u32)r->ramp_ticks ? pe : (u32)((s32)ps + ((s32)pe - (s32)ps) * (s32)n / r->ramp_ticks);
+            }
+            if (period < 16u) period = 16u;
+            for (int k = 0; k < 8 && now - b->last_shot >= period; k++) {
+                Unit_FireGuns(e, s0);
+                b->shots++;
+                b->last_shot += period;
+            }
+        }
+    }
+    if (dot > cone && d > min_d && d < SIGHT && now >= b->next_launch) {
+        for (int k = 1; k < 3; k++) {
+            WeaponSlot *s = &u->slots[k];
+            if (s->enabled == NULL) continue;
+            if (k == 1) {
+                if ((e->state_flags & ENTITY_STATE_SLOT1_LOCKED) == 0 && s->ammo <= 0) continue;
+                Unit_FireLaunchers(e, s, t);
+            } else {
+                UnitDef *def = u->def;
+                s32 point = 0;
+                if (s->ammo <= 0) continue;
+                if (def != NULL && (def->flags & UNIT_DEF_HAS_LAUNCH_POINTS) != 0 && UNIT_DEF_LAUNCH_POINTS(def) != NULL)
+                    point = UNIT_DEF_LAUNCH_POINTS(def)->projectile;
+                (void)Projectile_Spawn(e, point, s, t, 1);
+                s->ammo--;
+            }
+            b->next_launch = now + LAUNCH_MS;
+            b->launches++;
+            break;
+        }
+    }
+}
+
+/* Progress samples: stuck seconds (no progress over 3 s), Unstuck after 2 s, a respawn after 12 s. Returns 1 when the
+ * bot was respawned. */
+static int progress(Bot *b, const float *pos, u32 now)
+{
+    float thr = b->layer == NAV_GROUND ? BattleNav_Size(NAV_GROUND) : 2.0f * BattleNav_Size(NAV_AIR);
+    int k;
+    if (now < b->next_sample) return 0;
+    b->next_sample = now + 500;
+    for (k = SAMPLES - 1; k > 0; k--) {
+        b->samples[k][0] = b->samples[k - 1][0], b->samples[k][1] = b->samples[k - 1][1], b->samples[k][2] = b->samples[k - 1][2];
+    }
+    b->samples[0][0] = pos[0], b->samples[0][1] = pos[1], b->samples[0][2] = pos[2];
+    if (b->sample_n < SAMPLES) b->sample_n++;
+    if (b->kind != 11 && b->state == ST_ENGAGE && b->target != 0 && b->target_d < 1500.0f) {
+        b->last_move = now;
+        return 0;
+    }
+    if (b->layer == NAV_GROUND && b->fail_run >= 10) { /* off every route (no map node reaches it): start over */
+        b->fail_run = 0;
+        b->stuck_respawns++;
+        game_log_line("battle-ai: bot %d at %.0f %.0f %.0f has no route, respawns", (int)(b - g_bots), pos[0], pos[1], pos[2]);
+        b->wait_from = now;
+        if (spawn(b, now)) return 1;
+        b->alive = 0, b->pending = 1, b->state = ST_DEAD;
+        Entity_HaltById(b->id);
+        return 1;
+    }
+    if (b->sample_n >= SAMPLES && dist3(pos, b->samples[SAMPLES - 1]) < thr) b->stuck_ms += 500;
+    if (b->sample_n < 5) return 0;
+    if (dist3(pos, b->samples[4]) >= thr) {
+        b->last_move = now;
+        return 0;
+    }
+    if (now - b->last_move >= STUCK_RESPAWN_MS) {
+        b->stuck_respawns++;
+        game_log_line("battle-ai: bot %d stuck %u ms, respawns", (int)(b - g_bots), (unsigned)(now - b->last_move));
+        b->wait_from = now;
+        if (spawn(b, now)) return 1;
+        b->alive = 0, b->pending = 1, b->state = ST_DEAD;
+        Entity_HaltById(b->id);
+        return 1;
+    }
+    if (b->state != ST_UNSTUCK && now >= b->unstuck_ok) {
+        if (dist3(pos, b->trip_pos) < TRIP_SPOT && now - b->trip_at < TRIP_MS && b->trip_at != 0) b->trip_repeat++;
+        else b->trip_repeat = 0;
+        b->trip_pos[0] = pos[0], b->trip_pos[1] = pos[1], b->trip_pos[2] = pos[2];
+        b->trip_at = now;
+        game_log_line("battle-ai: bot %d unstuck at %.0f %.0f %.0f (%s, repeat %d) goal %.0f %.0f %.0f route %d/%d",
+                      (int)(b - g_bots), pos[0], pos[1], pos[2], k_states[b->state], b->trip_repeat, b->goal[0],
+                      b->goal[1], b->goal[2], b->route_i, b->route_n);
+        if (b->trip_repeat >= 3) { /* the same spot again and again: start over somewhere else */
+            b->stuck_respawns++;
+            b->trip_repeat = 0;
+            b->wait_from = now;
+            if (spawn(b, now)) return 1;
+            b->alive = 0, b->pending = 1, b->state = ST_DEAD;
+            Entity_HaltById(b->id);
+            return 1;
+        }
+        if (b->trip_repeat >= 2) { /* its goal leads through here: a new one, away from this spot */
+            if (b->layer == NAV_GROUND) add_bad(pos);
+            float g[3];
+            const float *blocked = b->route_i < b->route_n ? b->route[b->route_i] : b->goal;
+            float away[3] = {blocked[0], blocked[1], blocked[2]};
+            if (b->state == ST_PICKUP) give_up_pickup(b, now);
+            if (far_node(b, pos, away, g)) set_goal(b, g, now);
+            if (b->target != 0) b->ignore = b->target, b->ignore_until = now + 6000, b->target = 0;
+        }
+        b->trips++;
+        b->turn_sign = -b->turn_sign;
+        b->state = ST_UNSTUCK;
+        b->state_until = now + UNSTUCK_MS;
+        b->unstuck_ok = now + UNSTUCK_MS + UNSTUCK_AFTER_MS;
+    }
+    return 0;
+}
+
+static void think(Bot *b, u32 now)
+{
+    Entity *e = b->e, *t;
+    UnitExt *u = e->ext.unit;
+    float pos[3], fwd[3], aim[3], tp[3] = {0, 0, 0}, g[3], dir[3], len, dot, throttle;
+    int hp, attack;
+
+    if (!b->alive) {
+        if (b->pending ||
+            (now - b->died_at >= RESPAWN_MS && ((e->state_flags & ENTITY_STATE_HALTED) || now - b->died_at >= RESPAWN_MAX_MS))) {
+            if (!b->pending) b->pending = 1, b->wait_from = now;
+            (void)spawn(b, now);
+        }
+        return;
+    }
+    if (u->health <= 0) {
+        die(b, now);
+        return;
+    }
+    u->meter_shown = 0;
+    pos_of(e, pos);
+    fwd_of(e, fwd);
+    if (progress(b, pos, now)) return;
+
+    if (b->state == ST_UNSTUCK) {
+        if (now < b->state_until) {
+            if (b->layer == NAV_GROUND) { /* back out turning; at a spot it keeps coming back to, every other time forward */
+                set_throttle(b, (b->trip_repeat & 1) ? 1.0f : -1.0f);
+                u->steer_input = (float)b->turn_sign;
+            } else {
+                turn_xz(fwd, 90.0f * (float)b->turn_sign, dir);
+                aim[0] = pos[0] + dir[0] * 600.0f, aim[1] = pos[1] + 600.0f, aim[2] = pos[2] + dir[2] * 600.0f;
+                steer_at(b, pos, aim);
+                set_throttle(b, b->kind == 11 ? 1.0f : 0.5f);
+                air_holds(b);
+            }
+            return;
+        }
+        b->state = ST_ROAM;
+        if (b->trip_repeat < 2) b->has_goal = 0; /* else keep the goal away from the spot */
+    }
+
+    if (now >= b->next_scan) scan(b, pos, now);
+    t = entity_at(b->target);
+    if (b->target != 0 && !live(t)) b->target = 0, t = NULL;
+    if (t != NULL) {
+        if (b->target != b->eng_target || t->ext.unit->health < b->eng_hp) {
+            b->eng_target = b->target, b->eng_hp = t->ext.unit->health, b->eng_since = now;
+        } else if (now - b->eng_since > 8000) {
+            b->ignore = b->target, b->ignore_until = now + 8000;
+            b->target = 0, b->eng_target = 0, t = NULL;
+        }
+    }
+    if (t != NULL) {
+        pos_of(t, tp), b->target_d = dist3(pos, tp);
+        if (b->seen_id == b->target && now > b->seen_at && now - b->seen_at <= 100) {
+            float inv = 1.0f / (float)(now - b->seen_at), v2;
+            for (int k = 0; k < 3; k++) b->tvel[k] = (tp[k] - b->seen_pos[k]) * inv;
+            v2 = b->tvel[0] * b->tvel[0] + b->tvel[1] * b->tvel[1] + b->tvel[2] * b->tvel[2];
+            if (v2 > 9.0f) b->tvel[0] = b->tvel[1] = b->tvel[2] = 0.0f; /* a respawn or a teleport, not a speed */
+        } else {
+            b->tvel[0] = b->tvel[1] = b->tvel[2] = 0.0f;
+        }
+        if (b->seen_id != b->target) b->pass = PASS_RUN; /* a new target: a fresh run */
+        b->seen_id = b->target, b->seen_at = now;
+        b->seen_pos[0] = tp[0], b->seen_pos[1] = tp[1], b->seen_pos[2] = tp[2];
+    }
+    hp = u->max_health > 0 ? u->health * 100 / u->max_health : 100;
+
+    if (b->state == ST_EVADE && now < b->state_until) {
+        /* keep going */
+    } else if (t != NULL && hp < 35 && b->target_d < 1500.0f && far_node(b, pos, tp, g)) {
+        b->state = ST_EVADE;
+        b->state_until = now + 4000;
+        set_goal(b, g, now);
+    } else if (b->state == ST_PICKUP && b->has_goal && now - b->pickup_since > PICKUP_MS) {
+        give_up_pickup(b, now); /* not reached in time (an aircraft over a pickup on the ground) */
+        if (t != NULL) b->state = ST_ENGAGE;
+    } else if ((hp < 60 || out_of_ammo(u)) &&
+               (b->state == ST_PICKUP ? b->has_goal && (hp < 60 || t == NULL || dist3(pos, b->goal) < AMMO_NEAR)
+                                      : find_pickup(b, pos, hp < 60, hp < 60 || t == NULL ? 5000.0f : AMMO_NEAR, g, now))) {
+        /* health from anywhere; with no secondary ammo, fetch it only when it is near or nothing is in sight:
+         * otherwise fight on with the guns */
+        if (b->state != ST_PICKUP) set_goal(b, g, now), b->pickup_since = now;
+        b->state = ST_PICKUP;
+    } else if (t != NULL) {
+        b->state = ST_ENGAGE;
+    } else if (b->state != ST_ROAM) {
+        b->state = ST_ROAM;
+        b->has_goal = 0;
+    }
+
+    attack = 0;
+    if (b->state == ST_ENGAGE) {
+        float lp[3]; /* where the target will be: an aircraft turns onto that (its guns hit at once, as rays) */
+        float lead = b->layer == NAV_AIR ? b->target_d * 0.25f : 0.0f;
+        if (lead > (float)LEAD_MAX_MS) lead = (float)LEAD_MAX_MS;
+        for (int k = 0; k < 3; k++) lp[k] = tp[k] + b->tvel[k] * lead;
+        aim[0] = lp[0], aim[1] = lp[1], aim[2] = lp[2];
+        attack = b->layer == NAV_AIR && b->target_d < SIGHT;
+        if (b->layer == NAV_GROUND) {
+            aim[1] = pos[1];
+        } else if (b->kind == 11) { /* a plane attacks in passes: run in, extend past, turn back */
+            float dxz = distxz(pos, lp), up = 0.3f * dxz, to[3] = {lp[0] - pos[0], 0.0f, lp[2] - pos[2]}, ahead;
+            float tl = sq(to[0] * to[0] + to[2] * to[2]), fl = sq(fwd[0] * fwd[0] + fwd[2] * fwd[2]);
+            ahead = tl > 1e-3f && fl > 1e-3f ? (fwd[0] * to[0] + fwd[2] * to[2]) / (tl * fl) : 1.0f; /* facing it: 1 */
+            if (b->pass == PASS_RUN && (dxz < 450.0f || (dxz < 1200.0f && ahead < 0.3f))) { /* past it, or overshot */
+                b->pass = PASS_EXTEND, b->pass_until = now + PASS_EXTEND_MS;
+                turn_xz(fwd, 0.0f, b->pass_dir);
+            } else if (b->pass == PASS_EXTEND && (now >= b->pass_until || distxz(pos, tp) > PASS_CLEAR)) {
+                b->pass = PASS_TURN, b->pass_until = now + PASS_TURN_MS;
+            } else if (b->pass == PASS_TURN && (ahead > 0.85f || now >= b->pass_until)) {
+                b->pass = PASS_RUN;
+            }
+            if (b->pass == PASS_RUN) {
+                /* far off it closes from above; within 2500 it dives straight at the target, nose (and guns) on it */
+                aim[1] = dxz < 2500.0f ? lp[1] + 10.0f : lp[1] + (up > 700.0f ? 700.0f : up);
+            } else if (b->pass == PASS_EXTEND) { /* straight on and up, away from the target */
+                aim[0] = pos[0] + b->pass_dir[0] * 1500.0f, aim[2] = pos[2] + b->pass_dir[2] * 1500.0f;
+                aim[1] = (tp[1] + 600.0f > pos[1] ? tp[1] + 600.0f : pos[1]);
+                attack = 0;
+            } else { /* turning back toward it, at a height to dive from */
+                aim[1] = lp[1] + 400.0f;
+                attack = 0;
+            }
+        } else { /* a helicopter holds the height that puts its gun level with the target */
+            float o[3], gd[3], range;
+            aim[1] = gun_ray(b, o, gd, &range) ? lp[1] + 10.0f + (pos[1] - o[1]) : lp[1] + 40.0f;
+        }
+    } else {
+        float reach = b->layer == NAV_GROUND ? 1.5f * BattleNav_Size(NAV_GROUND) : (b->kind == 11 ? 400.0f : 200.0f);
+        if (!b->has_goal) {
+            int part = part_at(b, pos);
+            if (!random_node(b, pos, part, 1500.0f, g) && !random_node(b, pos, part, 0.0f, g)) {
+                g[0] = pos[0] + fwd[0] * 500.0f, g[1] = pos[1], g[2] = pos[2] + fwd[2] * 500.0f;
+            }
+            set_goal(b, g, now);
+        }
+        if (now >= b->next_plan && now >= b->fail_until && g_planBot < 0) plan_start(b, pos, now); /* else wait a turn */
+        while (b->route_i < b->route_n && passed(b, pos, b->route[b->route_i], reach)) b->route_i++;
+        if (b->route_i >= b->route_n) {
+            aim[0] = b->goal[0], aim[1] = b->goal[1], aim[2] = b->goal[2];
+            if (b->route_n > 0 && dist3(pos, b->goal) < reach * 2.0f) {
+                b->has_goal = 0, b->route_n = 0;
+                if (b->state == ST_PICKUP) b->skip_pickup = b->pickup, b->skip_until = now + 10000, b->state = ST_ROAM;
+            }
+        } else {
+            aim[0] = b->route[b->route_i][0], aim[1] = b->route[b->route_i][1], aim[2] = b->route[b->route_i][2];
+        }
+    }
+    feelers(b, pos, fwd, aim, attack);
+
+    dir[0] = aim[0] - pos[0], dir[1] = 0.0f, dir[2] = aim[2] - pos[2];
+    len = sq(dir[0] * dir[0] + dir[2] * dir[2]);
+    dot = len > 1e-3f ? (fwd[0] * dir[0] + fwd[2] * dir[2]) / len : 1.0f;
+    if (b->kind == 10) throttle = dot > 0.5f ? 1.0f : dot > -0.2f ? 0.6f : 0.35f;
+    else if (b->kind == 11) throttle = 1.0f;
+    else throttle = dot > 0.7f ? 0.8f : len < 400.0f ? 0.15f : 0.3f; /* near a point: slow, a tight turn */
+    if (b->state == ST_ENGAGE && b->kind == 10 && b->target_d < 500.0f) throttle = 0.3f;
+    if (b->state == ST_ENGAGE && b->kind == 12) { /* stand off: close in, hold, back away */
+        float dxz = distxz(pos, tp);
+        throttle = dxz > 1000.0f ? 0.8f : dxz < 450.0f ? -0.4f : 0.1f;
+    }
+    set_throttle(b, throttle);
+    steer_at(b, pos, aim);
+    if (b->layer == NAV_AIR) air_holds(b);
+
+    if (t != NULL) {
+        float to[3] = {tp[0] - pos[0], tp[1] - pos[1], tp[2] - pos[2]};
+        float d = sq(to[0] * to[0] + to[1] * to[1] + to[2] * to[2]);
+        float cone = d > 1e-3f ? (fwd[0] * to[0] + fwd[1] * to[1] + fwd[2] * to[2]) / d : 0.0f;
+        int guns;
+        if (b->kind != 11) { /* ground and helicopter guns fire level: judge the cone flat, the height apart */
+            float fl = sq(to[0] * to[0] + to[2] * to[2]), ff = sq(fwd[0] * fwd[0] + fwd[2] * fwd[2]);
+            float dy = to[1] < 0.0f ? -to[1] : to[1];
+            cone = fl > 1e-3f && ff > 1e-3f ? (fwd[0] * to[0] + fwd[2] * to[2]) / (fl * ff) : 0.0f;
+            if (b->kind == 12 && dy > 0.35f * d) cone = 0.0f;
+        }
+        guns = b->layer == NAV_AIR ? gun_on(b, tp) : cone > 0.96f && d < GUN_RANGE;
+        if (guns && b->layer == NAV_AIR) b->aimed++;
+        fire(b, t, cone, d, guns, now);
+    }
+}
+
+static void summary(u32 now)
+{
+    WorldMemory *m = WORLD_MEMORY(g_world);
+    for (int i = 0; i < g_botCount; i++) {
+        Bot *b = &g_bots[i];
+        game_log_line("battle-ai: t %u bot %d kind %d team %d kills %d teamkills %d deaths %d stuck %u.%u s unstuck %d "
+                      "stuck-respawns %d plans %d fails %d shots %d launches %d state %s events %u aimed %d dealt %d",
+                      (unsigned)now, i, b->kind, b->team, b->kills, b->teamkills, b->deaths, (unsigned)(b->stuck_ms / 1000),
+                      (unsigned)(b->stuck_ms % 1000 / 100), b->trips, b->stuck_respawns, b->plans, b->plan_fails,
+                      b->shots, b->launches, k_states[b->state], (unsigned)ENTITY_EVENT_COUNT(b->e), b->aimed, (int)b->dealt);
+    }
+    game_log_line("battle-ai: t %u pools events %d/%d projectiles %d/%d teleports-fixed %d", (unsigned)now,
+                  (int)m->events.used, (int)m->events.capacity, (int)m->pool_a.used, (int)m->pool_a.capacity,
+                  GameFix_ProjectileTeleports());
+}
+
+/* --battle-bots-trace: each bot's state and controls every second (tests). */
+static void trace(u32 now)
+{
+    for (int i = 0; i < g_botCount; i++) {
+        Bot *b = &g_bots[i];
+        Entity *e = b->e;
+        UnitExt *u = e->ext.unit;
+        RigidBody *body = e->body;
+        const Vec3 *v = &body->dyn.velocity;
+        game_log_line("battle-ai: trace t %u bot %d %s pos %.0f %.0f %.0f speed %.1f hp %d thr %.2f/%.2f thrust %.2f "
+                      "steer %.2f pitch %.2f flags %08x route %d/%d at %.0f %.0f %.0f target %d",
+                      (unsigned)now, i, k_states[b->state], body->xform.pos.x, body->xform.pos.y, body->xform.pos.z,
+                      sq(v->x * v->x + v->y * v->y + v->z * v->z), (int)u->health, u->throttle.value, u->track_throttle,
+                      b->kind == 11 ? *(const f32 *)((const u8 *)body + 0x140) : 0.0f, u->steer_input, u->pitch_input,
+                      (unsigned)e->state_flags, b->route_i, b->route_n,
+                      b->route_i < b->route_n ? b->route[b->route_i][0] : b->goal[0],
+                      b->route_i < b->route_n ? b->route[b->route_i][1] : b->goal[1],
+                      b->route_i < b->route_n ? b->route[b->route_i][2] : b->goal[2], (int)b->target);
+    }
+}
+
+static void update(void)
+{
+    u32 now = g_gameTime;
+    if (BattleNav_Bakes() != g_seenBakes) {
+        g_seenBakes = BattleNav_Bakes();
+        setup(now);
+    }
+    if (g_botCount == 0) return;
+    if (g_deathScript <= 0) find_death_script();
+    track_kills();
+    for (int i = 0; i < g_botCount; i++) think(&g_bots[i], now);
+    if (g_planBot >= 0) { /* the route search under way: a tick's share of it */
+        int n = BattleNav_PathWork(PLAN_CASTS, g_planRoute, ROUTE_MAX);
+        if (n != -2) plan_end(&g_bots[g_planBot], n, now);
+    }
+    if (g_trace && (s32)(now - g_nextTrace) >= 0) {
+        g_nextTrace = now + 1000;
+        trace(now);
+    }
+    if ((s32)(now - g_nextSummary) >= 0) {
+        g_nextSummary = now + SUMMARY_MS;
+        summary(now);
+    }
+}
+
+void BattleAi_StepPhysics(f32 step)
+{
+    if (BattleAi_Count() > 0 && g_world == &g_levelWorld && g_sceneIsGroup9 != 0 && BattleNav_Ready()) {
+        BattleNavRegs saved;
+        double t0 = g_prof_on ? BattleNav_Ms() : 0.0;
+        unsigned c0 = BattleNav_Casts();
+        BattleNav_SaveRegs(&saved);
+        update();
+        BattleNav_RestoreRegs(&saved);
+        if (g_prof_on) { /* profiling runs only: the bots' slow ticks */
+            double ms = BattleNav_Ms() - t0;
+            if (ms > 0.5) {
+                game_log_line("battle-ai: prof t %u bots %.2f ms casts %u search %d", (unsigned)g_gameTime, ms,
+                              BattleNav_Casts() - c0, g_planBot);
+            }
+        }
+    }
+    World_StepPhysics(step);
+}
+
+
+/* ---- The menu's "Computer opponents" row ----
+ * The match setup screen's script adds four buttons (y 90..270, 60 apart) with a label and a slide-in each, then waits
+ * in Menu_WaitChoice(MENU_FLAG_MATCH_SETUP | MENU_FLAG_OVERLAY, 4). The first wait copies the fourth button 60 lower
+ * as a fifth (with its own copy of the slide-in) and passes 5; the label (the fourth label's place, colours and
+ * slide-in, 60 lower) and the value are drawn after Menu_DrawMatchSetup's own four selectors, at the same spacing.
+ * Menu_DrawOptionSelector with button 4 lets Menu_HandleInput change the value with left and right. Choosing the row
+ * starts the match, as choosing any other row does. */
+#define ROW_STEP 60.0f
+static OverlayText g_rowText;
+static int g_rowTextOn;
+
+static s32 copy_anim(s32 a)
+{
+    s32 n = g_overlayAnimCount;
+    if (a < 0 || a >= OVERLAY_ANIM_MAX || n >= OVERLAY_ANIM_MAX) return OVERLAY_NO_ANIM;
+    g_overlayAnims[n] = g_overlayAnims[a];
+    g_overlayAnims[n].y += ROW_STEP;
+    g_overlayAnims[n].start_y += ROW_STEP;
+    g_overlayAnimCount = n + 1;
+    return n;
+}
+
+static void add_row(void)
+{
+    OverlayButton *row = &g_overlayButtons[4];
+    *row = g_overlayButtons[3];
+    row->y += ROW_STEP;
+    row->anim = copy_anim(g_overlayButtons[3].anim);
+    g_overlayButtonCount = 5;
+    g_rowTextOn = 0;
+    for (s32 i = 0; i < g_overlayTextCount; i++) {
+        if (g_overlayTexts[i].text_id == 420) { /* the fourth row's label */
+            g_rowText = g_overlayTexts[i];
+            g_rowText.y += ROW_STEP;
+            g_rowText.anim = copy_anim(g_overlayTexts[i].anim);
+            g_rowTextOn = 1;
+            break;
+        }
+    }
+}
+
+s32 BattleAi_WaitChoice(u32 flags, s32 count, s32 *cursor)
+{
+    if ((flags & MENU_FLAG_MATCH_SETUP) != 0 && count == 4) {
+        if (g_overlayButtonCount == 4) add_row();
+        if (g_overlayButtonCount == 5) count = 5;
+    }
+    return Menu_WaitChoice(flags, count, cursor);
+}
+
+void BattleAi_DrawMatchSetup(void)
+{
+    /* the label in each of the disc's languages (LANGUAGE_ENGLISH, _FRENCH, _GERMAN, _SPANISH) */
+    static const char *const k_labels[4] = {"Computer opponents", "Adversaires ordinateur", "Computergegner",
+                                            "Rivales de la consola"};
+    static const char *const k_values[BOT_MAX + 1] = {"Off", "1", "2", "3", "4"};
+    const char *k_label = k_labels[g_language >= 0 && g_language < 4 ? g_language : 0];
+    const char *labels[BOT_MAX + 1];
+    Menu_DrawMatchSetup();
+    if (g_overlayButtonCount != 5) return;
+    (void)BattleAi_Count();
+    if (g_rowTextOn) {
+        f32 x = g_rowText.x, y = g_rowText.y, depth = g_rowText.param_a, scale = g_rowText.param_b;
+        u32 angle = g_rowText.value_20, done = 1;
+        if (OverlayAnim_Step(g_rowText.anim, &x, &y, &depth, &scale, &angle, &done, Font_GetTextWidth(k_label))) {
+            Menu_DrawShadowText(k_label, (s32)angle, g_rowText.flags, g_rowText.color, g_rowText.color_b, (s32)done, scale,
+                                x, g_rowText.y, depth); /* the pen's y is the text's own, as Menu_DrawOverlay's */
+        }
+    }
+    for (int i = 0; i <= BOT_MAX; i++) labels[i] = k_values[i];
+    if (g_textStrings[419] != NULL) labels[0] = g_textStrings[419]; /* the game's own "Off" (Active Environment's) */
+    Menu_DrawOptionSelector(&g_menuBots, BOT_MAX + 1, labels, 4, 600.0f, 313.0f + ROW_STEP, 0.7f);
+    g_menuBots = clamp_bots(g_menuBots);
+    if (g_menuBots != g_menuSaved) {
+        g_menuSaved = g_menuBots;
+        port_setting_set_int("game.battle_bots", g_menuBots);
+        game_log_line("battle-ai: menu computer opponents %d", g_menuBots);
+    }
+}
