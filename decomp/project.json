@@ -547,7 +547,35 @@
     "8c0995b4"
   ],
   "coverage_gate": {
-    "enforce": false
+    "enforce": false,
+    "store_waive": {
+      "8c01937c": "stack scratch: the 6 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c01951a mov.l r2,@r15 ...)",
+      "8c022116": "stack scratch: the 1 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c0221c8 mov.l r12,@-r15)",
+      "8c02872c": "stack scratch: the 7 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c02880a fmov.s fr3,@r15 ...)",
+      "8c02e5cc": "stack scratch: the 3 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c02e984 mov.l r2,@r15 ...)",
+      "8c03a63e": "stack scratch: the 1 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c03a6d2 mov.l r10,@(0xc,r15))",
+      "8c03a824": "stack scratch: the 2 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c03a8a6 mov.l r1,@r15 ...)",
+      "8c03cafa": "stack scratch: the 1 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c03d058 fmov fr3,@(r0,r15))",
+      "8c040278": "stack scratch: the 2 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c0403fa fmov fr3,@(r0,r15) ...)",
+      "8c0405ec": "stack scratch: the 7 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c04094a mov.l r3,@r15 ...)",
+      "8c042098": "stack scratch: the 1 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c042192 fmov.s fr3,@r15)",
+      "8c042a94": "stack scratch: the 4 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c042ade mov.l r1,@r15 ...)",
+      "8c04977c": "stack scratch: the 2 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c0497a6 mov.l r3,@r15 ...)",
+      "8c04dc3c": "stack scratch: the 1 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c04dd66 mov.b r3,@r15)",
+      "8c05034c": "stack scratch: the 5 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c0503b0 mov.l r11,@r15 ...)",
+      "8c052b24": "stack scratch: the 2 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c052ba0 fmov.s fr0,@-r15 ...)",
+      "8c055e9a": "stack scratch: the 3 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c055f62 fmov.s fr0,@-r15 ...)",
+      "8c05e074": "stack scratch: the 1 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c05e30a fmov fr2,@(r0,r15))",
+      "8c060578": "stack scratch: the 1 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c0606b6 fmov fr0,@(r0,r15))",
+      "8c06d604": "stack scratch: the 4 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c06d736 mov.l r1,@-r15 ...)",
+      "8c0774cc": "stack scratch: the 9 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c077774 mov.l r3,@(0x18,r15) ...)",
+      "8c07a718": "stack scratch: the 8 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c07a798 mov.l r1,@r15 ...)",
+      "8c07cc22": "stack scratch: the 16 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c07cd82 mov.l r10,@-r15 ...)",
+      "8c0805a0": "stack scratch: the 6 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c08084e fmov fr2,@(r0,r15) ...)",
+      "8c080938": "stack scratch: the 10 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c080bb6 mov.l r6,@-r15 ...)",
+      "8c082954": "stack scratch: the 2 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c082a76 fmov.s fr4,@r15 ...)",
+      "8c097dee": "stack scratch: the 1 store(s) no vector runs all write the function's own frame (r15), which the judge treats as scratch (8c098330 mov.l r10,@(0x4,r15))"
+    }
   },
   "param_unread": {
     "waive": {
