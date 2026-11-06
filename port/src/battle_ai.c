@@ -172,6 +172,10 @@ static int g_pickPart[PICK_MAX], g_pickCount;
 
 static int clamp_bots(int n) { return n < 0 ? 0 : n > BOT_MAX ? BOT_MAX : n; }
 
+/* The scans' spacing: SCAN_MS over the bots in play, never over fewer than 4, so up to 4 bots keep the spacing
+ * (and the play) they had when 4 was the most. */
+static u32 g_scanStep = SCAN_MS / 4;
+
 /* The bots asked for: --battle-bots when given, else the menu's choice (saved as game.battle_bots; a run that reads no
  * settings, such as a headless one, starts at 0). */
 int BattleAi_Count(void)
@@ -355,7 +359,7 @@ static void reset_motion(Bot *b, u32 now)
     b->has_goal = 0;
     b->next_plan = now;
     b->target = 0;
-    b->next_scan = now + (u32)(b - g_bots) * (SCAN_MS / BOT_MAX); /* the bots' scans in turn, not all in one tick */
+    b->next_scan = now + (u32)(b - g_bots) * g_scanStep; /* the bots' scans in turn, not all in one tick */
     b->sample_n = 0;
     b->next_sample = now;
     b->last_move = now;
@@ -429,6 +433,7 @@ static void setup(u32 now)
     g_planBot = -1;
     g_pickCount = 0;
     g_deathScript = 0;
+    g_scanStep = SCAN_MS / (u32)(count > 4 ? count : 4);
     g_rng = g_seed0 ^ ((u32)(g_matchLevelChoice + 1) * 0x9e3779b9u);
     if (g_rng == 0) g_rng = 1;
     for (p = 0; p < 4; p++) {
