@@ -29,12 +29,13 @@
  * rand() or the clock; every bot state changes only here, in the game tick. With --battle-bots 0 (the default) the
  * wrapper only calls World_StepPhysics.
  *
- * The switch: the battle options page's "Computer opponents" row (Off, 1..4), a fifth row this file adds to the match
+ * The switch: the battle options page's "Computer opponents" row (Off, 1..16), a fifth row this file adds to the match
  * setup screen (Menu_WaitChoice's count 4 -> 5, the row drawn after Menu_DrawMatchSetup's four). The game's own
  * Menu_HandleInput changes it with left and right, as it does the other rows' values. Its text follows the game's
  * language (g_language, as the disc's text files do): "Off" is the game's own text 419 (the Active Environment
  * row's), the label one of four. It is saved in the port's settings as game.battle_bots and read back at start.
- * --battle-bots N (0..4) overrides it, for tests. */
+ * --battle-bots N (0..16) overrides it, for tests. Bots beyond the free player slots share them: each slot holds
+ * 27 units, so a bot takes a slot's unused one. */
 #include "game.h"
 #include "platform.h"
 #include "game_log.h"
@@ -42,7 +43,7 @@
 #include "battle_ai.h"
 #include "game_fixes.h"
 
-#define BOT_MAX 4
+#define BOT_MAX 16
 #define ROUTE_MAX 48
 #define SAMPLES 7          /* position samples every 500 ms: 3 s */
 #define IDS_MAX 2048
@@ -1253,7 +1254,8 @@ void BattleAi_DrawMatchSetup(void)
     /* the label in each of the disc's languages (LANGUAGE_ENGLISH, _FRENCH, _GERMAN, _SPANISH) */
     static const char *const k_labels[4] = {"Computer opponents", "Adversaires ordinateur", "Computergegner",
                                             "Rivales de la consola"};
-    static const char *const k_values[BOT_MAX + 1] = {"Off", "1", "2", "3", "4"};
+    static const char *const k_values[BOT_MAX + 1] = {"Off", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12",
+                                                       "13", "14", "15", "16"};
     const char *k_label = k_labels[g_language >= 0 && g_language < 4 ? g_language : 0];
     const char *labels[BOT_MAX + 1];
     Menu_DrawMatchSetup();
