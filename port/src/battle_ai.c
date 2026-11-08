@@ -10,8 +10,8 @@
  *                                 each bot writes its unit's steer, pitch and track throttle (meter_shown 0, so
  *                                 Unit_ApplyTrackThrottle ramps the throttle as it does for track-driven units).
  *
- * The brain, per bot, every game tick: Roam (a far node of its route map), Get pickup (low health or ammo), Engage
- * (the nearest enemy in sight; aim with the game's Unit_SteerToward, fire guns and secondaries the way the player's
+ * The brain, per bot, every game tick: Roam (to its goal, below), Get pickup (a pickup goal it needs now), Engage
+ * (the nearest enemy in sight, or its goal's turret; aim with the game's Unit_SteerToward, fire guns and secondaries the way the player's
  * fire functions do), Evade (low health, an enemy close), Unstuck (no progress for 2 s: reverse and turn, or climb).
  * Routes come from battle_nav.c's maps, one search at a time across the bots and spread over game ticks (at most
  * PLAN_CASTS body ray casts a tick, so a long route never makes one tick slow); short feeler rays steer around what
@@ -23,6 +23,15 @@
  * the target with its guns, then straight on and up (extend) until it is well past, then a turn back for the next
  * run, rather than circling over the target. Missiles home through the game's own Projectile_Spawn: a bot's unit is
  * not a player's (no ENTITY_STATE_PLAYER), so Projectile_SetLockPlayer keeps the homing.
+ *
+ * Goals (2026-11-08, .work\bots16\design, "The brain"): every BRAIN_MS, the bots in turn, a bot scores what it could
+ * go for and takes the best: a turret its team could take (an ownerless one, or one another team took: a hit switches
+ * it to the hitter's team), a pickup it needs (health or fuel when low, ammo for an empty slot, weapon levels), an
+ * enemy to hunt (nearer and more wounded score more) or a zone of navstat.py's 4 x 4 grid it has not been in lately.
+ * Goals no route map part reaches are skipped. The spread rule divides a goal's score by one plus the other bots
+ * heading into its zone. A role (objective runner, hunter or collector, 4:8:3 at 15 bots) weights the kinds, height
+ * weights the places (aircraft favour high ones, cars the floor). A goal is kept GOAL_HOLD_MS at least, then until it
+ * is gone, reached or beaten by GOAL_MARGIN. A turret goal in sight is the bot's target until its team holds it.
  *
  * Death: a bot's health reaching 0 starts the arena's own death script on it (the one the arena gives each spawned
  * human unit in var[84]), so Deathmatch scoring, the kill table and the wreck are the game's: the attacker's team scores.
@@ -44,7 +53,7 @@
  * slot the bots drive copies of the arena's units (see "The bots' own vehicles" below).
  *
  * Up to CLASSIC_MAX (4) bots the crowd rules below stay off, as before (the route maps' teleports and narrow ways,
- * 2026-11-08, do change the routes at every count; with 0 bots nothing here runs and no map is built). Above it the
+ * 2026-11-08, and the goals' brain, do change the play at every count; with 0 bots nothing here runs and no map is built). Above it the
  * bots spawn at their team's garages and every slot's respawn points, keep their roam goals apart, steer apart from
  * a bot close ahead, and the 30 s summary logs the pools' peaks and how long bots were crowded. The game's 40 gun
  * tracers fill above about 12 bots and shots then go without one: the pool is made once at boot (Game_Main ->
@@ -99,10 +108,36 @@
 #define EDGE_SIDE 0.45f     /* at the wheels (this far to each side) and in the middle */
 #define EDGE_SHIFT 0.35f    /* no floor on one side: the aim moves this many car widths the other way */
 #define EDGE_BACK_MS 700    /* no floor ahead: back up this long, then re-aim */
+#define BRAIN_MS 2000       /* a bot weighs its goals this often, the bots in turn (bot i at i * BRAIN_MS / bots) */
+#define BRAIN_MIN_MS 250    /* and with its goal gone, no sooner than this after the last time */
+#define GOAL_HOLD_MS 4000   /* a goal is kept this long at least (unless gone or reached), */
+#define GOAL_MARGIN 1.25f   /* then until another scores this many times more */
+#define SKIP_MS 10000       /* a turret or enemy no route reaches (or a turret reached with no shot at it) waits this long */
+#define DIST_HALF 1500.0f   /* a goal this far scores half what it would close by */
+#define HIGH_UP 400.0f      /* this far above the main floor is high: aircraft favour it, cars the floor */
+#define HUNT_FAR 9000.0f    /* enemies further than this are not hunted */
+#define ZONE_N 4            /* zones: navstat.py's 4 x 4 grid over the maps' nodes */
+#define ZONES (ZONE_N * ZONE_N)
+#define ZONE_PICKS 32       /* goal nodes kept per zone and layer */
+#define ZONE_STALE_MS 60000 /* a zone not visited for this long scores in full */
+#define TURRET_MAX 16
+#define TURRET_NEAR 250.0f  /* a ray to a turret that stops this close to it reached it (turrets are solid scenery) */
+#define TURRET_W 60.0f      /* the goals' scores close by, before need, role, height and the spread rule */
+#define PICKUP_W 100.0f
+#define ENEMY_W 40.0f
+#define ZONE_W 25.0f
 
 enum { ST_DEAD, ST_ROAM, ST_PICKUP, ST_ENGAGE, ST_EVADE, ST_UNSTUCK };
 enum { PASS_RUN, PASS_EXTEND, PASS_TURN }; /* a plane's attack pass */
 static const char *const k_states[] = {"dead", "roam", "pickup", "engage", "evade", "unstuck"};
+enum { GOAL_NONE, GOAL_FREE, GOAL_TURRET, GOAL_PICKUP, GOAL_ENEMY, GOAL_ZONE }; /* FREE: set outside the brain (evade,
+                                                                                  * unstuck, a fallback node) */
+static const char *const k_goals[] = {"none", "free", "turret", "pickup", "enemy", "zone"};
+enum { ROLE_OBJECTIVE, ROLE_HUNTER, ROLE_COLLECTOR };
+static const char *const k_roles[] = {"objective", "hunter", "collector"};
+/* A role's weights on a turret, a pickup, an enemy and a zone: leanings, not rules (a pickup needed now scores at
+ * least twice its plain weight whatever the role, so a hunter low on health still goes for health). */
+static const float k_roleW[3][4] = {{3.0f, 1.0f, 0.7f, 1.0f}, {0.6f, 0.8f, 2.0f, 0.8f}, {0.8f, 2.5f, 0.7f, 1.2f}};
 
 typedef struct Bot {
     Entity *e;
@@ -151,6 +186,17 @@ typedef struct Bot {
     u32 narrow_until, back_until; /* a car's narrow-way care; its backing up from an edge */
     u32 narrow_ms;             /* log only: time with the narrow-way care on */
     int teleports, edge_backs; /* log only: teleports taken; backs from an edge */
+    int role;                  /* ROLE_*, from the bot's index */
+    int goal_kind, goal_urgent; /* GOAL_*: what the goal is; 1: a pickup needed now (health or fuel low) */
+    s32 goal_id;               /* a turret's or enemy's entity id, a pickup's type, a zone's number */
+    float goal_score;          /* its score when chosen */
+    u32 goal_since, goal_hold; /* chosen when; a FREE goal is kept until goal_hold */
+    u32 next_brain, brain_min; /* the bot's next turn to weigh its goals; the soonest one with its goal gone */
+    s32 skip_id;               /* a turret or enemy left until skip_id_until */
+    u32 skip_id_until;
+    u32 zone_seen[ZONES];      /* when the bot was last in each zone */
+    int goals, taken, pickups, hunts, zone_goals; /* log only: goals chosen, turrets its shots took, pickup goals
+                                                   * reached, enemy and zone goals chosen */
 } Bot;
 
 static float sq(float x) { return x > 0.0f ? sh4_fsqrt_rm(x) : 0.0f; }
@@ -378,6 +424,13 @@ static int sight(const float *a, const float *b)
     return !BattleNav_Ray(pa, pb, NULL);
 }
 
+/* As sight(), to a solid target (a turret): the ray may end on the target itself. */
+static int sight_solid(const float *a, const float *b)
+{
+    float pa[3] = {a[0], a[1] + 30.0f, a[2]}, pb[3] = {b[0], b[1] + 30.0f, b[2]}, hit[3];
+    return !BattleNav_Ray(pa, pb, hit) || dist3(hit, pb) < TURRET_NEAR;
+}
+
 static Bot *bot_of(s32 id)
 {
     for (int i = 0; i < g_botCount; i++) {
@@ -419,6 +472,187 @@ static void find_death_script(void)
             return;
         }
     }
+}
+
+/* ---- The brain's map, once per arena: turrets, zones, roles ----
+ * Turrets (.work\bots16\DESIGN_FACTS.md, "Objectives"; arena 1's script blobs 87-99): kind-8 targets that fire
+ * FireWeapon(var[412]) at the nearest enemy. Their team is UnitExt.team (ext word 0x124, SetValue124). One ownerless
+ * at the start (team 8: the neutral ones) watches for hits (blob 92): a hit by another team switches it to the
+ * hitter's team (blob 96), each time. Team turrets (team 0..3 from the start) never switch. Neutral ones are halted
+ * with Active Environment off, team ones without their team or outside team games (blob 87): a halted or wrecked
+ * turret is not there. Garages and flags are kind 8 too, with 100000 health and no weapon. */
+
+static s32 g_turret[TURRET_MAX];         /* entity ids */
+static u8 g_turretOwnerless[TURRET_MAX]; /* 1: ownerless at the start, so a team's hit takes it */
+static u8 g_turretCar[TURRET_MAX];       /* 1: a car's map has floor at its height close by (a car's guns fire level) */
+static int g_turretPart[TURRET_MAX][NAV_LAYERS]; /* the map part about it, per layer (-1: none) */
+static int g_turretCount;
+static float g_zone0[2], g_zoneInv[2];   /* zones: navstat.py's 4 x 4 grid over the maps' nodes, 400 wider each way */
+static float g_floorY;                   /* the main floor: the median ground node's height (as navstat.py's) */
+static int g_zoneN[NAV_LAYERS][ZONES];   /* goal nodes kept per zone, spread over the zone's nodes */
+static int g_zoneNode[NAV_LAYERS][ZONES][ZONE_PICKS];
+static float g_zoneMid[NAV_LAYERS][ZONES][3]; /* the middle of a zone's nodes */
+
+/* Bot i's role: each bot in turn takes the role furthest behind its share (objective runner 4, hunter 8, collector 3
+ * of 15), so every count keeps about those shares: 1 bot is a hunter, 2 add a runner, 4 add a hunter and a collector. */
+static int role_of(int i)
+{
+    static const int share[3] = {4, 8, 3};                                     /* by ROLE_*, of 15 */
+    static const int order[3] = {ROLE_HUNTER, ROLE_OBJECTIVE, ROLE_COLLECTOR}; /* ties */
+    int got[3] = {0, 0, 0}, r = ROLE_HUNTER;
+    for (int k = 0; k <= i; k++) {
+        int best = -1000;
+        for (int j = 0; j < 3; j++) {
+            int c = order[j], behind = share[c] * (k + 1) - 15 * got[c];
+            if (behind > best) best = behind, r = c;
+        }
+        got[r]++;
+    }
+    return r;
+}
+
+static int zone_of(const float *p)
+{
+    int x = (int)((p[0] - g_zone0[0]) * g_zoneInv[0]), z = (int)((p[2] - g_zone0[1]) * g_zoneInv[1]);
+    x = x < 0 ? 0 : x >= ZONE_N ? ZONE_N - 1 : x;
+    z = z < 0 ? 0 : z >= ZONE_N ? ZONE_N - 1 : z;
+    return z * ZONE_N + x;
+}
+
+/* The bot's next turn to weigh its goals: bot i's turns are i * BRAIN_MS / bots into each BRAIN_MS, so the bots'
+ * turns are spread over the ticks. */
+static u32 brain_slot(const Bot *b, u32 now)
+{
+    u32 ph = (u32)(b - g_bots) * BRAIN_MS / (u32)(g_botCount > 0 ? g_botCount : 1);
+    return now < ph ? ph : now + BRAIN_MS - (now - ph) % BRAIN_MS;
+}
+
+/* A turret: a kind-8 target with a turret's weapon (var[412]) and less than a garage's or flag's 100000 health
+ * (checked first: their script variables may stop short of 412). */
+static int is_turret(const Entity *e)
+{
+    return e != NULL && e->desc != NULL && e->desc->kind == ENTITY_KIND_TARGET && e->body != NULL && e->ext.base != NULL &&
+           e->vars != NULL && e->ext.unit->max_health < 50000 && var_at(e, 412) > 0;
+}
+
+static int turret_up(const Entity *e) { return (e->state_flags & ENTITY_STATE_HALTED) == 0 && e->ext.unit->health > 0; }
+
+static int turret_index(s32 id)
+{
+    for (int i = 0; i < g_turretCount; i++) {
+        if (g_turret[i] == id) return i;
+    }
+    return -1;
+}
+
+/* The bot's team could take turret i: it is there, it was ownerless at the start (or is now), and its team is
+ * another. */
+static int turret_open(const Bot *b, int i)
+{
+    Entity *e = i >= 0 && i < g_turretCount ? entity_at(g_turret[i]) : NULL;
+    s32 team;
+    if (e == NULL || !turret_up(e)) return 0;
+    team = e->ext.unit->team;
+    return team != b->team && (g_turretOwnerless[i] || team >= 4);
+}
+
+/* id is the turret of the bot's goal and its team could take it: a target to shoot until it does. */
+static int capture_target(const Bot *b, s32 id)
+{
+    return id != 0 && b->goal_kind == GOAL_TURRET && b->goal_id == id && turret_open(b, turret_index(id));
+}
+
+/* What a bot may keep as its target: an enemy unit alive, or its goal's turret. */
+static int targetable(const Bot *b, s32 id, Entity *e) { return live(e) || (e != NULL && capture_target(b, id)); }
+
+/* Once per arena with bots: the zones' grid and goal nodes, the main floor's height, and the turrets. Reads the maps
+ * and the entities only. */
+static void brain_setup(void)
+{
+    static int s_bins[256];
+    float lo[2] = {1e30f, 1e30f}, hi[2] = {-1e30f, -1e30f}, ylo = 1e30f, yhi = -1e30f, p[3], span;
+    int cnt[ZONES], seen[ZONES], ground = 0, ownerless = 0, by_car = 0, l, i, k, z;
+    for (l = 0; l < NAV_LAYERS; l++) {
+        for (i = 0; i < BattleNav_NodeCount(l); i++) {
+            (void)BattleNav_Node(l, i, p);
+            if (p[0] < lo[0]) lo[0] = p[0];
+            if (p[0] > hi[0]) hi[0] = p[0];
+            if (p[2] < lo[1]) lo[1] = p[2];
+            if (p[2] > hi[1]) hi[1] = p[2];
+            if (l != NAV_GROUND) continue;
+            if (p[1] < ylo) ylo = p[1];
+            if (p[1] > yhi) yhi = p[1];
+            ground++;
+        }
+    }
+    if (lo[0] > hi[0]) lo[0] = lo[1] = hi[0] = hi[1] = 0.0f;
+    if (ground == 0) ylo = yhi = 0.0f;
+    for (k = 0; k < 2; k++) {
+        g_zone0[k] = lo[k] - 400.0f;
+        g_zoneInv[k] = (float)ZONE_N / (hi[k] - lo[k] + 800.0f);
+    }
+    span = yhi - ylo + 1.0f; /* the median ground node's height, to a 256th of the heights' span */
+    for (i = 0; i < 256; i++) s_bins[i] = 0;
+    for (i = 0; i < BattleNav_NodeCount(NAV_GROUND); i++) {
+        int bin;
+        (void)BattleNav_Node(NAV_GROUND, i, p);
+        bin = (int)((p[1] - ylo) * 256.0f / span);
+        s_bins[bin < 0 ? 0 : bin > 255 ? 255 : bin]++;
+    }
+    g_floorY = ylo;
+    for (i = 0, k = 0; i < 256; i++) {
+        k += s_bins[i];
+        if (2 * k >= ground) {
+            g_floorY = ylo + ((float)i + 0.5f) * span / 256.0f;
+            break;
+        }
+    }
+    for (l = 0; l < NAV_LAYERS; l++) { /* each zone's goal nodes: up to ZONE_PICKS, evenly through its nodes */
+        for (z = 0; z < ZONES; z++) {
+            cnt[z] = seen[z] = g_zoneN[l][z] = 0;
+            g_zoneMid[l][z][0] = g_zoneMid[l][z][1] = g_zoneMid[l][z][2] = 0.0f;
+        }
+        for (i = 0; i < BattleNav_NodeCount(l); i++) {
+            if (BattleNav_Node(l, i, p) < 0) continue; /* in a teleport zone: never a goal */
+            z = zone_of(p);
+            cnt[z]++;
+            g_zoneMid[l][z][0] += p[0], g_zoneMid[l][z][1] += p[1], g_zoneMid[l][z][2] += p[2];
+        }
+        for (z = 0; z < ZONES; z++) {
+            if (cnt[z] > 0) for (k = 0; k < 3; k++) g_zoneMid[l][z][k] /= (float)cnt[z];
+        }
+        for (i = 0; i < BattleNav_NodeCount(l); i++) {
+            if (BattleNav_Node(l, i, p) < 0) continue;
+            z = zone_of(p);
+            k = seen[z]++;
+            if (k * ZONE_PICKS / cnt[z] != (k + 1) * ZONE_PICKS / cnt[z] && g_zoneN[l][z] < ZONE_PICKS)
+                g_zoneNode[l][z][g_zoneN[l][z]++] = i;
+        }
+    }
+    g_turretCount = 0;
+    for (k = 0; k < WORLD_ENTITY_COUNT(g_world); k++) {
+        Entity *e = g_world->entities[k];
+        float q[3];
+        if (!is_turret(e) || g_turretCount == TURRET_MAX) continue;
+        i = g_turretCount++;
+        g_turret[i] = k + 1;
+        g_turretOwnerless[i] = (u8)(e->ext.unit->team >= 4);
+        pos_of(e, q);
+        for (l = 0; l < NAV_LAYERS; l++) g_turretPart[i][l] = BattleNav_Part(l, q);
+        g_turretCar[i] = 0;
+        for (z = 0; z < BattleNav_NodeCount(NAV_GROUND) && !g_turretCar[i]; z++) {
+            if (BattleNav_Node(NAV_GROUND, z, p) >= 0 && distxz(p, q) < 600.0f && p[1] > q[1] - 250.0f && p[1] < q[1] + 100.0f)
+                g_turretCar[i] = 1;
+        }
+        ownerless += g_turretOwnerless[i], by_car += g_turretCar[i];
+        if (g_trace) {
+            game_log_line("battle-ai: turret %d unit %d team %d at %.0f %.0f %.0f health %d parts %d %d car %d", i, k + 1,
+                          (int)e->ext.unit->team, q[0], q[1], q[2], (int)e->ext.unit->health, g_turretPart[i][NAV_GROUND],
+                          g_turretPart[i][NAV_AIR], g_turretCar[i]);
+        }
+    }
+    game_log_line("battle-ai: brain turrets %d (%d ownerless, %d at a car's height) floor %.0f zones %.0f x %.0f from %.0f %.0f",
+                  g_turretCount, ownerless, by_car, g_floorY, 1.0f / g_zoneInv[0], 1.0f / g_zoneInv[1], g_zone0[0], g_zone0[1]);
 }
 
 /* ---- Spawning ---- */
@@ -492,6 +726,8 @@ static void reset_motion(Bot *b, u32 now)
     b->fire_start = 0;
     b->last_ok = b->jumped = 0;
     b->narrow_until = b->back_until = 0;
+    b->goal_kind = GOAL_NONE;
+    b->next_brain = b->brain_min = brain_slot(b, now); /* its first weighing in its turn: a fallback node until then */
 }
 
 static int spawn(Bot *b, u32 now)
@@ -606,6 +842,7 @@ static void setup(u32 now)
         b->kind = b->e->desc->kind;
         b->layer = b->kind == 10 ? NAV_GROUND : NAV_AIR;
         b->turn_sign = (i & 1) ? -1 : 1;
+        b->role = role_of(g_botCount);
         b->pending = 1;
         b->wait_from = now;
         g_botCount++;
@@ -627,6 +864,7 @@ static void setup(u32 now)
                       g_botCount, CLASSIC_MAX);
     }
     if (g_copyN > 0) game_log_line("battle-ai: %d humans, the bots drive %d copies", humans(), (int)g_copyN);
+    if (g_botCount > 0) brain_setup();
 }
 
 /* ---- Kills ---- */
@@ -706,14 +944,6 @@ static int far_node(Bot *b, const float *pos, const float *threat, float *out)
     return found;
 }
 
-static int out_of_ammo(const UnitExt *u)
-{
-    for (int k = 1; k < 3; k++) {
-        if (u->slots[k].enabled != NULL && u->slots[k].ammo > 0) return 0;
-    }
-    return 1;
-}
-
 static int pickup_part(Entity *p, const float *q)
 {
     for (int i = 0; i < g_pickCount; i++) {
@@ -722,29 +952,6 @@ static int pickup_part(Entity *p, const float *q)
     if (g_pickCount == PICK_MAX) return BattleNav_Part(NAV_GROUND, q);
     g_pickEnt[g_pickCount] = p;
     return g_pickPart[g_pickCount++] = BattleNav_Part(NAV_GROUND, q);
-}
-
-static int find_pickup(Bot *b, const float *pos, int want_health, float range, float *out, u32 now)
-{
-    float best = range;
-    int found = 0, part = -2; /* the bot's ground part, found when a pickup needs it */
-    Entity *p = g_world->pickups;
-    while (p != NULL) {
-        PickupExt *x = ENTITY_PICKUP_EXT(p);
-        if ((p->state_flags & ENTITY_STATE_HALTED) == 0 && x->respawn_time == 0 && p->body != NULL &&
-            !(p == b->skip_pickup && now < b->skip_until)) {
-            int useful = want_health ? x->type == PICKUP_HEALTH
-                                     : (x->type >= PICKUP_MAIN_LEVEL && x->type <= PICKUP_AMMO3);
-            const Vec3 *v = &((const Transform *)p->body)->pos;
-            float q[3] = {v->x, v->y, v->z};
-            if (useful && dist3(q, pos) < best && b->layer == NAV_GROUND && part == -2) part = BattleNav_Part(NAV_GROUND, pos);
-            if (useful && dist3(q, pos) < best && (part < 0 || BattleNav_Reaches(NAV_GROUND, part, pickup_part(p, q)))) {
-                best = dist3(q, pos), out[0] = q[0], out[1] = q[1], out[2] = q[2], found = 1, b->pickup = p;
-            }
-        }
-        p = x->next;
-    }
-    return found;
 }
 
 static void set_goal(Bot *b, const float *g, u32 now)
@@ -759,6 +966,243 @@ static void give_up_pickup(Bot *b, u32 now)
 {
     b->skip_pickup = b->pickup, b->skip_until = now + PICKUP_MS;
     b->state = ST_ROAM, b->has_goal = 0, b->route_n = 0;
+    b->goal_kind = GOAL_NONE;
+}
+
+/* ---- The brain: goals ---- */
+
+/* The goal failed (no route, a route through a spot where bots get stuck, or the bot kept getting stuck on its way):
+ * a turret or enemy waits SKIP_MS, a pickup PICKUP_MS. */
+static void goal_failed(Bot *b, u32 now)
+{
+    if (b->goal_kind == GOAL_TURRET || b->goal_kind == GOAL_ENEMY) b->skip_id = b->goal_id, b->skip_id_until = now + SKIP_MS;
+    if (b->state == ST_PICKUP || b->goal_kind == GOAL_PICKUP) give_up_pickup(b, now);
+    b->goal_kind = GOAL_NONE;
+}
+
+static int pickup_up(const Entity *p)
+{
+    return p != NULL && (p->state_flags & ENTITY_STATE_HALTED) == 0 && p->body != NULL && ENTITY_PICKUP_EXT(p)->respawn_time == 0;
+}
+
+/* How much the bot needs a pickup of this type, 0..1 (Pickup_Apply's effects, s06.h); urgent: health or fuel low,
+ * fetched from anywhere and whatever the bot's role. */
+static float pickup_need(const Bot *b, int type, int hp, int *urgent)
+{
+    const UnitExt *u = b->e->ext.unit;
+    int locked = (b->e->state_flags & ENTITY_STATE_SLOT1_LOCKED) != 0; /* slot 1 takes no ammo or levels */
+    *urgent = 0;
+    switch (type) {
+    case PICKUP_HEALTH:
+        if (hp < 60) {
+            *urgent = 1;
+            return hp < 35 ? 1.0f : 0.8f;
+        }
+        return hp < 85 ? 0.2f : 0.0f;
+    case PICKUP_FUEL: {
+        int f = u->fuel_max > 0 ? u->fuel * 100 / u->fuel_max : 100;
+        if (f < 25) {
+            *urgent = 1;
+            return 0.9f;
+        }
+        return f < 50 ? 0.3f : 0.0f;
+    }
+    case PICKUP_AMMO1:
+    case PICKUP_AMMO2:
+    case PICKUP_AMMO3: { /* Unit_AddAmmo1..3: slots 1..3 */
+        const WeaponSlot *s = &u->slots[type - PICKUP_AMMO1 + 1];
+        if (s->enabled == NULL || (type == PICKUP_AMMO1 && locked)) return 0.0f;
+        return s->ammo <= 0 ? 0.6f : s->ammo < 3 ? 0.25f : 0.0f;
+    }
+    case PICKUP_MAIN_LEVEL:
+        return u->slots[0].enabled != NULL && u->slots[0].level < WEAPON_LEVEL_MAX ? 0.45f : 0.0f;
+    case PICKUP_LEVELS:
+        for (int k = 1; k < WEAPON_SLOT_COUNT; k++) {
+            if (k == 1 && locked) continue;
+            if (u->slots[k].enabled != NULL && u->slots[k].level < WEAPON_LEVEL_MAX) return 0.4f;
+        }
+        return 0.0f;
+    }
+    return 0.0f;
+}
+
+static float dist_w(float d) { return DIST_HALF / (DIST_HALF + d); }
+
+/* Aircraft favour high places (the high pickups and turrets only they reach easily), cars the floor and ramps. */
+static float height_w(const Bot *b, float y)
+{
+    int high = y - g_floorY > HIGH_UP;
+    return b->layer == NAV_AIR ? (high ? 1.4f : 0.8f) : (high ? 0.7f : 1.2f);
+}
+
+/* Added to an enemy's hunting score: a boss player's bounty (step 4 of the design). None yet. */
+static float boss_bonus(const Entity *target)
+{
+    (void)target;
+    return 0.0f;
+}
+
+static int skipped(const Bot *b, s32 id, u32 now)
+{
+    return (id == b->ignore && now < b->ignore_until) || (id == b->skip_id && now < b->skip_id_until);
+}
+
+typedef struct BrainPick {
+    int kind, urgent;
+    s32 id;
+    Entity *ent;
+    float pos[3], score;
+} BrainPick;
+
+static void offer(BrainPick *best, int kind, s32 id, Entity *ent, const float *p, float score, int urgent)
+{
+    if (score <= best->score) return;
+    best->kind = kind, best->id = id, best->ent = ent, best->score = score, best->urgent = urgent;
+    best->pos[0] = p[0], best->pos[1] = p[1], best->pos[2] = p[2];
+}
+
+/* A goal node in zone z that part reaches, away from the bot and from spots where bots get stuck. */
+static int zone_node(Bot *b, int z, int part, const float *pos, float *out)
+{
+    int n = g_zoneN[b->layer][z];
+    float p[3];
+    for (int t = 0; t < 8 && n > 0; t++) {
+        int pk = BattleNav_Node(b->layer, g_zoneNode[b->layer][z][rnd_n(n)], p);
+        if (pk < 0 || (part >= 0 && !BattleNav_Reaches(b->layer, part, pk)) || dist3(p, pos) < 600.0f ||
+            (b->layer == NAV_GROUND && near_bad(p, 700.0f)))
+            continue;
+        out[0] = p[0], out[1] = p[1], out[2] = p[2];
+        return 1;
+    }
+    return 0;
+}
+
+/* The bot's turn to weigh its goals (every BRAIN_MS, or sooner with its goal gone): every candidate is scored, as the
+ * header says, and the best taken unless the goal held still stands (see GOAL_HOLD_MS, GOAL_MARGIN). Reads only. */
+static void brain(Bot *b, const float *pos, u32 now)
+{
+    UnitExt *u = b->e->ext.unit;
+    const float *rw = k_roleW[b->role];
+    int heading[ZONES], hp = u->max_health > 0 ? u->health * 100 / u->max_health : 100;
+    int part = BattleNav_Part(b->layer, pos), here = zone_of(pos), valid = b->has_goal, k, z;
+    float cur = -1.0f, q[3], d, sc;
+    BrainPick best;
+    best.kind = GOAL_NONE, best.urgent = 0, best.id = 0, best.ent = NULL, best.score = 0.0f;
+    best.pos[0] = best.pos[1] = best.pos[2] = 0.0f;
+    b->next_brain = brain_slot(b, now);
+    b->brain_min = now + BRAIN_MIN_MS;
+    for (z = 0; z < ZONES; z++) heading[z] = 0;
+    for (k = 0; k < g_botCount; k++) { /* the spread rule: the other bots' goals, by zone */
+        const Bot *o = &g_bots[k];
+        if (o != b && o->alive && o->has_goal) heading[zone_of(o->goal)]++;
+    }
+
+    /* the goal held: taken, gone, or one of the candidates below (its score again), else it ends */
+    if (b->goal_kind == GOAL_TURRET) {
+        Entity *e = entity_at(b->goal_id);
+        if (e != NULL && turret_up(e) && e->ext.unit->team == b->team) {
+            valid = 0;
+            if (b->eng_target == b->goal_id) { /* it was shooting it: its shots took it */
+                b->taken++;
+                if (g_trace) game_log_line("battle-ai: bot %d captures turret %d", (int)(b - g_bots), (int)b->goal_id);
+            }
+        }
+    } else if (b->goal_kind == GOAL_PICKUP && !pickup_up(b->pickup)) {
+        if (valid && dist3(pos, b->goal) < 400.0f) b->pickups++; /* gone as the bot got there: taken by it */
+        valid = 0;
+    } else if (b->goal_kind == GOAL_FREE) {
+        cur = now < b->goal_hold ? 1e30f : 0.0f;
+    } else if (b->goal_kind == GOAL_ZONE) {
+        cur = b->goal_score;
+    } else if (b->goal_kind == GOAL_NONE) {
+        valid = 0;
+    }
+
+    for (k = 0; k < g_turretCount; k++) { /* (a) turrets its team could take */
+        Entity *e = entity_at(g_turret[k]);
+        int tp = g_turretPart[k][b->layer];
+        if (!turret_open(b, k) || skipped(b, g_turret[k], now)) continue;
+        if (b->layer == NAV_GROUND && (!g_turretCar[k] || tp < 0)) continue;
+        if (part >= 0 && tp >= 0 && !BattleNav_Reaches(b->layer, part, tp)) continue;
+        pos_of(e, q);
+        sc = (e->ext.unit->team >= 4 ? TURRET_W : 0.75f * TURRET_W) * rw[0] * height_w(b, q[1]) * dist_w(dist3(pos, q)) /
+             (float)(1 + heading[zone_of(q)]);
+        if (valid && b->goal_kind == GOAL_TURRET && b->goal_id == g_turret[k]) cur = sc;
+        offer(&best, GOAL_TURRET, g_turret[k], e, q, sc, 0);
+    }
+    for (Entity *p = g_world->pickups; p != NULL; p = ENTITY_PICKUP_EXT(p)->next) { /* (b) pickups it needs */
+        int type = ENTITY_PICKUP_EXT(p)->type, urgent;
+        float need;
+        const Vec3 *v;
+        if (!pickup_up(p) || (p == b->skip_pickup && now < b->skip_until)) continue;
+        need = pickup_need(b, type, hp, &urgent);
+        if (need <= 0.0f) continue;
+        v = &((const Transform *)p->body)->pos;
+        q[0] = v->x, q[1] = v->y, q[2] = v->z;
+        if (b->layer == NAV_GROUND && part >= 0 && !BattleNav_Reaches(NAV_GROUND, part, pickup_part(p, q))) continue;
+        sc = PICKUP_W * need * (urgent && rw[1] < 2.0f ? 2.0f : rw[1]) * height_w(b, q[1]) * dist_w(dist3(pos, q)) /
+             (float)(1 + heading[zone_of(q)]);
+        if (valid && b->goal_kind == GOAL_PICKUP && b->pickup == p) cur = sc, b->goal_urgent = urgent;
+        offer(&best, GOAL_PICKUP, type, p, q, sc, urgent);
+    }
+    for (k = 0; k < WORLD_ENTITY_COUNT(g_world); k++) { /* (c) enemies to hunt */
+        Entity *e = g_world->entities[k];
+        float frac;
+        int mine;
+        if (e == b->e || !live(e) || e->ext.unit->team == b->team || skipped(b, k + 1, now)) continue;
+        pos_of(e, q);
+        d = dist3(pos, q);
+        if (d > HUNT_FAR) continue;
+        frac = e->ext.unit->max_health > 0 ? (float)e->ext.unit->health / (float)e->ext.unit->max_health : 1.0f;
+        if (frac > 1.0f) frac = 1.0f;
+        sc = (ENEMY_W * (2.0f - frac) + boss_bonus(e)) * rw[2] * dist_w(d) / (float)(1 + heading[zone_of(q)]);
+        if (b->layer == NAV_GROUND && e->desc->kind != 10) sc *= 0.4f; /* a car can only wait under an aircraft */
+        mine = valid && b->goal_kind == GOAL_ENEMY && b->goal_id == k + 1;
+        if (sc <= best.score && !mine) continue; /* the route check only for one that could win */
+        if (b->layer == NAV_GROUND && e->desc->kind == 10 && part >= 0) {
+            int ep = BattleNav_Part(NAV_GROUND, q);
+            if (ep < 0 || !BattleNav_Reaches(NAV_GROUND, part, ep)) continue;
+        }
+        if (mine) cur = sc;
+        offer(&best, GOAL_ENEMY, k + 1, e, q, sc, 0);
+    }
+    if (b->goal_kind >= GOAL_TURRET && b->goal_kind <= GOAL_ENEMY && cur < 0.0f) valid = 0; /* no longer a candidate */
+    for (z = 0; z < ZONES; z++) { /* (d) zones it has not been in lately */
+        u32 since = now - b->zone_seen[z];
+        float stale = since >= ZONE_STALE_MS ? 1.0f : (float)since / (float)ZONE_STALE_MS, g[3];
+        if (z == here || g_zoneN[b->layer][z] == 0) continue;
+        sc = ZONE_W * stale * rw[3] * dist_w(dist3(pos, g_zoneMid[b->layer][z])) / (float)(1 + heading[z]);
+        if (sc <= best.score || !zone_node(b, z, part >= 0 ? part : BattleNav_MainPart(b->layer), pos, g)) continue;
+        offer(&best, GOAL_ZONE, z, NULL, g, sc, 0);
+    }
+
+    if (valid && (best.kind == GOAL_NONE ||
+                  (best.kind == b->goal_kind && (best.kind == GOAL_PICKUP ? best.ent == b->pickup : best.id == b->goal_id)) ||
+                  (b->goal_kind >= GOAL_TURRET && now - b->goal_since < GOAL_HOLD_MS) || best.score <= cur * GOAL_MARGIN)) {
+        if (b->goal_kind == GOAL_ENEMY) { /* the goal stays: a hunted enemy's moves move it */
+            pos_of(entity_at(b->goal_id), q);
+            if (dist3(q, b->goal) > 600.0f) set_goal(b, q, now);
+        }
+        return;
+    }
+    if (best.kind == GOAL_NONE) { /* nothing to go for: the route's fallback node */
+        if (b->state == ST_PICKUP) b->state = ST_ROAM;
+        b->has_goal = 0, b->route_n = b->route_i = 0, b->goal_kind = GOAL_NONE;
+        return;
+    }
+    if (g_trace) {
+        game_log_line("battle-ai: bot %d goal %s %d at %.0f %.0f %.0f score %.1f heading %d (was %s)", (int)(b - g_bots),
+                      k_goals[best.kind], (int)best.id, best.pos[0], best.pos[1], best.pos[2], best.score,
+                      heading[zone_of(best.pos)], k_goals[b->goal_kind]);
+    }
+    if (b->state == ST_PICKUP && best.kind != GOAL_PICKUP) b->state = ST_ROAM;
+    set_goal(b, best.pos, now);
+    b->goal_kind = best.kind, b->goal_id = best.id, b->goal_score = best.score, b->goal_urgent = best.urgent;
+    b->goal_since = now;
+    if (best.kind == GOAL_PICKUP) b->pickup = best.ent, b->pickup_since = now;
+    b->goals++;
+    b->hunts += best.kind == GOAL_ENEMY;
+    b->zone_goals += best.kind == GOAL_ZONE;
 }
 
 /* Starts the bot's route search (the one search under way, worked on in update() each tick). */
@@ -789,14 +1233,14 @@ static void plan_end(Bot *b, int n, u32 now)
         b->route_n = 0;
         b->has_goal = 0;
         b->fail_until = now + 500;
-        if (b->state == ST_PICKUP) give_up_pickup(b, now); /* not reachable from here: no retrying it */
+        goal_failed(b, now); /* not reachable from here: no retrying it (a pickup, turret or enemy) */
         return;
     }
     if (b->layer == NAV_GROUND) {
         for (int i = 0; i < n; i++) { /* a route through a spot where bots get stuck: another goal */
             if (dist3(pos, g_planRoute[i]) > 300.0f && near_bad(g_planRoute[i], 250.0f)) {
                 b->route_n = 0, b->has_goal = 0, b->fail_until = now + 250;
-                if (b->state == ST_PICKUP) give_up_pickup(b, now);
+                goal_failed(b, now);
                 return;
             }
         }
@@ -892,7 +1336,7 @@ static void scan(Bot *b, const float *pos, u32 now)
     float best = 1e30f;
     s32 pick = 0;
     b->next_scan = now + SCAN_MS;
-    if (b->kind == 11 && b->pass != PASS_RUN && live(entity_at(b->target))) return; /* a pass ends on its target */
+    if (b->kind == 11 && b->pass != PASS_RUN && targetable(b, b->target, entity_at(b->target))) return; /* a pass ends on its target */
     for (s32 i = 0; i < WORLD_ENTITY_COUNT(g_world); i++) {
         Entity *e = g_world->entities[i];
         float q[3], d, score;
@@ -908,6 +1352,15 @@ static void scan(Bot *b, const float *pos, u32 now)
         score = d + 800.0f * (float)chasers;
         if (i + 1 == b->target) score *= 0.6f; /* the one engaged stays, unless another is much nearer */
         if (score < best) best = score, pick = i + 1;
+    }
+    if (capture_target(b, b->goal_id) && !(b->goal_id == b->ignore && now < b->ignore_until)) {
+        /* the goal's turret in sight: shot until its team holds it, first unless an enemy is much nearer */
+        float q[3], d, score;
+        pos_of(entity_at(b->goal_id), q);
+        d = dist3(pos, q);
+        score = d * 0.5f;
+        if (b->goal_id == b->target) score *= 0.6f;
+        if (d < SIGHT && score < best && sight_solid(pos, q)) best = score, pick = b->goal_id;
     }
     b->target = pick;
 }
@@ -1079,10 +1532,10 @@ static int gun_ray(Bot *b, float o[3], float dir[3], float *range)
 }
 
 /* An aircraft's guns are on: the gun ray passes the target's middle within its size (plus the tracers' spread), in
- * range, with nothing between. */
-static int gun_on(Bot *b, const float *tp)
+ * range, with nothing between (a solid target, a turret: nothing but itself). */
+static int gun_on(Bot *b, const float *tp, int solid)
 {
-    float o[3], dir[3], range, to[3], along, miss[3], m;
+    float o[3], dir[3], range, to[3], along, miss[3], m, hit[3];
     if (!gun_ray(b, o, dir, &range)) return 0;
     to[0] = tp[0] - o[0], to[1] = tp[1] + 10.0f - o[1], to[2] = tp[2] - o[2];
     along = to[0] * dir[0] + to[1] * dir[1] + to[2] * dir[2];
@@ -1091,7 +1544,8 @@ static int gun_on(Bot *b, const float *tp)
     m = sq(miss[0] * miss[0] + miss[1] * miss[1] + miss[2] * miss[2]);
     if (m > 60.0f + 0.03f * along) return 0;
     to[0] = tp[0], to[1] = tp[1] + 10.0f, to[2] = tp[2];
-    return !BattleNav_Ray(o, to, NULL);
+    if (!BattleNav_Ray(o, to, solid ? hit : NULL)) return 1;
+    return solid && dist3(hit, to) < TURRET_NEAR;
 }
 
 static void fire(Bot *b, Entity *t, float dot, float d, int guns, u32 now)
@@ -1218,8 +1672,8 @@ static int progress(Bot *b, const float *pos, u32 now)
             float g[3];
             const float *blocked = b->route_i < b->route_n ? b->route[b->route_i] : b->goal;
             float away[3] = {blocked[0], blocked[1], blocked[2]};
-            if (b->state == ST_PICKUP) give_up_pickup(b, now);
-            if (far_node(b, pos, away, g)) set_goal(b, g, now);
+            goal_failed(b, now); /* a turret or enemy goal waits, a pickup is given up */
+            if (far_node(b, pos, away, g)) set_goal(b, g, now), b->goal_kind = GOAL_FREE, b->goal_hold = now + GOAL_HOLD_MS;
             if (b->target != 0) b->ignore = b->target, b->ignore_until = now + 6000, b->target = 0;
         }
         b->trips++;
@@ -1255,6 +1709,7 @@ static void think(Bot *b, u32 now)
     fwd_of(e, fwd);
     if (b->last_ok && dist3(pos, b->last_pos) > JUMP + JUMP_SPEED * (float)(now - b->last_at)) teleported(b, pos, now);
     b->last_pos[0] = pos[0], b->last_pos[1] = pos[1], b->last_pos[2] = pos[2], b->last_ok = 1, b->last_at = now;
+    b->zone_seen[zone_of(pos)] = now;
     if (progress(b, pos, now)) return;
 
     if (b->state == ST_UNSTUCK) {
@@ -1277,7 +1732,7 @@ static void think(Bot *b, u32 now)
 
     if (now >= b->next_scan) scan(b, pos, now);
     t = entity_at(b->target);
-    if (b->target != 0 && !live(t)) b->target = 0, t = NULL;
+    if (b->target != 0 && !targetable(b, b->target, t)) b->target = 0, t = NULL;
     if (t != NULL) {
         if (b->target != b->eng_target || t->ext.unit->health < b->eng_hp) {
             b->eng_target = b->target, b->eng_hp = t->ext.unit->health, b->eng_since = now;
@@ -1302,27 +1757,31 @@ static void think(Bot *b, u32 now)
     }
     hp = u->max_health > 0 ? u->health * 100 / u->max_health : 100;
 
+    if (!(b->state == ST_EVADE && now < b->state_until) &&
+        (now >= b->next_brain ||
+         (now >= b->brain_min && (!b->has_goal || (b->goal_kind == GOAL_TURRET && !capture_target(b, b->goal_id))))))
+        brain(b, pos, now); /* its turn to weigh its goals, or its goal is gone (a turret its team now holds) */
+
     if (b->state == ST_EVADE && now < b->state_until) {
         /* keep going */
     } else if (t != NULL && hp < 35 && b->target_d < 1500.0f && far_node(b, pos, tp, g)) {
         b->state = ST_EVADE;
         b->state_until = now + 4000;
         set_goal(b, g, now);
+        b->goal_kind = GOAL_FREE, b->goal_hold = b->state_until;
     } else if (b->state == ST_PICKUP && b->has_goal && now - b->pickup_since > PICKUP_MS) {
         give_up_pickup(b, now); /* not reached in time (an aircraft over a pickup on the ground) */
         if (t != NULL) b->state = ST_ENGAGE;
-    } else if ((hp < 60 || out_of_ammo(u)) &&
-               (b->state == ST_PICKUP ? b->has_goal && (hp < 60 || t == NULL || dist3(pos, b->goal) < AMMO_NEAR)
-                                      : find_pickup(b, pos, hp < 60, hp < 60 || t == NULL ? 5000.0f : AMMO_NEAR, g, now))) {
-        /* health from anywhere; with no secondary ammo, fetch it only when it is near or nothing is in sight:
-         * otherwise fight on with the guns */
-        if (b->state != ST_PICKUP) set_goal(b, g, now), b->pickup_since = now;
+    } else if (b->goal_kind == GOAL_PICKUP && b->has_goal && (b->goal_urgent || t == NULL || dist3(pos, b->goal) < AMMO_NEAR)) {
+        /* the brain's pickup: one needed now (health or fuel low) from anywhere, else only with nothing in sight or
+         * when it is near: otherwise fight on */
         b->state = ST_PICKUP;
     } else if (t != NULL) {
         b->state = ST_ENGAGE;
     } else if (b->state != ST_ROAM) {
         b->state = ST_ROAM;
-        b->has_goal = 0;
+        if (b->has_goal && b->goal_kind >= GOAL_TURRET) set_goal(b, b->goal, now); /* the brain's goal stays: a new route */
+        else b->has_goal = 0;
     }
 
     attack = 0;
@@ -1370,6 +1829,7 @@ static void think(Bot *b, u32 now)
                 g[0] = pos[0] + fwd[0] * 500.0f, g[1] = pos[1], g[2] = pos[2] + fwd[2] * 500.0f;
             }
             set_goal(b, g, now);
+            b->goal_kind = GOAL_FREE, b->goal_hold = now; /* a fallback: the brain's next turn replaces it */
         }
         if (now >= b->next_plan && now >= b->fail_until && g_planBot < 0) plan_start(b, pos, now); /* else wait a turn */
         while (b->route_i < b->route_n && route_passed(b, pos, reach)) b->route_i++;
@@ -1379,6 +1839,9 @@ static void think(Bot *b, u32 now)
                 b->reached++;
                 b->has_goal = 0, b->route_n = 0;
                 if (b->state == ST_PICKUP) b->skip_pickup = b->pickup, b->skip_until = now + 10000, b->state = ST_ROAM;
+                if (b->goal_kind == GOAL_PICKUP) b->pickups++;
+                else if (b->goal_kind == GOAL_TURRET) b->skip_id = b->goal_id, b->skip_id_until = now + SKIP_MS; /* no shot at it */
+                b->goal_kind = GOAL_NONE;
             }
         } else {
             aim[0] = b->route[b->route_i][0], aim[1] = b->route[b->route_i][1], aim[2] = b->route[b->route_i][2];
@@ -1421,7 +1884,7 @@ static void think(Bot *b, u32 now)
             cone = fl > 1e-3f && ff > 1e-3f ? (fwd[0] * to[0] + fwd[2] * to[2]) / (fl * ff) : 0.0f;
             if (b->kind == 12 && dy > 0.35f * d) cone = 0.0f;
         }
-        guns = b->layer == NAV_AIR ? gun_on(b, tp) : cone > 0.96f && d < GUN_RANGE;
+        guns = b->layer == NAV_AIR ? gun_on(b, tp, t->desc->kind == ENTITY_KIND_TARGET) : cone > 0.96f && d < GUN_RANGE;
         if (guns && b->layer == NAV_AIR) b->aimed++;
         fire(b, t, cone, d, guns, now);
     }
@@ -1466,6 +1929,8 @@ static void summary(u32 now)
                       b->shots, b->launches, k_states[b->state], (unsigned)ENTITY_EVENT_COUNT(b->e), b->aimed, (int)b->dealt, b->reached, b->falls);
         game_log_line("battle-ai: t %u bot %d nav teleports %d edge-backs %d narrow %u.%u s", (unsigned)now, i, b->teleports,
                       b->edge_backs, (unsigned)(b->narrow_ms / 1000), (unsigned)(b->narrow_ms % 1000 / 100));
+        game_log_line("battle-ai: t %u bot %d brain role %s goals %d turrets-taken %d pickups %d hunts %d zones %d", (unsigned)now,
+                      i, k_roles[b->role], b->goals, b->taken, b->pickups, b->hunts, b->zone_goals);
     }
     game_log_line("battle-ai: t %u pools events %d/%d projectiles %d/%d teleports-fixed %d", (unsigned)now,
                   (int)m->events.used, (int)m->events.capacity, (int)m->pool_a.used, (int)m->pool_a.capacity,
