@@ -19,6 +19,17 @@
  * the layer's own test passes along the straight line, else through doorway points string-pulled from the fine path.
  * Spacings and clearances come from the arena's own vehicle bodies (the units of every lobby choice are in it).
  *
+ * Teleport zones (kind-7 zones: a body inside one is moved to the zone's Transform) are one-way links: both floods
+ * also start where each zone lands, so a loft only a teleport reaches is mapped; a map node inside a zone keeps only
+ * its links in, plus one out to the node where the zone lands; a link crossing a zone is dropped; and each zone gets an
+ * entry node of its own (the floor under its middle), linked one way from the nodes about it. The maps' parts are
+ * joined by their two-way links, and one part reaches another through the one-way ones (BattleNav_Reaches).
+ *
+ * Narrow ways: each ground link's free width is measured, the floor probed sideways from its middle line until it
+ * drops away (a wall closes a side safely). Each node keeps its narrowest link's. String pulling never skips a narrow
+ * node or a teleport's entry, so a route keeps to the map's measured links there; the route's points say how narrow
+ * the way to them is and which are entries (BattleNav_PathInfo), and the bots slow and feel for the edges.
+ *
  * The rays are the game's: Grid_WalkRayCells over the world's grid and RigidBody_CastRay on each body, against the
  * solid scenery only: kind-5 static bodies, and kind-8 targets (the arena's team buildings: cars hit them as they hit
  * walls, so a map that left them out ran roads through them, arena 6's (-1716, 196, 637) one), active ones, as the
@@ -50,6 +61,9 @@
 #define NAV_FAR 3.0e38f
 #define NAV_CHECK_PAIRS 200   /* path check: random start and goal points per layer */
 #define NAV_CHECK_SHOWN 20    /* of which the dump keeps the routes */
+#define NAV_TELE_MAX 16       /* teleport zones mapped (the arenas have 0..5) */
+#define NAV_ONEWAY_MAX 512    /* one-way links of one layer: into and out of the nodes teleport zones hold */
+#define NAV_WIDE 1.5f         /* a ground link's sides are probed for a drop out to this many car widths */
 
 /* ---- Graphs, thinning and A*: plain C with no game types, so they could move into the kit ---- */
 
@@ -66,10 +80,14 @@ typedef struct NavGraph {
 typedef struct NavMap {
     int nodes, links, seeds; /* nodes [0, seeds) are cluster centres, the rest doorway points */
     int overflow;            /* nodes or links that did not fit */
+    int oneway;              /* one-way links oa[i] -> ob[i] (teleports), listed after the two-way ones */
     float pos[NAV_NODE_MAX][3];
     int la[NAV_LINK_MAX], lb[NAV_LINK_MAX];
-    int first[NAV_NODE_MAX + 1], to[2 * NAV_LINK_MAX];
-    float len[2 * NAV_LINK_MAX];
+    int oa[NAV_ONEWAY_MAX], ob[NAV_ONEWAY_MAX];
+    float width[NAV_NODE_MAX]; /* ground: the free width between drops of the node's narrowest link; NAV_FAR: none */
+    int tele[NAV_NODE_MAX];    /* the teleport (g_tele) whose zone holds the node, so a vehicle there is sent on; -1 */
+    int first[NAV_NODE_MAX + 1], to[2 * NAV_LINK_MAX + NAV_ONEWAY_MAX];
+    float len[2 * NAV_LINK_MAX + NAV_ONEWAY_MAX];
 } NavMap;
 
 static float nav_sqrt(float x) { return x > 0.0f ? sh4_fsqrt_rm(x) : 0.0f; }
@@ -80,19 +98,23 @@ static float nav_dist(const float *a, const float *b)
     return nav_sqrt(dx * dx + dy * dy + dz * dz);
 }
 
-/* Links as adjacency lists (first/to/len), from count nodes and edges pairs. fill: count ints of scratch. */
-static void nav_csr(int count, const float (*pos)[3], const int *ea, const int *eb, int edges, int *first, int *to,
-                    float *len, int *fill)
+/* Links as adjacency lists (first/to/len), from count nodes, edges two-way pairs and oneway one-way pairs oa -> ob
+ * (a one-way link's length is its straight distance, so A*'s estimate never overrates it). fill: count ints of
+ * scratch. */
+static void nav_csr(int count, const float (*pos)[3], const int *ea, const int *eb, int edges, const int *oa,
+                    const int *ob, int oneway, int *first, int *to, float *len, int *fill)
 {
     int i;
     for (i = 0; i <= count; i++) first[i] = 0;
     for (i = 0; i < edges; i++) first[ea[i] + 1]++, first[eb[i] + 1]++;
+    for (i = 0; i < oneway; i++) first[oa[i] + 1]++;
     for (i = 0; i < count; i++) first[i + 1] += first[i], fill[i] = first[i];
     for (i = 0; i < edges; i++) {
         float d = nav_dist(pos[ea[i]], pos[eb[i]]);
         to[fill[ea[i]]] = eb[i], len[fill[ea[i]]++] = d;
         to[fill[eb[i]]] = ea[i], len[fill[eb[i]]++] = d;
     }
+    for (i = 0; i < oneway; i++) to[fill[oa[i]]] = ob[i], len[fill[oa[i]]++] = nav_dist(pos[oa[i]], pos[ob[i]]);
 }
 
 /* One search at a time: distances, the node each came from, a heap of open nodes keyed by distance (plus the
@@ -238,6 +260,7 @@ static int map_node(NavMap *m, const float *p)
         return -1;
     }
     m->pos[m->nodes][0] = p[0], m->pos[m->nodes][1] = p[1], m->pos[m->nodes][2] = p[2];
+    m->width[m->nodes] = NAV_FAR, m->tele[m->nodes] = -1;
     return m->nodes++;
 }
 
@@ -261,7 +284,7 @@ static void nav_thin(const NavGraph *g, const char *skip, const int *seeds, int 
 {
     NavSearch s = {0};
     int n, i;
-    m->nodes = m->links = m->overflow = 0;
+    m->nodes = m->links = m->overflow = m->oneway = 0;
     m->seeds = seed_count;
     for (i = 0; i < (int)sizeof g_linkBits; i++) g_linkBits[i] = g_pairBits[i] = 0;
     for (i = 0; i < seed_count; i++) map_node(m, g->pos[seeds[i]]);
@@ -303,7 +326,8 @@ static void nav_thin(const NavGraph *g, const char *skip, const int *seeds, int 
             }
         }
     }
-    nav_csr(m->nodes, (const float (*)[3])m->pos, m->la, m->lb, m->links, m->first, m->to, m->len, fill);
+    nav_csr(m->nodes, (const float (*)[3])m->pos, m->la, m->lb, m->links, m->oa, m->ob, m->oneway, m->first, m->to,
+            m->len, fill);
 }
 
 static NavGraph map_graph(const NavMap *m)
@@ -688,7 +712,7 @@ static NavGraph fine_graph(void)
         if (!g_fbad[g_ea[i]] && !g_fbad[g_eb[i]]) g_ea[kept] = g_ea[i], g_eb[kept++] = g_eb[i];
     }
     g_ecount = kept;
-    nav_csr(g_fcount, (const float (*)[3])g_fpos, g_ea, g_eb, g_ecount, g_first, g_to, g_len, g_fill);
+    nav_csr(g_fcount, (const float (*)[3])g_fpos, g_ea, g_eb, g_ecount, NULL, NULL, 0, g_first, g_to, g_len, g_fill);
     g.count = g_fcount, g.pos = (const float (*)[3])g_fpos, g.first = g_first, g.to = g_to, g.len = g_len;
     return g;
 }
@@ -779,6 +803,73 @@ static int air_clear(void *ctx, const float *a, const float *b)
 }
 
 static NavClearFn layer_clear(int layer) { return layer == NAV_GROUND ? ground_clear : air_clear; }
+
+/* ---- Teleports ----
+ * A kind-7 zone (ZONE_KIND_TELEPORT) moves a body inside it to its Transform (Entity_UpdateZones, 8c046402, copies
+ * zone->data.teleport to &body->xform); its shapes, relative to its origin, are where it takes a body. The scene's zone
+ * table is g_world->zones, grid_object_count records of their own size (as Scene_ScaleGravityZones walks it).
+ * Gravity zones (kinds 4 and 5: a car drives on walls and ceilings there) would join the maps here, their surfaces as
+ * areas of their own; that is a later step, and they are left out. */
+typedef struct NavTele {
+    const Zone *zone;
+    Box3 box;              /* its shapes' bounds, in the world */
+    float dest[3];         /* where it sends a body */
+    int entry[NAV_LAYERS]; /* its entry node on each map (-1: none) */
+    int land[NAV_LAYERS];  /* the node a vehicle it sends on drives to from there (-1: none) */
+    int from[NAV_LAYERS];  /* the first node linked into its entry (the log's) */
+} NavTele;
+
+static NavTele g_tele[NAV_TELE_MAX];
+static int g_teleCount, g_teleZones; /* zones mapped; kind-7 zones in the scene */
+static int g_narrowLinks;            /* ground links narrower than BATTLE_NAV_NARROW cars (the log's) */
+
+static void gather_teleports(void)
+{
+    const Zone *z = g_world->zones;
+    s32 i, k;
+    g_teleCount = g_teleZones = 0;
+    for (i = 0; z != NULL && i < g_world->grid_object_count; i++) {
+        if (z->kind == ZONE_KIND_TELEPORT && z->shape_count > 0) {
+            g_teleZones++;
+            if (g_teleCount < NAV_TELE_MAX) {
+                NavTele *t = &g_tele[g_teleCount++];
+                const BodyShape *s = ZONE_SHAPES(z);
+                const f32 o[3] = {z->origin.x, z->origin.y, z->origin.z};
+                box_empty(&t->box);
+                for (k = 0; k < z->shape_count; k++) {
+                    box_shape(&t->box, s, NULL);
+                    s = Shape_Next(s);
+                }
+                for (k = 0; k < 3; k++) t->box.lo[k] += o[k], t->box.hi[k] += o[k];
+                t->zone = z;
+                t->dest[0] = z->data.teleport.pos.x, t->dest[1] = z->data.teleport.pos.y, t->dest[2] = z->data.teleport.pos.z;
+                for (k = 0; k < NAV_LAYERS; k++) t->entry[k] = t->land[k] = t->from[k] = -1;
+            }
+        }
+        if (z->unknown_08 == 0) break; /* a record with no size: no further one can be found */
+        z = (const Zone *)((const u8 *)z + z->unknown_08);
+    }
+}
+
+/* The teleport whose zone a vehicle at p is in (a car standing on the floor at p: its foot, middle or top), or -1. */
+static int tele_hit(int layer, const float *p)
+{
+    static const f32 k_up[3] = {0.1f, 0.5f, 0.9f};
+    int t, k, heights = layer == NAV_GROUND ? 3 : 1;
+    for (t = 0; t < g_teleCount; t++) {
+        const NavTele *z = &g_tele[t];
+        for (k = 0; k < heights; k++) {
+            Vec3 q;
+            q.x = p[0], q.y = p[1] + (layer == NAV_GROUND ? g_p.car_h * k_up[k] : 0.0f), q.z = p[2];
+            if (q.x < z->box.lo[0] || q.x > z->box.hi[0] || q.y < z->box.lo[1] || q.y > z->box.hi[1] ||
+                q.z < z->box.lo[2] || q.z > z->box.hi[2]) {
+                continue;
+            }
+            if (Zone_ContainsPoint(&q, z->zone)) return t;
+        }
+    }
+    return -1;
+}
 
 /* Leaves out the shut points and the fine nodes of parts smaller than min; fills the layer's part counts. */
 static void drop_small(const NavGraph *g, int min, LayerStats *st)
@@ -934,6 +1025,10 @@ static void edge_room(int n)
     }
 }
 
+static void link_teleports(int layer);
+static void measure_widths(void);
+static void to_floor(int layer, const float *p, float *out);
+
 static void bake_ground(void)
 {
     SpatialGrid *grid = g_world->mem.grid;
@@ -955,6 +1050,14 @@ static void bake_ground(void)
             col = lattice_cell(&l, p);
             if (floor_at(p[0], p[2], loc->y + g_p.car_h, grid->min.y, &y)) ground_node(col, p[0], y, p[2]);
         }
+        for (i = 0; i < g_teleCount; i++) { /* and the floor where each teleport lands: a loft only it reaches */
+            const float *d = g_tele[i].dest;
+            f32 p[3], y;
+            int col;
+            p[0] = d[0], p[1] = l.o[1], p[2] = d[2];
+            col = lattice_cell(&l, p);
+            if (floor_at(p[0], p[2], d[1] + g_p.car_h, grid->min.y, &y)) ground_node(col, p[0], y, p[2]);
+        }
         for (n = 0; n < g_fcount; n++) {
             if (!g_fbad[n]) ground_expand(&l, n);
         }
@@ -967,6 +1070,8 @@ static void bake_ground(void)
     g = fine_graph();
     drop_small(&g, NAV_GROUND_MIN, st);
     thin_layer(NAV_GROUND, &g, l.s, st->kept);
+    link_teleports(NAV_GROUND);
+    measure_widths();
     st->rays = g_rays - r0, st->insides = g_insides - i0, st->ms = now_ms() - t0;
 }
 
@@ -1106,6 +1211,12 @@ static void bake_air(void)
             n = lattice_cell(&l, p);
             air_node(n, p);
         }
+        for (i = 0; i < g_teleCount; i++) { /* and a little above where each teleport lands */
+            f32 p[3];
+            p[0] = g_tele[i].dest[0], p[1] = g_tele[i].dest[1] + g_p.fly_r * 2.0f, p[2] = g_tele[i].dest[2];
+            n = lattice_cell(&l, p);
+            air_node(n, p);
+        }
         for (n = 0; n < g_fcount; n++) {
             for (d = 0; d < 6; d++) {
                 f32 p[3];
@@ -1131,6 +1242,7 @@ static void bake_air(void)
     g = fine_graph();
     drop_small(&g, NAV_AIR_MIN, st);
     thin_layer(NAV_AIR, &g, l.s, st->kept);
+    link_teleports(NAV_AIR);
     st->rays = g_rays - r0, st->insides = g_insides - i0, st->ms = now_ms() - t0;
 }
 
@@ -1145,7 +1257,9 @@ static int snap_list(const NavMap *m, const float *p, int *best)
     int count = 0, i, j;
     f32 d[NAV_SNAP] = {0};
     for (i = 0; i < m->nodes; i++) {
-        f32 di = nav_dist(p, m->pos[i]);
+        f32 di;
+        if (m->tele[i] >= 0) continue; /* a node a teleport zone holds: a vehicle reaching it is sent on */
+        di = nav_dist(p, m->pos[i]);
         if (count < NAV_SNAP) {
             count++;
         } else if (di >= d[NAV_SNAP - 1]) {
@@ -1181,6 +1295,164 @@ static int snap(int layer, const NavMap *m, const float *p, int toward)
     return layer == NAV_AIR && count > 0 ? best[0] : -1;
 }
 
+/* ---- Teleport links and narrow ways (the bake's, once each layer is thinned) ---- */
+
+static void oneway_add(NavMap *m, int a, int b)
+{
+    if (a < 0 || b < 0 || a == b) return;
+    if (m->oneway == NAV_ONEWAY_MAX) {
+        m->overflow++;
+        return;
+    }
+    m->oa[m->oneway] = a, m->ob[m->oneway++] = b;
+}
+
+/* 1 when a vehicle going straight from a to b passes through a teleport zone between them (sampled every half car
+ * width, or every aircraft radius). */
+static int tele_crossed(int layer, const float *a, const float *b)
+{
+    f32 d = nav_dist(a, b), s = layer == NAV_GROUND ? g_p.car_w * 0.5f : g_p.fly_r;
+    int n = (int)(d / s) + 1, i;
+    for (i = 1; i < n; i++) {
+        f32 t = (f32)i / (f32)n, p[3];
+        p[0] = a[0] + (b[0] - a[0]) * t, p[1] = a[1] + (b[1] - a[1]) * t, p[2] = a[2] + (b[2] - a[2]) * t;
+        if (tele_hit(layer, p) >= 0) return 1;
+    }
+    return 0;
+}
+
+/* The node a vehicle a teleport put at p drives to: on the ground the nearest the layer's own test reaches (never a
+ * node below a loft that a single ray would see), in the air as snap finds it. -1 if none. */
+static int tele_land(int layer, const NavMap *m, const float *p)
+{
+    int best[NAV_SNAP] = {0}, count, i;
+    if (layer != NAV_GROUND) return snap(layer, m, p, 0);
+    count = snap_list(m, p, best);
+    for (i = 0; i < count; i++) {
+        if (snap_test(layer, m, p, best[i], 0, 0)) return best[i];
+    }
+    return -1;
+}
+
+/* The layer's map with its teleports: a node a zone holds keeps its links in (made one-way) and gets one out to where
+ * the zone lands; a link between two such nodes, or one crossing a zone, goes (a vehicle on it is sent elsewhere);
+ * each zone gets an entry node, the floor under its middle (in the air its middle), linked one way from up to three
+ * of the nearest nodes the layer's test reaches it from. Without teleports the map stays as it was. */
+static void link_teleports(int layer)
+{
+    static int s_fill[NAV_NODE_MAX];
+    NavMap *m = &g_maps[layer];
+    NavClearFn clear = layer_clear(layer);
+    int i, k, t, kept = 0;
+    if (g_teleCount == 0) return;
+    for (i = 0; i < m->nodes; i++) m->tele[i] = tele_hit(layer, m->pos[i]);
+    for (k = 0; k < m->links; k++) {
+        int a = m->la[k], b = m->lb[k];
+        if (m->tele[a] >= 0 && m->tele[b] >= 0) continue;
+        if (m->tele[a] >= 0) {
+            oneway_add(m, b, a);
+            continue;
+        }
+        if (m->tele[b] >= 0) {
+            oneway_add(m, a, b);
+            continue;
+        }
+        if (tele_crossed(layer, m->pos[a], m->pos[b])) continue;
+        m->la[kept] = a, m->lb[kept++] = b;
+    }
+    m->links = kept;
+    for (t = 0; t < g_teleCount; t++) {
+        NavTele *z = &g_tele[t];
+        float p[3], q[3];
+        int cand[NAV_SNAP] = {0}, count, e = -1, land, joined = 0, ok = 1;
+        z->entry[layer] = z->land[layer] = z->from[layer] = -1;
+        to_floor(layer, z->dest, p);
+        if ((land = tele_land(layer, m, p)) < 0) continue;
+        z->land[layer] = land;
+        for (k = 0; k < 3; k++) q[k] = (z->box.lo[k] + z->box.hi[k]) * 0.5f;
+        if (layer == NAV_GROUND) {
+            f32 y = q[1];
+            ok = floor_at(q[0], q[2], z->box.hi[1], z->box.lo[1] - g_p.car_h, &y);
+            q[1] = y;
+        } else {
+            ok = !inside(q[0], q[1], q[2]);
+        }
+        if (ok && tele_hit(layer, q) == t && (e = map_node(m, q)) >= 0) {
+            m->tele[e] = t;
+            count = snap_list(m, q, cand);
+            for (i = 0; i < count && joined < 3; i++) {
+                if (!clear(NULL, m->pos[cand[i]], q)) continue;
+                oneway_add(m, cand[i], e);
+                if (joined++ == 0) z->from[layer] = cand[i];
+            }
+            if (joined == 0) {
+                m->tele[e] = -1, m->nodes--; /* nothing reaches it: no entry */
+            } else {
+                z->entry[layer] = e;
+            }
+        }
+        for (i = 0; i < m->nodes; i++) {
+            if (m->tele[i] == t) oneway_add(m, i, land);
+        }
+    }
+    nav_csr(m->nodes, (const float (*)[3])m->pos, m->la, m->lb, m->links, m->oa, m->ob, m->oneway, m->first, m->to,
+            m->len, s_fill);
+}
+
+/* How far the floor goes from (x, y, z) along the level unit (sx, sz): probed every 0.3 of a car width out to NAV_WIDE
+ * widths, each probe a floor within a step (plus the slope over the run) of y. A wall at half the car's height closes
+ * the side safely (no drop there): the full NAV_WIDE. */
+static f32 side_room(f32 x, f32 y, f32 z, f32 sx, f32 sz)
+{
+    f32 max = g_p.car_w * NAV_WIDE, h = y + g_p.car_h * 0.5f, wall = NAV_FAR, room = 0.0f, fy;
+    Vec3 hit;
+    int k;
+    if (ray_xyz(x, h, z, x + sx * max, h, z + sz * max, &hit)) {
+        wall = nav_sqrt((hit.x - x) * (hit.x - x) + (hit.z - z) * (hit.z - z));
+    }
+    for (k = 1; k <= 5; k++) {
+        f32 o = g_p.car_w * NAV_WIDE * (f32)k / 5.0f, rise = g_p.step + o * g_p.slope;
+        if (o >= wall) return max;
+        if (!floor_at(x + sx * o, z + sz * o, y + rise, y - rise, &fy)) return room;
+        room = o;
+    }
+    return max;
+}
+
+/* A ground link's free width between drops: the narrowest of the widths across it at its middle (and at its
+ * quarters when it is longer than two cars). NAV_FAR when no sample found the floor. */
+static f32 link_width(const float *a, const float *b)
+{
+    f32 dx = b[0] - a[0], dz = b[2] - a[2], run = nav_sqrt(dx * dx + dz * dz), best = NAV_FAR, sx, sz;
+    f32 rise = g_p.step + run * 0.5f * g_p.slope;
+    int s, samples = run < g_p.car_w * 2.0f ? 1 : 3;
+    if (run <= 0.0f) return NAV_FAR;
+    sx = -dz / run, sz = dx / run;
+    for (s = 0; s < samples; s++) {
+        f32 t = samples == 1 ? 0.5f : 0.25f * (f32)(s + 1), x = a[0] + dx * t, z = a[2] + dz * t;
+        f32 ey = a[1] + (b[1] - a[1]) * t, y, w;
+        if (!floor_at(x, z, ey + rise + g_p.car_h * 0.5f, ey - rise - g_p.car_h * 0.1f, &y)) continue;
+        w = side_room(x, y, z, sx, sz) + side_room(x, y, z, -sx, -sz);
+        if (w < best) best = w;
+    }
+    return best;
+}
+
+/* Every ground link's width; each node keeps its narrowest link's. */
+static void measure_widths(void)
+{
+    NavMap *m = &g_maps[NAV_GROUND];
+    int k;
+    g_narrowLinks = 0;
+    for (k = 0; k < m->links; k++) {
+        int a = m->la[k], b = m->lb[k];
+        f32 w = link_width(m->pos[a], m->pos[b]);
+        if (w < m->width[a]) m->width[a] = w;
+        if (w < m->width[b]) m->width[b] = w;
+        if (w < BATTLE_NAV_NARROW * g_p.car_w) g_narrowLinks++;
+    }
+}
+
 /* ---- Route searches, a step at a time ----
  * A route search is snap (from), snap (toward the goal), A* over the map, then string pulling: from each point on to
  * the furthest later one the layer's test reaches. Its cost is the collision tests, one per step here, so a search
@@ -1195,12 +1467,29 @@ typedef struct PathJob {
     int cand[NAV_SNAP], count, pass, i, a; /* snapping: candidates, pass and candidate tried next; a: from's node */
     int n, k, j, kept;                     /* pulling: points, the one kept last, the one tried next, kept so far */
     float pts[NAV_NODE_MAX + 2][3];
+    int pnode[NAV_NODE_MAX + 2];           /* each point's map node (the first and last: the nodes they snapped to) */
     float out[NAV_ROUTE_MAX][3];
+    float outw[NAV_ROUTE_MAX];             /* the narrowest node width on the way to each point kept */
+    int outt[NAV_ROUTE_MAX];               /* 1: the point kept is a teleport's entry */
 } PathJob;
 
 static PathJob g_job;      /* the bots' search */
 static PathJob g_checkJob; /* the dump's path check */
 static int g_jobNodes[NAV_NODE_MAX];
+
+/* The furthest point string pulling may reach from point k: the next one that must be kept (a narrow node, so the
+ * route keeps to the map's measured links there, or a teleport's entry), else the last. From an entry only the point
+ * after it, where the zone sends the vehicle. */
+static int pull_limit(const PathJob *j, const NavMap *m, int k)
+{
+    int i;
+    if (k > 0 && k < j->n - 1 && m->tele[j->pnode[k]] >= 0) return k + 1;
+    for (i = k + 1; i < j->n - 1; i++) {
+        int p = j->pnode[i];
+        if (m->tele[p] >= 0 || m->width[p] < BATTLE_NAV_NARROW * g_p.car_w) return i;
+    }
+    return j->n - 1;
+}
 
 static void job_begin(PathJob *j, int layer, const float *from, const float *to)
 {
@@ -1233,12 +1522,16 @@ static int job_step(PathJob *j)
             j->phase = JOB_DONE;
         } else {
             j->pts[0][0] = j->from[0], j->pts[0][1] = j->from[1], j->pts[0][2] = j->from[2];
+            j->pnode[0] = j->a;
             for (i = 0; i < n; i++) {
                 const float *q = m->pos[g_jobNodes[i]];
                 j->pts[i + 1][0] = q[0], j->pts[i + 1][1] = q[1], j->pts[i + 1][2] = q[2];
+                j->pnode[i + 1] = g_jobNodes[i];
             }
             j->pts[n + 1][0] = j->to[0], j->pts[n + 1][1] = j->to[1], j->pts[n + 1][2] = j->to[2];
-            j->n = n + 2, j->k = 0, j->j = n + 1, j->kept = 0, j->phase = JOB_PULL;
+            j->pnode[n + 1] = node;
+            j->n = n + 2, j->k = 0, j->kept = 0, j->phase = JOB_PULL;
+            j->j = pull_limit(j, m, 0);
         }
         return 1;
     }
@@ -1260,8 +1553,17 @@ static int job_step(PathJob *j)
             return tested;
         }
         j->out[j->kept][0] = j->pts[j->j][0], j->out[j->kept][1] = j->pts[j->j][1], j->out[j->kept][2] = j->pts[j->j][2];
+        {
+            float w = NAV_FAR;
+            int i;
+            for (i = j->k; i <= j->j; i++) {
+                if (j->pnode[i] >= 0 && m->width[j->pnode[i]] < w) w = m->width[j->pnode[i]];
+            }
+            j->outw[j->kept] = w;
+            j->outt[j->kept] = j->j < j->n - 1 && m->tele[j->pnode[j->j]] >= 0;
+        }
         j->kept++;
-        j->k = j->j, j->j = j->n - 1;
+        j->k = j->j, j->j = pull_limit(j, m, j->k);
         return tested;
     }
     return 0;
@@ -1307,12 +1609,57 @@ static void to_floor(int layer, const float *p, float *out)
     }
 }
 
-/* Each map's connected parts, for the bots: which part a node is in, and how many nodes each part has. */
+/* Which parts each part reaches through the one-way links (bit from * NAV_NODE_MAX + to; a part reaching itself is
+ * not stored). */
+static unsigned char g_reach[NAV_LAYERS][NAV_NODE_MAX * NAV_NODE_MAX / 8];
+
+static int part_reaches(int layer, int from, int to)
+{
+    int bit;
+    if (from < 0 || to < 0 || from >= g_parts[layer] || to >= g_parts[layer]) return 0;
+    if (from == to) return 1;
+    bit = from * NAV_NODE_MAX + to;
+    return (g_reach[layer][bit >> 3] >> (bit & 7)) & 1;
+}
+
+static void part_reach(int l)
+{
+    static int s_queue[NAV_NODE_MAX];
+    static char s_seen[NAV_NODE_MAX];
+    const NavMap *m = &g_maps[l];
+    int p, i, k;
+    for (i = 0; i < (int)sizeof g_reach[l]; i++) g_reach[l][i] = 0;
+    for (p = 0; p < g_parts[l]; p++) {
+        int head = 0, tail = 0, source = 0;
+        for (k = 0; k < m->oneway && !source; k++) source = g_mapPart[l][m->oa[k]] == p;
+        if (!source) continue;
+        for (i = 0; i < g_parts[l]; i++) s_seen[i] = 0;
+        s_seen[p] = 1, s_queue[tail++] = p;
+        while (head < tail) {
+            int q = s_queue[head++];
+            for (k = 0; k < m->oneway; k++) {
+                int r, bit;
+                if (g_mapPart[l][m->oa[k]] != q || s_seen[r = g_mapPart[l][m->ob[k]]]) continue;
+                s_seen[r] = 1, s_queue[tail++] = r;
+                bit = p * NAV_NODE_MAX + r;
+                g_reach[l][bit >> 3] |= (unsigned char)(1 << (bit & 7));
+            }
+        }
+    }
+}
+
+/* Each map's connected parts, for the bots: which part a node is in, and how many nodes each part has. Parts are
+ * joined by the two-way links; a teleport's one-way links join them one way only (part_reach). */
 static void map_parts(void)
 {
+    static int s_first[NAV_NODE_MAX + 1], s_to[2 * NAV_LINK_MAX], s_fill[NAV_NODE_MAX];
+    static float s_len[2 * NAV_LINK_MAX];
     int l, i;
     for (l = 0; l < NAV_LAYERS; l++) {
-        NavGraph g = map_graph(&g_maps[l]);
+        const NavMap *m = &g_maps[l];
+        NavGraph g;
+        nav_csr(m->nodes, (const float (*)[3])m->pos, m->la, m->lb, m->links, NULL, NULL, 0, s_first, s_to, s_len, s_fill);
+        g.count = m->nodes, g.pos = (const float (*)[3])m->pos, g.first = s_first, g.to = s_to, g.len = s_len;
         g_parts[l] = g.count > 0 ? nav_components(&g, NULL, g_mapPart[l], g_scratch) : 0;
         g_mainPart[l] = -1;
         for (i = 0; i < g_parts[l]; i++) g_partNodes[l][i] = 0;
@@ -1320,6 +1667,7 @@ static void map_parts(void)
         for (i = 0; i < g_parts[l]; i++) {
             if (g_mainPart[l] < 0 || g_partNodes[l][i] > g_partNodes[l][g_mainPart[l]]) g_mainPart[l] = i;
         }
+        part_reach(l);
     }
 }
 
@@ -1349,6 +1697,14 @@ int BattleNav_PathWork(unsigned budget, float (*out)[3], int max)
     return job_result(&g_job, out, max);
 }
 
+int BattleNav_PathInfo(float *width, int *tele, int max)
+{
+    int i;
+    if (!g_ready || g_job.bake != g_bakes || g_job.phase != JOB_DONE || g_job.result < 0 || g_job.result > max) return -1;
+    for (i = 0; i < g_job.result; i++) width[i] = g_job.outw[i], tele[i] = g_job.outt[i];
+    return g_job.result;
+}
+
 unsigned BattleNav_Casts(void) { return g_casts; }
 
 double BattleNav_Ms(void) { return now_ms(); }
@@ -1367,6 +1723,29 @@ int BattleNav_Ray(const float a[3], const float b[3], float hit[3])
     return r;
 }
 
+int BattleNav_FloorAhead(const float pos[3], const float dir[3], float ahead, float side)
+{
+    FpuSave saved;
+    f32 y0, fy, h, rise, dx = dir[0], dz = dir[2], l = nav_sqrt(dir[0] * dir[0] + dir[2] * dir[2]), bx, bz;
+    int bits = 0, k;
+    if (!g_ready || l <= 0.0f) return -1;
+    dx /= l, dz /= l;
+    fpu_save(&saved);
+    if (!floor_at(pos[0], pos[2], pos[1] + g_p.car_h, pos[1] - g_p.car_h * 2.0f, &y0)) {
+        fpu_restore(&saved);
+        return -1; /* in the air: nothing to feel for */
+    }
+    h = y0 + g_p.car_h * 0.5f;
+    rise = g_p.step + ahead * g_p.slope;
+    bx = pos[0] + dx * ahead, bz = pos[2] + dz * ahead;
+    for (k = 0; k < 3; k++) {
+        f32 o = k == 0 ? side : k == 1 ? 0.0f : -side, x = bx - dz * o, z = bz + dx * o;
+        if (ray_xyz(pos[0], h, pos[2], x, h, z, NULL) || floor_at(x, z, y0 + g_p.car_h, y0 - rise, &fy)) bits |= 1 << k;
+    }
+    fpu_restore(&saved);
+    return bits;
+}
+
 int BattleNav_Part(int layer, const float p[3])
 {
     FpuSave saved;
@@ -1382,6 +1761,11 @@ int BattleNav_Part(int layer, const float p[3])
 
 int BattleNav_MainPart(int layer) { return g_ready && layer >= 0 && layer < NAV_LAYERS ? g_mainPart[layer] : -1; }
 
+int BattleNav_Reaches(int layer, int from, int to)
+{
+    return g_ready && layer >= 0 && layer < NAV_LAYERS ? part_reaches(layer, from, to) : 0;
+}
+
 int BattleNav_PartNodes(int layer, int part)
 {
     if (!g_ready || layer < 0 || layer >= NAV_LAYERS || part < 0 || part >= g_parts[layer]) return 0;
@@ -1394,7 +1778,7 @@ int BattleNav_Node(int layer, int i, float out[3])
 {
     if (!g_ready || layer < 0 || layer >= NAV_LAYERS || i < 0 || i >= g_maps[layer].nodes) return -1;
     out[0] = g_maps[layer].pos[i][0], out[1] = g_maps[layer].pos[i][1], out[2] = g_maps[layer].pos[i][2];
-    return g_mapPart[layer][i];
+    return g_maps[layer].tele[i] >= 0 ? -1 : g_mapPart[layer][i]; /* a node a teleport zone holds is never a goal */
 }
 
 float BattleNav_Size(int layer) { return layer == NAV_GROUND ? g_p.car_w : g_p.fly_r; }
@@ -1524,6 +1908,10 @@ static void dump_layer(FILE *f, int layer, const char *name)
         fprintf(f, "node %d %d %.2f %.2f %.2f %d\n", layer, i, m->pos[i][0], m->pos[i][1], m->pos[i][2], g_comp[i]);
     }
     for (i = 0; i < m->links; i++) fprintf(f, "link %d %d %d\n", layer, m->la[i], m->lb[i]);
+    for (i = 0; i < m->oneway; i++) fprintf(f, "oneway %d %d %d\n", layer, m->oa[i], m->ob[i]);
+    for (i = 0; i < m->nodes; i++) {
+        if (m->width[i] < NAV_FAR) fprintf(f, "width %d %d %.1f\n", layer, i, m->width[i]);
+    }
 }
 
 static void dump_open(const char *dir, FILE **f)
@@ -1560,6 +1948,7 @@ static void bake(void)
         if (r > g_p.fly_r) g_p.fly_r = r;
     }
     if (g_p.fly_r <= 0.0f) g_p.fly_r = g_p.car_w;
+    gather_teleports();
     bake_ground();
     if (dir != NULL) dump_open(dir, &f);
     if (f != NULL) check_paths(NAV_GROUND, f);
@@ -1586,6 +1975,13 @@ static void bake(void)
             fprintf(f, "locator %d %.2f %.2f %.2f\n", i + 1, p->x, p->y, p->z);
         }
         dump_statics(f);
+        for (i = 0; i < g_teleCount; i++) {
+            const NavTele *z = &g_tele[i];
+            fprintf(f, "teleport %d zone %d box %.2f %.2f %.2f %.2f %.2f %.2f dest %.2f %.2f %.2f entry %d %d land %d %d\n", i,
+                    (int)z->zone->id, z->box.lo[0], z->box.lo[1], z->box.lo[2], z->box.hi[0], z->box.hi[1], z->box.hi[2],
+                    z->dest[0], z->dest[1], z->dest[2], z->entry[NAV_GROUND], z->entry[NAV_AIR], z->land[NAV_GROUND],
+                    z->land[NAV_AIR]);
+        }
         dump_layer(f, NAV_GROUND, "ground");
         dump_layer(f, NAV_AIR, "air");
         fclose(f);
@@ -1594,6 +1990,28 @@ static void bake(void)
                   (int)g_sceneNumber, g_maps[NAV_GROUND].nodes, g_maps[NAV_GROUND].links, g_maps[NAV_AIR].nodes,
                   g_maps[NAV_AIR].links, (unsigned)(g_stats[NAV_GROUND].rays + g_stats[NAV_AIR].rays),
                   g_stats[NAV_GROUND].ms + g_stats[NAV_AIR].ms);
+    {
+        int linked[NAV_LAYERS] = {0, 0}, l;
+        for (i = 0; i < g_teleCount; i++) {
+            for (l = 0; l < NAV_LAYERS; l++) linked[l] += g_tele[i].entry[l] >= 0 && g_tele[i].land[l] >= 0;
+        }
+        game_log_line("battle-nav: arena %d teleports %d zones %d mapped, ground %d linked %d one-way, air %d linked %d "
+                      "one-way; ground links %d narrow of %d",
+                      (int)g_sceneNumber, g_teleZones, g_teleCount, linked[NAV_GROUND], g_maps[NAV_GROUND].oneway,
+                      linked[NAV_AIR], g_maps[NAV_AIR].oneway, g_narrowLinks, g_maps[NAV_GROUND].links);
+        for (i = 0; i < g_teleCount; i++) { /* lands-main: in the ground map's main part; back: from there to its way in */
+            const NavTele *z = &g_tele[i];
+            int land = z->land[NAV_GROUND] >= 0 ? g_mapPart[NAV_GROUND][z->land[NAV_GROUND]] : -1;
+            int from = z->from[NAV_GROUND] >= 0 ? g_mapPart[NAV_GROUND][z->from[NAV_GROUND]] : -1;
+            game_log_line("battle-nav: arena %d teleport %d zone %d at %.0f %.0f %.0f to %.0f %.0f %.0f ground %d "
+                          "lands-main %d back %d air %d",
+                          (int)g_sceneNumber, i, (int)z->zone->id, (z->box.lo[0] + z->box.hi[0]) * 0.5f,
+                          (z->box.lo[1] + z->box.hi[1]) * 0.5f, (z->box.lo[2] + z->box.hi[2]) * 0.5f, z->dest[0],
+                          z->dest[1], z->dest[2], z->entry[NAV_GROUND] >= 0 && land >= 0,
+                          land >= 0 && land == g_mainPart[NAV_GROUND], part_reaches(NAV_GROUND, land, from),
+                          z->entry[NAV_AIR] >= 0 && z->land[NAV_AIR] >= 0);
+        }
+    }
     port_log("battle-nav: arena %d built in %.1f ms (with the dump's path check)\n", (int)g_sceneNumber, now_ms() - t0);
     fpu_restore(&saved);
 }
