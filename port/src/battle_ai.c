@@ -55,6 +55,7 @@
 #define CROWD 250.0f   /* bots this close are crowded: the summary counts it; above CLASSIC_MAX they steer apart */
 #define GOAL_APART 600.0f /* above CLASSIC_MAX, a roam goal keeps this far from the other bots' goals */
 #define LOC_MAX 64
+#define FALL_DROP 80.0f /* a car that drops this far in 500 ms fell off a ledge or walkway (log only) */
 #define ROUTE_MAX 48
 #define SAMPLES 7          /* position samples every 500 ms: 3 s */
 #define IDS_MAX 2048
@@ -109,6 +110,7 @@ typedef struct Bot {
     u32 eng_since, ignore_until;
     int shots, launches;
     int kills, teamkills, deaths, trips, stuck_respawns, plans, plan_fails, aimed, fail_run;
+    int reached, falls;        /* log only: roam or pickup goals reached; a car's drops of over FALL_DROP in 500 ms */
     u32 stuck_ms, pickup_since, fire_start, last_shot;
     s32 dealt;
     float trip_pos[3];
@@ -1018,6 +1020,11 @@ static int progress(Bot *b, const float *pos, u32 now)
     }
     b->samples[0][0] = pos[0], b->samples[0][1] = pos[1], b->samples[0][2] = pos[2];
     if (b->sample_n < SAMPLES) b->sample_n++;
+    if (b->kind == 10 && b->sample_n >= 2 && b->samples[1][1] - pos[1] > FALL_DROP) {
+        b->falls++;
+        game_log_line("battle-ai: bot %d falls %.0f from %.0f %.0f %.0f", (int)(b - g_bots), b->samples[1][1] - pos[1],
+                      b->samples[1][0], b->samples[1][1], b->samples[1][2]);
+    }
     if (b->kind != 11 && b->state == ST_ENGAGE && b->target != 0 && b->target_d < 1500.0f) {
         b->last_move = now;
         return 0;
@@ -1225,6 +1232,7 @@ static void think(Bot *b, u32 now)
         if (b->route_i >= b->route_n) {
             aim[0] = b->goal[0], aim[1] = b->goal[1], aim[2] = b->goal[2];
             if (b->route_n > 0 && dist3(pos, b->goal) < reach * 2.0f) {
+                b->reached++;
                 b->has_goal = 0, b->route_n = 0;
                 if (b->state == ST_PICKUP) b->skip_pickup = b->pickup, b->skip_until = now + 10000, b->state = ST_ROAM;
             }
@@ -1300,10 +1308,10 @@ static void summary(u32 now)
     for (int i = 0; i < g_botCount; i++) {
         Bot *b = &g_bots[i];
         game_log_line("battle-ai: t %u bot %d kind %d team %d kills %d teamkills %d deaths %d stuck %u.%u s unstuck %d "
-                      "stuck-respawns %d plans %d fails %d shots %d launches %d state %s events %u aimed %d dealt %d",
+                      "stuck-respawns %d plans %d fails %d shots %d launches %d state %s events %u aimed %d dealt %d reached %d falls %d",
                       (unsigned)now, i, b->kind, b->team, b->kills, b->teamkills, b->deaths, (unsigned)(b->stuck_ms / 1000),
                       (unsigned)(b->stuck_ms % 1000 / 100), b->trips, b->stuck_respawns, b->plans, b->plan_fails,
-                      b->shots, b->launches, k_states[b->state], (unsigned)ENTITY_EVENT_COUNT(b->e), b->aimed, (int)b->dealt);
+                      b->shots, b->launches, k_states[b->state], (unsigned)ENTITY_EVENT_COUNT(b->e), b->aimed, (int)b->dealt, b->reached, b->falls);
     }
     game_log_line("battle-ai: t %u pools events %d/%d projectiles %d/%d teleports-fixed %d", (unsigned)now,
                   (int)m->events.used, (int)m->events.capacity, (int)m->pool_a.used, (int)m->pool_a.capacity,
