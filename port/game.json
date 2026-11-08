@@ -52,7 +52,6 @@
   "texture_pack": "packs/tc_art",
   "widescreen": true,
   "present_thread": true,
-  "interp_scene": true,
   "audio_catchup": true,
   "border_edges": true,
   "lockstep_sample_pcs": ["8c06cc48", "8c06c090"],
