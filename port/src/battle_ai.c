@@ -41,7 +41,9 @@
  *
  * Up to CLASSIC_MAX (4) bots play exactly as before, so recordings with those counts are unchanged. Above it the
  * bots spawn at their team's garages and every slot's respawn points, keep their roam goals apart, steer apart from
- * a bot close ahead, and the 30 s summary logs the pools' peaks and how long bots were crowded. */
+ * a bot close ahead, the gun-tracer pool is TRACERS_BIG, and the 30 s summary logs the pools' peaks and how long bots
+ * were crowded. Counts above CLASSIC_MAX run below the 150 fps target (the game's own code for the extra vehicles), so
+ * the menu says so under the row and the log says so at the match's start. */
 #include "game.h"
 #include "platform.h"
 #include "game_log.h"
@@ -51,6 +53,7 @@
 
 #define PLAYERS_MAX 16 /* humans and bots together in one battle */
 #define BOT_MAX (PLAYERS_MAX - 1)
+#define TRACERS_BIG 120 /* the gun-tracer pool above CLASSIC_MAX bots: the game's 40 was full most of a 15-bot match */
 #define CLASSIC_MAX 4  /* up to this many bots play exactly as they did before (recordings stay identical) */
 #define CROWD 250.0f   /* bots this close are crowded: the summary counts it; above CLASSIC_MAX they steer apart */
 #define GOAL_APART 600.0f /* above CLASSIC_MAX, a roam goal keeps this far from the other bots' goals */
@@ -591,6 +594,11 @@ static void setup(u32 now)
     }
     g_nextSummary = now + SUMMARY_MS;
     game_log_line("battle-ai: arena %d, %d bots, seed %08x", (int)g_matchLevelChoice + 1, g_botCount, (unsigned)g_rng);
+    if (g_botCount > CLASSIC_MAX) {
+        game_log_line("battle-ai: %d bots is above %d: below the 150 fps target (2026-11-08, 16 vehicles on the user's laptop: "
+                      "p99 11.42 ms against 6.67; each bot about 0.56 ms at p99, mostly the game's own vehicle code)",
+                      g_botCount, CLASSIC_MAX);
+    }
     if (g_copyN > 0) game_log_line("battle-ai: %d humans, the bots drive %d copies", humans(), (int)g_copyN);
 }
 
@@ -1397,6 +1405,18 @@ void BattleAi_StepPhysics(f32 step)
 }
 
 
+/* The level world's gun-tracer pool (World_InitLevel asks for 40). In a battle with more than CLASSIC_MAX bots it
+ * was full for most of a match, so shots went without their tracer; there it gets TRACERS_BIG (96 bytes each, from
+ * the world heap). Up to CLASSIC_MAX bots, and outside battles, the game's own count is kept. */
+s32 BattleAi_InitPoolC(s32 capacity)
+{
+    if (g_world == &g_levelWorld && g_sceneIsGroup9 != 0 && BattleAi_Count() > CLASSIC_MAX && capacity < TRACERS_BIG) {
+        game_log_line("battle-ai: gun-tracer pool %d -> %d for %d bots", (int)capacity, TRACERS_BIG, BattleAi_Count());
+        capacity = TRACERS_BIG;
+    }
+    return World_InitPoolC(capacity);
+}
+
 /* ---- The bots' own vehicles, with a human in every slot ----
  * A unit of a human's slot can't be borrowed: the arena scripts give that slot's units to the human's choice, and a
  * unit's death script reopens its slot's card. So when all four slots have humans, World_SpawnEntities' wrapper
@@ -1519,30 +1539,39 @@ void BattleAi_DrawMatchSetup(void)
                                             "Rivales de la consola"};
     static const char *const k_values[BOT_MAX + 1] = {"Off", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12",
                                                        "13", "14", "15"};
+    /* shown under the row while a count above CLASSIC_MAX is chosen: those run below the 150 fps target */
+    static const char *const k_slow[4] = {"Above 4: below the 144 fps target", "Plus de 4 : sous l'objectif de 144 i/s",
+                                          "Mehr als 4: unter dem Ziel von 144 fps", "Mas de 4: por debajo del objetivo de 144 fps"};
     const char *k_label = k_labels[g_language >= 0 && g_language < 4 ? g_language : 0];
+    const char *k_note = k_slow[g_language >= 0 && g_language < 4 ? g_language : 0];
     const char *labels[BOT_MAX + 1];
     int room;
     Menu_DrawMatchSetup();
     if (g_overlayButtonCount != 5) return;
     (void)BattleAi_Count();
+    room = bot_room();
+    if (g_menuShown != g_menuShownSet) g_menuBots = clamp_bots(g_menuShown); /* left or right since the last draw */
+    g_menuShown = g_menuShownSet = g_menuBots < room ? g_menuBots : room;
     if (g_rowTextOn) {
         f32 x = g_rowText.x, y = g_rowText.y, depth = g_rowText.param_a, scale = g_rowText.param_b;
         u32 angle = g_rowText.value_20, done = 1;
         if (OverlayAnim_Step(g_rowText.anim, &x, &y, &depth, &scale, &angle, &done, Font_GetTextWidth(k_label))) {
             Menu_DrawShadowText(k_label, (s32)angle, g_rowText.flags, g_rowText.color, g_rowText.color_b, (s32)done, scale,
                                 x, g_rowText.y, depth); /* the pen's y is the text's own, as Menu_DrawOverlay's */
+            if (g_menuShown > CLASSIC_MAX) {
+                Menu_DrawShadowText(k_note, (s32)angle, g_rowText.flags, g_rowText.color, g_rowText.color_b, (s32)done,
+                                    scale * 0.6f, x, g_rowText.y + 34.0f, depth);
+            }
         }
     }
     for (int i = 0; i <= BOT_MAX; i++) labels[i] = k_values[i];
-    room = bot_room();
-    if (g_menuShown != g_menuShownSet) g_menuBots = clamp_bots(g_menuShown); /* left or right since the last draw */
-    g_menuShown = g_menuShownSet = g_menuBots < room ? g_menuBots : room;
     if (g_textStrings[419] != NULL) labels[0] = g_textStrings[419]; /* the game's own "Off" (Active Environment's) */
     Menu_DrawOptionSelector(&g_menuShown, room + 1, labels, 4, 600.0f, 313.0f + ROW_STEP, 0.7f);
     if (g_menuShown != g_menuShownSet) g_menuBots = clamp_bots(g_menuShown), g_menuShownSet = g_menuShown;
     if (g_menuBots != g_menuSaved) {
         g_menuSaved = g_menuBots;
         port_setting_set_int("game.battle_bots", g_menuBots);
-        game_log_line("battle-ai: menu computer opponents %d", g_menuBots);
+        game_log_line("battle-ai: menu computer opponents %d%s", g_menuBots,
+                      g_menuBots > CLASSIC_MAX ? " (above 4: below the 150 fps target)" : "");
     }
 }

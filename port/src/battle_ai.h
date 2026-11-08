@@ -14,5 +14,7 @@ void BattleAi_DrawMatchSetup(void);          /* wraps Menu_DrawMatchSetup (8c02d
 int BattleAi_CopySources(const GameWorld *w, s32 count, const EntityDesc **out);
 void BattleAi_CopiesSpawned(GameWorld *w, s32 first, int n);
 s32 BattleAi_FrontEndCommand(s32 cmd);
+/* wraps World_InitPoolC (8c0186da): a battle with more than CLASSIC_MAX bots gets a larger gun-tracer pool */
+s32 BattleAi_InitPoolC(s32 capacity);
 
 #endif
