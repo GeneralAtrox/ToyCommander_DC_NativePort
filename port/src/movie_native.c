@@ -1,0 +1,84 @@
+/* The opening movies' picture, native: the game still plays each movie itself (Movie_Play: its Duck TrueMotion 2X
+ * decoder, its DK4 ADPCM sound through ac_digi, its frame pacing and the START skip in Movie_PollAbort), but each
+ * decoded frame goes to the kit's movie picture (port_movie_show_yuv422, runtime/gfx/gfx_movie.c), converted by the
+ * renderer's own YUV conversion, in place of the texture upload and the 640x480 textured quad the emulated renderer
+ * drew. Every wait, poll and frame hook of Movie_DrawFrame runs as before, on the same blanks; the frees
+ * Texture_Upload does run too. --movie-native off keeps the original (the answer key); checks keep it unless
+ * --movie-native always. */
+#include "game.h"
+#include "platform.h"
+
+static int g_native; /* this movie's picture goes to the kit (asked as it starts) */
+
+/* 8c04c6f8: the movie, then the kit's picture taken down. */
+s32 MovieNative_Play(const char *path)
+{
+    s32 aborted;
+    g_native = port_movie_native();
+    aborted = Movie_Play(path);
+    if (g_native) port_movie_hide();
+    g_native = 0;
+    return aborted;
+}
+
+/* 8c04c230: Movie_DrawFrame with the picture handed to the kit. */
+s32 MovieNative_DrawFrame(MovieHooks *hooks)
+{
+    u32 pixels;
+    SpriteTexture *tex;
+    s32 status;
+    u32 next_index;
+    void *last_image;
+    u16 *converted;
+
+    if (!g_native) return Movie_DrawFrame(hooks);
+
+    pixels = (u32)Lib_VideoStart(hooks->video);
+    for (;;) {
+        status = Km_GetTextureStatus(g_movieFrameRenderIds[g_movieFrameIndex]);
+        if (status >= PVR_RENDER_DONE_MIN && status <= PVR_RENDER_DONE_MAX) break;
+        if (Movie_PollAbort() != 0) return 0;
+    }
+
+    tex = g_movieFrames[g_movieFrameIndex];
+    if (tex != NULL && g_renderMode == RENDER_MODE_PVR) {
+        /* Texture_Upload without its kmLoadTexture: the queue wait and the frees it does */
+        while (Pvr_TextureQueueBusy() != 0) {
+        }
+        last_image = g_texLastImage;
+        if (last_image != 0) {
+            Mem_FreeAligned(last_image);
+            g_texLastImage = 0;
+        }
+        converted = g_texConvertedPixels;
+        if (converted != 0) {
+            Mem_FreeAligned(converted);
+            g_texConvertedPixels = 0;
+        }
+    }
+
+    tex = g_movieFrames[g_movieFrameIndex];
+    while (((s32 (*)(SpriteTexture *))g_frameBeginFn)(tex) == 0) {
+        if (Movie_PollAbort() != 0) return 0;
+    }
+
+    tex = g_movieFrames[g_movieFrameIndex];
+    if (tex != NULL) g_pvrHeaders[2].texture = tex; /* what the original leaves the header pointing at */
+
+    do {
+        Movie_PollAbort();
+    } while (Pvr_TextureQueueBusy() != 0);
+
+    /* the picture, for the scene this frame end draws (the quad's scene in the original) */
+    if (tex != NULL && g_renderMode == RENDER_MODE_PVR)
+        port_movie_show_yuv422((const void *)(uintptr_t)pixels, (u32)tex->width, (u32)tex->height,
+                               (u32)tex->width * 2u);
+
+    ((s32 (*)(s32))g_frameEndFn)(1);
+
+    g_movieFrameRenderIds[g_movieFrameIndex] = g_lastRenderId;
+    next_index = g_movieFrameIndex + 1;
+    g_movieFrameIndex = next_index;
+    if ((s32)next_index >= g_movieFrameCount) g_movieFrameIndex = 0;
+    return 0;
+}
