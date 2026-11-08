@@ -31,6 +31,7 @@
 #include "coop_missions.h"
 #include "coop.h"
 #include "right_stick.h"
+#include "battle_ai.h"
 
 u8 *Coop_LevelBegin(void);
 void Coop_MenuHandleInput(void);
@@ -527,7 +528,8 @@ u8 *Coop_SpawnEntities(f32 pass_fr6, f32 pass_fr7, f32 pass_fr8)
     const CoopMission *m;
     s32 count, start;
     u8 *next;
-    int copies = 0;
+    int copies = 0, battle = 0;
+    const EntityDesc *extra[16];
 
     restore_descs(); /* a reload of the same scene spawns from its own table again */
     g_copyCount = 0;
@@ -548,8 +550,27 @@ u8 *Coop_SpawnEntities(f32 pass_fr6, f32 pass_fr7, f32 pass_fr8)
         g_savedDescs = WORLD_ENTITY_DESCS(world);
         WORLD_ENTITY_DESCS(world) = g_descs;
         WORLD_ENTITY_COUNT(world) = count + copies;
+    } else if ((battle = BattleAi_CopySources(world, count, extra)) > 0 && count + battle <= DESCS_MAX) {
+        /* battle with a human in every slot: the bots' own vehicles (battle_ai.c) */
+        for (s32 i = 0; i < count; i++) {
+            g_descs[i] = WORLD_ENTITY_DESCS(world)[i];
+        }
+        for (int c = 0; c < battle; c++) {
+            g_descs[count + c] = extra[c];
+        }
+        g_descsWorld = world;
+        g_savedCount = count;
+        g_savedDescs = WORLD_ENTITY_DESCS(world);
+        WORLD_ENTITY_DESCS(world) = g_descs;
+        WORLD_ENTITY_COUNT(world) = count + battle;
+    } else {
+        battle = 0;
     }
     next = World_SpawnEntities(pass_fr6, pass_fr7, pass_fr8);
+    if (battle > 0) {
+        for (int c = 0; c < battle; c++) drop_script(world->entities[count + c]);
+        BattleAi_CopiesSpawned(world, count, battle);
+    }
     if (copies > 0) {
         Entity *original = world->entities[start - 1];
         g_copies[0] = original;

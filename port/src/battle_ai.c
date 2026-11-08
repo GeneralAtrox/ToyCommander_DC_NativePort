@@ -34,8 +34,14 @@
  * Menu_HandleInput changes it with left and right, as it does the other rows' values. Its text follows the game's
  * language (g_language, as the disc's text files do): "Off" is the game's own text 419 (the Active Environment
  * row's), the label one of four. It is saved in the port's settings as game.battle_bots and read back at start.
- * --battle-bots N (0..16) overrides it, for tests. Bots beyond the free player slots share them: each slot holds
- * 27 units, so a bot takes a slot's unused one. */
+ * --battle-bots N (0..15) overrides it, for tests. A battle holds 16 players in all (PLAYERS_MAX): the row offers
+ * only the room beside the humans who joined, and a larger saved or asked-for count is cut to it. Bots beyond the
+ * free player slots share them: each slot holds 27 units, so a bot takes a slot's unused one; with a human in every
+ * slot the bots drive copies of the arena's units (see "The bots' own vehicles" below).
+ *
+ * Up to CLASSIC_MAX (4) bots play exactly as before, so recordings with those counts are unchanged. Above it the
+ * bots spawn at their team's garages and every slot's respawn points, keep their roam goals apart, steer apart from
+ * a bot close ahead, and the 30 s summary logs the pools' peaks and how long bots were crowded. */
 #include "game.h"
 #include "platform.h"
 #include "game_log.h"
@@ -43,7 +49,12 @@
 #include "battle_ai.h"
 #include "game_fixes.h"
 
-#define BOT_MAX 16
+#define PLAYERS_MAX 16 /* humans and bots together in one battle */
+#define BOT_MAX (PLAYERS_MAX - 1)
+#define CLASSIC_MAX 4  /* up to this many bots play exactly as they did before (recordings stay identical) */
+#define CROWD 250.0f   /* bots this close are crowded: the summary counts it; above CLASSIC_MAX they steer apart */
+#define GOAL_APART 600.0f /* above CLASSIC_MAX, a roam goal keeps this far from the other bots' goals */
+#define LOC_MAX 64
 #define ROUTE_MAX 48
 #define SAMPLES 7          /* position samples every 500 ms: 3 s */
 #define IDS_MAX 2048
@@ -171,6 +182,72 @@ static Entity *g_pickEnt[PICK_MAX];     /* the ground map part each pickup is in
 static int g_pickPart[PICK_MAX], g_pickCount;
 
 static int clamp_bots(int n) { return n < 0 ? 0 : n > BOT_MAX ? BOT_MAX : n; }
+
+static int is_unit(const Entity *e);
+static s32 var_at(const Entity *e, int off);
+static Entity *entity_at(s32 id);
+
+/* Humans in the match (joined pads), and the bots there is room for beside them: PLAYERS_MAX in all. */
+static int humans(void)
+{
+    int n = 0;
+    for (int p = 0; p < 4; p++) n += g_playerSetups[p].state == 3;
+    return n;
+}
+
+static int bot_room(void) { int h = humans(); return PLAYERS_MAX - (h > 0 ? h : 1); }
+
+/* With a human in every slot: the bots' own vehicles, entity ids g_copyFirst + 1 .. g_copyFirst + g_copyN. */
+static s32 g_copyFirst, g_copyN;
+static int g_copyFiltered;
+
+static int is_copy(s32 id) { return g_copyN > 0 && id > g_copyFirst && id <= g_copyFirst + g_copyN; }
+
+/* Above CLASSIC_MAX bots: every slot's spawn and respawn locators, gathered at setup, so 15 bots spread over the
+ * arena's 36 rather than queueing at their own slot's 6. */
+static s32 g_locs[4][LOC_MAX]; /* [team]: that team's garages in every slot, then every slot's respawn points */
+static int g_locN[4], g_locCount;
+static int g_crowdMs[BOT_MAX + 1];
+static u32 g_nextCrowd;
+static s32 g_peak[4], g_fullTicks[4]; /* projectiles, tracers, world objects, events: the most in use, ticks full */
+
+static void add_loc(int team, s32 id)
+{
+    if (id <= 0 || g_locN[team] >= LOC_MAX) return;
+    for (int i = 0; i < g_locN[team]; i++) {
+        if (g_locs[team][i] == id) return;
+    }
+    g_locs[team][g_locN[team]++] = id;
+}
+
+/* One unit of each slot carries that slot's locators in its vars: 444 + 4 * team the garage, 488.. the respawns.
+ * Each team gets its own garages first, then the respawn points every team shares. */
+static void gather_locators(void)
+{
+    int seen = 0;
+    s32 first[4] = {0, 0, 0, 0};
+    g_locCount = 0;
+    for (int t = 0; t < 4; t++) g_locN[t] = 0;
+    for (s32 k = 0; k < WORLD_ENTITY_COUNT(g_world); k++) {
+        Entity *e = g_world->entities[k];
+        int slot;
+        if (!is_unit(e)) continue;
+        slot = e->ext.unit->player_index_init;
+        if (slot < 0 || slot > 3 || (seen & (1 << slot))) continue;
+        seen |= 1 << slot;
+        first[slot] = k + 1;
+        for (int t = 0; t < 4; t++) add_loc(t, var_at(e, 444 + 4 * t));
+    }
+    for (int slot = 0; slot < 4; slot++) {
+        Entity *e = entity_at(first[slot]);
+        if (e == NULL) continue;
+        for (int i = 0; i < 5; i++) {
+            for (int t = 0; t < 4; t++) add_loc(t, var_at(e, 488 + 4 * i));
+        }
+    }
+    for (int t = 0; t < 4; t++) g_locCount += g_locN[t];
+    game_log_line("battle-ai: shared locators %d %d %d %d", g_locN[0], g_locN[1], g_locN[2], g_locN[3]);
+}
 
 /* The scans' spacing: SCAN_MS over the bots in play, never over fewer than 4, so up to 4 bots keep the spacing
  * (and the play) they had when 4 was the most. */
@@ -328,11 +405,27 @@ static int unit_near(const float *p, float r, const Entity *self)
     return 0;
 }
 
+static s32 pick_pooled(Bot *b, int relax)
+{
+    const s32 *locs = g_locs[b->team & 3];
+    int n = g_locN[b->team & 3], start = rnd_n(n);
+    for (int i = 0; i < n; i++) {
+        s32 id = locs[(start + i) % n];
+        const Vec3 *lp = &World_GetLocator(id)->pos;
+        float p[3] = {lp->x, lp->y, lp->z};
+        if (b->layer == NAV_GROUND && BattleNav_Part(NAV_GROUND, p) != BattleNav_MainPart(NAV_GROUND)) continue;
+        if (!relax && unit_near(p, SPAWN_CLEAR, b->e)) continue;
+        return id;
+    }
+    return relax && n > 0 ? locs[start] : 0;
+}
+
 static s32 pick_locator(Bot *b, int relax)
 {
     s32 c[6];
     int n = 0, start, i;
     s32 g = var_at(b->e, 444 + 4 * b->team);
+    if (g_botCount > CLASSIC_MAX && g_locN[b->team & 3] > 0) return pick_pooled(b, relax);
     if (g > 0) c[n++] = g;
     for (i = 0; i < 5; i++) {
         s32 v = var_at(b->e, 488 + 4 * i);
@@ -423,7 +516,7 @@ static void die(Bot *b, u32 now)
 
 static void setup(u32 now)
 {
-    int members[4] = {0, 0, 0, 0}, freeSlots[4], nfree = 0, count = BattleAi_Count(), i, p;
+    int members[4] = {0, 0, 0, 0}, freeSlots[4], nfree = 0, count = BattleAi_Count(), room = bot_room(), i, p;
     static u8 taken[IDS_MAX];
     static Bot zero;
     for (i = 0; i < BOT_MAX; i++) g_bots[i] = zero;
@@ -433,22 +526,34 @@ static void setup(u32 now)
     g_planBot = -1;
     g_pickCount = 0;
     g_deathScript = 0;
-    g_scanStep = SCAN_MS / (u32)(count > 4 ? count : 4);
+    if (count > room) {
+        game_log_line("battle-ai: %d bots asked for, room for %d beside %d humans", count, room, humans());
+        count = room;
+    }
+    g_scanStep = SCAN_MS / (u32)(count > CLASSIC_MAX ? count : CLASSIC_MAX);
+    g_locCount = 0;
+    for (i = 0; i <= BOT_MAX; i++) g_crowdMs[i] = 0;
     g_rng = g_seed0 ^ ((u32)(g_matchLevelChoice + 1) * 0x9e3779b9u);
     if (g_rng == 0) g_rng = 1;
     for (p = 0; p < 4; p++) {
         if (g_playerSetups[p].state == 3) members[g_playerSetups[p].team & 3]++;
         else freeSlots[nfree++] = p;
     }
-    if (nfree == 0) {
+    if (nfree == 0 && g_copyN == 0) {
         game_log_line("battle-ai: no free player slot, no bots");
         return;
     }
     for (i = 0; i < count; i++) {
         Bot *b = &g_bots[g_botCount];
-        int want = 10 + i % 3, slot = freeSlots[i % nfree], n = 0, pass, team = 0;
+        int want = 10 + i % 3, slot = nfree > 0 ? freeSlots[i % nfree] : -1, n = 0, pass, team = 0;
         s32 ids[64];
-        for (pass = 0; pass < 2 && n == 0; pass++) {
+        if (nfree == 0) { /* every slot has a human: the bots' own vehicles */
+            if (i < g_copyN && is_unit(entity_at(g_copyFirst + 1 + i))) ids[n++] = g_copyFirst + 1 + i;
+            pass = 2;
+        } else {
+            pass = 0;
+        }
+        for (; pass < 2 && n == 0; pass++) {
             for (s32 k = 0; k < WORLD_ENTITY_COUNT(g_world) && k < IDS_MAX && n < 64; k++) {
                 Entity *e = g_world->entities[k];
                 if (!is_unit(e) || taken[k] || e->ext.unit->player_index_init != slot) continue;
@@ -475,6 +580,8 @@ static void setup(u32 now)
         game_log_line("battle-ai: bot %d takes unit %d (slot %d, kind %d, team %d)", i, (int)b->id, slot, b->kind,
                       b->team);
     }
+    if (g_botCount > CLASSIC_MAX) gather_locators();
+    for (i = 0; i < 4; i++) g_peak[i] = g_fullTicks[i] = 0;
     for (i = 0; i < WORLD_ENTITY_COUNT(g_world) && i < IDS_MAX; i++) {
         Entity *e = g_world->entities[i];
         g_wasAlive[i] = (u8)(is_unit(e) && e->ext.unit->health > 0);
@@ -482,6 +589,7 @@ static void setup(u32 now)
     }
     g_nextSummary = now + SUMMARY_MS;
     game_log_line("battle-ai: arena %d, %d bots, seed %08x", (int)g_matchLevelChoice + 1, g_botCount, (unsigned)g_rng);
+    if (g_copyN > 0) game_log_line("battle-ai: %d humans, the bots drive %d copies", humans(), (int)g_copyN);
 }
 
 /* ---- Kills ---- */
@@ -522,6 +630,17 @@ static int part_at(Bot *b, const float *pos)
 }
 
 /* A random node of the part given, at least min_d from pos. */
+/* Another bot's goal is near p (above CLASSIC_MAX bots, so 15 don't all roam to one corner). */
+static int goal_taken(const Bot *b, const float *p)
+{
+    if (g_botCount <= CLASSIC_MAX) return 0;
+    for (int k = 0; k < g_botCount; k++) {
+        const Bot *o = &g_bots[k];
+        if (o != b && o->alive && o->has_goal && dist3(o->goal, p) < GOAL_APART) return 1;
+    }
+    return 0;
+}
+
 static int random_node(Bot *b, const float *pos, int part, float min_d, float *out)
 {
     int n = BattleNav_NodeCount(b->layer), tries;
@@ -529,7 +648,8 @@ static int random_node(Bot *b, const float *pos, int part, float min_d, float *o
     if (n <= 0) return 0;
     for (tries = 0; tries < 24; tries++) {
         int k = rnd_n(n), pk = BattleNav_Node(b->layer, k, p);
-        if ((part < 0 || pk == part) && dist3(p, pos) >= min_d && !(b->layer == NAV_GROUND && near_bad(p, 700.0f))) {
+        if ((part < 0 || pk == part) && dist3(p, pos) >= min_d && !(b->layer == NAV_GROUND && near_bad(p, 700.0f)) &&
+            !(tries < 16 && goal_taken(b, p))) {
             out[0] = p[0], out[1] = p[1], out[2] = p[2];
             return 1;
         }
@@ -747,6 +867,31 @@ static void feelers(Bot *b, const float *pos, const float *fwd, float *aim, int 
         if (BattleNav_Ray(eye, down, NULL)) aim[1] = pos[1] + len;
         else if (BattleNav_Ray(eye, up, NULL) && aim[1] > pos[1]) aim[1] = pos[1] - len * 0.5f;
     }
+}
+
+/* Above CLASSIC_MAX bots: the nearest bot ahead within CROWD turns this one aside (the feelers, after, still keep it
+ * off walls), and aircraft also part in height. */
+static void keep_apart(Bot *b, const float *pos, const float *fwd, float *aim)
+{
+    float best = CROWD * CROWD, bx = 0.0f, bz = 0.0f, by = 0.0f, d[3], len;
+    int found = 0;
+    if (g_botCount <= CLASSIC_MAX) return;
+    for (int k = 0; k < g_botCount; k++) {
+        Bot *o = &g_bots[k];
+        float q[3], dx, dy, dz, d2;
+        if (o == b || !o->alive) continue;
+        pos_of(o->e, q);
+        dx = q[0] - pos[0], dy = q[1] - pos[1], dz = q[2] - pos[2];
+        if (dy * dy > CROWD * CROWD || dx * fwd[0] + dz * fwd[2] <= 0.0f) continue;
+        d2 = dx * dx + dz * dz;
+        if (d2 < best) best = d2, bx = dx, by = dy, bz = dz, found = 1;
+    }
+    if (!found) return;
+    len = distxz(pos, aim);
+    if (len < 300.0f) len = 300.0f;
+    turn_xz(fwd, fwd[0] * bz - fwd[2] * bx > 0.0f ? -35.0f : 35.0f, d);
+    aim[0] = pos[0] + d[0] * len, aim[2] = pos[2] + d[2] * len;
+    if (b->layer == NAV_AIR) aim[1] += by > 0.0f ? -150.0f : 150.0f;
 }
 
 static void set_throttle(Bot *b, float t)
@@ -1087,6 +1232,7 @@ static void think(Bot *b, u32 now)
             aim[0] = b->route[b->route_i][0], aim[1] = b->route[b->route_i][1], aim[2] = b->route[b->route_i][2];
         }
     }
+    if (!attack) keep_apart(b, pos, fwd, aim);
     feelers(b, pos, fwd, aim, attack);
 
     dir[0] = aim[0] - pos[0], dir[1] = 0.0f, dir[2] = aim[2] - pos[2];
@@ -1121,6 +1267,33 @@ static void think(Bot *b, u32 now)
     }
 }
 
+/* Reads only: the pools' use (a full pool makes a shot or effect fail silently), and every 500 ms which bots have
+ * another within CROWD. */
+static void measure(u32 now)
+{
+    WorldMemory *m = WORLD_MEMORY(g_world);
+    const WorldPool *pools[4] = {&m->pool_a, &m->pool_c, &m->objects, &m->events};
+    for (int k = 0; k < 4; k++) {
+        if (pools[k]->used > g_peak[k]) g_peak[k] = pools[k]->used;
+        if (pools[k]->used >= pools[k]->capacity) g_fullTicks[k]++;
+    }
+    if ((s32)(now - g_nextCrowd) < 0) return;
+    g_nextCrowd = now + 500;
+    for (int i = 0; i < g_botCount; i++) {
+        float p[3], q[3];
+        if (!g_bots[i].alive) continue;
+        pos_of(g_bots[i].e, p);
+        for (int k = 0; k < g_botCount; k++) {
+            if (k == i || !g_bots[k].alive) continue;
+            pos_of(g_bots[k].e, q);
+            if (dist3(p, q) < CROWD) {
+                g_crowdMs[i] += 500;
+                break;
+            }
+        }
+    }
+}
+
 static void summary(u32 now)
 {
     WorldMemory *m = WORLD_MEMORY(g_world);
@@ -1135,6 +1308,17 @@ static void summary(u32 now)
     game_log_line("battle-ai: t %u pools events %d/%d projectiles %d/%d teleports-fixed %d", (unsigned)now,
                   (int)m->events.used, (int)m->events.capacity, (int)m->pool_a.used, (int)m->pool_a.capacity,
                   GameFix_ProjectileTeleports());
+    {
+        int crowd = 0;
+        for (int i = 0; i < g_botCount; i++) crowd += g_crowdMs[i];
+        game_log_line("battle-ai: t %u peaks projectiles %d/%d tracers %d/%d objects %d/%d events %d/%d full-ticks %d %d %d %d "
+                      "crowded %d.%d bot-s", (unsigned)now, (int)g_peak[0], (int)m->pool_a.capacity, (int)g_peak[1],
+                      (int)m->pool_c.capacity, (int)g_peak[2], (int)m->objects.capacity, (int)g_peak[3],
+                      (int)m->events.capacity, (int)g_fullTicks[0], (int)g_fullTicks[1], (int)g_fullTicks[2],
+                      (int)g_fullTicks[3], crowd / 1000, crowd % 1000 / 100);
+        if (g_copyN > 0) game_log_line("battle-ai: t %u copies %d, slot commands kept from the humans' cards %d", (unsigned)now,
+                                       (int)g_copyN, g_copyFiltered);
+    }
 }
 
 /* --battle-bots-trace: each bot's state and controls every second (tests). */
@@ -1169,6 +1353,7 @@ static void update(void)
     if (g_deathScript <= 0) find_death_script();
     track_kills();
     for (int i = 0; i < g_botCount; i++) think(&g_bots[i], now);
+    measure(now);
     if (g_planBot >= 0) { /* the route search under way: a tick's share of it */
         int n = BattleNav_PathWork(PLAN_CASTS, g_planRoute, ROUTE_MAX);
         if (n != -2) plan_end(&g_bots[g_planBot], n, now);
@@ -1204,6 +1389,70 @@ void BattleAi_StepPhysics(f32 step)
 }
 
 
+/* ---- The bots' own vehicles, with a human in every slot ----
+ * A unit of a human's slot can't be borrowed: the arena scripts give that slot's units to the human's choice, and a
+ * unit's death script reopens its slot's card. So when all four slots have humans, World_SpawnEntities' wrapper
+ * (coop.c) adds copies of the arena's units past its own entities (the nth of each kind in turn, ground, plane,
+ * helicopter), without their start scripts. Each copy is taken out of the viewports' lists (value_148 0, as
+ * World_UpdateListBViews reads it), keeps its slot as player_index (in range for the game's own arrays) and gets
+ * player_index_init -1, so the arena's death script on it scores the attacker's team and the kill as the free-slot
+ * bots' kills do, adds nothing to a human's tally (Game_SetValue ignores -1), and asks only commands this wrapper
+ * answers: 0x42 (67 - 1, its card) is kept from the game, and the slot -1 poll reads no choice. */
+int BattleAi_CopySources(const GameWorld *w, s32 count, const EntityDesc **out)
+{
+    const EntityDesc **descs = WORLD_ENTITY_DESCS(w);
+    int need = BattleAi_Count(), n = 0;
+    g_copyFirst = g_copyN = 0;
+    g_copyFiltered = 0;
+    if (w != &g_levelWorld || g_sceneIsGroup9 == 0 || humans() < 4 || descs == NULL) return 0;
+    if (need > bot_room()) need = bot_room();
+    for (int i = 0; i < need; i++) {
+        int want = 10 + i % 3, nth = i / 3, seen = 0;
+        const EntityDesc *pick = NULL;
+        for (int pass = 0; pass < 2 && pick == NULL; pass++) {
+            seen = 0;
+            for (s32 k = 0; k < count; k++) {
+                const EntityDesc *d = descs[k];
+                if (d == NULL || d->kind < 10 || d->kind > 12 || (pass == 0 && d->kind != want)) continue;
+                if (seen++ == nth) {
+                    pick = d;
+                    break;
+                }
+            }
+        }
+        if (pick != NULL) out[n++] = pick;
+    }
+    return n;
+}
+
+void BattleAi_CopiesSpawned(GameWorld *w, s32 first, int n)
+{
+    int ok = 0;
+    for (int c = 0; c < n; c++) {
+        Entity *e = w->entities[first + c];
+        if (!is_unit(e)) continue;
+        e->ext.b->value_148 = 0;
+        e->ext.unit->player_index_init = -1;
+        Entity_HaltById(first + c + 1);
+        ok++;
+    }
+    g_copyFirst = first;
+    g_copyN = n;
+    game_log_line("battle-ai: copies %d (entities %d..%d, %d units) for 4 humans", n, (int)first + 1, (int)(first + n), ok);
+}
+
+s32 BattleAi_FrontEndCommand(s32 cmd)
+{
+    if (g_copyN > 0 && g_world == &g_levelWorld && is_copy(g_currentEntityId)) {
+        if (cmd >= 0x42 && cmd <= 0x46) { /* a slot's card: a copy has none */
+            g_copyFiltered++;
+            return 1;
+        }
+        if (cmd >= -1 && cmd <= 3) return -1; /* a slot's choice: none for a copy */
+    }
+    return FrontEnd_Command(cmd);
+}
+
 /* ---- The menu's "Computer opponents" row ----
  * The match setup screen's script adds four buttons (y 90..270, 60 apart) with a label and a slide-in each, then waits
  * in Menu_WaitChoice(MENU_FLAG_MATCH_SETUP | MENU_FLAG_OVERLAY, 4). The first wait copies the fourth button 60 lower
@@ -1213,6 +1462,7 @@ void BattleAi_StepPhysics(f32 step)
  * starts the match, as choosing any other row does. */
 #define ROW_STEP 60.0f
 static OverlayText g_rowText;
+static int g_menuShown, g_menuShownSet; /* the row's value: the saved choice, at most the room beside the humans */
 static int g_rowTextOn;
 
 static s32 copy_anim(s32 a)
@@ -1260,9 +1510,10 @@ void BattleAi_DrawMatchSetup(void)
     static const char *const k_labels[4] = {"Computer opponents", "Adversaires ordinateur", "Computergegner",
                                             "Rivales de la consola"};
     static const char *const k_values[BOT_MAX + 1] = {"Off", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12",
-                                                       "13", "14", "15", "16"};
+                                                       "13", "14", "15"};
     const char *k_label = k_labels[g_language >= 0 && g_language < 4 ? g_language : 0];
     const char *labels[BOT_MAX + 1];
+    int room;
     Menu_DrawMatchSetup();
     if (g_overlayButtonCount != 5) return;
     (void)BattleAi_Count();
@@ -1275,9 +1526,12 @@ void BattleAi_DrawMatchSetup(void)
         }
     }
     for (int i = 0; i <= BOT_MAX; i++) labels[i] = k_values[i];
+    room = bot_room();
+    if (g_menuShown != g_menuShownSet) g_menuBots = clamp_bots(g_menuShown); /* left or right since the last draw */
+    g_menuShown = g_menuShownSet = g_menuBots < room ? g_menuBots : room;
     if (g_textStrings[419] != NULL) labels[0] = g_textStrings[419]; /* the game's own "Off" (Active Environment's) */
-    Menu_DrawOptionSelector(&g_menuBots, BOT_MAX + 1, labels, 4, 600.0f, 313.0f + ROW_STEP, 0.7f);
-    g_menuBots = clamp_bots(g_menuBots);
+    Menu_DrawOptionSelector(&g_menuShown, room + 1, labels, 4, 600.0f, 313.0f + ROW_STEP, 0.7f);
+    if (g_menuShown != g_menuShownSet) g_menuBots = clamp_bots(g_menuShown), g_menuShownSet = g_menuShown;
     if (g_menuBots != g_menuSaved) {
         g_menuSaved = g_menuBots;
         port_setting_set_int("game.battle_bots", g_menuBots);
