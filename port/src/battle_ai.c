@@ -41,8 +41,9 @@
  *
  * Up to CLASSIC_MAX (4) bots play exactly as before, so recordings with those counts are unchanged. Above it the
  * bots spawn at their team's garages and every slot's respawn points, keep their roam goals apart, steer apart from
- * a bot close ahead, the gun-tracer pool is TRACERS_BIG, and the 30 s summary logs the pools' peaks and how long bots
- * were crowded. Counts above CLASSIC_MAX run below the 150 fps target (the game's own code for the extra vehicles), so
+ * a bot close ahead, and the 30 s summary logs the pools' peaks and how long bots were crowded. The game's 40 gun
+ * tracers fill above about 12 bots and shots then go without one: the pool is made once at boot (Game_Main ->
+ * World_InitAll), before a battle is known, so it is not raised here. Counts above CLASSIC_MAX run below the 150 fps target (the game's own code for the extra vehicles), so
  * the menu says so under the row and the log says so at the match's start. */
 #include "game.h"
 #include "platform.h"
@@ -53,7 +54,6 @@
 
 #define PLAYERS_MAX 16 /* humans and bots together in one battle */
 #define BOT_MAX (PLAYERS_MAX - 1)
-#define TRACERS_BIG 120 /* the gun-tracer pool above CLASSIC_MAX bots: the game's 40 was full most of a 15-bot match */
 #define CLASSIC_MAX 4  /* up to this many bots play exactly as they did before (recordings stay identical) */
 #define CROWD 250.0f   /* bots this close are crowded: the summary counts it; above CLASSIC_MAX they steer apart */
 #define GOAL_APART 600.0f /* above CLASSIC_MAX, a roam goal keeps this far from the other bots' goals */
@@ -1404,18 +1404,6 @@ void BattleAi_StepPhysics(f32 step)
     World_StepPhysics(step);
 }
 
-
-/* The level world's gun-tracer pool (World_InitLevel asks for 40). In a battle with more than CLASSIC_MAX bots it
- * was full for most of a match, so shots went without their tracer; there it gets TRACERS_BIG (96 bytes each, from
- * the world heap). Up to CLASSIC_MAX bots, and outside battles, the game's own count is kept. */
-s32 BattleAi_InitPoolC(s32 capacity)
-{
-    if (g_world == &g_levelWorld && g_sceneIsGroup9 != 0 && BattleAi_Count() > CLASSIC_MAX && capacity < TRACERS_BIG) {
-        game_log_line("battle-ai: gun-tracer pool %d -> %d for %d bots", (int)capacity, TRACERS_BIG, BattleAi_Count());
-        capacity = TRACERS_BIG;
-    }
-    return World_InitPoolC(capacity);
-}
 
 /* ---- The bots' own vehicles, with a human in every slot ----
  * A unit of a human's slot can't be borrowed: the arena scripts give that slot's units to the human's choice, and a
