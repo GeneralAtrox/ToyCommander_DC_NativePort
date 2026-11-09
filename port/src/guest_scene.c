@@ -125,7 +125,13 @@ static void guest_load(const char *arg)
     if (n == 0 || n >= sizeof name) return;
     Mem_Copy(name, arg, n);
     name[n] = '\0';
-    sprintf(path, "\\SCENE\\%s.GHQ", name);
+    {   /* the scene folder, the name, the extension (no sprintf: its deprecation warning is an error here) */
+        static const char k_pre[] = "\\SCENE\\", k_ext[] = ".GHQ";
+        size_t at = sizeof k_pre - 1;
+        Mem_Copy(path, k_pre, (u32)at);
+        Mem_Copy(path + at, name, (u32)n);
+        Mem_Copy(path + at + n, k_ext, (u32)sizeof k_ext);
+    }
     need = guest_need(path);
     if (need == 0 || need + GUEST_VARS + GUEST_SLACK > room) {
         game_log_line("guest-scene: %s not loaded: needs %u, %u free", path, (unsigned)need, (unsigned)room);
