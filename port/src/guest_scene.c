@@ -727,6 +727,22 @@ static void boss_draw(Entity *e)
                           t != NULL && (uintptr_t)t > 0x10000 ? (t->has_alpha ? " alpha" : " opaque") : "");
         }
     }
+    if (g_bossLogged < 6 || g_bossLogged % 240 == 0) { /* probe: why it may not show */
+        MeshNode *n = (MeshNode *)e->body;
+        Vec3 c[8], lo, hi;
+        s32 vis = MeshNode_CullToFrustum(n), occ;
+        MeshNode_GetBoundCorners(n, c);
+        occ = Occluders_BoxVisible(c);
+        lo = hi = c[0];
+        for (int i = 1; i < 8; i++) {
+            if (c[i].x < lo.x) lo.x = c[i].x; if (c[i].y < lo.y) lo.y = c[i].y; if (c[i].z < lo.z) lo.z = c[i].z;
+            if (c[i].x > hi.x) hi.x = c[i].x; if (c[i].y > hi.y) hi.y = c[i].y; if (c[i].z > hi.z) hi.z = c[i].z;
+        }
+        game_log_line("guest-scene: boss draw %d: view %d, frustum %d, unoccluded %d, node flags %08x, box %d %d %d .. %d %d %d, state %08x",
+                      g_bossLogged, (int)g_currentView, (int)vis, (int)occ, (unsigned)n->flags, (int)lo.x, (int)lo.y,
+                      (int)lo.z, (int)hi.x, (int)hi.y, (int)hi.z, (unsigned)e->state_flags);
+    }
+    g_bossLogged++;
     if (host_arg("--guest-boss-skipdraw") == NULL) g_bossDraw(e);
     for (int i = 0; i < 3; i++) g_ambientLight[i] = saved[i];
 }
