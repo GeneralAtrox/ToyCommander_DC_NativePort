@@ -823,6 +823,7 @@ static void place_boss(void)
         RigidBody *b = boss->body;
         const RigidBody *pb = p1->body;
         f32 d = 1.5f * (body_radius(pb) + body_radius(b)); /* 4x put it behind the room's wall */
+        if (host_arg("--guest-boss-near") != NULL) d = body_radius(pb) + 250.0f; /* test: close in front of the camera */
         for (int r = 0; r < 3; r++)
             game_log_line("guest-scene: player 1 rot row %d %d %d %d (x1000)", r, (int)(1000.0f * pb->xform.rot.row[r].x),
                           (int)(1000.0f * pb->xform.rot.row[r].y), (int)(1000.0f * pb->xform.rot.row[r].z));
