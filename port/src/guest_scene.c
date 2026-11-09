@@ -308,6 +308,16 @@ void GuestScene_DumpTick(void)
     static const void *s_scene;
     Entity *e;
     if (g_bossPending > 0) place_boss();
+    { /* test: --move-entity N puts entity N of a mission in front of player 1, 30 ticks into the scene */
+        static const char *s_mv = (const char *)1;
+        static const void *s_mvScene;
+        static s32 s_mvTicks;
+        if (s_mv == (const char *)1) s_mv = host_arg("--move-entity");
+        if (s_mv != NULL && g_world == &g_levelWorld) {
+            if (s_mvScene != g_levelWorld.mem.scene_data) s_mvScene = g_levelWorld.mem.scene_data, s_mvTicks = 0;
+            if (++s_mvTicks == 30) g_bossPending = (s32)atoi(s_mv);
+        }
+    }
     if (s_id < 0) {
         const char *v = host_arg("--entity-dump");
         s_id = v != NULL ? (int)atoi(v) : 0;
@@ -808,7 +818,8 @@ static void place_boss(void)
     g_bossPending = 0;
     if (g_world != &g_levelWorld || id < 1 || id > WORLD_ENTITY_COUNT(g_world)) return;
     boss = g_world->entities[id - 1];
-    for (s32 i = 0; i < id - 1 && p1 == NULL; i++) {
+    for (s32 i = 0; i < WORLD_ENTITY_COUNT(g_world) && p1 == NULL; i++) {
+        if (i == id - 1) continue;
         Entity *e = g_world->entities[i];
         if (e != NULL && e->desc != NULL && e->desc->kind >= 10 && e->desc->kind <= 12 && e->body != NULL &&
             e->ext.base != NULL && e->ext.unit->meter_shown > 0 && e->ext.unit->player_index_init == 0 &&
