@@ -263,14 +263,26 @@ void GuestScene_FreeScene(void)
  * on the first game tick of the scene and again 120 ticks later: the values its start scripts set, which its layer
  * templates hold as 0 (a guest entity's mesh and unit definition among them). Called on every game tick
  * (BattleAi_StepPhysics); without the option it returns at once. */
+/* line[at..]: sep, then v in hex; returns the new end (the line stays 0-terminated). */
+static int put_hex(char *line, int at, char sep, u32 v)
+{
+    char digits[8];
+    int n = 0;
+    line[at++] = sep;
+    do digits[n++] = "0123456789abcdef"[v & 15u], v >>= 4; while (v != 0u);
+    while (n > 0) line[at++] = digits[--n];
+    line[at] = '\0';
+    return at;
+}
+
 static void dump_words(const char *what, s32 id, const u8 *base, u32 size)
 {
-    char line[400];
+    char line[400] = "";
     int len = 0, n = 0;
     for (u32 off = 0; off + 4u <= size; off += 4u) {
         u32 v = *(const u32 *)(base + off);
         if (v == 0u) continue;
-        len += sprintf(line + len, " %x:%x", (unsigned)off, (unsigned)v);
+        len = put_hex(line, put_hex(line, len, ' ', off), ':', v); /* no sprintf: its deprecation warning is an error */
         if (++n == 12) {
             game_log_line("entity-dump: %d %s%s", (int)id, what, line);
             len = n = 0;
