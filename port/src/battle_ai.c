@@ -1924,7 +1924,8 @@ static int progress(Bot *b, const float *pos, u32 now)
         b->last_move = now;
         return 0;
     }
-    if (b->layer == NAV_GROUND && b->fail_run >= 10) { /* off every route (no map node reaches it): start over */
+    if (b->layer == NAV_GROUND && b->fail_run >= (b->fail_run >= 3 && BattleNav_Part(NAV_GROUND, pos) < 0 ? 3 : 10)) {
+        /* off every route: no map node reaches it (after 3 failed plans), or 10 failed plans in a row; start over */
         b->fail_run = 0;
         b->stuck_respawns++;
         game_log_line("battle-ai: bot %d at %.0f %.0f %.0f has no route, respawns", (int)(b - g_bots), pos[0], pos[1], pos[2]);
