@@ -1428,7 +1428,7 @@ static void brain(Bot *b, const float *pos, u32 now)
         if (b->layer == NAV_GROUND && e->desc->kind != 10) sc *= 0.4f; /* a car can only wait under an aircraft */
         mine = valid && b->goal_kind == GOAL_ENEMY && b->goal_id == k + 1;
         if (sc <= best.score && !mine) continue; /* the route check only for one that could win */
-        if (b->layer == NAV_GROUND && e->desc->kind == 10 && part >= 0) {
+        if (b->layer == NAV_GROUND && part >= 0) { /* a car, or the floor under an aircraft, this car's routes reach */
             int ep = BattleNav_Part(NAV_GROUND, q);
             if (ep < 0 || !BattleNav_Reaches(NAV_GROUND, part, ep)) continue;
         }
@@ -1450,7 +1450,15 @@ static void brain(Bot *b, const float *pos, u32 now)
                   (b->goal_kind >= GOAL_TURRET && now - b->goal_since < GOAL_HOLD_MS) || best.score <= cur * GOAL_MARGIN)) {
         if (b->goal_kind == GOAL_ENEMY) { /* the goal stays: a hunted enemy's moves move it */
             pos_of(entity_at(b->goal_id), q);
-            if (dist3(q, b->goal) > 600.0f) set_goal(b, q, now);
+            if (dist3(q, b->goal) > 600.0f) {
+                int ep = b->layer == NAV_GROUND && part >= 0 ? BattleNav_Part(NAV_GROUND, q) : part;
+                if (b->layer == NAV_GROUND && part >= 0 && (ep < 0 || !BattleNav_Reaches(NAV_GROUND, part, ep))) {
+                    b->has_goal = 0, b->route_n = b->route_i = 0; /* it moved where this car's routes don't go */
+                    goal_failed(b, now);
+                    return;
+                }
+                set_goal(b, q, now);
+            }
         }
         return;
     }
