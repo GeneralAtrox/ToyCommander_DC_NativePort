@@ -2151,6 +2151,7 @@ int BattleNav_Ready(void) { return g_ready; }
 void BattleNav_ScriptsStartAll(void)
 {
     Scripts_StartAll();
+    BattleAi_ArenaStart(); /* counts only: the boss streaks see a new arena */
     g_ready = 0;
     if (g_world == &g_levelWorld && g_sceneIsGroup9 != 0 &&
         (g_requested || BattleAi_Count() > 0 || host_arg("--battle-nav-dump") != NULL)) {

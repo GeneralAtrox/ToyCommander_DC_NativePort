@@ -39,6 +39,7 @@
            "8c03767e": "BattleAi_StepPhysics",
            "8c045faa": "GameFix_ProjectileZones", "8c04472a": "GameFix_GridUpdate",
            "8c0234da": "BattleAi_WaitChoice", "8c02d368": "BattleAi_DrawMatchSetup",
+           "8c02f48c": "BattleAi_DrawPlayerCard", "8c028bf8": "BattleAi_DrawTimeOrScore",
     "8c0253f8": "BattleAi_FrontEndCommand"},
   "hardware": {
     "8c049e1c": "SoundRam_Write", "8c04a0f2": "Sound_InitDriver", "8c04e8ce": "Sys_Init", "8c04e9e0": "Sys_Shutdown",

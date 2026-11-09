@@ -63,7 +63,32 @@
  * a bot close ahead, and the 30 s summary logs the pools' peaks and how long bots were crowded. The game's 40 gun
  * tracers fill above about 12 bots and shots then go without one: the pool is made once at boot (Game_Main ->
  * World_InitAll), before a battle is known, so it is not raised here. Counts above CLASSIC_MAX run below the 150 fps target (the game's own code for the extra vehicles), so
- * the menu says so under the row and the log says so at the match's start. */
+ * the menu says so under the row and the log says so at the match's start.
+ *
+ * Boss streaks (2026-11-09, .work\bots16\design, "The rules (proposal)" and "Bounty on boss players"): a sixth row,
+ * "Boss streaks" (Off, On; the game's own texts 419 and 418, Active Environment's), saved as game.battle_boss_streaks;
+ * --battle-boss-streaks 0|1 overrides it, for tests. Off (the default), nothing below runs: no game call, no change
+ * to anyone's play. On, every game tick (after the bots) the units' health is read as track_kills reads it:
+ *   - a player is a human (slot 0..3, a joined pad: the units of that slot) or a bot (slot 4 + its index). A kill is
+ *     a unit of another team brought to 0 health with the player's unit as its attacker (Entity_GetAttackerId, as
+ *     track_kills): the killer's streak grows. 3 in a row unlock tier 1, 5 tier 2, 8 the top tier (Huggy Bear). A
+ *     death ends the streak, and the tier it reached is offered at that player's next respawn.
+ *   - a bot always takes it. A human's respawn is the game's own card (Hud_DrawPlayerCard, 8c02f48c, wrapped): the
+ *     boss opens as the focused entry, just before the vehicle it raises (the card's choice when the player died):
+ *     right moves to that vehicle, left to the one before; left from that vehicle comes back to the boss. Choosing the
+ *     boss takes it, choosing a vehicle declines it. The card is drawn again in in-between frames (frame_interp.c),
+ *     so its input is weighed once per game tick.
+ *   - the boss is the unit the player next spawns in, raised through its UnitExt: health x3 (x5 top tier), every
+ *     weapon slot at level 3 and slots 1..3 at 99 ammo (slot 1 left as it is when locked, as the pickups leave it),
+ *     its own speeds +15%. It lasts until it dies; then its health limit and speeds go back.
+ *   - killing a boss counts 3 kills (5 top tier) on the killer's team score, the game's own g_gameValues (Hud_DrawScore
+ *     shows it, the match limit tests it): the death script adds 1, Game_SetValue the rest. The kill table
+ *     (g_playerTallies) is the death script's, unchanged.
+ *   - bots score a boss higher as a hunting goal (boss_bonus; the spread rule still divides it).
+ *   - each human's HUD (Hud_DrawTimeOrScore, 8c028bf8, wrapped) shows the streak as 8 pips under the score, and
+ *     "Boss at 3", "Boss ready" or the boss's name; a boss has its name drawn over it in every other view.
+ * Log: "battle-ai: streak slot S kills K tier T", "battle-ai: boss slot S tier T health H", "battle-ai: boss slot S
+ * killed by slot K worth W" (K -1: no player; W 0: no score added). Deterministic: no randomness at all. */
 #include "game.h"
 #include "platform.h"
 #include "game_log.h"
@@ -139,6 +164,13 @@
 #define PICKUP_W 100.0f
 #define ENEMY_W 40.0f
 #define ZONE_W 25.0f
+#define STREAK_PLAYERS (4 + BOT_MAX) /* humans 0..3, bots 4.. */
+#define STREAK_PIPS 8       /* the top tier's kills */
+#define BOSS_SPEED 1.15f    /* a boss's speeds */
+#define BOUNTY_W 40.0f      /* a boss's bounty per kill it is worth, added to an enemy's hunting score */
+#define CARD_OK 0x10u       /* the respawn card's buttons (Hud_DrawPlayerCard's pressed bits) */
+#define CARD_LEFT 0x1100u
+#define CARD_RIGHT 0x2200u
 
 enum { ST_DEAD, ST_ROAM, ST_PICKUP, ST_ENGAGE, ST_EVADE, ST_UNSTUCK };
 enum { PASS_RUN, PASS_EXTEND, PASS_TURN }; /* a plane's attack pass */
@@ -237,6 +269,7 @@ static u32 parse_u32(const char *v)
 }
 
 static int g_parsed, g_override = -1, g_menuBots, g_menuSaved, g_trace;
+static int g_streakOverride = -1, g_streakMenu, g_streakSaved; /* boss streaks: --battle-boss-streaks, the menu's */
 static u32 g_nextTrace;
 static u32 g_seed0 = 0x5eed7c01u, g_rng;
 static int g_seenBakes = -1;
@@ -355,13 +388,23 @@ int BattleAi_Count(void)
 {
     if (!g_parsed) {
         const char *v = host_arg("--battle-bots"), *s = host_arg("--battle-bots-seed");
+        const char *bs = host_arg("--battle-boss-streaks");
         g_parsed = 1;
         if (v != NULL) g_override = clamp_bots(atoi(v));
         g_menuBots = g_menuSaved = clamp_bots(port_setting_get_int("game.battle_bots", 0));
+        if (bs != NULL) g_streakOverride = atoi(bs) != 0;
+        g_streakMenu = g_streakSaved = port_setting_get_int("game.battle_boss_streaks", 0) != 0;
         if (s != NULL) g_seed0 = parse_u32(s);
         g_trace = host_arg("--battle-bots-trace") != NULL;
     }
     return g_override >= 0 ? g_override : g_menuBots;
+}
+
+/* Boss streaks asked for: --battle-boss-streaks when given, else the menu's choice (game.battle_boss_streaks). */
+static int streaks_on(void)
+{
+    (void)BattleAi_Count();
+    return g_streakOverride >= 0 ? g_streakOverride : g_streakMenu;
 }
 
 static u32 rnd(void)
@@ -918,6 +961,191 @@ static void track_kills(void)
     }
 }
 
+/* ---- Boss streaks (the header's last part) ---- */
+
+typedef struct Streak {
+    int kills;          /* kills in a row this life */
+    int ready;          /* the tier offered at the next respawn (0: none) */
+    int take;           /* 1: the next spawn is a boss (a bot always; a human who chose it on the card) */
+    int focus;          /* a human's card: the boss entry has focus */
+    s32 base;           /* a human's card: the choice the boss raises (the boss entry stands just before it) */
+    s32 boss_id;        /* the player's boss unit now (0: none), its tier, and what it had before it was raised */
+    int boss_tier;
+    s32 saved_max;
+    f32 saved_speed[2];
+} Streak;
+
+static Streak g_sk[STREAK_PLAYERS];
+static u8 g_skHp[IDS_MAX], g_skUp[IDS_MAX]; /* each unit's health above 0, and live() (spawned), last tick */
+static u32 g_arenaStarts;   /* Scripts_StartAll calls (BattleAi_ArenaStart): a new arena each */
+static u32 g_skArena;       /* the arena the streaks were set up for */
+static u32 g_botsArena;     /* the arena the bots were set up for: g_bots is this arena's */
+static int g_skLive;        /* the streaks run in this arena */
+static u32 g_tickNo;        /* game ticks with the streaks on: the card's input is weighed once a tick */
+static u32 g_cardTick[4], g_cardMask[4];
+
+static int lang(void) { return g_language >= 0 && g_language < 4 ? g_language : 0; }
+
+static int tier_of(int kills) { return kills >= 8 ? 3 : kills >= 5 ? 2 : kills >= 3 ? 1 : 0; }
+
+static int worth_of(int tier) { return tier >= 3 ? 5 : 3; }
+
+/* The boss's name, by language and tier 1..3. */
+static const char *boss_name(int tier)
+{
+    static const char *const k_names[4][3] = {{"Boss", "Super boss", "Huggy Bear"}, {"Boss", "Super boss", "Huggy Bear"},
+                                              {"Boss", "Superboss", "Huggy Bear"}, {"Jefe", "Superjefe", "Huggy Bear"}};
+    return k_names[lang()][tier < 1 ? 0 : tier > 3 ? 2 : tier - 1];
+}
+
+/* The player a unit is: a bot's (4 + its index), a human's (the joined slot its units are), else -1. */
+static int player_of(s32 id)
+{
+    Entity *e = entity_at(id);
+    int p;
+    if (!is_unit(e)) return -1;
+    if (g_botsArena == g_arenaStarts) {
+        Bot *b = bot_of(id);
+        if (b != NULL) return 4 + (int)(b - g_bots);
+    }
+    p = e->ext.unit->player_index_init;
+    return p >= 0 && p < 4 && g_playerSetups[p].state == 3 ? p : -1;
+}
+
+/* The player whose boss the unit is, or -1. */
+static int boss_player(s32 id)
+{
+    for (int s = 0; s < STREAK_PLAYERS; s++) {
+        if (g_sk[s].boss_id != 0 && g_sk[s].boss_id == id) return s;
+    }
+    return -1;
+}
+
+/* The unit's own speeds (UnitExt, by kind): forward and back for cars and helicopters, the one for planes. */
+static f32 *speed_at(UnitExt *u, int kind, int k)
+{
+    if (kind == 10) return k == 0 ? &u->k10_speed_fwd : &u->k10_speed_back;
+    if (kind == 12) return k == 0 ? &u->k12_speed_fwd : &u->k12_speed_back;
+    return k == 0 ? &u->k11_speed : NULL;
+}
+
+/* Player s's next unit, id, is its boss: raised as the header says. */
+static void boss_apply(int s, Entity *e, s32 id)
+{
+    Streak *k = &g_sk[s];
+    UnitExt *u = e->ext.unit;
+    int tier = k->ready, locked = (e->state_flags & ENTITY_STATE_SLOT1_LOCKED) != 0;
+    k->saved_max = u->max_health;
+    u->max_health = u->max_health * (tier >= 3 ? 5 : 3);
+    u->health = u->max_health;
+    for (int w = 0; w < WEAPON_SLOT_COUNT; w++) {
+        WeaponSlot *ws = &u->slots[w];
+        if (ws->enabled == NULL || (w == 1 && locked)) continue;
+        ws->level = WEAPON_LEVEL_MAX;
+        if (w > 0) ws->ammo = WEAPON_AMMO_MAX;
+    }
+    for (int j = 0; j < 2; j++) {
+        f32 *v = speed_at(u, e->desc->kind, j);
+        k->saved_speed[j] = v != NULL ? *v : 0.0f;
+        if (v != NULL) *v *= BOSS_SPEED;
+    }
+    k->boss_id = id, k->boss_tier = tier;
+    game_log_line("battle-ai: boss slot %d tier %d health %d", s, tier, (int)u->health);
+}
+
+/* Player s's boss died: its health limit and speeds go back (a respawn of the unit starts from them). */
+static void boss_end(int s, Entity *e)
+{
+    Streak *k = &g_sk[s];
+    UnitExt *u = e->ext.unit;
+    u->max_health = k->saved_max;
+    for (int j = 0; j < 2; j++) {
+        f32 *v = speed_at(u, e->desc->kind, j);
+        if (v != NULL) *v = k->saved_speed[j];
+    }
+    k->boss_id = 0, k->boss_tier = 0;
+}
+
+/* Unit id's health reached 0: the killer's streak, a boss's score and end, the victim's streak ended. */
+static void unit_died(s32 id, Entity *e)
+{
+    s32 a = Entity_GetAttackerId(id);
+    Entity *ae = entity_at(a);
+    int v = player_of(id), b = boss_player(id), k = a != id ? player_of(a) : -1;
+    int enemy = k >= 0 && is_unit(ae) && ae->ext.unit->team != e->ext.unit->team;
+    if (enemy) {
+        Streak *ks = &g_sk[k];
+        ks->kills++;
+        game_log_line("battle-ai: streak slot %d kills %d tier %d", k, ks->kills, tier_of(ks->kills));
+    }
+    if (b >= 0) {
+        s32 team = enemy ? ae->ext.unit->team : -1;
+        int w = worth_of(g_sk[b].boss_tier);
+        if (team >= 0 && team < 4) Game_SetValue(g_gameValues[team] + w - 1, (u32)team); /* the death script adds 1 */
+        else w = 0;
+        game_log_line("battle-ai: boss slot %d killed by slot %d worth %d", b, enemy ? k : -1, w);
+        boss_end(b, e);
+    }
+    if (v >= 0) {
+        Streak *vs = &g_sk[v];
+        int had = vs->kills;
+        vs->ready = tier_of(vs->kills);
+        vs->kills = 0;
+        vs->take = v >= 4 && vs->ready > 0; /* a bot always takes it; a human chooses on the card */
+        vs->focus = v < 4 && vs->ready > 0;
+        if (v < 4) vs->base = g_playerSetups[v].choice;
+        if (had > 0) game_log_line("battle-ai: streak slot %d kills 0 tier %d", v, vs->ready);
+    }
+}
+
+/* Unit id came into play (spawned, or respawned after a death): a player's boss when it took one. An offer not taken
+ * by now is gone. */
+static void unit_spawned(s32 id, Entity *e)
+{
+    int v = player_of(id);
+    Streak *k;
+    if (v < 0) return;
+    k = &g_sk[v];
+    if (k->take && k->ready > 0 && k->boss_id == 0) boss_apply(v, e, id);
+    k->ready = k->take = k->focus = 0;
+}
+
+/* Every game tick with the streaks on, after the bots: the units' deaths and spawns. The arena's first tick only
+ * takes the units' state. */
+static void streak_tick(void)
+{
+    int first = g_skArena != g_arenaStarts || !g_skLive;
+    static Streak zero;
+    g_tickNo++;
+    if (first) {
+        for (int s = 0; s < STREAK_PLAYERS; s++) g_sk[s] = zero;
+        for (int p = 0; p < 4; p++) g_cardTick[p] = g_cardMask[p] = 0;
+        g_skArena = g_arenaStarts;
+        g_skLive = 1;
+        game_log_line("battle-ai: boss streaks on, arena %d", (int)g_matchLevelChoice + 1);
+    }
+    for (s32 i = 0; i < WORLD_ENTITY_COUNT(g_world) && i < IDS_MAX; i++) {
+        Entity *e = g_world->entities[i];
+        int alive, up;
+        if (!is_unit(e)) {
+            g_skHp[i] = g_skUp[i] = 0;
+            continue;
+        }
+        alive = e->ext.unit->health > 0;
+        up = live(e);
+        if (!first && g_skHp[i] && !alive) unit_died(i + 1, e);
+        if (!first && !g_skUp[i] && up) unit_spawned(i + 1, e);
+        g_skHp[i] = (u8)alive, g_skUp[i] = (u8)up;
+    }
+}
+
+/* Called after the game's Scripts_StartAll (battle_nav.c's wrapper): a new arena, for the streaks. Counts only. */
+void BattleAi_ArenaStart(void)
+{
+    g_arenaStarts++;
+    g_skLive = 0;
+}
+
 /* ---- Goals and routes ---- */
 
 /* The map part a point is in: the bot's own position's, or the main part's when it is in none. */
@@ -1059,10 +1287,14 @@ static float height_w(const Bot *b, float y)
     return b->layer == NAV_AIR ? (high ? 1.4f : 0.8f) : (high ? 0.7f : 1.2f);
 }
 
-/* Added to an enemy's hunting score: a boss player's bounty (step 4 of the design). None yet. */
+/* Added to an enemy's hunting score: a boss player's bounty (step 4 of the design), BOUNTY_W per kill it is worth.
+ * 0 with boss streaks off. */
 static float boss_bonus(const Entity *target)
 {
-    (void)target;
+    if (!g_skLive) return 0.0f;
+    for (int s = 0; s < STREAK_PLAYERS; s++) {
+        if (g_sk[s].boss_id != 0 && entity_at(g_sk[s].boss_id) == target) return BOUNTY_W * (float)worth_of(g_sk[s].boss_tier);
+    }
     return 0.0f;
 }
 
@@ -2050,6 +2282,7 @@ static void update(void)
         g_seenBakes = BattleNav_Bakes();
         setup(now);
     }
+    g_botsArena = g_arenaStarts; /* g_bots is this arena's (the streaks read it) */
     if (g_botCount == 0) return;
     if (g_deathScript <= 0) find_death_script();
     track_kills();
@@ -2085,6 +2318,12 @@ void BattleAi_StepPhysics(f32 step)
                               BattleNav_Casts() - c0, g_planBot);
             }
         }
+    }
+    if (streaks_on() && g_world == &g_levelWorld && g_sceneIsGroup9 != 0) {
+        BattleNavRegs saved;
+        BattleNav_SaveRegs(&saved);
+        streak_tick();
+        BattleNav_RestoreRegs(&saved);
     }
     World_StepPhysics(step);
 }
@@ -2160,49 +2399,84 @@ s32 BattleAi_FrontEndCommand(s32 cmd)
  * as a fifth (with its own copy of the slide-in) and passes 5; the label (the fourth label's place, colours and
  * slide-in, 60 lower) and the value are drawn after Menu_DrawMatchSetup's own four selectors, at the same spacing.
  * Menu_DrawOptionSelector with button 4 lets Menu_HandleInput change the value with left and right. Choosing the row
- * starts the match, as choosing any other row does. */
+ * starts the match, as choosing any other row does. "Boss streaks" is a sixth row the same way, 60 lower again
+ * (button 5, its label and slide-in copied after the fifth's, so the fifth's are as they were). */
 #define ROW_STEP 60.0f
-static OverlayText g_rowText;
+static OverlayText g_rowText, g_rowText2;
 static int g_menuShown, g_menuShownSet; /* the row's value: the saved choice, at most the room beside the humans */
-static int g_rowTextOn;
+static int g_rowTextOn, g_rowText2On;
+static int g_streakShown, g_streakShownSet; /* the sixth row's value: 0 off, 1 on */
 
-static s32 copy_anim(s32 a)
+static s32 copy_anim(s32 a, f32 dy)
 {
     s32 n = g_overlayAnimCount;
     if (a < 0 || a >= OVERLAY_ANIM_MAX || n >= OVERLAY_ANIM_MAX) return OVERLAY_NO_ANIM;
     g_overlayAnims[n] = g_overlayAnims[a];
-    g_overlayAnims[n].y += ROW_STEP;
-    g_overlayAnims[n].start_y += ROW_STEP;
+    g_overlayAnims[n].y += dy;
+    g_overlayAnims[n].start_y += dy;
     g_overlayAnimCount = n + 1;
     return n;
 }
 
-static void add_row(void)
+/* Button 3 copied as button `row`, dy lower; the fourth row's label likewise into *text (0: none). */
+static int copy_row(int row, f32 dy, OverlayText *text)
 {
-    OverlayButton *row = &g_overlayButtons[4];
-    *row = g_overlayButtons[3];
-    row->y += ROW_STEP;
-    row->anim = copy_anim(g_overlayButtons[3].anim);
-    g_overlayButtonCount = 5;
-    g_rowTextOn = 0;
+    OverlayButton *b = &g_overlayButtons[row];
+    *b = g_overlayButtons[3];
+    b->y += dy;
+    b->anim = copy_anim(g_overlayButtons[3].anim, dy);
     for (s32 i = 0; i < g_overlayTextCount; i++) {
         if (g_overlayTexts[i].text_id == 420) { /* the fourth row's label */
-            g_rowText = g_overlayTexts[i];
-            g_rowText.y += ROW_STEP;
-            g_rowText.anim = copy_anim(g_overlayTexts[i].anim);
-            g_rowTextOn = 1;
-            break;
+            *text = g_overlayTexts[i];
+            text->y += dy;
+            text->anim = copy_anim(g_overlayTexts[i].anim, dy);
+            return 1;
         }
     }
+    return 0;
+}
+
+static void add_row(void)
+{
+    g_rowTextOn = copy_row(4, ROW_STEP, &g_rowText);
+    g_rowText2On = copy_row(5, 2.0f * ROW_STEP, &g_rowText2);
+    g_overlayButtonCount = 6;
 }
 
 s32 BattleAi_WaitChoice(u32 flags, s32 count, s32 *cursor)
 {
     if ((flags & MENU_FLAG_MATCH_SETUP) != 0 && count == 4) {
         if (g_overlayButtonCount == 4) add_row();
-        if (g_overlayButtonCount == 5) count = 5;
+        if (g_overlayButtonCount == 6) count = 6;
     }
     return Menu_WaitChoice(flags, count, cursor);
+}
+
+/* The sixth row, "Boss streaks": its label (as the fifth's), its Off/On selector (button 5), the setting saved. */
+static void draw_streak_row(void)
+{
+    static const char *const k_labels[4] = {"Boss streaks", "Boss : victoires de suite", "Boss-Serien", "Rachas de jefe"};
+    const char *label = k_labels[lang()];
+    const char *values[2];
+    if (g_rowText2On) {
+        f32 x = g_rowText2.x, y = g_rowText2.y, depth = g_rowText2.param_a, scale = g_rowText2.param_b;
+        u32 angle = g_rowText2.value_20, done = 1;
+        if (OverlayAnim_Step(g_rowText2.anim, &x, &y, &depth, &scale, &angle, &done, Font_GetTextWidth(label))) {
+            Menu_DrawShadowText(label, (s32)angle, g_rowText2.flags, g_rowText2.color, g_rowText2.color_b, (s32)done,
+                                scale, x, g_rowText2.y, depth);
+        }
+    }
+    if (g_streakShown != g_streakShownSet) g_streakMenu = g_streakShown != 0; /* left or right since the last draw */
+    g_streakShown = g_streakShownSet = g_streakMenu;
+    values[0] = g_textStrings[419] != NULL ? g_textStrings[419] : "Off"; /* the game's own (Active Environment's) */
+    values[1] = g_textStrings[418] != NULL ? g_textStrings[418] : "On";
+    Menu_DrawOptionSelector(&g_streakShown, 2, values, 5, 600.0f, 313.0f + 2.0f * ROW_STEP, 0.7f);
+    if (g_streakShown != g_streakShownSet) g_streakMenu = g_streakShown != 0, g_streakShownSet = g_streakShown;
+    if (g_streakMenu != g_streakSaved) {
+        g_streakSaved = g_streakMenu;
+        port_setting_set_int("game.battle_boss_streaks", g_streakMenu);
+        game_log_line("battle-ai: menu boss streaks %s", g_streakMenu ? "on" : "off");
+    }
 }
 
 void BattleAi_DrawMatchSetup(void)
@@ -2220,7 +2494,7 @@ void BattleAi_DrawMatchSetup(void)
     const char *labels[BOT_MAX + 1];
     int room;
     Menu_DrawMatchSetup();
-    if (g_overlayButtonCount != 5) return;
+    if (g_overlayButtonCount != 6) return;
     (void)BattleAi_Count();
     room = bot_room();
     if (g_menuShown != g_menuShownSet) g_menuBots = clamp_bots(g_menuShown); /* left or right since the last draw */
@@ -2247,4 +2521,123 @@ void BattleAi_DrawMatchSetup(void)
         game_log_line("battle-ai: menu computer opponents %d%s", g_menuBots,
                       g_menuBots > CLASSIC_MAX ? " (above 4: below the 150 fps target)" : "");
     }
+    draw_streak_row();
+}
+
+/* ---- Boss streaks on screen: the respawn card's boss entry, the HUD's pips and the bosses' names ---- */
+
+/* The streaks run in this battle arena (set up by the tick). */
+static int streaks_here(void)
+{
+    return streaks_on() && g_skLive && g_skArena == g_arenaStarts && g_world == &g_levelWorld && g_sceneIsGroup9 != 0;
+}
+
+/* Wraps Hud_DrawPlayerCard (8c02f48c), a battle player's card while it has no vehicle (Game_DrawViewports draws it):
+ * with a boss offered, the boss entry (the header says how it moves). Else only the game's card. */
+void BattleAi_DrawPlayerCard(s32 player)
+{
+    static const char *const k_health[4][2] = {{"Health x3", "Health x5"}, {"Vie x3", "Vie x5"}, {"Leben x3", "Leben x5"},
+                                               {"Vida x3", "Vida x5"}};
+    Viewport *vp;
+    PlayerSetup *setup;
+    InputMap *in;
+    Streak *k;
+    u32 was;
+    int real;
+    if (player < 0 || player >= 4 || !streaks_here() || g_sk[player].ready <= 0) {
+        Hud_DrawPlayerCard(player);
+        return;
+    }
+    vp = &g_viewports[player];
+    setup = &g_playerSetups[player];
+    in = vp->input_map;
+    k = &g_sk[player];
+    was = in->pressed;
+    real = g_cardTick[player] != g_tickNo; /* the tick's own draw, not an in-between frame's */
+    if (real) {
+        u32 mask = 0;
+        g_cardTick[player] = g_tickNo;
+        if ((was & CARD_OK) == 0) {
+            if (k->focus && (was & CARD_RIGHT) != 0) { /* the boss -> the vehicle it raises */
+                k->focus = 0, mask = CARD_LEFT | CARD_RIGHT;
+            } else if (k->focus && (was & CARD_LEFT) != 0) { /* the boss -> the vehicle before (the game moves there) */
+                k->focus = 0;
+            } else if (!k->focus && (was & CARD_LEFT) != 0 && setup->choice == k->base) { /* back to the boss */
+                k->focus = 1, mask = CARD_LEFT | CARD_RIGHT;
+            }
+            if (mask != 0) Menu_PlayCachedSound(0);
+        }
+        g_cardMask[player] = mask;
+    }
+    in->pressed = was & ~g_cardMask[player];
+    Hud_DrawPlayerCard(player);
+    in->pressed = was;
+    if (real && (was & CARD_OK) != 0 && setup->value_14 != 0) { /* the card closed: the boss chosen, or a vehicle */
+        if (k->focus) {
+            k->take = 1;
+        } else {
+            k->ready = 0;
+            game_log_line("battle-ai: boss slot %d declined", player);
+        }
+        k->focus = 0;
+        return;
+    }
+    if (k->focus) {
+        f32 cx = (f32)vp->screen_x + (f32)vp->screen_w * 0.5f, top = (f32)vp->screen_y;
+        Menu_DrawShadowText(boss_name(k->ready), 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_HIGHLIGHT, TEXTBOX_COLOR_SHADOW, 0,
+                            0.8f, cx, top + 12.0f, 0.99899995f);
+        Menu_DrawShadowText(k_health[lang()][k->ready >= 3], 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_DEFAULT,
+                            TEXTBOX_COLOR_SHADOW, 0, 0.5f, cx, top + 44.0f, 0.99899995f);
+    }
+}
+
+/* Each boss but the view's own: its name over it, where the view sees it (projected as Hud_DrawPlayerMarkers does). */
+static void draw_boss_names(Viewport *view)
+{
+    HudRect *hud = VIEWPORT_HUD(view);
+    for (int s = 0; s < STREAK_PLAYERS; s++) {
+        Entity *e = g_sk[s].boss_id != 0 ? entity_at(g_sk[s].boss_id) : NULL;
+        Vec3 p, v;
+        ScreenPoint sp;
+        if (e == NULL || e == view->followed || !live(e)) continue;
+        p = e->body->xform.pos;
+        p.y += 60.0f;
+        Vec3_Transform(&v, &g_viewTransform, &p);
+        if (Camera_ProjectPoint(&sp, &v) == 0) continue;
+        if (sp.x < hud->left || sp.x > hud->right || sp.y < hud->top || sp.y > hud->bottom) continue;
+        Menu_DrawShadowText(boss_name(g_sk[s].boss_tier), 0, TEXT_ALIGN_CENTER_X | TEXT_ALIGN_BOTTOM,
+                            TEXTBOX_COLOR_HIGHLIGHT, TEXTBOX_COLOR_SHADOW, 0, 0.5f, sp.x, sp.y, 0.99899995f);
+    }
+}
+
+/* Wraps Hud_DrawTimeOrScore (8c028bf8), the last of a view's HUD (Hud_DrawViewport): with boss streaks on in a battle,
+ * the bosses' names, then under the view's score its player's streak as pips (taller at 3, 5 and 8) and a line:
+ * "Boss at 3", "Boss ready", or the boss's name while the player is one. */
+void BattleAi_DrawTimeOrScore(s32 player)
+{
+    static const char *const k_at[4] = {"Boss at 3", "Boss : 3 de suite", "Boss bei 3", "Jefe: 3 seguidas"};
+    static const char *const k_ready[4] = {"Boss ready", "Boss disponible", "Boss bereit", "Jefe listo"};
+    Viewport *view;
+    HudRect *hud;
+    const Streak *k;
+    const char *line;
+    f32 x, y;
+    int lit;
+    Hud_DrawTimeOrScore(player);
+    if (player < 0 || player >= 4 || !streaks_here()) return;
+    view = &g_viewports[player];
+    if ((view->flags & VIEWPORT_IN_USE) == 0u) return;
+    draw_boss_names(view);
+    hud = VIEWPORT_HUD(view);
+    k = &g_sk[player];
+    x = hud->right - 90.0f, y = hud->top + 26.0f;
+    lit = k->kills < STREAK_PIPS ? k->kills : STREAK_PIPS;
+    for (int i = 0; i < STREAK_PIPS; i++) {
+        u32 c = i < lit ? TEXTBOX_COLOR_HIGHLIGHT : 0xff404040u;
+        f32 x0 = x + 9.0f * (f32)i, y0 = (i == 2 || i == 4 || i == 7) ? y : y + 2.0f;
+        Draw_GouraudRect(c, c, c, c, x0, y0, x0 + 6.0f, y + 8.0f, 0.9985f);
+    }
+    line = k->boss_id != 0 ? boss_name(k->boss_tier) : tier_of(k->kills) > 0 || k->ready > 0 ? k_ready[lang()] : k_at[lang()];
+    Menu_DrawShadowText(line, 0, TEXT_ALIGN_RIGHT, k->boss_id != 0 || tier_of(k->kills) > 0 ? TEXTBOX_COLOR_HIGHLIGHT : TEXTBOX_COLOR_DEFAULT,
+                        TEXTBOX_COLOR_SHADOW, 0, 0.45f, hud->right - 18.0f, y + 12.0f, 0.99899995f);
 }
