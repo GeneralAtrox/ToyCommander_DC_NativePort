@@ -38,6 +38,8 @@ void Coop_MenuHandleInput(void);
 void Coop_MenuDrawFrontEnd(void);
 u8 *Coop_SpawnEntities(f32 pass_fr6, f32 pass_fr7, f32 pass_fr8);
 void GuestScene_ArenaSpawning(void);
+const EntityDesc *GuestScene_BossDesc(void);
+void GuestScene_BossSpawned(s32 id);
 Entity *Coop_ViewportUpdate(s32 index);
 void Coop_PlayersUpdateControls(void);
 u32 Coop_LevelRecordResult(u32 unused_r4, s32 player);
@@ -531,6 +533,7 @@ u8 *Coop_SpawnEntities(f32 pass_fr6, f32 pass_fr7, f32 pass_fr8)
     u8 *next;
     int copies = 0, battle = 0;
     const EntityDesc *extra[16];
+    s32 boss_id = 0;
 
     restore_descs(); /* a reload of the same scene spawns from its own table again */
     GuestScene_ArenaSpawning(); /* --guest-scene (guest_scene.c): a second mission's resources */
@@ -568,7 +571,24 @@ u8 *Coop_SpawnEntities(f32 pass_fr6, f32 pass_fr7, f32 pass_fr8)
     } else {
         battle = 0;
     }
+    {   /* --guest-scene NAME,ENT: the boss copy (guest_scene.c) after everything else */
+        const EntityDesc *boss = GuestScene_BossDesc();
+        s32 n = WORLD_ENTITY_COUNT(world);
+        if (boss != NULL && n + 1 <= DESCS_MAX) {
+            if (g_descsWorld == NULL) {
+                for (s32 i = 0; i < n; i++) g_descs[i] = WORLD_ENTITY_DESCS(world)[i];
+                g_descsWorld = world;
+                g_savedCount = n;
+                g_savedDescs = WORLD_ENTITY_DESCS(world);
+                WORLD_ENTITY_DESCS(world) = g_descs;
+            }
+            g_descs[n] = boss;
+            WORLD_ENTITY_COUNT(world) = n + 1;
+            boss_id = n + 1;
+        }
+    }
     next = World_SpawnEntities(pass_fr6, pass_fr7, pass_fr8);
+    if (boss_id > 0) GuestScene_BossSpawned(boss_id);
     if (battle > 0) {
         for (int c = 0; c < battle; c++) drop_script(world->entities[count + c]);
         BattleAi_CopiesSpawned(world, count, battle);

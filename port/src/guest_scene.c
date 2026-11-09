@@ -1,5 +1,6 @@
 /* A second mission's resources in a battle arena: step 5 of the battle bots design (.work\bots16\design, "Real
- * bosses and Huggy Bear"). This first part only loads and measures; nothing of the guest is used yet.
+ * bosses and Huggy Bear"). It loads a mission's resources and, with ENT, spawns a copy of one of its entities
+ * (the boss copy, at the end of this file).
  *
  * --guest-scene NAME[,ENT] (tests only): when a battle arena's entities spawn (Coop_SpawnEntities, before the
  * game's World_SpawnEntities), \SCENE\NAME.GHQ is loaded into a resource buffer of its own (g_guestBuf, port
@@ -164,6 +165,9 @@ static void log_entity(s32 ent)
     }
 }
 
+static void merge(const char *scene, s32 ent);
+static void unmerge(void);
+
 static void guest_load(const char *arg)
 {
     char name[48], path[80];
@@ -224,7 +228,10 @@ static void guest_load(const char *arg)
                   (int)g_guest.texture_count, (int)g_guest.sound_count, (unsigned)table_count(g_guest.meshes),
                   (unsigned)table_count(g_guest.anims), (unsigned)table_count(g_guest.effect_defs),
                   (unsigned)table_count(g_guest.sound_defs), (unsigned)table_count(g_guest.fonts));
-    if (comma != NULL) log_entity((s32)atoi(comma + 1));
+    if (comma != NULL) {
+        log_entity((s32)atoi(comma + 1));
+        merge(name, (s32)atoi(comma + 1));
+    }
 }
 
 /* Called by Coop_SpawnEntities before an arena's entities spawn. */
@@ -246,10 +253,11 @@ void GuestScene_FreeScene(void)
 {
     if (g_guestFor != NULL && g_world == &g_levelWorld && g_levelWorld.mem.scene_data == g_guestFor) {
         u32 vram0 = g_textureMemUsed;
+        unmerge(); /* the arena's own tables, before it is freed */
         Pvr_WaitRenderDone();
         for (s32 i = 0; g_guest.textures != NULL && i < g_guest.texture_count; i++) {
             if (g_renderMode == RENDER_MODE_PVR) Texture_FreeSurface(&g_guest.textures[i]);
-            Mem_Zero(&g_guest.textures[i], 0x28);
+            Mem_Zero(&g_guest.textures[i], SPRITE_TEXTURE_SIZE);
         }
         if (g_guest.sound_samples != NULL) SoundBank_Free((SoundBank *)((u8 *)g_guest.sound_samples - 4));
         game_log_line("guest-scene: unloaded, video memory freed %u", (unsigned)(vram0 - g_textureMemUsed));
@@ -312,4 +320,377 @@ void GuestScene_DumpTick(void)
         if (e->vars != NULL) dump_words("vars", s_id, (const u8 *)e->vars, vars);
     }
     s_ticks++;
+}
+
+/* ---- The boss copy: entity ENT of the guest spawned in the arena (--guest-scene NAME,ENT) ----
+ *
+ * Once the guest is loaded, its tables are joined to the arena's: the arena's world gets new id tables (meshes,
+ * anims, effects, unit, weapon and layer definitions) holding the arena's entries, then the guest's. A guest id is
+ * its own id plus the arena's count. Textures stay in their own tables: Texture_Get (8c040e98, wrapped by
+ * GuestScene_TextureGet) gives guest ids, the arena's texture count + 1 and above, from the guest's table. A
+ * guest's meshes and effects need nothing: the loader bound their textures, materials and meshes to pointers.
+ *
+ * The guest's unit and weapon definitions have their ids renumbered in place (each word once: definitions can share
+ * blocks). Their sound ids are put onto the arena's sounds, since the guest's sound bank is not loaded: a guest
+ * unit makes arena sounds for now. The ids in its animations' events are not known yet and are not renumbered.
+ *
+ * The entity: its layer definitions are copied with their start scripts replaced by an empty one (Yield), and
+ * the values those scripts and the description's script set are written into the copies' kind data first (the
+ * scripts address the guest's own entity numbers, which mean something else in an arena). Only entities whose
+ * start values are known are copied (k_starts). Its variables keep their templates: the values the scripts give
+ * them are for the boss's own mission threads, which do not run. The copied description runs no script.
+ *
+ * Coop_SpawnEntities appends the description to the arena's spawn list (GuestScene_BossDesc) and, once spawned,
+ * GuestScene_BossSpawned places it in front of player 1's unit. GuestScene_FreeScene puts the arena's tables back
+ * before the arena is freed. */
+
+#define MERGE_CAP 2048
+#define BOSS_BUF 0x8000u
+#define PATCHED_MAX 4096
+#define WEAPON_LEVELS 3
+
+typedef struct Merged { void *slot[MERGE_CAP + 1]; } Merged; /* slot[0]: the count word a table keeps before id 1 */
+static Merged g_mMeshes, g_mAnims, g_mEffects, g_mUnits, g_mWeapons, g_mLayers;
+static struct { s32 meshes, anims, effects, units, weapons, layers, sounds; } g_base; /* the arena's counts */
+static struct {
+    Mesh **meshes;
+    void **anims;
+    const struct EffectDef **effects;
+    struct UnitDef **units;
+    struct WeaponDef **weapons;
+    const struct EntityLayerDef **layers;
+    s32 unit_count, weapon_count, layer_count;
+} g_saved;
+static int g_merged;
+static u32 g_texBase, g_texCount; /* Texture_Get: ids g_texBase + 1 .. g_texBase + g_texCount are the guest's */
+static u8 g_bossBuf[BOSS_BUF];    /* the copied layer definitions and description */
+static const EntityDesc *g_bossDesc;
+static const void *g_patched[PATCHED_MAX];
+static int g_patchedCount;
+
+/* The values an entity's start scripts set in its kind data (byte offsets over all its layers), from the scene's
+ * disassembled scripts (.work\bots16\scenes\aire08boss_scripts.txt): the layer scripts in layer order, then the
+ * description's, without the position. */
+typedef struct StartValue { u16 off; u16 is_float; s32 i; f32 f; } StartValue;
+static const StartValue k_aire08Boss112[] = {
+    {24, 0, 28, 0}, {108, 0, 1, 0}, {168, 1, 0, 1.9f}, {296, 0, 1, 0}, {140, 0, 0, 0},
+    {264, 0, 0, 0}, {636, 0, 7, 0}, {364, 0, 3000, 0}, {368, 0, 4000, 0}, {520, 0, 1, 0}, {332, 0, 0, 0},
+    {16, 0, 49151, 0}, {88, 0, 126, 0}, {168, 1, 0, 0.5f}, {252, 0, 100000, 0}, {520, 0, 1, 0}, {324, 0, 0, 0},
+    {608, 0, 18, 0}, {724, 1, 0, 3.0f}, {732, 1, 0, 0.0f}, {736, 1, 0, 0.8f},
+};
+typedef struct StartValues { const char *scene; s32 ent; const StartValue *v; u32 n; } StartValues;
+static const StartValues k_starts[] = {
+    {"aire08Boss", 112, k_aire08Boss112, sizeof k_aire08Boss112 / sizeof k_aire08Boss112[0]},
+};
+
+static int once(const void *p)
+{
+    for (int i = 0; i < g_patchedCount; i++) {
+        if (g_patched[i] == p) return 0;
+    }
+    if (g_patchedCount == PATCHED_MAX) return 0;
+    g_patched[g_patchedCount++] = p;
+    return 1;
+}
+
+/* A guest id word onto the joined table; none (<= 0) and shared or system ids stay. */
+static void renum(void *word, s32 base)
+{
+    s32 *p = (s32 *)word;
+    if (p == NULL || *p <= 0 || (*p & 0x60000000) != 0 || !once(p)) return;
+    *p += base;
+}
+
+/* A guest sound id onto one of the arena's sounds. */
+static void resound(void *word)
+{
+    s32 *p = (s32 *)word;
+    if (p == NULL || *p <= 0 || (*p & 0x60000000) != 0 || g_base.sounds <= 0 || !once(p)) return;
+    *p = (*p - 1) % g_base.sounds + 1;
+}
+
+/* A relocated pointer field: an offset of 0 became the definition itself, which means none. */
+static void *field(const void *def, const void *p)
+{
+    return p != NULL && p != def ? (void *)p : NULL;
+}
+
+/* A per-level array (weapon level 1..3): the id word at word first of each stride-word entry. */
+static void levels(const void *def, const void *arr, int first, int stride, s32 base, int sound)
+{
+    s32 *p = (s32 *)field(def, arr);
+    if (p == NULL) return;
+    for (int l = 0; l < WEAPON_LEVELS; l++) {
+        if (sound) resound(p + l * stride + first);
+        else renum(p + l * stride + first, base);
+    }
+}
+
+static void renum_weapon(WeaponDef *w)
+{
+    u32 f = w->flags;
+    if (f & 0x2u) levels(w, w->mesh, 0, 1, g_base.meshes, 0);
+    if (f & 0x4u) levels(w, w->launch_fx, 0, 1, g_base.effects, 0);
+    if (f & 0x8u) levels(w, w->trail, 0, 3, g_base.effects, 0);
+    if (f & 0x10u) levels(w, w->impact_fx, 0, 1, g_base.effects, 0);
+    if (f & 0x100000u) levels(w, w->expire_fx, 0, 1, g_base.effects, 0);
+    if (f & 0x200000u) levels(w, w->beam, 2, 3, g_base.effects, 0);
+    if (f & 0x4000u) levels(w, w->icons, 0, 1, (s32)g_texBase, 0);
+    if (f & 0x8000u) levels(w, w->icons_alt, 0, 1, (s32)g_texBase, 0);
+    if (f & 0x20000u) levels(w, w->aim_icons, 0, 1, (s32)g_texBase, 0);
+    if (f & 0x80u) levels(w, w->launch_sound, 0, 1, 0, 1);
+    if (f & 0x100u) levels(w, w->loop_sound, 0, 1, 0, 1);
+    if (f & 0x200u) levels(w, w->impact_sound, 0, 1, 0, 1);
+    if (f & 0x40000u) levels(w, w->hit_sound, 0, 1, 0, 1);
+    if (f & 0x80000u) levels(w, w->expire_sound, 0, 1, 0, 1);
+    if (w->zone_fx_count > 0 && field(w, w->zone_fx) != NULL) {
+        WeaponZoneFx *z = (WeaponZoneFx *)w->zone_fx;
+        for (s32 i = 0; i < w->zone_fx_count; i++) {
+            for (int l = 0; l < WEAPON_LEVELS; l++) {
+                renum(&z[i].levels[l].effect, g_base.effects);
+                resound(&z[i].levels[l].sound);
+            }
+        }
+    }
+}
+
+static void renum_unit(UnitDef *u)
+{
+    u32 f = u->flags;
+    if (f & 0x2u) renum(field(u, u->static_pose), g_base.anims);
+    if (f & 0x20000u) renum(field(u, (const void *)(uintptr_t)u->unknown_90), g_base.anims);
+    if (u->beam_count > 0 && field(u, u->beams) != NULL) {
+        UnitBeam *b = (UnitBeam *)u->beams;
+        for (s32 i = 0; i < u->beam_count; i++) {
+            for (int k = 0; k < UNIT_BEAM_EFFECTS; k++) renum(&b[i].effects[k], g_base.effects);
+        }
+    }
+    if ((f & 0x10000u) && field(u, u->engine) != NULL) {
+        UnitEngineFx *e = (UnitEngineFx *)u->engine;
+        renum(&e->effect, g_base.effects);
+        resound(&e->sound);
+    }
+    if (f & 0x4u) resound(field(u, u->motor_sound));
+    if (f & 0x8u) resound(field(u, u->action_sound));
+    if (f & 0x10u) resound(field(u, u->turn_sound));
+    if (!(f & 0x1u) && field(u, u->slot_icons) != NULL) {
+        HudSlotIcons *s = u->slot_icons;
+        renum(&s->frame_tex, (s32)g_texBase);
+        renum(&s->frame_selected_tex, (s32)g_texBase);
+        resound(&s->load_sound);
+        resound(&s->unload_sound);
+        resound(&s->fail_sound);
+    }
+    if ((f & 0x2000u) && field(u, u->meters) != NULL) {
+        for (int k = 0; k < 5; k++) renum((s32 *)u->meters + k, (s32)g_texBase);
+    }
+    if ((f & 0x4000u) && field(u, u->meters_alt) != NULL) {
+        for (int k = 0; k < 5; k++) renum((s32 *)u->meters_alt + k, (s32)g_texBase);
+    }
+    if (f & 0x1000u) renum(field(u, u->ptr_7c), (s32)g_texBase);
+}
+
+/* A joined table: the arena's entries, then the guest's; returns what the world's table pointer becomes. */
+static void *join(Merged *m, void *const *arena, s32 na, void *const *guest, s32 ng)
+{
+    for (s32 i = 0; i < na; i++) m->slot[1 + i] = arena[i];
+    for (s32 i = 0; i < ng; i++) m->slot[1 + na + i] = guest[i];
+    m->slot[0] = (void *)(uintptr_t)(u32)(na + ng);
+    return &m->slot[1];
+}
+
+/* The word at kind-data offset off of the copied layers (layer i's template starts at at[i]); NULL: none covers it. */
+static s32 *start_word(EntityLayerDef *const *copy, const u32 *at, s32 n, u32 off)
+{
+    for (s32 i = 0; i < n; i++) {
+        if (off >= at[i] && off + 4u <= at[i] + copy[i]->data_size)
+            return (s32 *)((u8 *)copy[i] + copy[i]->data_offset + (off - at[i]));
+    }
+    return NULL;
+}
+
+/* The copied layer definitions and description of guest entity ent; 0 when it can't be copied. */
+static int copy_boss(const char *scene, s32 ent)
+{
+    const StartValues *sv = NULL;
+    const EntityDesc *d;
+    EntityLayerDef *copy[32];
+    u32 at[32], used = 0, ext = 0;
+    EntityDesc *desc;
+    for (u32 k = 0; k < sizeof k_starts / sizeof k_starts[0]; k++) {
+        const char *a = k_starts[k].scene, *b = scene;
+        while (*a != '\0' && (*a | 0x20) == (*b | 0x20)) a++, b++;
+        if (*a == '\0' && *b == '\0' && k_starts[k].ent == ent) sv = &k_starts[k];
+    }
+    if (sv == NULL || ent < 1 || ent > g_guest.entity_count) {
+        game_log_line("guest-scene: entity %d of %s not copied: its start values are not known", (int)ent, scene);
+        return 0;
+    }
+    d = g_guest.entity_descs[ent - 1];
+    if (d->layer_count > 32 || g_base.layers + d->layer_count > MERGE_CAP) return 0;
+    for (s32 i = 0; i < d->layer_count; i++) {
+        const EntityLayerDef *l = g_guest.layer_defs[d->layer_ids[i] - 1];
+        u32 size = l->data_offset + l->data_size + l->vars_size;
+        if (used + size + 4u > BOSS_BUF) return 0;
+        copy[i] = (EntityLayerDef *)(g_bossBuf + used);
+        Mem_Copy(copy[i], l, size);
+        *(u16 *)(g_bossBuf + used + size) = 0; /* the start script: Yield */
+        used = (used + size + 2u + 3u) & ~3u;
+        at[i] = ext;
+        ext += l->data_size;
+        g_mLayers.slot[1 + g_base.layers + i] = copy[i];
+    }
+    for (u32 k = 0; k < sv->n; k++) {
+        s32 *w = start_word(copy, at, d->layer_count, sv->v[k].off);
+        if (w == NULL) continue;
+        if (sv->v[k].is_float) *(f32 *)w = sv->v[k].f;
+        else *w = sv->v[k].i;
+    }
+    {   /* the ids in its kind data: meshes, anim, hud icon, shadow mesh, unit definition, weapons */
+        static const u16 k_meshes[] = {0x58, 0x5c, 0x60, 0x64, 0x68, 0x130};
+        for (u32 k = 0; k < 6; k++) renum(start_word(copy, at, d->layer_count, k_meshes[k]), g_base.meshes);
+        renum(start_word(copy, at, d->layer_count, 0x74), g_base.anims);
+        renum(start_word(copy, at, d->layer_count, 0x11c), (s32)g_texBase);
+        renum(start_word(copy, at, d->layer_count, 0x208), g_base.units);
+        renum(start_word(copy, at, d->layer_count, 0x23c), g_base.weapons);
+        for (u32 i = 0; i < 4; i++) {
+            s32 *w = start_word(copy, at, d->layer_count, 0x244u + 0x1cu * i);
+            s32 *again = start_word(copy, at, d->layer_count, 0x250u + 0x1cu * i);
+            if (w != NULL && again != NULL && *again == *w) renum(again, g_base.weapons);
+            renum(w, g_base.weapons);
+        }
+    }
+    if (used + 0x1cu + 4u * (u32)d->layer_count + 4u > BOSS_BUF) return 0;
+    desc = (EntityDesc *)(g_bossBuf + used);
+    Mem_Copy(desc, d, 0x1c);
+    for (s32 i = 0; i < d->layer_count; i++) desc->layer_ids[i] = g_base.layers + 1 + i;
+    desc->script_offset = 0x1cu + 4u * (u32)d->layer_count;
+    *(u32 *)((u8 *)desc + desc->script_offset) = 0; /* its start script: Yield */
+    desc->script_var = -1;                           /* no script thread */
+    g_saved.layer_count = d->layer_count;            /* the copies joined after the arena's layer definitions */
+    g_bossDesc = desc;
+    {
+        const s32 *w = start_word(copy, at, d->layer_count, 0x208);
+        const s32 *m = start_word(copy, at, d->layer_count, 0x58);
+        game_log_line("guest-scene: entity %d copied: %d layers, %u bytes, kind data %u; mesh %d unit def %d (arena ids)",
+                      (int)ent, (int)d->layer_count, (unsigned)(used + desc->script_offset + 4u), (unsigned)ext,
+                      m != NULL ? (int)*m : 0, w != NULL ? (int)*w : 0);
+    }
+    return 1;
+}
+
+/* Joins the guest's tables to the arena's and copies entity ent. */
+static void merge(const char *scene, s32 ent)
+{
+    GameWorld *w = &g_levelWorld;
+    s32 gm = (s32)table_count(g_guest.meshes), ga = (s32)table_count(g_guest.anims),
+        ge = (s32)table_count(g_guest.effect_defs);
+    g_base.meshes = (s32)table_count(w->meshes);
+    g_base.anims = (s32)table_count(w->anims);
+    g_base.effects = (s32)table_count(w->effect_defs);
+    g_base.units = w->unit_def_count;
+    g_base.weapons = w->weapon_def_count;
+    g_base.layers = w->layer_def_count;
+    g_base.sounds = (s32)table_count(w->sound_defs);
+    if (g_base.meshes + gm > MERGE_CAP || g_base.anims + ga > MERGE_CAP || g_base.effects + ge > MERGE_CAP ||
+        g_base.units + g_guest.unit_def_count > MERGE_CAP || g_base.weapons + g_guest.weapon_def_count > MERGE_CAP ||
+        g_base.layers + 32 > MERGE_CAP) {
+        game_log_line("guest-scene: not joined: a table is over %d", MERGE_CAP);
+        return;
+    }
+    g_texBase = (u32)w->texture_count;
+    g_patchedCount = 0;
+    for (s32 i = 0; i < g_guest.unit_def_count; i++) renum_unit(g_guest.unit_defs[i]);
+    for (s32 i = 0; i < g_guest.weapon_def_count; i++) renum_weapon(g_guest.weapon_defs[i]);
+    g_saved.layer_count = 0;
+    if (!copy_boss(scene, ent)) return;
+    g_saved.meshes = w->meshes, g_saved.anims = w->anims, g_saved.effects = w->effect_defs;
+    g_saved.units = w->unit_defs, g_saved.weapons = w->weapon_defs, g_saved.layers = w->layer_defs;
+    g_saved.unit_count = w->unit_def_count, g_saved.weapon_count = w->weapon_def_count;
+    w->meshes = (Mesh **)join(&g_mMeshes, (void *const *)w->meshes, g_base.meshes, (void *const *)g_guest.meshes, gm);
+    w->anims = (void **)join(&g_mAnims, w->anims, g_base.anims, g_guest.anims, ga);
+    w->effect_defs = (const struct EffectDef **)join(&g_mEffects, (void *const *)w->effect_defs, g_base.effects,
+                                                     (void *const *)g_guest.effect_defs, ge);
+    w->unit_defs = (struct UnitDef **)join(&g_mUnits, (void *const *)w->unit_defs, g_base.units,
+                                           (void *const *)g_guest.unit_defs, g_guest.unit_def_count);
+    w->weapon_defs = (struct WeaponDef **)join(&g_mWeapons, (void *const *)w->weapon_defs, g_base.weapons,
+                                               (void *const *)g_guest.weapon_defs, g_guest.weapon_def_count);
+    for (s32 i = 0; i < g_base.layers; i++) g_mLayers.slot[1 + i] = (void *)w->layer_defs[i];
+    g_mLayers.slot[0] = (void *)(uintptr_t)(u32)(g_base.layers + g_saved.layer_count);
+    w->layer_defs = (const struct EntityLayerDef **)&g_mLayers.slot[1];
+    w->unit_def_count += g_guest.unit_def_count;
+    w->weapon_def_count += g_guest.weapon_def_count;
+    w->layer_def_count += g_saved.layer_count;
+    g_texCount = (u32)g_guest.texture_count;
+    g_merged = 1;
+    game_log_line("guest-scene: joined: guest ids follow the arena's meshes %d anims %d effects %d unit defs %d "
+                  "weapon defs %d layer defs %d textures %u; %d id words renumbered; sounds onto the arena's %d",
+                  (int)g_base.meshes, (int)g_base.anims, (int)g_base.effects, (int)g_base.units, (int)g_base.weapons,
+                  (int)g_base.layers, (unsigned)g_texBase, g_patchedCount, (int)g_base.sounds);
+}
+
+static void unmerge(void)
+{
+    GameWorld *w = &g_levelWorld;
+    if (!g_merged) return;
+    w->meshes = g_saved.meshes, w->anims = g_saved.anims, w->effect_defs = g_saved.effects;
+    w->unit_defs = g_saved.units, w->weapon_defs = g_saved.weapons, w->layer_defs = g_saved.layers;
+    w->unit_def_count = g_saved.unit_count, w->weapon_def_count = g_saved.weapon_count;
+    w->layer_def_count = g_base.layers;
+    g_texBase = g_texCount = 0u;
+    g_bossDesc = NULL;
+    g_merged = 0;
+}
+
+/* Texture_Get (8c040e98): the guest's textures by their joined ids, the rest as the game looks them up. */
+SpriteTexture *GuestScene_TextureGet(u32 texture_id)
+{
+    if (g_texCount != 0u && texture_id - 1u - g_texBase < g_texCount && texture_id - 1u >= g_texBase)
+        return &g_guest.textures[texture_id - 1u - g_texBase];
+    return Texture_Get(texture_id);
+}
+
+/* For Coop_SpawnEntities: the boss copy's description to append to the arena's spawn list, or NULL. */
+const EntityDesc *GuestScene_BossDesc(void)
+{
+    if (!g_merged || g_world != &g_levelWorld || g_guestFor != g_levelWorld.mem.scene_data) return NULL;
+    return g_bossDesc;
+}
+
+static f32 body_radius(const RigidBody *b)
+{
+    if (b != NULL && b->model != NULL) {
+        const BodyShape *s = (const BodyShape *)((const u8 *)b->model + b->model->shape_offset);
+        if (s->radius > 1.0f) return s->radius;
+    }
+    return 150.0f;
+}
+
+/* The boss copy spawned as entity id: set in front of player 1's unit. */
+void GuestScene_BossSpawned(s32 id)
+{
+    Entity *boss = g_world->entities[id - 1], *p1 = NULL;
+    for (s32 i = 0; i < id - 1; i++) {
+        Entity *e = g_world->entities[i];
+        if (e != NULL && e->desc != NULL && e->desc->kind >= 10 && e->desc->kind <= 12 && e->body != NULL &&
+            e->ext.base != NULL && e->ext.unit->player_index_init == 0) {
+            p1 = e;
+            break;
+        }
+    }
+    game_log_line("guest-scene: boss copy is entity %d, kind %d, player index %d, body %s; player 1's unit %d",
+                  (int)id, (int)boss->desc->kind, boss->ext.base != NULL ? (int)boss->ext.unit->player_index_init : -9,
+                  boss->body != NULL ? "yes" : "no", p1 != NULL ? (int)p1->value_84 : 0);
+    if (p1 != NULL && boss->body != NULL) {
+        RigidBody *b = boss->body;
+        const RigidBody *pb = p1->body;
+        f32 d = 1.5f * (body_radius(pb) + body_radius(b));
+        b->xform.pos.x = pb->xform.pos.x + d * pb->xform.rot.row[2].x;
+        b->xform.pos.y = pb->xform.pos.y + d * pb->xform.rot.row[2].y;
+        b->xform.pos.z = pb->xform.pos.z + d * pb->xform.rot.row[2].z;
+        b->rest_pos = b->xform.pos;
+        game_log_line("guest-scene: boss at %d %d %d (radius %d), player 1 at %d %d %d (radius %d)", (int)b->xform.pos.x,
+                      (int)b->xform.pos.y, (int)b->xform.pos.z, (int)body_radius(b), (int)pb->xform.pos.x,
+                      (int)pb->xform.pos.y, (int)pb->xform.pos.z, (int)body_radius(pb));
+    }
 }
