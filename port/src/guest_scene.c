@@ -746,6 +746,18 @@ static void boss_draw(Entity *e)
                           (unsigned)Shc_BitFieldGetU32(0x1c02u, &pn->flags), (unsigned)pn->flags,
                           (int)*(const s32 *)((const u8 *)g_bossP1->ext.base + 0x8c), (unsigned)g_bossP1->state_flags);
         }
+        if (g_bossP1 != NULL && g_bossLogged < 2) {
+            const Entity *who[2] = { e, g_bossP1 };
+            for (int w = 0; w < 2; w++) {
+                const u32 *nw = (const u32 *)who[w]->body, *ew = (const u32 *)who[w];
+                char line[400]; int at = 0;
+                for (int i = 0x30 / 4; i < 0x60 / 4; i++) at += snprintf(line + at, sizeof line - at, " %08x", (unsigned)nw[i]);
+                game_log_line("guest-scene: %s node 30..5c:%s", w ? "p1  " : "boss", line);
+                at = 0;
+                for (int i = 0; i < 0x60 / 4; i++) at += snprintf(line + at, sizeof line - at, " %08x", (unsigned)ew[i]);
+                game_log_line("guest-scene: %s ent 00..5c:%s", w ? "p1  " : "boss", line);
+            }
+        }
         game_log_line("guest-scene: boss draw %d: view %d, frustum %d, unoccluded %d, node flags %08x, box %d %d %d .. %d %d %d, state %08x",
                       g_bossLogged, (int)g_currentView, (int)vis, (int)occ, (unsigned)n->flags, (int)lo.x, (int)lo.y,
                       (int)lo.z, (int)hi.x, (int)hi.y, (int)hi.z, (unsigned)e->state_flags);
