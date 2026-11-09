@@ -753,12 +753,12 @@ static void place_boss(void)
     {
         RigidBody *b = boss->body;
         const RigidBody *pb = p1->body;
-        f32 d = 4.0f * (body_radius(pb) + body_radius(b));
+        f32 d = 1.5f * (body_radius(pb) + body_radius(b)); /* 4x put it behind the room's wall */
         for (int r = 0; r < 3; r++)
             game_log_line("guest-scene: player 1 rot row %d %d %d %d (x1000)", r, (int)(1000.0f * pb->xform.rot.row[r].x),
                           (int)(1000.0f * pb->xform.rot.row[r].y), (int)(1000.0f * pb->xform.rot.row[r].z));
         b->xform.pos.x = pb->xform.pos.x - d * pb->xform.rot.row[2].x;
-        b->xform.pos.y = pb->xform.pos.y + 50.0f; /* it flies: it stays at the height it is given */
+        b->xform.pos.y = pb->xform.pos.y + 150.0f; /* it flies: it stays at the height it is given */
         b->xform.rot = pb->xform.rot; /* facing player 1's unit: turned half round about the vertical */
         b->xform.rot.row[0].x = -b->xform.rot.row[0].x, b->xform.rot.row[0].z = -b->xform.rot.row[0].z;
         b->xform.rot.row[1].x = -b->xform.rot.row[1].x, b->xform.rot.row[1].z = -b->xform.rot.row[1].z;
