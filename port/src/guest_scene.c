@@ -47,15 +47,26 @@ static void close_ghq(void)
 static u32 guest_need(const char *path)
 {
     HqrEntryHeader h;
-    u32 sum = 0;
+    u32 e[GHQ_FONTS + 1], base, keep, peak;
     g_ghqFile.offsets = g_ghqOffsets;
     if (Hqr_Open(path, &g_ghqFile) == 0) return 0;
-    for (s32 i = 0; i <= GHQ_FONTS && i < g_ghqFile.count; i++) {
-        u32 n = Hqr_ReadEntryHeader(&g_ghqFile, i, &h);
-        if ((s32)n > 0) sum += n + 4u;
+    for (s32 i = 0; i <= GHQ_FONTS; i++) {
+        u32 n = i < g_ghqFile.count ? Hqr_ReadEntryHeader(&g_ghqFile, i, &h) : 0u;
+        e[i] = (s32)n > 0 ? n + 4u : 0u;
     }
     close_ghq();
-    return sum;
+    /* Ghq_LoadScene keeps the header (0) and the tables (3..8); the texture images (1) and the sound bank (2) are read
+     * into the free space only while they go to video memory and sound RAM. GUEST_SLACK covers the texture list and
+     * the sound records it keeps. The most in use at once: */
+    base = e[0] + GUEST_SLACK;
+    keep = base + e[3] + e[4] + e[5] + e[6] + e[7] + e[8];
+    peak = keep;
+    if (base + e[1] > peak) peak = base + e[1];
+    if (base + e[2] > peak) peak = base + e[2];
+    game_log_line("guest-scene: %s entries %u %u %u %u %u %u %u %u %u: keeps %u, at most %u at once", path,
+                  (unsigned)e[0], (unsigned)e[1], (unsigned)e[2], (unsigned)e[3], (unsigned)e[4], (unsigned)e[5],
+                  (unsigned)e[6], (unsigned)e[7], (unsigned)e[8], (unsigned)keep, (unsigned)peak);
+    return peak;
 }
 
 static u32 table_count(const void *table)
@@ -133,7 +144,7 @@ static void guest_load(const char *arg)
         Mem_Copy(path + at + n, k_ext, (u32)sizeof k_ext);
     }
     need = guest_need(path);
-    if (need == 0 || need + GUEST_VARS + GUEST_SLACK > room) {
+    if (need == 0 || need + GUEST_VARS > room) {
         game_log_line("guest-scene: %s not loaded: needs %u, %u free", path, (unsigned)need, (unsigned)room);
         return;
     }
