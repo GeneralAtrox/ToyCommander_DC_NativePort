@@ -301,6 +301,7 @@ static void dump_words(const char *what, s32 id, const u8 *base, u32 size)
 
 static void place_boss(void);
 static s32 g_bossPending;
+static Entity *g_bossLit;
 
 void GuestScene_DumpTick(void)
 {
@@ -308,6 +309,10 @@ void GuestScene_DumpTick(void)
     static const void *s_scene;
     Entity *e;
     if (g_bossPending > 0) place_boss();
+    /* The boss copy is drawn prelit, as player 1's unit is: its lit-path colours come out black in an arena. */
+    if (g_bossLit != NULL && g_world == &g_levelWorld && host_arg("--guest-boss-unlit") == NULL &&
+        !(g_bossLit->state_flags & ENTITY_STATE_HALTED) && g_bossLit->body != NULL)
+        Entity_UpdateMesh(g_bossLit, ENTITY_GRID_PHASE_AFTER);
     { /* test: --move-entity N puts entity N of a mission in front of player 1, 30 ticks into the scene */
         static const char *s_mv = (const char *)1;
         static const void *s_mvScene;
@@ -656,6 +661,7 @@ static void merge(const char *scene, s32 ent)
 
 static void unmerge(void)
 {
+    g_bossLit = NULL;
     GameWorld *w = &g_levelWorld;
     if (!g_merged) return;
     w->meshes = g_saved.meshes, w->anims = g_saved.anims, w->effect_defs = g_saved.effects;
@@ -880,6 +886,7 @@ static void place_boss(void)
         }
         g_bossP1 = p1;
         log_groups(boss);
+        g_bossLit = boss;
         if (host_arg("--guest-boss-bright") != NULL) /* test: the whole arena under white ambient light */
             for (int i = 0; i < 3; i++) ((f32 *)g_levelWorld.header_words)[i] = 1.0f;
         boss->event_flags |= ENTITY_EVENT_XFORM_SET;
