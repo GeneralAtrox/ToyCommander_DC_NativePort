@@ -37,6 +37,7 @@ u8 *Coop_LevelBegin(void);
 void Coop_MenuHandleInput(void);
 void Coop_MenuDrawFrontEnd(void);
 u8 *Coop_SpawnEntities(f32 pass_fr6, f32 pass_fr7, f32 pass_fr8);
+void GuestScene_ArenaSpawning(void);
 Entity *Coop_ViewportUpdate(s32 index);
 void Coop_PlayersUpdateControls(void);
 u32 Coop_LevelRecordResult(u32 unused_r4, s32 player);
@@ -532,6 +533,7 @@ u8 *Coop_SpawnEntities(f32 pass_fr6, f32 pass_fr7, f32 pass_fr8)
     const EntityDesc *extra[16];
 
     restore_descs(); /* a reload of the same scene spawns from its own table again */
+    GuestScene_ArenaSpawning(); /* --guest-scene (guest_scene.c): a second mission's resources */
     g_copyCount = 0;
     m = session_mission();
     start = start_vehicle_id(m);
