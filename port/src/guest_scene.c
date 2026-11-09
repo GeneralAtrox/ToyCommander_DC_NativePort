@@ -844,6 +844,8 @@ static void place_boss(void)
             g_bossEnt = boss;
         }
         g_bossP1 = p1;
+        if (host_arg("--guest-boss-bright") != NULL) /* test: the whole arena under white ambient light */
+            for (int i = 0; i < 3; i++) ((f32 *)g_levelWorld.header_words)[i] = 1.0f;
         boss->event_flags |= ENTITY_EVENT_XFORM_SET;
         if (host_arg("--guest-boss-nopose") == NULL) Entity_UpdateMesh(boss, 1u); /* its posed points follow it */
         game_log_line("guest-scene: ambient light: the arena's %d %d %d, the guest's %d %d %d (x1000)",
