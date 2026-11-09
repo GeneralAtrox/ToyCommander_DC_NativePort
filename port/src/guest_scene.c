@@ -309,10 +309,6 @@ void GuestScene_DumpTick(void)
     static const void *s_scene;
     Entity *e;
     if (g_bossPending > 0) place_boss();
-    /* The boss copy is drawn prelit, as player 1's unit is: its lit-path colours come out black in an arena. */
-    if (g_bossLit != NULL && g_world == &g_levelWorld && host_arg("--guest-boss-unlit") == NULL &&
-        !(g_bossLit->state_flags & ENTITY_STATE_HALTED) && g_bossLit->body != NULL)
-        Entity_UpdateMesh(g_bossLit, ENTITY_GRID_PHASE_AFTER);
     { /* test: --move-entity N puts entity N of a mission in front of player 1, 30 ticks into the scene */
         static const char *s_mv = (const char *)1;
         static const void *s_mvScene;
@@ -910,4 +906,17 @@ static void place_boss(void)
                       (int)p1->value_84, (int)pb->xform.pos.x, (int)pb->xform.pos.y, (int)pb->xform.pos.z,
                       (int)body_radius(pb));
     }
+}
+
+/* The MeshNode_Draw wrap (game.json). An arena (scene group 9) draws every body with MESH_DRAW_CLEAR_COLOR2, but the
+ * boss's own mission clears COLOR2 only for a body that is not HALTED_A: the boss is, so its COLOR2-only materials
+ * (its white and red panels) keep their colour there and came out black here. Its body gets its mission's rule;
+ * every other node, and every node with the option off, is drawn as the game draws it. */
+u32 GuestScene_MeshNodeDraw(MeshNode *node, u32 mode)
+{
+    if (g_bossLit != NULL && node == (MeshNode *)g_bossLit->body && g_sceneIsGroup9 != 0) {
+        mode &= ~2u;
+        if ((g_bossLit->state_flags & ENTITY_STATE_HALTED_A) == 0 && g_useFirstViewport == 0) mode |= 2u;
+    }
+    return MeshNode_Draw(node, mode);
 }
