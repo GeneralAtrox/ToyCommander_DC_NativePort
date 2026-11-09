@@ -697,6 +697,7 @@ void GuestScene_BossSpawned(s32 id)
 static EntityFrameFn g_bossDraw;
 static Entity *g_bossEnt;
 static int g_bossLogged;
+static Entity *g_bossP1;
 
 static void boss_draw(Entity *e)
 {
@@ -737,6 +738,13 @@ static void boss_draw(Entity *e)
         for (int i = 1; i < 8; i++) {
             if (c[i].x < lo.x) lo.x = c[i].x; if (c[i].y < lo.y) lo.y = c[i].y; if (c[i].z < lo.z) lo.z = c[i].z;
             if (c[i].x > hi.x) hi.x = c[i].x; if (c[i].y > hi.y) hi.y = c[i].y; if (c[i].z > hi.z) hi.z = c[i].z;
+        }
+        if (g_bossP1 != NULL) {
+            MeshNode *pn = (MeshNode *)g_bossP1->body;
+            game_log_line("guest-scene: draw gate 0x1c02: boss %u (flags %08x), player 1 %u (flags %08x, ext 0x8c %d, state %08x)",
+                          (unsigned)Shc_BitFieldGetU32(0x1c02u, &n->flags), (unsigned)n->flags,
+                          (unsigned)Shc_BitFieldGetU32(0x1c02u, &pn->flags), (unsigned)pn->flags,
+                          (int)*(const s32 *)((const u8 *)g_bossP1->ext.base + 0x8c), (unsigned)g_bossP1->state_flags);
         }
         game_log_line("guest-scene: boss draw %d: view %d, frustum %d, unoccluded %d, node flags %08x, box %d %d %d .. %d %d %d, state %08x",
                       g_bossLogged, (int)g_currentView, (int)vis, (int)occ, (unsigned)n->flags, (int)lo.x, (int)lo.y,
@@ -788,6 +796,7 @@ static void place_boss(void)
             boss->frame_fn = (EntityFrameFn)boss_draw;
             g_bossEnt = boss;
         }
+        g_bossP1 = p1;
         game_log_line("guest-scene: ambient light: the arena's %d %d %d, the guest's %d %d %d (x1000)",
                       (int)(1000.0f * ((const f32 *)g_levelWorld.header_words)[0]),
                       (int)(1000.0f * ((const f32 *)g_levelWorld.header_words)[1]),
