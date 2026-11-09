@@ -30,6 +30,15 @@
  * node or a teleport's entry, so a route keeps to the map's measured links there; the route's points say how narrow
  * the way to them is and which are entries (BattleNav_PathInfo), and the bots slow and feel for the edges.
  *
+ * Drops: from a ground node with a drop beside one of its links, the floor is probed outward in eight directions; past
+ * the edge, a floor at most NAV_DROP_CARS car heights lower that a car fits on gets a node of its own, linked both ways
+ * to the nearest node the ground test reaches from it, and a one-way link down from the top, when the two are in
+ * different parts (a loft or a ledge, and the floor below it). So a loft only a teleport reaches has a way back. The
+ * game's code has no fall damage: a unit's health falls only by tracer hits (Tracer_DamageEntity, 8c018234), explosions
+ * (8c0475c0, 8c0479bc) and Entity_Damage (8c01fb80), which only the scripts call; and in f1b74bd's runs on MAGNUS cars
+ * dropped up to 900 (16 car heights) in arena 4 and all drove on. String pulling keeps a drop's top and foot, and a
+ * route says which of its points are reached by a drop (BattleNav_PathInfo), so a bot means to drive off there.
+ *
  * The rays are the game's: Grid_WalkRayCells over the world's grid and RigidBody_CastRay on each body, against the
  * solid scenery only: kind-5 static bodies, and kind-8 targets (the arena's team buildings: cars hit them as they hit
  * walls, so a map that left them out ran roads through them, arena 6's (-1716, 196, 637) one), active ones, as the
@@ -64,6 +73,9 @@
 #define NAV_TELE_MAX 16       /* teleport zones mapped (the arenas have 0..5) */
 #define NAV_ONEWAY_MAX 512    /* one-way links of one layer: into and out of the nodes teleport zones hold */
 #define NAV_WIDE 1.5f         /* a ground link's sides are probed for a drop out to this many car widths */
+#define NAV_DROP_CARS 16.0f   /* a drop link falls at most this many car heights (see the top: no fall damage) */
+#define NAV_DROP_PAIR 4       /* drop links kept from one part down to another */
+#define NAV_DROP_APART 3.0f   /* car widths between the tops of the drops from one part to another */
 
 /* ---- Graphs, thinning and A*: plain C with no game types, so they could move into the kit ---- */
 
@@ -80,10 +92,11 @@ typedef struct NavGraph {
 typedef struct NavMap {
     int nodes, links, seeds; /* nodes [0, seeds) are cluster centres, the rest doorway points */
     int overflow;            /* nodes or links that did not fit */
-    int oneway;              /* one-way links oa[i] -> ob[i] (teleports), listed after the two-way ones */
+    int oneway;              /* one-way links oa[i] -> ob[i] (teleports, drops), listed after the two-way ones */
     float pos[NAV_NODE_MAX][3];
     int la[NAV_LINK_MAX], lb[NAV_LINK_MAX];
     int oa[NAV_ONEWAY_MAX], ob[NAV_ONEWAY_MAX];
+    char odrop[NAV_ONEWAY_MAX]; /* 1: the one-way link is a drop off an edge (a car drives off it on purpose) */
     float width[NAV_NODE_MAX]; /* ground: the free width between drops of the node's narrowest link; NAV_FAR: none */
     int tele[NAV_NODE_MAX];    /* the teleport (g_tele) whose zone holds the node, so a vehicle there is sent on; -1 */
     int first[NAV_NODE_MAX + 1], to[2 * NAV_LINK_MAX + NAV_ONEWAY_MAX];
@@ -1027,6 +1040,7 @@ static void edge_room(int n)
 
 static void link_teleports(int layer);
 static void measure_widths(void);
+static void link_drops(void);
 static void to_floor(int layer, const float *p, float *out);
 
 static void bake_ground(void)
@@ -1072,6 +1086,7 @@ static void bake_ground(void)
     thin_layer(NAV_GROUND, &g, l.s, st->kept);
     link_teleports(NAV_GROUND);
     measure_widths();
+    link_drops();
     st->rays = g_rays - r0, st->insides = g_insides - i0, st->ms = now_ms() - t0;
 }
 
@@ -1304,7 +1319,18 @@ static void oneway_add(NavMap *m, int a, int b)
         m->overflow++;
         return;
     }
+    m->odrop[m->oneway] = 0;
     m->oa[m->oneway] = a, m->ob[m->oneway++] = b;
+}
+
+/* 1 when a -> b is one of the map's drop links. */
+static int is_drop(const NavMap *m, int a, int b)
+{
+    int k;
+    for (k = 0; k < m->oneway; k++) {
+        if (m->odrop[k] && m->oa[k] == a && m->ob[k] == b) return 1;
+    }
+    return 0;
 }
 
 /* 1 when a vehicle going straight from a to b passes through a teleport zone between them (sampled every half car
@@ -1453,6 +1479,101 @@ static void measure_widths(void)
     }
 }
 
+/* The map's parts joined by its two-way links: comp[n] for each node. Returns how many. */
+static int two_way_parts(const NavMap *m, int *comp)
+{
+    static int s_first[NAV_NODE_MAX + 1], s_to[2 * NAV_LINK_MAX], s_fill[NAV_NODE_MAX];
+    static float s_len[2 * NAV_LINK_MAX];
+    NavGraph g;
+    if (m->nodes == 0) return 0;
+    nav_csr(m->nodes, (const float (*)[3])m->pos, m->la, m->lb, m->links, NULL, NULL, 0, s_first, s_to, s_len, s_fill);
+    g.count = m->nodes, g.pos = (const float (*)[3])m->pos, g.first = s_first, g.to = s_to, g.len = s_len;
+    return nav_components(&g, NULL, comp, g_scratch);
+}
+
+static int g_drops, g_dropParts, g_raisedParts; /* the log's: drops made; parts given one; parts but the biggest */
+
+/* The ground map's drops (see the top). From each node with a drop beside one of its links, along each of eight
+ * directions: the edge is the first floor probe (every half car width, out to three) with no floor within a step and
+ * the slope; the drop's foot three quarters of a car past it, the floor there at least half a car's height and at
+ * most NAV_DROP_CARS car heights lower, with nothing in the way at half the car's height from the top, room for the
+ * car and no teleport zone. The foot joins the nearest node of another part that the ground test reaches from it; the
+ * drop is kept when fewer than NAV_DROP_PAIR join those two parts, none with its top within NAV_DROP_APART car widths,
+ * one per top. */
+static void link_drops(void)
+{
+    static const f32 k_dir[8][2] = {{1.0f, 0.0f},   {0.7071f, 0.7071f},   {0.0f, 1.0f},  {-0.7071f, 0.7071f},
+                                    {-1.0f, 0.0f}, {-0.7071f, -0.7071f}, {0.0f, -1.0f}, {0.7071f, -0.7071f}};
+    static int s_comp[NAV_NODE_MAX], s_size[NAV_NODE_MAX], s_fill[NAV_NODE_MAX];
+    static int s_top[NAV_ONEWAY_MAX], s_from[NAV_ONEWAY_MAX], s_to[NAV_ONEWAY_MAX];
+    static char s_down[NAV_NODE_MAX];
+    NavMap *m = &g_maps[NAV_GROUND];
+    f32 w = g_p.car_w, h = g_p.car_h * 0.5f, near_edge = 2.0f * NAV_WIDE * g_p.car_w, limit = g_p.car_h * NAV_DROP_CARS;
+    int nodes = m->nodes, parts = two_way_parts(m, s_comp), made = 0, biggest = 0, full = 0, a, d, k, i;
+    g_drops = g_dropParts = 0;
+    g_raisedParts = parts > 0 ? parts - 1 : 0;
+    for (i = 0; i < parts; i++) s_size[i] = 0, s_down[i] = 0;
+    for (i = 0; i < nodes; i++) s_size[s_comp[i]]++;
+    for (i = 1; i < parts; i++) {
+        if (s_size[i] > s_size[biggest]) biggest = i;
+    }
+    for (a = 0; a < nodes && !full; a++) {
+        if (m->tele[a] >= 0 || !(m->width[a] < near_edge)) continue; /* no drop beside its links */
+        for (d = 0; d < 8 && !full; d++) {
+            f32 sx = k_dir[d][0], sz = k_dir[d][1], x = m->pos[a][0], y = m->pos[a][1], z = m->pos[a][2], o = 0.0f;
+            f32 fy, ly = 0.0f, foot[3], run, wl;
+            int cand[NAV_SNAP] = {0}, count, b = -1, e = -1, same, links;
+            for (k = 1; k <= 6 && o == 0.0f; k++) {
+                f32 t = w * 0.5f * (f32)k, rise = g_p.step + t * g_p.slope;
+                if (!floor_at(x + sx * t, z + sz * t, y + rise, y - rise, &fy)) o = t;
+            }
+            if (o == 0.0f) continue;
+            run = o + 0.75f * w;
+            foot[0] = x + sx * run, foot[2] = z + sz * run;
+            if (ray_xyz(x, y + h, z, foot[0], y + h, foot[2], NULL)) continue;
+            if (!floor_at(foot[0], foot[2], y + g_p.step + run * g_p.slope, y - limit, &ly) || y - ly < h) continue;
+            foot[1] = ly;
+            if (!ground_fits(foot[0], ly, foot[2]) || tele_hit(NAV_GROUND, foot) >= 0) continue;
+            count = snap_list(m, foot, cand);
+            for (i = 0; i < count && b < 0; i++) {
+                if (s_comp[cand[i]] != s_comp[a] && ground_way(foot, m->pos[cand[i]], 1)) b = cand[i];
+            }
+            if (b < 0) continue;
+            for (i = 0, same = 0; i < made; i++) {
+                if (s_from[i] != s_comp[a] || s_to[i] != s_comp[b]) continue;
+                if (++same >= NAV_DROP_PAIR || nav_dist(m->pos[s_top[i]], m->pos[a]) < NAV_DROP_APART * w) break;
+            }
+            if (i < made) continue;
+            if (made == NAV_ONEWAY_MAX || m->oneway == NAV_ONEWAY_MAX || (e = map_node(m, foot)) < 0) {
+                full = 1;
+                break;
+            }
+            links = m->links;
+            map_link(m, e, b);
+            if (m->links == links) { /* no room for its link: no drop */
+                m->nodes--;
+                full = 1;
+                break;
+            }
+            wl = link_width(foot, m->pos[b]);
+            if (wl < m->width[e]) m->width[e] = wl;
+            if (wl < m->width[b]) m->width[b] = wl;
+            if (wl < BATTLE_NAV_NARROW * g_p.car_w) g_narrowLinks++;
+            s_comp[e] = s_comp[b];
+            oneway_add(m, a, e);
+            m->odrop[m->oneway - 1] = 1;
+            s_top[made] = a, s_from[made] = s_comp[a], s_to[made++] = s_comp[b];
+            if (s_comp[a] != biggest && !s_down[s_comp[a]]) s_down[s_comp[a]] = 1, g_dropParts++;
+            g_drops++;
+            break; /* one drop from each top */
+        }
+    }
+    if (g_drops > 0) {
+        nav_csr(m->nodes, (const float (*)[3])m->pos, m->la, m->lb, m->links, m->oa, m->ob, m->oneway, m->first, m->to,
+                m->len, s_fill);
+    }
+}
+
 /* ---- Route searches, a step at a time ----
  * A route search is snap (from), snap (toward the goal), A* over the map, then string pulling: from each point on to
  * the furthest later one the layer's test reaches. Its cost is the collision tests, one per step here, so a search
@@ -1468,9 +1589,11 @@ typedef struct PathJob {
     int n, k, j, kept;                     /* pulling: points, the one kept last, the one tried next, kept so far */
     float pts[NAV_NODE_MAX + 2][3];
     int pnode[NAV_NODE_MAX + 2];           /* each point's map node (the first and last: the nodes they snapped to) */
+    char pdrop[NAV_NODE_MAX + 2];          /* 1: from the point on to the next is a drop link */
     float out[NAV_ROUTE_MAX][3];
     float outw[NAV_ROUTE_MAX];             /* the narrowest node width on the way to each point kept */
     int outt[NAV_ROUTE_MAX];               /* 1: the point kept is a teleport's entry */
+    int outd[NAV_ROUTE_MAX];               /* 1: the point kept is a drop's foot (the way to it drives off an edge) */
 } PathJob;
 
 static PathJob g_job;      /* the bots' search */
@@ -1478,15 +1601,15 @@ static PathJob g_checkJob; /* the dump's path check */
 static int g_jobNodes[NAV_NODE_MAX];
 
 /* The furthest point string pulling may reach from point k: the next one that must be kept (a narrow node, so the
- * route keeps to the map's measured links there, or a teleport's entry), else the last. From an entry only the point
- * after it, where the zone sends the vehicle. */
+ * route keeps to the map's measured links there, a teleport's entry or a drop's top), else the last. From an entry
+ * only the point after it, where the zone sends the vehicle; from a drop's top only its foot. */
 static int pull_limit(const PathJob *j, const NavMap *m, int k)
 {
     int i;
-    if (k > 0 && k < j->n - 1 && m->tele[j->pnode[k]] >= 0) return k + 1;
+    if (k > 0 && k < j->n - 1 && (m->tele[j->pnode[k]] >= 0 || j->pdrop[k])) return k + 1;
     for (i = k + 1; i < j->n - 1; i++) {
         int p = j->pnode[i];
-        if (m->tele[p] >= 0 || m->width[p] < BATTLE_NAV_NARROW * g_p.car_w) return i;
+        if (m->tele[p] >= 0 || j->pdrop[i] || m->width[p] < BATTLE_NAV_NARROW * g_p.car_w) return i;
     }
     return j->n - 1;
 }
@@ -1530,6 +1653,9 @@ static int job_step(PathJob *j)
             }
             j->pts[n + 1][0] = j->to[0], j->pts[n + 1][1] = j->to[1], j->pts[n + 1][2] = j->to[2];
             j->pnode[n + 1] = node;
+            for (i = 0; i <= n + 1; i++) { /* the route's nodes are points 1..n */
+                j->pdrop[i] = (char)(i > 0 && i < n && is_drop(m, j->pnode[i], j->pnode[i + 1]));
+            }
             j->n = n + 2, j->k = 0, j->kept = 0, j->phase = JOB_PULL;
             j->j = pull_limit(j, m, 0);
         }
@@ -1561,6 +1687,7 @@ static int job_step(PathJob *j)
             }
             j->outw[j->kept] = w;
             j->outt[j->kept] = j->j < j->n - 1 && m->tele[j->pnode[j->j]] >= 0;
+            j->outd[j->kept] = j->j == j->k + 1 && j->pdrop[j->k];
         }
         j->kept++;
         j->k = j->j, j->j = pull_limit(j, m, j->k);
@@ -1652,18 +1779,13 @@ static void part_reach(int l)
  * joined by the two-way links; a teleport's one-way links join them one way only (part_reach). */
 static void map_parts(void)
 {
-    static int s_first[NAV_NODE_MAX + 1], s_to[2 * NAV_LINK_MAX], s_fill[NAV_NODE_MAX];
-    static float s_len[2 * NAV_LINK_MAX];
     int l, i;
     for (l = 0; l < NAV_LAYERS; l++) {
         const NavMap *m = &g_maps[l];
-        NavGraph g;
-        nav_csr(m->nodes, (const float (*)[3])m->pos, m->la, m->lb, m->links, NULL, NULL, 0, s_first, s_to, s_len, s_fill);
-        g.count = m->nodes, g.pos = (const float (*)[3])m->pos, g.first = s_first, g.to = s_to, g.len = s_len;
-        g_parts[l] = g.count > 0 ? nav_components(&g, NULL, g_mapPart[l], g_scratch) : 0;
+        g_parts[l] = two_way_parts(m, g_mapPart[l]);
         g_mainPart[l] = -1;
         for (i = 0; i < g_parts[l]; i++) g_partNodes[l][i] = 0;
-        for (i = 0; i < g.count; i++) g_partNodes[l][g_mapPart[l][i]]++;
+        for (i = 0; i < m->nodes; i++) g_partNodes[l][g_mapPart[l][i]]++;
         for (i = 0; i < g_parts[l]; i++) {
             if (g_mainPart[l] < 0 || g_partNodes[l][i] > g_partNodes[l][g_mainPart[l]]) g_mainPart[l] = i;
         }
@@ -1697,11 +1819,11 @@ int BattleNav_PathWork(unsigned budget, float (*out)[3], int max)
     return job_result(&g_job, out, max);
 }
 
-int BattleNav_PathInfo(float *width, int *tele, int max)
+int BattleNav_PathInfo(float *width, int *tele, int *drop, int max)
 {
     int i;
     if (!g_ready || g_job.bake != g_bakes || g_job.phase != JOB_DONE || g_job.result < 0 || g_job.result > max) return -1;
-    for (i = 0; i < g_job.result; i++) width[i] = g_job.outw[i], tele[i] = g_job.outt[i];
+    for (i = 0; i < g_job.result; i++) width[i] = g_job.outw[i], tele[i] = g_job.outt[i], drop[i] = g_job.outd[i];
     return g_job.result;
 }
 
@@ -1909,6 +2031,9 @@ static void dump_layer(FILE *f, int layer, const char *name)
     }
     for (i = 0; i < m->links; i++) fprintf(f, "link %d %d %d\n", layer, m->la[i], m->lb[i]);
     for (i = 0; i < m->oneway; i++) fprintf(f, "oneway %d %d %d\n", layer, m->oa[i], m->ob[i]);
+    for (i = 0; i < m->oneway; i++) {
+        if (m->odrop[i]) fprintf(f, "drop %d %d %d\n", layer, m->oa[i], m->ob[i]);
+    }
     for (i = 0; i < m->nodes; i++) {
         if (m->width[i] < NAV_FAR) fprintf(f, "width %d %d %.1f\n", layer, i, m->width[i]);
     }
@@ -2011,6 +2136,9 @@ static void bake(void)
                           land >= 0 && land == g_mainPart[NAV_GROUND], part_reaches(NAV_GROUND, land, from),
                           z->entry[NAV_AIR] >= 0 && z->land[NAV_AIR] >= 0);
         }
+        game_log_line("battle-nav: arena %d drops %d, raised ground parts with a way down %d of %d (a drop falls at most "
+                      "%.0f, %.0f car heights: the game's code has no fall damage)",
+                      (int)g_sceneNumber, g_drops, g_dropParts, g_raisedParts, g_p.car_h * NAV_DROP_CARS, NAV_DROP_CARS);
     }
     port_log("battle-nav: arena %d built in %.1f ms (with the dump's path check)\n", (int)g_sceneNumber, now_ms() - t0);
     fpu_restore(&saved);

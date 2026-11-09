@@ -18,10 +18,11 @@ int BattleNav_Bakes(void);            /* maps built so far: a new value is a new
 void BattleNav_PathBegin(int layer, const float from[3], const float to[3]);
 int BattleNav_PathWork(unsigned budget, float (*out)[3], int max);
 /* The finished route's facts, one per point PathWork wrote: the narrowest free width between drops on the way to the
- * point (ground nodes'; at most 3 car widths are measured, 3e38 where none was), and 1 when the point is a teleport's
- * entry: a vehicle there is sent on to the next point's area, so it is passed only by being sent. Returns how many, or
- * -1 (no finished route of at most max points). */
-int BattleNav_PathInfo(float *width, int *tele, int max);
+ * point (ground nodes'; at most 3 car widths are measured, 3e38 where none was); tele 1 when the point is a teleport's
+ * entry: a vehicle there is sent on to the next point's area, so it is passed only by being sent; drop 1 when the point
+ * is a drop's foot: the way to it drives off an edge on purpose. Returns how many, or -1 (no finished route of at most
+ * max points). */
+int BattleNav_PathInfo(float *width, int *tele, int *drop, int max);
 unsigned BattleNav_Casts(void); /* body ray casts so far: a deterministic measure of the maps' work */
 double BattleNav_Ms(void);      /* the host's clock in ms: for profiling only, never a decision */
 
@@ -38,7 +39,7 @@ int BattleNav_FloorAhead(const float pos[3], const float dir[3], float ahead, fl
 /* The connected part of a layer's map that a point joins (ground points dropped onto the floor), -1 for none; the
  * part with the most nodes; a part's node count; the map's nodes (BattleNav_Node returns the node's part, -1 for a
  * node a teleport zone holds: never a goal). Parts are joined by two-way links; BattleNav_Reaches is 1 when part
- * `from` reaches part `to` (the same part, or one way through teleports). */
+ * `from` reaches part `to` (the same part, or one way through teleports and drops). */
 int BattleNav_Part(int layer, const float p[3]);
 int BattleNav_MainPart(int layer);
 int BattleNav_Reaches(int layer, int from, int to);

@@ -16,10 +16,15 @@
  * Routes come from battle_nav.c's maps, one search at a time across the bots and spread over game ticks (at most
  * PLAN_CASTS body ray casts a tick, so a long route never makes one tick slow); short feeler rays steer around what
  * is close. On a narrow way (the route map measures each ground link's width between drops) a car keeps to the link's
- * middle line, slows before it and feels for the floor ahead of its wheels: with none on one side it aims away from
- * it, with none ahead it backs up and re-aims. A teleport zone on a route (a one-way link of the maps) is driven
- * into, and the route goes on where it lands (a move further in one tick than any vehicle drives is a teleport, never
- * a fall). Aircraft lead their target (its speed from its last two positions). A plane attacks in passes: a run at
+ * middle line and slows before it. Every car feels for the floor ahead of its wheels: with none on one side it aims
+ * away from it, with none ahead it backs up and re-aims, except where its route drives off an edge on purpose (a drop
+ * link of the maps, from a loft or a ledge to the floor below: such a drop is no fall). A teleport zone on a route (a
+ * one-way link of the maps) is driven into slowly, and the route goes on where it lands (a move further in one tick
+ * than any vehicle drives is a teleport, never a fall). A car drives straight at a target near across and on about
+ * its level; a car target on a ledge above or below, or further off, it chases by route (with no route it gives that
+ * target up a while), and a far aircraft it shoots at as it roams on. A roam goal is in the bot's own part of the
+ * map, one in LOFT_GOALS in a part it reaches only one way (a loft); Evade's always in its own.
+ * Aircraft lead their target (its speed from its last two positions). A plane attacks in passes: a run at
  * the target with its guns, then straight on and up (extend) until it is well past, then a turn back for the next
  * run, rather than circling over the target. Missiles home through the game's own Projectile_Spawn: a bot's unit is
  * not a player's (no ENTITY_STATE_PLAYER), so Projectile_SetLockPlayer keeps the homing.
@@ -99,6 +104,14 @@
 #define EDGE_SIDE 0.45f     /* at the wheels (this far to each side) and in the middle */
 #define EDGE_SHIFT 0.35f    /* no floor on one side: the aim moves this many car widths the other way */
 #define EDGE_BACK_MS 700    /* no floor ahead: back up this long, then re-aim */
+#define DROP_HOLD_MS 1500   /* a car's drops this long after it last aimed at a drop link's foot are its route's, no falls */
+#define SPAWN_DROP_MS 1000  /* nor are drops this soon after a spawn (a locator above the floor) */
+#define TELE_SLOW 0.35f     /* the most throttle close to a teleport's entry: the zone keeps the car's speed */
+#define ENGAGE_DIRECT 1200.0f /* a car drives straight at a target this near across, */
+#define ENGAGE_DY 1.5f      /* and a car target no more car widths above or below it (else it chases by route) */
+#define CHASE_MOVE 500.0f   /* a chase's route is planned again once the target is this far from its goal */
+#define CHASE_HOLD_MS 4000  /* after the edge feelers turned it back on its way straight at a target: chase by route */
+#define LOFT_GOALS 4        /* a roam goal from the main part is in a part reached only one way 1 in this many times */
 
 enum { ST_DEAD, ST_ROAM, ST_PICKUP, ST_ENGAGE, ST_EVADE, ST_UNSTUCK };
 enum { PASS_RUN, PASS_EXTEND, PASS_TURN }; /* a plane's attack pass */
@@ -128,7 +141,8 @@ typedef struct Bot {
     u32 eng_since, ignore_until;
     int shots, launches;
     int kills, teamkills, deaths, trips, stuck_respawns, plans, plan_fails, aimed, fail_run;
-    int reached, falls;        /* log only: roam or pickup goals reached; a car's drops of over FALL_DROP in 500 ms */
+    int reached, falls;        /* log only: roam or pickup goals reached; a car's drops of over FALL_DROP in 500 ms,
+                                * but for its route's drop links and off a spawn locator (drops, spawn_drops) */
     u32 stuck_ms, pickup_since, fire_start, last_shot;
     s32 dealt;
     float trip_pos[3];
@@ -151,6 +165,11 @@ typedef struct Bot {
     u32 narrow_until, back_until; /* a car's narrow-way care; its backing up from an edge */
     u32 narrow_ms;             /* log only: time with the narrow-way care on */
     int teleports, edge_backs; /* log only: teleports taken; backs from an edge */
+    u8 route_d[ROUTE_MAX];     /* 1: the route point is a drop link's foot, reached by driving off an edge */
+    u32 drop_until, spawn_at;  /* a car's planned drop (its drops till then are no falls); when it last spawned */
+    u32 chase_until;           /* a car chases its target by route, never straight, till then */
+    int direct, chase_plan;    /* the car drove straight at its target last tick; the search under way is a chase's */
+    int drops, spawn_drops;    /* log only: a car's drops by its route's drop links, and off a spawn locator */
 } Bot;
 
 static float sq(float x) { return x > 0.0f ? sh4_fsqrt_rm(x) : 0.0f; }
@@ -206,6 +225,7 @@ static float g_planGoal[3];             /* its goal when it started */
 static float g_planRoute[ROUTE_MAX][3]; /* the search's result */
 static float g_planWidth[ROUTE_MAX];    /* and its points' widths and teleport entries (BattleNav_PathInfo) */
 static int g_planTele[ROUTE_MAX];
+static int g_planDrop[ROUTE_MAX];
 extern int g_prof_on;                   /* the kit's profiler (--prof on): time lines in the log, nothing else */
 #define PICK_MAX 128
 static Entity *g_pickEnt[PICK_MAX];     /* the ground map part each pickup is in (pickups stay put), once per arena */
@@ -492,6 +512,8 @@ static void reset_motion(Bot *b, u32 now)
     b->fire_start = 0;
     b->last_ok = b->jumped = 0;
     b->narrow_until = b->back_until = 0;
+    b->drop_until = b->chase_until = 0;
+    b->direct = b->chase_plan = 0;
 }
 
 static int spawn(Bot *b, u32 now)
@@ -519,6 +541,7 @@ static int spawn(Bot *b, u32 now)
     e->state_flags |= ENTITY_STATE_HALTED_A; /* steered: Unit_ApplyTrackThrottle ramps its throttle */
     b->alive = 1, b->pending = 0, b->state = ST_ROAM;
     reset_motion(b, now);
+    b->spawn_at = now;
     game_log_line("battle-ai: bot %d spawns unit %d kind %d team %d at locator %d", (int)(b - g_bots), (int)id,
                   b->kind, b->team, (int)loc);
     return 1;
@@ -677,15 +700,16 @@ static int goal_taken(const Bot *b, const float *p)
     return 0;
 }
 
-/* A random node of a part the part given reaches (itself, or one way through teleports), at least min_d from pos. */
-static int random_node(Bot *b, const float *pos, int part, float min_d, float *out)
+/* A random node of the part given (with one_way: or of a part it reaches one way, through a teleport or a drop), at
+ * least min_d from pos. */
+static int random_node(Bot *b, const float *pos, int part, float min_d, float *out, int one_way)
 {
     int n = BattleNav_NodeCount(b->layer), tries;
     float p[3];
     if (n <= 0) return 0;
     for (tries = 0; tries < 24; tries++) {
         int k = rnd_n(n), pk = BattleNav_Node(b->layer, k, p);
-        if ((part < 0 ? pk >= 0 : BattleNav_Reaches(b->layer, part, pk)) && dist3(p, pos) >= min_d &&
+        if ((part < 0 ? pk >= 0 : one_way ? BattleNav_Reaches(b->layer, part, pk) : pk == part) && dist3(p, pos) >= min_d &&
             !(b->layer == NAV_GROUND && near_bad(p, 700.0f)) &&
             !(tries < 16 && goal_taken(b, p))) {
             out[0] = p[0], out[1] = p[1], out[2] = p[2];
@@ -700,7 +724,7 @@ static int far_node(Bot *b, const float *pos, const float *threat, float *out)
     float best = -1.0f, p[3];
     int found = 0, part = part_at(b, pos);
     for (int k = 0; k < 8; k++) {
-        if (!random_node(b, pos, part, 600.0f, p)) continue;
+        if (!random_node(b, pos, part, 600.0f, p, 0)) continue; /* its own part: a loft is a long way round */
         if (dist3(p, threat) > best) best = dist3(p, threat), out[0] = p[0], out[1] = p[1], out[2] = p[2], found = 1;
     }
     return found;
@@ -785,10 +809,14 @@ static void plan_end(Bot *b, int n, u32 now)
     b->route_i = 0;
     if (n <= 0) {
         b->plan_fails++;
-        b->fail_run++;
         b->route_n = 0;
         b->has_goal = 0;
         b->fail_until = now + 500;
+        if (!b->chase_plan) {
+            b->fail_run++;
+        } else if (b->target != 0) { /* a chased target this car has no route to: another, for a while */
+            b->ignore = b->target, b->ignore_until = now + 6000, b->target = 0;
+        }
         if (b->state == ST_PICKUP) give_up_pickup(b, now); /* not reachable from here: no retrying it */
         return;
     }
@@ -801,12 +829,12 @@ static void plan_end(Bot *b, int n, u32 now)
             }
         }
     }
-    if (BattleNav_PathInfo(g_planWidth, g_planTele, ROUTE_MAX) != n) {
-        for (int i = 0; i < n; i++) g_planWidth[i] = 1e30f, g_planTele[i] = 0;
+    if (BattleNav_PathInfo(g_planWidth, g_planTele, g_planDrop, ROUTE_MAX) != n) {
+        for (int i = 0; i < n; i++) g_planWidth[i] = 1e30f, g_planTele[i] = g_planDrop[i] = 0;
     }
     for (int i = 0; i < n; i++) {
         b->route[i][0] = g_planRoute[i][0], b->route[i][1] = g_planRoute[i][1], b->route[i][2] = g_planRoute[i][2];
-        b->route_w[i] = g_planWidth[i], b->route_t[i] = (u8)(g_planTele[i] != 0);
+        b->route_w[i] = g_planWidth[i], b->route_t[i] = (u8)(g_planTele[i] != 0), b->route_d[i] = (u8)(g_planDrop[i] != 0);
     }
     b->route_n = n;
     b->fail_run = 0;
@@ -883,6 +911,24 @@ static void teleported(Bot *b, const float *pos, u32 now)
         b->route_n = b->route_i = 0;
         if (g_planBot != (int)(b - g_bots)) b->next_plan = now;
     }
+}
+
+/* A car's route drives off an edge here: it aims at a drop link's foot, or is close to the drop's top. */
+static int drop_ahead(const Bot *b, const float *pos)
+{
+    int i = b->route_i;
+    if (i >= b->route_n) return 0;
+    if (b->route_d[i]) return 1;
+    return i + 1 < b->route_n && b->route_d[i + 1] && distxz(pos, b->route[i]) < 3.0f * BattleNav_Size(NAV_GROUND);
+}
+
+/* A car drives straight at its target only when it is near across and, a car target, on about the car's level (else
+ * the car chases it by route), and not for a while after the edge feelers turned it back on its way there. */
+static int car_direct(const Bot *b, const float *pos, const Entity *t, const float *tp, u32 now)
+{
+    float dy = tp[1] - pos[1], lim = ENGAGE_DY * BattleNav_Size(NAV_GROUND);
+    if (now < b->chase_until || distxz(pos, tp) > ENGAGE_DIRECT) return 0;
+    return t->desc->kind != 10 || (dy < lim && dy > -lim);
 }
 
 /* ---- Targets ---- */
@@ -1009,15 +1055,18 @@ static void set_throttle(Bot *b, float t)
     b->e->ext.unit->track_throttle = t;
 }
 
-/* A car with its narrow-way care on: edge feelers for the floor ahead of its wheels. With none ahead in the middle, or
- * on both sides, it backs up toward its last route point (or straight back) for EDGE_BACK_MS, then re-aims; with none on
- * one side its aim moves the other way. Returns 1 while backing (its controls are set). */
-static int edge_guard(Bot *b, const float *pos, const float *fwd, float *aim, u32 now)
+/* Edge feelers for the floor ahead of a car's wheels, on every car (2026-11-09: in f1b74bd's runs most falls were cars
+ * in Engage or Evade driving straight off a ledge, away from any narrow way, where the feelers then were). With none
+ * ahead in the middle, or on both sides, it backs up toward its last route point (routed: on its route; else straight
+ * back) for EDGE_BACK_MS, then re-aims, and a car that was driving straight at its target chases it by route a while;
+ * with none on one side its aim moves the other way. Not where the route drives off the edge on purpose (a drop link).
+ * Returns 1 while backing (its controls are set). */
+static int edge_guard(Bot *b, const float *pos, const float *fwd, float *aim, int routed, u32 now)
 {
     float w = BattleNav_Size(NAV_GROUND), f[3], back[3];
     int bits;
-    if (b->layer != NAV_GROUND || now >= b->narrow_until) return 0;
-    if (b->route_i > 0 && b->route_i <= b->route_n) {
+    if (b->layer != NAV_GROUND || (routed && drop_ahead(b, pos))) return 0;
+    if (routed && b->route_i > 0 && b->route_i <= b->route_n) {
         back[0] = b->route[b->route_i - 1][0], back[1] = b->route[b->route_i - 1][1], back[2] = b->route[b->route_i - 1][2];
     } else {
         back[0] = pos[0] - fwd[0] * 4.0f * w, back[1] = pos[1], back[2] = pos[2] - fwd[2] * 4.0f * w;
@@ -1034,6 +1083,7 @@ static int edge_guard(Bot *b, const float *pos, const float *fwd, float *aim, u3
         }
         b->back_until = now + EDGE_BACK_MS;
         b->edge_backs++;
+        if (b->state == ST_ENGAGE) b->chase_until = now + CHASE_HOLD_MS;
         game_log_line("battle-ai: bot %d edge at %.0f %.0f %.0f, backs up (floor ahead %d)", (int)(b - g_bots), pos[0],
                       pos[1], pos[2], bits);
     }
@@ -1162,12 +1212,20 @@ static int progress(Bot *b, const float *pos, u32 now)
     b->samples[0][0] = pos[0], b->samples[0][1] = pos[1], b->samples[0][2] = pos[2];
     if (b->sample_n < SAMPLES) b->sample_n++;
     if (b->kind == 10 && b->sample_n >= 2 && !jumped && b->samples[1][1] - pos[1] > FALL_DROP) { /* a teleport is no fall */
-        b->falls++;
-        game_log_line("battle-ai: bot %d falls %.0f from %.0f %.0f %.0f narrow %d", (int)(b - g_bots),
-                      b->samples[1][1] - pos[1], b->samples[1][0], b->samples[1][1], b->samples[1][2],
-                      b->narrow_until != 0 && now < b->narrow_until + 500u);
+        if (now < b->drop_until || now - b->spawn_at <= SPAWN_DROP_MS) { /* its route's own drop, or off a spawn locator */
+            int planned = now < b->drop_until;
+            if (planned) b->drops++;
+            else b->spawn_drops++;
+            game_log_line("battle-ai: bot %d drops %.0f from %.0f %.0f %.0f (%s)", (int)(b - g_bots), b->samples[1][1] - pos[1],
+                          b->samples[1][0], b->samples[1][1], b->samples[1][2], planned ? "route" : "spawn");
+        } else {
+            b->falls++;
+            game_log_line("battle-ai: bot %d falls %.0f from %.0f %.0f %.0f narrow %d", (int)(b - g_bots),
+                          b->samples[1][1] - pos[1], b->samples[1][0], b->samples[1][1], b->samples[1][2],
+                          b->narrow_until != 0 && now < b->narrow_until + 500u);
+        }
     }
-    if (b->kind != 11 && b->state == ST_ENGAGE && b->target != 0 && b->target_d < 1500.0f) {
+    if (b->kind != 11 && b->state == ST_ENGAGE && b->target != 0 && b->target_d < 1500.0f && (b->kind == 12 || b->direct)) {
         b->last_move = now;
         return 0;
     }
@@ -1236,7 +1294,7 @@ static void think(Bot *b, u32 now)
     Entity *e = b->e, *t;
     UnitExt *u = e->ext.unit;
     float pos[3], fwd[3], aim[3], tp[3] = {0, 0, 0}, g[3], dir[3], len, dot, throttle;
-    int hp, attack, backing;
+    int hp, attack, backing, routed, direct;
 
     if (!b->alive) {
         if (b->pending ||
@@ -1326,7 +1384,10 @@ static void think(Bot *b, u32 now)
     }
 
     attack = 0;
-    if (b->state == ST_ENGAGE) {
+    routed = 0;
+    direct = b->state == ST_ENGAGE && t != NULL && (b->layer != NAV_GROUND || car_direct(b, pos, t, tp, now));
+    b->direct = direct;
+    if (direct) {
         float lp[3]; /* where the target will be: an aircraft turns onto that (its guns hit at once, as rays) */
         float lead = b->layer == NAV_AIR ? b->target_d * 0.25f : 0.0f;
         if (lead > (float)LEAD_MAX_MS) lead = (float)LEAD_MAX_MS;
@@ -1364,19 +1425,27 @@ static void think(Bot *b, u32 now)
         }
     } else {
         float reach = b->layer == NAV_GROUND ? 1.5f * BattleNav_Size(NAV_GROUND) : (b->kind == 11 ? 400.0f : 200.0f);
+        int chase = b->state == ST_ENGAGE && t != NULL && t->desc->kind == 10; /* a car target off its level or far */
+        routed = 1;
+        if (chase && (!b->has_goal || (dist3(b->goal, tp) > CHASE_MOVE && now >= b->next_plan))) set_goal(b, tp, now);
         if (!b->has_goal) {
-            int part = part_at(b, pos);
-            if (!random_node(b, pos, part, 1500.0f, g) && !random_node(b, pos, part, 0.0f, g)) {
+            int part = part_at(b, pos), one_way = part != BattleNav_MainPart(b->layer) || rnd_n(LOFT_GOALS) == 0;
+            if (!random_node(b, pos, part, 1500.0f, g, one_way) && !random_node(b, pos, part, 0.0f, g, one_way) &&
+                !random_node(b, pos, part, 0.0f, g, 1)) {
                 g[0] = pos[0] + fwd[0] * 500.0f, g[1] = pos[1], g[2] = pos[2] + fwd[2] * 500.0f;
             }
             set_goal(b, g, now);
         }
-        if (now >= b->next_plan && now >= b->fail_until && g_planBot < 0) plan_start(b, pos, now); /* else wait a turn */
+        if (now >= b->next_plan && now >= b->fail_until && g_planBot < 0) { /* else wait a turn */
+            plan_start(b, pos, now);
+            b->chase_plan = chase;
+        }
         while (b->route_i < b->route_n && route_passed(b, pos, reach)) b->route_i++;
+        if (b->layer == NAV_GROUND && b->route_i < b->route_n && b->route_d[b->route_i]) b->drop_until = now + DROP_HOLD_MS;
         if (b->route_i >= b->route_n) {
             aim[0] = b->goal[0], aim[1] = b->goal[1], aim[2] = b->goal[2];
             if (b->route_n > 0 && dist3(pos, b->goal) < reach * 2.0f) {
-                b->reached++;
+                if (!chase) b->reached++; /* a chase's goal is where its target was: no roam or pickup goal */
                 b->has_goal = 0, b->route_n = 0;
                 if (b->state == ST_PICKUP) b->skip_pickup = b->pickup, b->skip_until = now + 10000, b->state = ST_ROAM;
             }
@@ -1387,7 +1456,7 @@ static void think(Bot *b, u32 now)
     }
     if (!attack && !(b->layer == NAV_GROUND && now < b->narrow_until)) keep_apart(b, pos, fwd, aim); /* not aside off a ledge */
     feelers(b, pos, fwd, aim, attack);
-    backing = edge_guard(b, pos, fwd, aim, now);
+    backing = edge_guard(b, pos, fwd, aim, routed, now);
 
     if (!backing) {
         dir[0] = aim[0] - pos[0], dir[1] = 0.0f, dir[2] = aim[2] - pos[2];
@@ -1396,7 +1465,7 @@ static void think(Bot *b, u32 now)
         if (b->kind == 10) throttle = dot > 0.5f ? 1.0f : dot > -0.2f ? 0.6f : 0.35f;
         else if (b->kind == 11) throttle = 1.0f;
         else throttle = dot > 0.7f ? 0.8f : len < 400.0f ? 0.15f : 0.3f; /* near a point: slow, a tight turn */
-        if (b->state == ST_ENGAGE && b->kind == 10 && b->target_d < 500.0f) throttle = 0.3f;
+        if (direct && b->kind == 10 && b->target_d < 500.0f) throttle = 0.3f;
         if (b->state == ST_ENGAGE && b->kind == 12) { /* stand off: close in, hold, back away */
             float dxz = distxz(pos, tp);
             throttle = dxz > 1000.0f ? 0.8f : dxz < 450.0f ? -0.4f : 0.1f;
@@ -1404,6 +1473,10 @@ static void think(Bot *b, u32 now)
         if (b->layer == NAV_GROUND && now < b->narrow_until) { /* a narrow way: slow, slower still while turning onto it */
             float cap = dot > 0.9f ? NARROW_FAST : NARROW_SLOW;
             if (throttle > cap) throttle = cap;
+        }
+        if (b->layer == NAV_GROUND && routed && b->route_i < b->route_n && b->route_t[b->route_i] && throttle > TELE_SLOW &&
+            distxz(pos, b->route[b->route_i]) < NARROW_NEAR * BattleNav_Size(NAV_GROUND)) {
+            throttle = TELE_SLOW; /* the zone keeps the car's speed: in arena 4, 61 cars fell off the loft within 5 s of landing */
         }
         set_throttle(b, throttle);
         steer_at(b, pos, aim);
@@ -1464,8 +1537,9 @@ static void summary(u32 now)
                       (unsigned)now, i, b->kind, b->team, b->kills, b->teamkills, b->deaths, (unsigned)(b->stuck_ms / 1000),
                       (unsigned)(b->stuck_ms % 1000 / 100), b->trips, b->stuck_respawns, b->plans, b->plan_fails,
                       b->shots, b->launches, k_states[b->state], (unsigned)ENTITY_EVENT_COUNT(b->e), b->aimed, (int)b->dealt, b->reached, b->falls);
-        game_log_line("battle-ai: t %u bot %d nav teleports %d edge-backs %d narrow %u.%u s", (unsigned)now, i, b->teleports,
-                      b->edge_backs, (unsigned)(b->narrow_ms / 1000), (unsigned)(b->narrow_ms % 1000 / 100));
+        game_log_line("battle-ai: t %u bot %d nav teleports %d edge-backs %d narrow %u.%u s drops %d spawn-drops %d", (unsigned)now,
+                      i, b->teleports, b->edge_backs, (unsigned)(b->narrow_ms / 1000), (unsigned)(b->narrow_ms % 1000 / 100),
+                      b->drops, b->spawn_drops);
     }
     game_log_line("battle-ai: t %u pools events %d/%d projectiles %d/%d teleports-fixed %d", (unsigned)now,
                   (int)m->events.used, (int)m->events.capacity, (int)m->pool_a.used, (int)m->pool_a.capacity,
