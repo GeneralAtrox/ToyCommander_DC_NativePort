@@ -758,7 +758,13 @@ static void place_boss(void)
                       (int)(1000.0f * ((const f32 *)g_guest.header_words)[0]),
                       (int)(1000.0f * ((const f32 *)g_guest.header_words)[1]),
                       (int)(1000.0f * ((const f32 *)g_guest.header_words)[2]));
-        if (host_arg("--guest-boss-mesh") != NULL) ((MeshNode *)b)->mesh = ((const MeshNode *)pb)->mesh; /* draw test */
+        if (host_arg("--guest-boss-mesh") != NULL) { /* draw test: player 1's model (its mesh ids too: the draw reads them) */
+            u8 *bx = (u8 *)boss->ext.base;
+            const u8 *px = (const u8 *)p1->ext.base;
+            *(s32 *)(bx + 0x54) = *(const s32 *)(px + 0x54);
+            *(s32 *)(bx + 0x58) = *(const s32 *)(px + 0x58);
+            ((MeshNode *)b)->mesh = ((const MeshNode *)pb)->mesh;
+        }
         game_log_line("guest-scene: boss at %d %d %d (radius %d), player 1's unit %d at %d %d %d (radius %d)",
                       (int)b->xform.pos.x, (int)b->xform.pos.y, (int)b->xform.pos.z, (int)body_radius(b),
                       (int)p1->value_84, (int)pb->xform.pos.x, (int)pb->xform.pos.y, (int)pb->xform.pos.z,
