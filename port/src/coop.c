@@ -582,6 +582,17 @@ u8 *Coop_SpawnEntities(f32 pass_fr6, f32 pass_fr7, f32 pass_fr8)
         }
         g_copyCount = copies;
     }
+    {   /* --scene-memlog: what a scene leaves free (a probe for loading a second scene's boss into a battle) */
+        static int s_memlog = -1;
+        if (s_memlog < 0) s_memlog = host_arg("--scene-memlog") != NULL;
+        if (s_memlog) {
+            const WorldMemory *wm = &world->mem;
+            game_log_line("scene-mem: resource buffer level %u free %u, entity buffer free %u of %u, video memory used %u",
+                          (unsigned)(g_resBufCur - (u8 *)wm->scene_data), (unsigned)(g_resBufEnd - g_resBufCur),
+                          (unsigned)(wm->buffer_d8 + wm->buffer_d8_size - wm->buffer_d8_cur), (unsigned)wm->buffer_d8_size,
+                          (unsigned)g_textureMemUsed);
+        }
+    }
     return next;
 }
 
