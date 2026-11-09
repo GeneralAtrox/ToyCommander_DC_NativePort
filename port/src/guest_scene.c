@@ -299,11 +299,15 @@ static void dump_words(const char *what, s32 id, const u8 *base, u32 size)
     if (n > 0) game_log_line("entity-dump: %d %s%s", (int)id, what, line);
 }
 
+static void place_boss(void);
+static s32 g_bossPending;
+
 void GuestScene_DumpTick(void)
 {
     static int s_id = -1, s_ticks;
     static const void *s_scene;
     Entity *e;
+    if (g_bossPending > 0) place_boss();
     if (s_id < 0) {
         const char *v = host_arg("--entity-dump");
         s_id = v != NULL ? (int)atoi(v) : 0;
@@ -669,11 +673,25 @@ static f32 body_radius(const RigidBody *b)
     return 150.0f;
 }
 
-/* The boss copy spawned as entity id: set in front of player 1's unit (the unit of the first player in the
- * game whose meters are shown and that is not halted: an arena holds every vehicle to choose from). */
+/* The boss copy spawned as entity id; it is placed on the first game tick (GuestScene_DumpTick), once the start
+ * scripts have halted the arena's vehicles nobody chose. */
 void GuestScene_BossSpawned(s32 id)
 {
-    Entity *boss = g_world->entities[id - 1], *p1 = NULL;
+    Entity *boss = g_world->entities[id - 1];
+    g_bossPending = id;
+    game_log_line("guest-scene: boss copy is entity %d, kind %d, meter %d, state %08x, body %s", (int)id,
+                  (int)boss->desc->kind, boss->ext.base != NULL ? (int)boss->ext.unit->meter_shown : -9,
+                  (unsigned)boss->state_flags, boss->body != NULL ? "yes" : "no");
+}
+
+/* In front of player 1's unit: the first unit of player 1 that shows its meters and is not halted. */
+static void place_boss(void)
+{
+    s32 id = g_bossPending;
+    Entity *boss, *p1 = NULL;
+    g_bossPending = 0;
+    if (g_world != &g_levelWorld || id < 1 || id > WORLD_ENTITY_COUNT(g_world)) return;
+    boss = g_world->entities[id - 1];
     for (s32 i = 0; i < id - 1 && p1 == NULL; i++) {
         Entity *e = g_world->entities[i];
         if (e != NULL && e->desc != NULL && e->desc->kind >= 10 && e->desc->kind <= 12 && e->body != NULL &&
@@ -681,28 +699,27 @@ void GuestScene_BossSpawned(s32 id)
             !(e->state_flags & ENTITY_STATE_HALTED))
             p1 = e;
     }
-    game_log_line("guest-scene: boss copy is entity %d, kind %d, meter %d, state %08x, body %s; player 1's unit %d",
-                  (int)id, (int)boss->desc->kind, boss->ext.base != NULL ? (int)boss->ext.unit->meter_shown : -9,
-                  (unsigned)boss->state_flags, boss->body != NULL ? "yes" : "no", p1 != NULL ? (int)p1->value_84 : 0);
-    if (p1 != NULL && boss->body != NULL) {
+    if (p1 == NULL || boss->body == NULL) {
+        game_log_line("guest-scene: boss not placed: no unit of player 1");
+        return;
+    }
+    {
         RigidBody *b = boss->body;
         const RigidBody *pb = p1->body;
-        f32 d = 0.0f; /* draw test: just above player 1's unit, in its camera's view */
+        f32 d = 2.0f * (body_radius(pb) + body_radius(b));
         for (int r = 0; r < 3; r++)
             game_log_line("guest-scene: player 1 rot row %d %d %d %d (x1000)", r, (int)(1000.0f * pb->xform.rot.row[r].x),
                           (int)(1000.0f * pb->xform.rot.row[r].y), (int)(1000.0f * pb->xform.rot.row[r].z));
         b->xform.pos.x = pb->xform.pos.x - d * pb->xform.rot.row[2].x;
-        b->xform.pos.y = pb->xform.pos.y + 250.0f;
+        b->xform.pos.y = pb->xform.pos.y + body_radius(b);
         b->xform.pos.z = pb->xform.pos.z - d * pb->xform.rot.row[2].z;
         b->rest_pos = b->xform.pos;
         ENTITY_UNIT(boss)->start_xf = b->xform; /* where righting itself puts it back */
         ENTITY_UNIT(boss)->start_xf_b = b->xform;
-        game_log_line("guest-scene: boss mesh node %p flags %08x, player 1's %p flags %08x",
-                      (void *)((MeshNode *)b)->mesh, (unsigned)((MeshNode *)b)->flags, (void *)((const MeshNode *)pb)->mesh,
-                      (unsigned)((const MeshNode *)pb)->flags);
         if (host_arg("--guest-boss-mesh") != NULL) ((MeshNode *)b)->mesh = ((const MeshNode *)pb)->mesh; /* draw test */
-        game_log_line("guest-scene: boss at %d %d %d (radius %d), player 1 at %d %d %d (radius %d)", (int)b->xform.pos.x,
-                      (int)b->xform.pos.y, (int)b->xform.pos.z, (int)body_radius(b), (int)pb->xform.pos.x,
-                      (int)pb->xform.pos.y, (int)pb->xform.pos.z, (int)body_radius(pb));
+        game_log_line("guest-scene: boss at %d %d %d (radius %d), player 1's unit %d at %d %d %d (radius %d)",
+                      (int)b->xform.pos.x, (int)b->xform.pos.y, (int)b->xform.pos.z, (int)body_radius(b),
+                      (int)p1->value_84, (int)pb->xform.pos.x, (int)pb->xform.pos.y, (int)pb->xform.pos.z,
+                      (int)body_radius(pb));
     }
 }
