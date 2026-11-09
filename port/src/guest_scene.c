@@ -2,19 +2,21 @@
  * bosses and Huggy Bear"). This first part only loads and measures; nothing of the guest is used yet.
  *
  * --guest-scene NAME[,ENT] (tests only): when a battle arena's entities spawn (Coop_SpawnEntities, before the
- * game's World_SpawnEntities), \SCENE\NAME.GHQ is loaded after the arena's own resources. The game's loader
- * (Ghq_LoadScene) and its load-time resolvers bind meshes, effects, sound definitions and fonts against
+ * game's World_SpawnEntities), \SCENE\NAME.GHQ is loaded into a resource buffer of its own (g_guestBuf, port
+ * memory: after the arena's tables, 1.3 MB is left, too little for a mission's 1.2 MB of texture images to pass
+ * through on their way to video memory). The game's loader
+ * (Ghq_LoadScene, here guest_ghq_load) and its load-time resolvers bind meshes, effects, sound definitions and fonts against
  * g_levelWorld itself, so the arena's world is set aside for the load: g_levelWorld is cleared, given a block of
  * the resource buffer for the guest's global variables, loaded, copied out to g_guest, and the arena's world put
- * back as it was. The guest's textures go to video memory and its sound bank to a sound RAM block of its own (the
- * arena's bank stays). g_demoData, g_gameMode and g_activeFont, which the loader changes, are restored.
+ * back as it was. The guest's textures go to video memory. Its sound bank and sound definitions are not loaded
+ * (guest_ghq_load says why). g_demoData, g_gameMode and g_activeFont, which the loader may change, are restored.
  *
  * Before loading, the guest's entries are measured (the unpacked sizes in its HQR headers); a guest that would
- * not fit the resource buffer is not loaded, since the game's loader ends the program when it runs out.
+ * not fit its buffer is not loaded, since the game's loader ends the program when it runs out.
  *
  * Unloading: the arena's Ghq_FreeScene (8c041c08, wrapped by GuestScene_FreeScene) frees only the arena's
- * textures and sound bank, then rewinds the resource buffer to the arena's scene data, which takes the guest's
- * data with it. So the wrapper frees the guest's texture surfaces and sound bank first. A restart of the same
+ * textures and sound bank, so the wrapper frees the guest's texture surfaces and sound bank first. The guest's
+ * buffer is reused by the next load. A restart of the same
  * arena does not reload the scene, and the guest stays loaded with it.
  *
  * Log: "guest-scene: ..." lines: what it took (resource buffer, video memory), its table counts, and with ENT
@@ -63,14 +65,50 @@ static u32 guest_need(const char *path)
      * into the free space only while they go to video memory and sound RAM. GUEST_SLACK covers the texture list and
      * the sound records it keeps. The most in use at once: */
     base = e[0] + GUEST_SLACK;
-    keep = base + e[3] + e[4] + e[5] + e[6] + e[7] + e[8];
+    keep = base + e[3] + e[4] + e[5] + e[6] + e[8]; /* no sound bank (2) or sound definitions (7): guest_ghq_load */
     peak = keep;
     if (base + e[1] > peak) peak = base + e[1];
-    if (base + e[2] > peak) peak = base + e[2];
     game_log_line("guest-scene: %s entries %u %u %u %u %u %u %u %u %u: keeps %u, at most %u at once", path,
                   (unsigned)e[0], (unsigned)e[1], (unsigned)e[2], (unsigned)e[3], (unsigned)e[4], (unsigned)e[5],
                   (unsigned)e[6], (unsigned)e[7], (unsigned)e[8], (unsigned)keep, (unsigned)peak);
     return peak;
+}
+
+/* Ghq_LoadScene (8c0417f4) for a guest: the header, textures and tables, without the sound bank and the sound
+ * definitions (an arena's sound RAM has no room for a mission's bank: the game's loader stops at "Can't load sound
+ * bank for Mission"), the system textures or demo data. A guest's sound ids are not usable: whatever of the guest
+ * an arena uses takes the arena's own sounds. */
+static u32 guest_ghq_load(const char *path)
+{
+    GameWorld *world = g_world;
+    u32 r8_entry = sh4_r(8), bytes;
+    const u32 *offsets;
+    u8 *table;
+    g_ghqFile.offsets = g_ghqOffsets;
+    if (Hqr_Open(path, &g_ghqFile) == 0) return 0u;
+    world->mem.scene_data = Ghq_LoadTable(GHQ_SCENE_DATA, NULL);
+    Scene_ApplyHeader(path);
+    bytes = (u32)world->texture_count * SPRITE_TEXTURE_SIZE;
+    world->textures = (SpriteTexture *)ResBuf_Alloc(bytes);
+    Mem_Zero(world->textures, bytes);
+    table = g_resBufCur;
+    Ghq_LoadEntry(&g_ghqFile, GHQ_TEXTURES, table);
+    sh4_set_r(8, (u32)(uintptr_t)Debug_Alert);
+    offsets = (const u32 *)(table + 4);
+    for (s32 i = 0; i < world->texture_count; i++) {
+        if (Texture_LoadFromMemory(&world->textures[i], g_resBufCur + offsets[i], 0u) == 0u)
+            game_log_line("guest-scene: texture %d did not load", (int)i + 1);
+    }
+    world->sound_samples = NULL;
+    world->sound_defs = NULL;
+    world->table_1d4 = Ghq_LoadTable(GHQ_TABLE_3, NULL);
+    world->meshes = Ghq_LoadTable(GHQ_MESHES, (GhqFixupFn)Ghq_ResolveMesh);
+    world->anims = Ghq_LoadTable(GHQ_ANIMS, Ghq_NoFixup);
+    world->effect_defs = Ghq_LoadTable(GHQ_EFFECTS, (GhqFixupFn)Ghq_ResolveEffect);
+    world->fonts = Ghq_LoadTable(GHQ_FONTS, SpriteSet_Resolve);
+    close_ghq();
+    sh4_set_r(8, r8_entry);
+    return 1u;
 }
 
 static u32 table_count(const void *table)
@@ -149,7 +187,7 @@ static void guest_load(const char *arg)
     }
     need = guest_need(path);
     if (need == 0 || need + GUEST_VARS > room) {
-        game_log_line("guest-scene: %s not loaded: needs %u, %u free", path, (unsigned)need, (unsigned)room);
+        game_log_line("guest-scene: %s not loaded: needs %u, its buffer holds %u", path, (unsigned)need, (unsigned)room);
         return;
     }
     g_resBuf = g_resBufCur = g_guestBuf; /* the guest's own resource buffer while it loads */
@@ -160,7 +198,7 @@ static void guest_load(const char *arg)
     g_levelWorld.mem.buffer_d8 = g_levelWorld.mem.buffer_d8_cur = vars;
     g_levelWorld.mem.buffer_d8_size = GUEST_VARS;
     g_world = &g_levelWorld;
-    ok = Ghq_LoadScene(path, 0);
+    ok = guest_ghq_load(path);
     g_guest = g_levelWorld;
     g_levelWorld = level;
     g_world = &g_levelWorld;
