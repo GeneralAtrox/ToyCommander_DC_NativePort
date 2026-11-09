@@ -758,6 +758,10 @@ static void boss_draw(Entity *e)
                 game_log_line("guest-scene: %s ent 00..5c:%s", w ? "p1  " : "boss", line);
             }
         }
+        if (n->points != NULL)
+            game_log_line("guest-scene: boss points[0] at %d %d %d, xform at %d %d %d", (int)n->points[0].pos.x,
+                          (int)n->points[0].pos.y, (int)n->points[0].pos.z, (int)n->xform.pos.x, (int)n->xform.pos.y,
+                          (int)n->xform.pos.z);
         game_log_line("guest-scene: boss draw %d: view %d, frustum %d, unoccluded %d, node flags %08x, box %d %d %d .. %d %d %d, state %08x",
                       g_bossLogged, (int)g_currentView, (int)vis, (int)occ, (unsigned)n->flags, (int)lo.x, (int)lo.y,
                       (int)lo.z, (int)hi.x, (int)hi.y, (int)hi.z, (unsigned)e->state_flags);
@@ -809,6 +813,8 @@ static void place_boss(void)
             g_bossEnt = boss;
         }
         g_bossP1 = p1;
+        boss->event_flags |= ENTITY_EVENT_XFORM_SET;
+        if (host_arg("--guest-boss-nopose") == NULL) Entity_UpdateMesh(boss, 1u); /* its posed points follow it */
         game_log_line("guest-scene: ambient light: the arena's %d %d %d, the guest's %d %d %d (x1000)",
                       (int)(1000.0f * ((const f32 *)g_levelWorld.header_words)[0]),
                       (int)(1000.0f * ((const f32 *)g_levelWorld.header_words)[1]),
