@@ -836,7 +836,9 @@ static void place_boss(void)
         b->rest_pos = b->xform.pos;
         ENTITY_UNIT(boss)->start_xf = b->xform; /* where righting itself puts it back */
         ENTITY_UNIT(boss)->start_xf_b = b->xform;
-        if (boss->frame_fn != NULL && boss->frame_fn != (EntityFrameFn)boss_draw) {
+        /* Only for the probe: a port function in frame_fn loses the display-list pointer (r14) the game's draw
+         * hands back, so whatever the wrapped draw writes is overwritten and the boss never shows. */
+        if (host_arg("--guest-boss-probe") != NULL && boss->frame_fn != NULL && boss->frame_fn != (EntityFrameFn)boss_draw) {
             g_bossDraw = boss->frame_fn;
             boss->frame_fn = (EntityFrameFn)boss_draw;
             g_bossEnt = boss;
