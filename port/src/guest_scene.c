@@ -687,12 +687,12 @@ void GuestScene_BossSpawned(s32 id)
     if (p1 != NULL && boss->body != NULL) {
         RigidBody *b = boss->body;
         const RigidBody *pb = p1->body;
-        f32 d = 3000.0f; /* out in the room the start garage looks into (the unit faces along -row 2) */
+        f32 d = 0.0f; /* draw test: just above player 1's unit, in its camera's view */
         for (int r = 0; r < 3; r++)
             game_log_line("guest-scene: player 1 rot row %d %d %d %d (x1000)", r, (int)(1000.0f * pb->xform.rot.row[r].x),
                           (int)(1000.0f * pb->xform.rot.row[r].y), (int)(1000.0f * pb->xform.rot.row[r].z));
         b->xform.pos.x = pb->xform.pos.x - d * pb->xform.rot.row[2].x;
-        b->xform.pos.y = pb->xform.pos.y + 1500.0f; /* dropped onto the floor */
+        b->xform.pos.y = pb->xform.pos.y + 250.0f;
         b->xform.pos.z = pb->xform.pos.z - d * pb->xform.rot.row[2].z;
         b->rest_pos = b->xform.pos;
         ENTITY_UNIT(boss)->start_xf = b->xform; /* where righting itself puts it back */
