@@ -922,11 +922,40 @@ static void place_boss(void)
  * boss's own mission clears COLOR2 only for a body that is not HALTED_A: the boss is, so its COLOR2-only materials
  * (its white and red panels) keep their colour there and came out black here. Its body gets its mission's rule;
  * every other node, and every node with the option off, is drawn as the game draws it. */
+#define BOSS_PANEL_DIFFUSE 2.5f
 u32 GuestScene_MeshNodeDraw(MeshNode *node, u32 mode)
 {
     if (g_bossLit != NULL && node == (MeshNode *)g_bossLit->body && g_sceneIsGroup9 != 0) {
         mode &= ~2u;
         if ((g_bossLit->state_flags & ENTITY_STATE_HALTED_A) == 0 && g_useFirstViewport == 0) mode |= 2u;
+    }
+    if (g_bossLit != NULL && node == (MeshNode *)g_bossLit->body && node->mesh != NULL &&
+        host_arg("--guest-boss-spec-only") == NULL) {
+        /* Its mission lights it with near spot lights; an arena's lights meet its COLOR2-only (specular) panels at a
+         * flat angle and leave them near black. For its draw only, those panels also take their colour as
+         * diffuse (BOSS_PANEL_DIFFUSE x COLOR2); the shared materials are restored at once. */
+        enum { MAXM = 32 };
+        Material *m[MAXM];
+        u32 flags[MAXM];
+        ColorRgbF c1[MAXM];
+        int nm = 0;
+        u32 ret;
+        LibMeshPartIter it;
+        for (void *g = Lib_MeshPartIterBegin(&it, node->mesh); g != NULL; g = Lib_MeshPartIterNext(&it)) {
+            Material *mat = ((Material **)g)[0];
+            int seen = 0;
+            if (mat == NULL || (mat->flags & (MATERIAL_COLOR2 | MATERIAL_COLOR1)) != MATERIAL_COLOR2) continue;
+            for (int i = 0; i < nm; i++) seen |= m[i] == mat;
+            if (seen || nm == MAXM) continue;
+            m[nm] = mat, flags[nm] = mat->flags, c1[nm] = mat->color1, nm++;
+            mat->flags |= MATERIAL_COLOR1;
+            mat->color1.r = BOSS_PANEL_DIFFUSE * mat->color2.r;
+            mat->color1.g = BOSS_PANEL_DIFFUSE * mat->color2.g;
+            mat->color1.b = BOSS_PANEL_DIFFUSE * mat->color2.b;
+        }
+        ret = MeshNode_Draw(node, mode);
+        for (int i = 0; i < nm; i++) m[i]->flags = flags[i], m[i]->color1 = c1[i];
+        return ret;
     }
     return MeshNode_Draw(node, mode);
 }
