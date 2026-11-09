@@ -120,6 +120,8 @@
 #define UNSTUCK_AFTER_MS 2000
 #define UNSTUCK_MS 1500
 #define STUCK_RESPAWN_MS 12000
+#define HOVER_R 300.0f    /* a helicopter not fighting that stays within this of one spot ... */
+#define HOVER_MS 20000    /* ... this long respawns: one spinning under a table moves enough to reset last_move */
 #define SUMMARY_MS 30000
 #define SIGHT 3500.0f
 #define GUN_RANGE 3000.0f
@@ -220,6 +222,8 @@ typedef struct Bot {
     int reached, falls;        /* log only: roam or pickup goals reached; a car's drops of over FALL_DROP in 500 ms,
                                 * but for its route's drop links and off a spawn locator (drops, spawn_drops) */
     u32 stuck_ms, pickup_since, fire_start, last_shot;
+    float anchor[3]; /* a helicopter's spot since anchor_at (HOVER_R, HOVER_MS) */
+    u32 anchor_at;
     s32 dealt;
     float trip_pos[3];
     u32 trip_at;
@@ -1919,6 +1923,19 @@ static int progress(Bot *b, const float *pos, u32 now)
                           b->samples[1][1] - pos[1], b->samples[1][0], b->samples[1][1], b->samples[1][2],
                           b->narrow_until != 0 && now < b->narrow_until + 500u);
         }
+    }
+    if (b->kind == 12 && (b->anchor_at == 0 || b->anchor_at < b->spawn_at || b->state == ST_ENGAGE || dist3(pos, b->anchor) > HOVER_R)) {
+        b->anchor[0] = pos[0], b->anchor[1] = pos[1], b->anchor[2] = pos[2], b->anchor_at = now | 1u;
+    } else if (b->kind == 12 && now - b->anchor_at >= HOVER_MS) {
+        b->stuck_respawns++;
+        game_log_line("battle-ai: bot %d stayed within %.0f of %.0f %.0f %.0f for %u ms (%s), respawns", (int)(b - g_bots), HOVER_R,
+                      b->anchor[0], b->anchor[1], b->anchor[2], (unsigned)(now - b->anchor_at), k_states[b->state]);
+        b->anchor_at = 0;
+        b->wait_from = now;
+        if (spawn(b, now)) return 1;
+        b->alive = 0, b->pending = 1, b->state = ST_DEAD;
+        Entity_HaltById(b->id);
+        return 1;
     }
     if (b->kind != 11 && b->state == ST_ENGAGE && b->target != 0 && b->target_d < 1500.0f && (b->kind == 12 || b->direct)) {
         b->last_move = now;
