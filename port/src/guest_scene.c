@@ -23,9 +23,7 @@
  * Without the option nothing here runs, and GuestScene_FreeScene only calls Ghq_FreeScene. */
 #include "game.h"
 #include "platform.h"
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include "game_log.h"
 
 #define GUEST_VARS 0x10000u   /* the guest's global variables block */
 #define GUEST_SLACK 0x20000u  /* resource buffer kept free beyond the guest's measured size */
@@ -88,7 +86,7 @@ static void log_entity(s32 ent)
         const EntityLayerDef *l = g_guest.layer_defs[d->layer_ids[i] - 1];
         game_log_line("guest-scene:   layer %d id %d kind %d data %u at ext %u vars %u", (int)i, (int)d->layer_ids[i],
                       (int)l->kind, (unsigned)l->data_size, (unsigned)at, (unsigned)l->vars_size);
-        if (at + l->data_size <= sizeof ext) memcpy(ext + at, (const u8 *)l + l->data_offset, l->data_size);
+        if (at + l->data_size <= sizeof ext) Mem_Copy(ext + at, (const u8 *)l + l->data_offset, l->data_size);
         at += l->data_size;
     }
     game_log_line("guest-scene:   meshes %d %d %d %d %d anim %d hud icon %d shadow %d unit def %d slot1 weapon %d",
@@ -125,9 +123,9 @@ static void guest_load(const char *arg)
     u8 *res0 = g_resBufCur, *vars;
     u32 vram0 = g_textureMemUsed, need, room = (u32)(g_resBufEnd - g_resBufCur), ok;
     if (n == 0 || n >= sizeof name) return;
-    memcpy(name, arg, n);
+    Mem_Copy(name, arg, n);
     name[n] = '\0';
-    snprintf(path, sizeof path, "\\SCENE\\%s.GHQ", name);
+    sprintf(path, "\\SCENE\\%s.GHQ", name);
     need = guest_need(path);
     if (need == 0 || need + GUEST_VARS + GUEST_SLACK > room) {
         game_log_line("guest-scene: %s not loaded: needs %u, %u free", path, (unsigned)need, (unsigned)room);
