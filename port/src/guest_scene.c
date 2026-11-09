@@ -767,7 +767,20 @@ static void boss_draw(Entity *e)
                       (int)lo.z, (int)hi.x, (int)hi.y, (int)hi.z, (unsigned)e->state_flags);
     }
     g_bossLogged++;
-    if (host_arg("--guest-boss-skipdraw") == NULL) g_bossDraw(e);
+    {
+        u32 r14 = sh4_r(14);
+        if (host_arg("--guest-boss-skipdraw") == NULL) g_bossDraw(e);
+        if (g_bossLogged < 8 || g_bossLogged % 240 == 1) {
+            const u32 *mw = (const u32 *)((const MeshNode *)e->body)->mesh;
+            const u32 *pw = g_bossP1 ? (const u32 *)((const MeshNode *)g_bossP1->body)->mesh : NULL;
+            char line[600]; int at = 0;
+            for (int i = 0; mw && i < 0x48 / 4; i++) at += snprintf(line + at, sizeof line - at, " %x", (unsigned)mw[i]);
+            if (pw) at += snprintf(line + at, sizeof line - at, " | p1");
+            for (int i = 0; pw && i < 0x48 / 4; i++) at += snprintf(line + at, sizeof line - at, " %x", (unsigned)pw[i]);
+            game_log_line("guest-scene: boss draw wrote %d list bytes (r14 %08x -> %08x); mesh words:%s",
+                          (int)(sh4_r(14) - r14), (unsigned)r14, (unsigned)sh4_r(14), g_bossLogged < 3 ? line : "");
+        }
+    }
     for (int i = 0; i < 3; i++) g_ambientLight[i] = saved[i];
 }
 
