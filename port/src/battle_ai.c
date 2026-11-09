@@ -101,6 +101,7 @@
 #include "battle_nav.h"
 #include "battle_ai.h"
 #include "game_fixes.h"
+void GuestScene_DumpTick(void);
 
 #define PLAYERS_MAX 16 /* humans and bots together in one battle */
 #define BOT_MAX (PLAYERS_MAX - 1)
@@ -2339,6 +2340,7 @@ static void update(void)
 
 void BattleAi_StepPhysics(f32 step)
 {
+    GuestScene_DumpTick(); /* --entity-dump (guest_scene.c) */
     if (BattleAi_Count() > 0 && g_world == &g_levelWorld && g_sceneIsGroup9 != 0 && BattleNav_Ready()) {
         BattleNavRegs saved;
         double t0 = g_prof_on ? BattleNav_Ms() : 0.0;

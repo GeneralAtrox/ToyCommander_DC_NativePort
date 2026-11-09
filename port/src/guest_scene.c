@@ -258,3 +258,46 @@ void GuestScene_FreeScene(void)
     }
     Ghq_FreeScene();
 }
+
+/* --entity-dump N (tests): entity N of the scene running, its kind data and its variables as the nonzero words, once
+ * on the first game tick of the scene and again 120 ticks later: the values its start scripts set, which its layer
+ * templates hold as 0 (a guest entity's mesh and unit definition among them). Called on every game tick
+ * (BattleAi_StepPhysics); without the option it returns at once. */
+static void dump_words(const char *what, s32 id, const u8 *base, u32 size)
+{
+    char line[400];
+    int len = 0, n = 0;
+    for (u32 off = 0; off + 4u <= size; off += 4u) {
+        u32 v = *(const u32 *)(base + off);
+        if (v == 0u) continue;
+        len += sprintf(line + len, " %x:%x", (unsigned)off, (unsigned)v);
+        if (++n == 12) {
+            game_log_line("entity-dump: %d %s%s", (int)id, what, line);
+            len = n = 0;
+        }
+    }
+    if (n > 0) game_log_line("entity-dump: %d %s%s", (int)id, what, line);
+}
+
+void GuestScene_DumpTick(void)
+{
+    static int s_id = -1, s_ticks;
+    static const void *s_scene;
+    Entity *e;
+    if (s_id < 0) {
+        const char *v = host_arg("--entity-dump");
+        s_id = v != NULL ? (int)atoi(v) : 0;
+    }
+    if (s_id <= 0 || g_world != &g_levelWorld || s_id > g_levelWorld.entity_count || g_levelWorld.entities == NULL) return;
+    if (s_scene != g_levelWorld.mem.scene_data) s_scene = g_levelWorld.mem.scene_data, s_ticks = 0;
+    if ((s_ticks == 0 || s_ticks == 120) && (e = g_levelWorld.entities[s_id - 1]) != NULL && e->desc != NULL) {
+        const EntityDesc *d = e->desc;
+        u32 vars = 0;
+        for (s32 i = 0; i < d->layer_count; i++) vars += g_levelWorld.layer_defs[d->layer_ids[i] - 1]->vars_size;
+        game_log_line("entity-dump: %d tick %d kind %d ext %u vars %u", s_id, s_ticks, (int)d->kind, (unsigned)d->ext_size,
+                      (unsigned)vars);
+        dump_words("ext", s_id, (const u8 *)e->ext.base, d->ext_size);
+        if (e->vars != NULL) dump_words("vars", s_id, (const u8 *)e->vars, vars);
+    }
+    s_ticks++;
+}
