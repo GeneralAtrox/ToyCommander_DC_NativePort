@@ -810,6 +810,29 @@ static void boss_draw(Entity *e)
     for (int i = 0; i < 3; i++) g_ambientLight[i] = saved[i];
 }
 
+
+/* Test log: the first groups of an entity's mesh, their material and texture, and where the tables are. */
+static void log_groups(const Entity *e)
+{
+    LibMeshPartIter it;
+    const MeshNode *n = (const MeshNode *)e->body;
+    int k = 0;
+    const u8 *gb = g_guestBuf;
+    game_log_line("guest-scene: groups of %p: mesh %p; guest buffer %p..%p; materials: level %p shared %p guest %p",
+                  (const void *)e, (const void *)n->mesh, (const void *)gb, (const void *)(gb + sizeof g_guestBuf),
+                  WORLD_TABLE_1D4(&g_levelWorld), WORLD_TABLE_1D4(&g_sharedWorld), g_guest.table_1d4);
+    for (void *g = n->mesh ? Lib_MeshPartIterBegin(&it, n->mesh) : NULL; g != NULL && k < 40; g = Lib_MeshPartIterNext(&it), k++) {
+        const Material *m = ((Material *const *)g)[0];
+        const SpriteTexture *t = ((SpriteTexture *const *)g)[1];
+        if (m == NULL) { game_log_line("guest-scene:   group %d no material", k); continue; }
+        game_log_line("guest-scene:   group %d material %p flags %02x c0 %d %d %d c1 %d %d %d c2 %d %d %d alpha %d texture %p",
+                      k, (const void *)m, (unsigned)m->flags, (int)(1000 * m->color0.r), (int)(1000 * m->color0.g),
+                      (int)(1000 * m->color0.b), (int)(1000 * m->color1.r), (int)(1000 * m->color1.g),
+                      (int)(1000 * m->color1.b), (int)(1000 * m->color2.r), (int)(1000 * m->color2.g),
+                      (int)(1000 * m->color2.b), (int)(1000 * m->alpha), (const void *)t);
+    }
+}
+
 /* In front of player 1's unit: the first unit of player 1 that shows its meters and is not halted. */
 static void place_boss(void)
 {
@@ -856,6 +879,7 @@ static void place_boss(void)
             g_bossEnt = boss;
         }
         g_bossP1 = p1;
+        log_groups(boss);
         if (host_arg("--guest-boss-bright") != NULL) /* test: the whole arena under white ambient light */
             for (int i = 0; i < 3; i++) ((f32 *)g_levelWorld.header_words)[i] = 1.0f;
         boss->event_flags |= ENTITY_EVENT_XFORM_SET;
