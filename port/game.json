@@ -55,6 +55,7 @@
   "widescreen": true,
   "present_thread": true,
   "interp_scene": true,
+  "part_draw": {"function": ["8c05d42c", "8c05d386"], "stamp": "0x34", "world": "0x0", "part": "object"},
   "audio_catchup": true,
   "border_edges": true,
   "lockstep_sample_pcs": ["8c06cc48", "8c06c090"],
