@@ -823,6 +823,16 @@ static void log_groups(const Entity *e)
     game_log_line("guest-scene: groups of %p: mesh %p; guest buffer %p..%p; materials: level %p shared %p guest %p",
                   (const void *)e, (const void *)n->mesh, (const void *)gb, (const void *)(gb + sizeof g_guestBuf),
                   WORLD_TABLE_1D4(&g_levelWorld), WORLD_TABLE_1D4(&g_sharedWorld), g_guest.table_1d4);
+    for (const Entity *le = g_world->grid_list; le != NULL; le = ENTITY_EXT_GRID_NEXT(le->ext.base)) {
+        const Light *l = (const Light *)le->body;
+        game_log_line("guest-scene:   world light %p flags %08x colour %d %d %d rows %d %d %d / %d %d %d / %d %d %d pos %d %d %d far_sq %d",
+                      (const void *)l, (unsigned)l->flags, (int)(1000 * l->color.r), (int)(1000 * l->color.g),
+                      (int)(1000 * l->color.b), (int)(1000 * l->xform.rot.row[0].x), (int)(1000 * l->xform.rot.row[0].y),
+                      (int)(1000 * l->xform.rot.row[0].z), (int)(1000 * l->xform.rot.row[1].x), (int)(1000 * l->xform.rot.row[1].y),
+                      (int)(1000 * l->xform.rot.row[1].z), (int)(1000 * l->xform.rot.row[2].x), (int)(1000 * l->xform.rot.row[2].y),
+                      (int)(1000 * l->xform.rot.row[2].z), (int)l->xform.pos.x, (int)l->xform.pos.y, (int)l->xform.pos.z,
+                      (int)l->far_sq);
+    }
     for (void *g = n->mesh ? Lib_MeshPartIterBegin(&it, n->mesh) : NULL; g != NULL && k < 40; g = Lib_MeshPartIterNext(&it), k++) {
         const Material *m = ((Material *const *)g)[0];
         const SpriteTexture *t = ((SpriteTexture *const *)g)[1];
