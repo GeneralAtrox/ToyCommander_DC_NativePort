@@ -691,9 +691,9 @@ void GuestScene_BossSpawned(s32 id)
         for (int r = 0; r < 3; r++)
             game_log_line("guest-scene: player 1 rot row %d %d %d %d (x1000)", r, (int)(1000.0f * pb->xform.rot.row[r].x),
                           (int)(1000.0f * pb->xform.rot.row[r].y), (int)(1000.0f * pb->xform.rot.row[r].z));
-        b->xform.pos.x = pb->xform.pos.x + d * pb->xform.rot.row[2].x;
-        b->xform.pos.y = pb->xform.pos.y;
-        b->xform.pos.z = pb->xform.pos.z + d * pb->xform.rot.row[2].z;
+        b->xform.pos.x = pb->xform.pos.x - d * pb->xform.rot.row[2].x;
+        b->xform.pos.y = pb->xform.pos.y + body_radius(b);
+        b->xform.pos.z = pb->xform.pos.z - d * pb->xform.rot.row[2].z;
         b->rest_pos = b->xform.pos;
         game_log_line("guest-scene: boss at %d %d %d (radius %d), player 1 at %d %d %d (radius %d)", (int)b->xform.pos.x,
                       (int)b->xform.pos.y, (int)b->xform.pos.z, (int)body_radius(b), (int)pb->xform.pos.x,
