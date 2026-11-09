@@ -695,6 +695,10 @@ void GuestScene_BossSpawned(s32 id)
         b->xform.pos.y = pb->xform.pos.y + body_radius(b);
         b->xform.pos.z = pb->xform.pos.z - d * pb->xform.rot.row[2].z;
         b->rest_pos = b->xform.pos;
+        game_log_line("guest-scene: boss mesh node %p flags %08x, player 1's %p flags %08x",
+                      (void *)((MeshNode *)b)->mesh, (unsigned)((MeshNode *)b)->flags, (void *)((const MeshNode *)pb)->mesh,
+                      (unsigned)((const MeshNode *)pb)->flags);
+        if (host_arg("--guest-boss-mesh") != NULL) ((MeshNode *)b)->mesh = ((const MeshNode *)pb)->mesh; /* draw test */
         game_log_line("guest-scene: boss at %d %d %d (radius %d), player 1 at %d %d %d (radius %d)", (int)b->xform.pos.x,
                       (int)b->xform.pos.y, (int)b->xform.pos.z, (int)body_radius(b), (int)pb->xform.pos.x,
                       (int)pb->xform.pos.y, (int)pb->xform.pos.z, (int)body_radius(pb));
