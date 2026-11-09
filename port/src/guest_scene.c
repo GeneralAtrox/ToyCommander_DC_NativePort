@@ -692,6 +692,24 @@ void GuestScene_BossSpawned(s32 id)
                   (unsigned)boss->state_flags, boss->body != NULL ? "yes" : "no");
 }
 
+/* The boss copy is drawn under its own mission's ambient light (its scene header's words 0..2, which Scene_Update
+ * puts in g_ambientLight for the arena's every frame); --guest-boss-bright (a test) draws it under full white. */
+static EntityFrameFn g_bossDraw;
+static Entity *g_bossEnt;
+
+static void boss_draw(Entity *e)
+{
+    u32 saved[3];
+    for (int i = 0; i < 3; i++) saved[i] = g_ambientLight[i];
+    if (host_arg("--guest-boss-bright") != NULL) {
+        for (int i = 0; i < 3; i++) ((f32 *)g_ambientLight)[i] = 1.0f;
+    } else {
+        for (int i = 0; i < 3; i++) g_ambientLight[i] = g_guest.header_words[i];
+    }
+    g_bossDraw(e);
+    for (int i = 0; i < 3; i++) g_ambientLight[i] = saved[i];
+}
+
 /* In front of player 1's unit: the first unit of player 1 that shows its meters and is not halted. */
 static void place_boss(void)
 {
@@ -728,6 +746,18 @@ static void place_boss(void)
         b->rest_pos = b->xform.pos;
         ENTITY_UNIT(boss)->start_xf = b->xform; /* where righting itself puts it back */
         ENTITY_UNIT(boss)->start_xf_b = b->xform;
+        if (boss->frame_fn != NULL && boss->frame_fn != (EntityFrameFn)boss_draw) {
+            g_bossDraw = boss->frame_fn;
+            boss->frame_fn = (EntityFrameFn)boss_draw;
+            g_bossEnt = boss;
+        }
+        game_log_line("guest-scene: ambient light: the arena's %d %d %d, the guest's %d %d %d (x1000)",
+                      (int)(1000.0f * ((const f32 *)g_levelWorld.header_words)[0]),
+                      (int)(1000.0f * ((const f32 *)g_levelWorld.header_words)[1]),
+                      (int)(1000.0f * ((const f32 *)g_levelWorld.header_words)[2]),
+                      (int)(1000.0f * ((const f32 *)g_guest.header_words)[0]),
+                      (int)(1000.0f * ((const f32 *)g_guest.header_words)[1]),
+                      (int)(1000.0f * ((const f32 *)g_guest.header_words)[2]));
         if (host_arg("--guest-boss-mesh") != NULL) ((MeshNode *)b)->mesh = ((const MeshNode *)pb)->mesh; /* draw test */
         game_log_line("guest-scene: boss at %d %d %d (radius %d), player 1's unit %d at %d %d %d (radius %d)",
                       (int)b->xform.pos.x, (int)b->xform.pos.y, (int)b->xform.pos.z, (int)body_radius(b),
