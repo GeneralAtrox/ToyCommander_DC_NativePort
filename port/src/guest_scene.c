@@ -891,7 +891,7 @@ static void place_boss(void)
             g_bossEnt = boss;
         }
         g_bossP1 = p1;
-        log_groups(boss);
+        if (host_arg("--guest-boss-probe") != NULL) log_groups(boss);
         g_bossLit = boss;
         if (host_arg("--guest-boss-bright") != NULL) /* test: the whole arena under white ambient light */
             for (int i = 0; i < 3; i++) ((f32 *)g_levelWorld.header_words)[i] = 1.0f;
