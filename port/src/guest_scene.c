@@ -696,6 +696,7 @@ void GuestScene_BossSpawned(s32 id)
  * puts in g_ambientLight for the arena's every frame); --guest-boss-bright (a test) draws it under full white. */
 static EntityFrameFn g_bossDraw;
 static Entity *g_bossEnt;
+static int g_bossLogged;
 
 static void boss_draw(Entity *e)
 {
@@ -706,7 +707,27 @@ static void boss_draw(Entity *e)
     } else {
         for (int i = 0; i < 3; i++) g_ambientLight[i] = g_guest.header_words[i];
     }
-    g_bossDraw(e);
+    if (!g_bossLogged) { /* once: what the draw is given */
+        LibMeshPartIter it;
+        const MeshNode *n = (const MeshNode *)e->body;
+        int k = 0;
+        g_bossLogged = 1;
+        game_log_line("guest-scene: boss draw: mesh %p, node flags %08x, ext 0x8c %d, state %08x, frame fn wrapped",
+                      (void *)n->mesh, (unsigned)n->flags, (int)*(const s32 *)((const u8 *)e->ext.base + 0x8c),
+                      (unsigned)e->state_flags);
+        for (void *g = n->mesh ? Lib_MeshPartIterBegin(&it, n->mesh) : NULL; g != NULL && k < 12;
+             g = Lib_MeshPartIterNext(&it), k++) {
+            const Material *m = ((Material *const *)g)[0];
+            const SpriteTexture *t = ((SpriteTexture *const *)g)[1];
+            if (m == NULL) { game_log_line("guest-scene:   group %d no material", k); continue; }
+            game_log_line("guest-scene:   group %d material %p flags %02x c0 %d %d %d c1 %d %d %d alpha %d texture %p%s",
+                          k, (const void *)m, (unsigned)m->flags, (int)(1000 * m->color0.r), (int)(1000 * m->color0.g),
+                          (int)(1000 * m->color0.b), (int)(1000 * m->color1.r), (int)(1000 * m->color1.g),
+                          (int)(1000 * m->color1.b), (int)(1000 * m->alpha), (const void *)t,
+                          t != NULL && (uintptr_t)t > 0x10000 ? (t->has_alpha ? " alpha" : " opaque") : "");
+        }
+    }
+    if (host_arg("--guest-boss-skipdraw") == NULL) g_bossDraw(e);
     for (int i = 0; i < 3; i++) g_ambientLight[i] = saved[i];
 }
 
