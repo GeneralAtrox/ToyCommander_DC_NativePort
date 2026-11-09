@@ -777,6 +777,22 @@ static void boss_draw(Entity *e)
             for (int i = 0; mw && i < 0x48 / 4; i++) at += snprintf(line + at, sizeof line - at, " %x", (unsigned)mw[i]);
             if (pw) at += snprintf(line + at, sizeof line - at, " | p1");
             for (int i = 0; pw && i < 0x48 / 4; i++) at += snprintf(line + at, sizeof line - at, " %x", (unsigned)pw[i]);
+            if (g_bossLogged < 3) {
+                const Entity *who[2] = { e, g_bossP1 };
+                for (int w = 0; w < 2 && who[w] != NULL; w++) {
+                    const MeshNode *wn = (const MeshNode *)who[w]->body;
+                    const JointXform *jx = *(JointXform *const *)((const u8 *)wn + 0x48);
+                    const JointPose *jp = Entity_GetJointPoses((Entity *)who[w]);
+                    s32 nj = *(const s32 *)((const u8 *)wn->mesh + 0x18);
+                    for (s32 j = 0; j < nj && j < 4; j++)
+                        game_log_line("guest-scene: %s joint %d: posed at %d %d %d scale %d (x1000) row0 %d %d %d; pose %d %d %d scale %d (state %08x)",
+                                      w ? "p1  " : "boss", (int)j, (int)jx[j].xform.pos.x, (int)jx[j].xform.pos.y,
+                                      (int)jx[j].xform.pos.z, (int)(1000 * jx[j].scale), (int)(1000 * jx[j].xform.rot.row[0].x),
+                                      (int)(1000 * jx[j].xform.rot.row[0].y), (int)(1000 * jx[j].xform.rot.row[0].z),
+                                      jp ? (int)jp[j].pos.x : -9999, jp ? (int)jp[j].pos.y : -9999, jp ? (int)jp[j].pos.z : -9999,
+                                      jp ? (int)(1000 * jp[j].scale) : -9999, (unsigned)who[w]->state_flags);
+                }
+            }
             game_log_line("guest-scene: boss draw wrote %d list bytes (r14 %08x -> %08x); mesh words:%s",
                           (int)(sh4_r(14) - r14), (unsigned)r14, (unsigned)sh4_r(14), g_bossLogged < 3 ? line : "");
         }
