@@ -630,6 +630,14 @@ static void merge(const char *scene, s32 ent)
     w->layer_def_count += g_saved.layer_count;
     g_texCount = (u32)g_guest.texture_count;
     g_merged = 1;
+    for (int k = 0; k < 6; k++) { /* texture records, the guest's then the arena's (a check that its textures draw) */
+        const SpriteTexture *t = k < 4 ? &g_guest.textures[k * 40] : &w->textures[(k - 4) * 40];
+        game_log_line("guest-scene: %s texture %d: tsp %08x tcw %08x kind %u format %08x flags %08x addr %08x %dx%d mem %u alpha %u load %08x",
+                      k < 4 ? "guest" : "arena", (k % 4) * 40 + 1, (unsigned)t->tsp_size, (unsigned)t->tcw,
+                      (unsigned)t->surface_kind, (unsigned)t->pixel_format, (unsigned)t->surface_flags,
+                      (unsigned)t->surface_addr, (int)t->width, (int)t->height, (unsigned)t->mem_size,
+                      (unsigned)t->has_alpha, (unsigned)t->load_flags);
+    }
     game_log_line("guest-scene: joined: guest ids follow the arena's meshes %d anims %d effects %d unit defs %d "
                   "weapon defs %d layer defs %d textures %u; %d id words renumbered; sounds onto the arena's %d",
                   (int)g_base.meshes, (int)g_base.anims, (int)g_base.effects, (int)g_base.units, (int)g_base.weapons,
