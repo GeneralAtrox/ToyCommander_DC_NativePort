@@ -73,11 +73,15 @@
  *     a unit of another team brought to 0 health with the player's unit as its attacker (Entity_GetAttackerId, as
  *     track_kills): the killer's streak grows. 3 in a row unlock tier 1, 5 tier 2, 8 the top tier (Huggy Bear). A
  *     death ends the streak, and the tier it reached is offered at that player's next respawn.
- *   - a bot always takes it. A human's respawn is the game's own card (Hud_DrawPlayerCard, 8c02f48c, wrapped): the
- *     boss opens as the focused entry, just before the vehicle it raises (the card's choice when the player died):
- *     right moves to that vehicle, left to the one before; left from that vehicle comes back to the boss. Choosing the
- *     boss takes it, choosing a vehicle declines it. The card is drawn again in in-between frames (frame_interp.c),
- *     so its input is weighed once per game tick.
+ *   - a bot always takes it. A human's respawn is the game's own card (Hud_DrawPlayerCard, 8c02f48c, wrapped), which
+ *     with the streaks on has categories (vehicle select, the design's step 5): the game's one list of 27 (choices
+ *     0..17 planes, 18..23 ground vehicles, 24..26 helicopters) is three rows, Planes, Helicopters, Ground, the row's
+ *     name drawn at the card's top. Left and right (the card's own bits, 0x1100 and 0x2200) move within the row and
+ *     wrap; up and down (0x0440 and 0x0880, the bits the game's vertical menus read) move to the previous or next row's
+ *     first entry. An offered boss is the first entry of the row of the vehicle it raises (the card's choice when the
+ *     player died) and opens with focus; it shows that vehicle. Choosing the boss takes it, choosing a vehicle
+ *     declines it. The game's card only draws and confirms: its own left and right are hidden from it. The card is
+ *     drawn again in in-between frames (frame_interp.c), so its input is weighed once per game tick.
  *   - the boss is the unit the player next spawns in, raised through its UnitExt: health x3 (x5 top tier), every
  *     weapon slot at level 3 and slots 1..3 at 99 ammo (slot 1 left as it is when locked, as the pickups leave it),
  *     its own speeds +15%. It lasts until it dies; then its health limit and speeds go back.
@@ -88,7 +92,9 @@
  *   - each human's HUD (Hud_DrawTimeOrScore, 8c028bf8, wrapped) shows the streak as 8 pips under the score, and
  *     "Boss at 3", "Boss ready" or the boss's name; a boss has its name drawn over it in every other view.
  * Log: "battle-ai: streak slot S kills K tier T", "battle-ai: boss slot S tier T health H", "battle-ai: boss slot S
- * killed by slot K worth W" (K -1: no player; W 0: no score added). Deterministic: no randomness at all. */
+ * killed by slot K worth W" (K -1: no player; W 0: no score added), "battle-ai: card slot S category C choice N" (a
+ * human confirmed the card: C 0 planes, 1 helicopters, 2 ground; N the game's choice, 0..26). Deterministic: no
+ * randomness at all. */
 #include "game.h"
 #include "platform.h"
 #include "game_log.h"
@@ -171,6 +177,9 @@
 #define CARD_OK 0x10u       /* the respawn card's buttons (Hud_DrawPlayerCard's pressed bits) */
 #define CARD_LEFT 0x1100u
 #define CARD_RIGHT 0x2200u
+#define CARD_UP 0x0440u     /* up and down: the game's vertical menus' bits (Menu_HandleInput) */
+#define CARD_DOWN 0x0880u
+#define CARD_ROWS 3         /* the card's categories with boss streaks on: planes, helicopters, ground */
 
 enum { ST_DEAD, ST_ROAM, ST_PICKUP, ST_ENGAGE, ST_EVADE, ST_UNSTUCK };
 enum { PASS_RUN, PASS_EXTEND, PASS_TURN }; /* a plane's attack pass */
@@ -982,7 +991,7 @@ static u32 g_skArena;       /* the arena the streaks were set up for */
 static u32 g_botsArena;     /* the arena the bots were set up for: g_bots is this arena's */
 static int g_skLive;        /* the streaks run in this arena */
 static u32 g_tickNo;        /* game ticks with the streaks on: the card's input is weighed once a tick */
-static u32 g_cardTick[4], g_cardMask[4];
+static u32 g_cardTick[4];
 
 static int lang(void) { return g_language >= 0 && g_language < 4 ? g_language : 0; }
 
@@ -1119,7 +1128,7 @@ static void streak_tick(void)
     g_tickNo++;
     if (first) {
         for (int s = 0; s < STREAK_PLAYERS; s++) g_sk[s] = zero;
-        for (int p = 0; p < 4; p++) g_cardTick[p] = g_cardMask[p] = 0;
+        for (int p = 0; p < 4; p++) g_cardTick[p] = 0;
         g_skArena = g_arenaStarts;
         g_skLive = 1;
         game_log_line("battle-ai: boss streaks on, arena %d", (int)g_matchLevelChoice + 1);
@@ -2532,19 +2541,55 @@ static int streaks_here(void)
     return streaks_on() && g_skLive && g_skArena == g_arenaStarts && g_world == &g_levelWorld && g_sceneIsGroup9 != 0;
 }
 
+/* The card's rows with boss streaks on, in order (planes, helicopters, ground): the game's choices first..first+count-1. */
+static const s32 k_rowFirst[CARD_ROWS] = {0, 24, 18};
+static const s32 k_rowCount[CARD_ROWS] = {18, 3, 6};
+
+static int row_of(s32 choice) { return choice < 18 ? 0 : choice < 24 ? 2 : 1; }
+
+/* One press on player's card, once a game tick (the header says how it moves); offer: a boss is offered. */
+static void card_move(int player, u32 pressed, int offer)
+{
+    PlayerSetup *setup = &g_playerSetups[player];
+    Streak *k = &g_sk[player];
+    int row = row_of(setup->choice);
+    s32 first = k_rowFirst[row], last = first + k_rowCount[row] - 1;
+    int boss_row = offer && row == row_of(k->base);
+    if ((pressed & (CARD_UP | CARD_DOWN)) != 0) {
+        row = (row + ((pressed & CARD_UP) != 0 ? CARD_ROWS - 1 : 1)) % CARD_ROWS;
+        k->focus = offer && row == row_of(k->base);
+        setup->choice = k->focus ? k->base : k_rowFirst[row];
+    } else if ((pressed & CARD_LEFT) != 0) {
+        if (k->focus) k->focus = 0, setup->choice = last;
+        else if (boss_row && setup->choice == first) k->focus = 1, setup->choice = k->base;
+        else setup->choice = setup->choice > first ? setup->choice - 1 : last;
+    } else {
+        if (k->focus) k->focus = 0, setup->choice = first;
+        else if (boss_row && setup->choice == last) k->focus = 1, setup->choice = k->base;
+        else setup->choice = setup->choice < last ? setup->choice + 1 : first;
+    }
+    Menu_PlayCachedSound(0);
+}
+
 /* Wraps Hud_DrawPlayerCard (8c02f48c), a battle player's card while it has no vehicle (Game_DrawViewports draws it):
- * with a boss offered, the boss entry (the header says how it moves). Else only the game's card. */
+ * with boss streaks on, the rows and the boss entry (the header says how they move); the game's card draws and takes
+ * the confirm. Else only the game's card. */
 void BattleAi_DrawPlayerCard(s32 player)
 {
     static const char *const k_health[4][2] = {{"Health x3", "Health x5"}, {"Vie x3", "Vie x5"}, {"Leben x3", "Leben x5"},
                                                {"Vida x3", "Vida x5"}};
+    static const char *const k_rows[4][CARD_ROWS] = {{"Planes", "Helicopters", "Ground"}, {"Avions", "Helicos", "Au sol"},
+                                                     {"Flugzeuge", "Hubschrauber", "Boden"},
+                                                     {"Aviones", "Helicopteros", "Tierra"}};
     Viewport *vp;
     PlayerSetup *setup;
     InputMap *in;
     Streak *k;
     u32 was;
-    int real;
-    if (player < 0 || player >= 4 || !streaks_here() || g_sk[player].ready <= 0) {
+    int real, offer, row, boss_row;
+    f32 cx, top;
+    char line[24];
+    if (player < 0 || player >= 4 || !streaks_here()) {
         Hud_DrawPlayerCard(player);
         return;
     }
@@ -2553,42 +2598,45 @@ void BattleAi_DrawPlayerCard(s32 player)
     in = vp->input_map;
     k = &g_sk[player];
     was = in->pressed;
+    offer = k->ready > 0 && !k->take;
+    if (!offer) k->focus = 0;
     real = g_cardTick[player] != g_tickNo; /* the tick's own draw, not an in-between frame's */
     if (real) {
-        u32 mask = 0;
         g_cardTick[player] = g_tickNo;
-        if ((was & CARD_OK) == 0) {
-            if (k->focus && (was & CARD_RIGHT) != 0) { /* the boss -> the vehicle it raises */
-                k->focus = 0, mask = CARD_LEFT | CARD_RIGHT;
-            } else if (k->focus && (was & CARD_LEFT) != 0) { /* the boss -> the vehicle before (the game moves there) */
-                k->focus = 0;
-            } else if (!k->focus && (was & CARD_LEFT) != 0 && setup->choice == k->base) { /* back to the boss */
-                k->focus = 1, mask = CARD_LEFT | CARD_RIGHT;
-            }
-            if (mask != 0) Menu_PlayCachedSound(0);
-        }
-        g_cardMask[player] = mask;
+        if ((was & CARD_OK) == 0 && (was & (CARD_LEFT | CARD_RIGHT | CARD_UP | CARD_DOWN)) != 0) card_move(player, was, offer);
     }
-    in->pressed = was & ~g_cardMask[player];
+    in->pressed = was & ~(CARD_LEFT | CARD_RIGHT); /* the game's card moves nothing: the rows do */
     Hud_DrawPlayerCard(player);
     in->pressed = was;
+    row = row_of(setup->choice);
     if (real && (was & CARD_OK) != 0 && setup->value_14 != 0) { /* the card closed: the boss chosen, or a vehicle */
-        if (k->focus) {
-            k->take = 1;
-        } else {
-            k->ready = 0;
-            game_log_line("battle-ai: boss slot %d declined", player);
+        game_log_line("battle-ai: card slot %d category %d choice %d", (int)player, row, (int)setup->choice);
+        if (offer) {
+            if (k->focus) {
+                k->take = 1;
+            } else {
+                k->ready = 0;
+                game_log_line("battle-ai: boss slot %d declined", player);
+            }
         }
         k->focus = 0;
         return;
     }
+    cx = (f32)vp->screen_x + (f32)vp->screen_w * 0.5f, top = (f32)vp->screen_y;
+    Menu_DrawShadowText(k_rows[lang()][row], 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_HIGHLIGHT, TEXTBOX_COLOR_SHADOW, 0,
+                        0.6f, cx, top + 10.0f, 0.99899995f);
     if (k->focus) {
-        f32 cx = (f32)vp->screen_x + (f32)vp->screen_w * 0.5f, top = (f32)vp->screen_y;
         Menu_DrawShadowText(boss_name(k->ready), 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_HIGHLIGHT, TEXTBOX_COLOR_SHADOW, 0,
-                            0.8f, cx, top + 12.0f, 0.99899995f);
+                            0.7f, cx, top + 34.0f, 0.99899995f);
         Menu_DrawShadowText(k_health[lang()][k->ready >= 3], 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_DEFAULT,
-                            TEXTBOX_COLOR_SHADOW, 0, 0.5f, cx, top + 44.0f, 0.99899995f);
+                            TEXTBOX_COLOR_SHADOW, 0, 0.45f, cx, top + 62.0f, 0.99899995f);
+        return;
     }
+    boss_row = offer && row == row_of(k->base); /* the boss is this row's entry 1 */
+    snprintf(line, sizeof line, "%d / %d", (int)(setup->choice - k_rowFirst[row]) + 1 + boss_row,
+             (int)k_rowCount[row] + boss_row);
+    Menu_DrawShadowText(line, 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_DEFAULT, TEXTBOX_COLOR_SHADOW, 0, 0.45f, cx,
+                        top + 34.0f, 0.99899995f);
 }
 
 /* Each boss but the view's own: its name over it, where the view sees it (projected as Hud_DrawPlayerMarkers does). */

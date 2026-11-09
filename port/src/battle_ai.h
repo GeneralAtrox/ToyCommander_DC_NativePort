@@ -15,8 +15,9 @@ int BattleAi_CopySources(const GameWorld *w, s32 count, const EntityDesc **out);
 void BattleAi_CopiesSpawned(GameWorld *w, s32 first, int n);
 s32 BattleAi_FrontEndCommand(s32 cmd);
 /* Boss streaks (the game.battle_boss_streaks option): ArenaStart is called after Scripts_StartAll (battle_nav.c's
- * wrapper) and only counts arenas; DrawPlayerCard wraps Hud_DrawPlayerCard (8c02f48c), the respawn card (the boss
- * entry); DrawTimeOrScore wraps Hud_DrawTimeOrScore (8c028bf8), the HUD's score (the streak pips, bosses' names). */
+ * wrapper) and only counts arenas; DrawPlayerCard wraps Hud_DrawPlayerCard (8c02f48c), the respawn card (rows of
+ * planes, helicopters and ground, the boss entry); DrawTimeOrScore wraps Hud_DrawTimeOrScore (8c028bf8), the HUD's
+ * score (the streak pips, bosses' names). */
 void BattleAi_ArenaStart(void);
 void BattleAi_DrawPlayerCard(s32 player);
 void BattleAi_DrawTimeOrScore(s32 player);
