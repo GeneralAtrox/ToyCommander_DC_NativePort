@@ -28,7 +28,11 @@
 #define GUEST_VARS 0x10000u   /* the guest's global variables block */
 #define GUEST_SLACK 0x20000u  /* resource buffer kept free beyond the guest's measured size */
 
+#define GUEST_BUF 0x300000u   /* the guest's own resource buffer */
+
 static GameWorld g_guest;              /* the guest's world, once loaded */
+static u8 g_guestBuf[GUEST_BUF];       /* what the guest keeps; the arena's resource buffer is not touched */
+static u32 g_guestUsed;
 static const SceneHeader *g_guestFor;  /* the arena's scene data it was loaded after; NULL: none loaded */
 
 static void close_ghq(void)
@@ -131,8 +135,8 @@ static void guest_load(const char *arg)
     const DemoHeader *demo = g_demoData;
     s32 mode = g_gameMode;
     TextFont *font = g_activeFont;
-    u8 *res0 = g_resBufCur, *vars;
-    u32 vram0 = g_textureMemUsed, need, room = (u32)(g_resBufEnd - g_resBufCur), ok;
+    u8 *res_buf = g_resBuf, *res_cur = g_resBufCur, *res_end = g_resBufEnd, *vars;
+    u32 vram0 = g_textureMemUsed, need, room = (u32)sizeof g_guestBuf, ok;
     if (n == 0 || n >= sizeof name) return;
     Mem_Copy(name, arg, n);
     name[n] = '\0';
@@ -148,8 +152,9 @@ static void guest_load(const char *arg)
         game_log_line("guest-scene: %s not loaded: needs %u, %u free", path, (unsigned)need, (unsigned)room);
         return;
     }
+    g_resBuf = g_resBufCur = g_guestBuf; /* the guest's own resource buffer while it loads */
+    g_resBufEnd = g_guestBuf + sizeof g_guestBuf;
     vars = ResBuf_Alloc(GUEST_VARS);
-    if (vars == NULL) return;
     level = g_levelWorld;
     memset(&g_levelWorld, 0, sizeof g_levelWorld);
     g_levelWorld.mem.buffer_d8 = g_levelWorld.mem.buffer_d8_cur = vars;
@@ -159,6 +164,8 @@ static void guest_load(const char *arg)
     g_guest = g_levelWorld;
     g_levelWorld = level;
     g_world = &g_levelWorld;
+    g_guestUsed = (u32)(g_resBufCur - g_guestBuf);
+    g_resBuf = res_buf, g_resBufCur = res_cur, g_resBufEnd = res_end;
     g_demoData = demo;
     g_gameMode = mode;
     g_activeFont = font;
@@ -168,8 +175,8 @@ static void guest_load(const char *arg)
         return;
     }
     g_guestFor = level.mem.scene_data;
-    game_log_line("guest-scene: %s loaded: resource buffer %u (measured %u), %u left; video memory %u, now %u; vars %u of %u",
-                  path, (unsigned)(g_resBufCur - res0), (unsigned)need, (unsigned)(g_resBufEnd - g_resBufCur),
+    game_log_line("guest-scene: %s loaded: its buffer %u used (measured %u at most at once) of %u; video memory %u, now %u; vars %u of %u",
+                  path, (unsigned)g_guestUsed, (unsigned)need, (unsigned)sizeof g_guestBuf,
                   (unsigned)(g_textureMemUsed - vram0), (unsigned)g_textureMemUsed, (unsigned)g_guest.vars_size,
                   (unsigned)GUEST_VARS);
     game_log_line("guest-scene: entities %d layer defs %d scripts %d blobs %u unit defs %d weapon defs %d textures %d "
