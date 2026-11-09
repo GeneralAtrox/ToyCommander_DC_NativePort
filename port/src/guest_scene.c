@@ -316,6 +316,9 @@ void GuestScene_DumpTick(void)
         for (s32 i = 0; i < d->layer_count; i++) vars += g_levelWorld.layer_defs[d->layer_ids[i] - 1]->vars_size;
         game_log_line("entity-dump: %d tick %d kind %d ext %u vars %u", s_id, s_ticks, (int)d->kind, (unsigned)d->ext_size,
                       (unsigned)vars);
+        if (e->body != NULL)
+            game_log_line("entity-dump: %d body at %d %d %d, state %08x", s_id, (int)e->body->xform.pos.x,
+                          (int)e->body->xform.pos.y, (int)e->body->xform.pos.z, (unsigned)e->state_flags);
         dump_words("ext", s_id, (const u8 *)e->ext.base, d->ext_size);
         if (e->vars != NULL) dump_words("vars", s_id, (const u8 *)e->vars, vars);
     }
