@@ -706,12 +706,12 @@ static void place_boss(void)
     {
         RigidBody *b = boss->body;
         const RigidBody *pb = p1->body;
-        f32 d = 6.0f * (body_radius(pb) + body_radius(b));
+        f32 d = 3.0f * (body_radius(pb) + body_radius(b));
         for (int r = 0; r < 3; r++)
             game_log_line("guest-scene: player 1 rot row %d %d %d %d (x1000)", r, (int)(1000.0f * pb->xform.rot.row[r].x),
                           (int)(1000.0f * pb->xform.rot.row[r].y), (int)(1000.0f * pb->xform.rot.row[r].z));
         b->xform.pos.x = pb->xform.pos.x - d * pb->xform.rot.row[2].x;
-        b->xform.pos.y = pb->xform.pos.y;
+        b->xform.pos.y = pb->xform.pos.y + 150.0f; /* it flies: it stays at the height it is given */
         b->xform.pos.z = pb->xform.pos.z - d * pb->xform.rot.row[2].z;
         b->rest_pos = b->xform.pos;
         ENTITY_UNIT(boss)->start_xf = b->xform; /* where righting itself puts it back */
