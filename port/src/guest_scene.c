@@ -46,7 +46,8 @@
 #define TEX_MAX 1024
 enum { LOAD_ALL, LOAD_TABLES, LOAD_USED }; /* guest_ghq_load: every texture (tests); none, nor fonts; g_texUse's */
 static u8 g_texUse[TEX_MAX];  /* in play: the guest textures the boss copy needs (id - 1), from a tables-only load */
-static int g_texLeft;         /* of those, left out for want of video memory: the copy is then not offered */
+static u8 g_texLoaded[TEX_MAX]; /* the guest textures loaded to video memory (the ones to free) */
+static int g_texLeft;        /* of those, left out for want of video memory: the copy is then not offered */
 static const u8 *g_fxLo, *g_fxHi; /* the guest's effects table in its buffer */
 /* PLAY_GUEST's textures the boss copy draws with: the ids a full test load prints (mark_used, --guest-scene
  * aire08Boss,112: "guest-scene: needs ids ..."). */
@@ -105,6 +106,7 @@ static u32 guest_need(const char *path)
 static u32 guest_ghq_load(const char *path, int mode)
 {
     int loaded = 0;
+    s32 first = -1;
     GameWorld *world = g_world;
     u32 r8_entry = sh4_r(8), bytes;
     const u32 *offsets;
@@ -121,6 +123,7 @@ static u32 guest_ghq_load(const char *path, int mode)
     sh4_set_r(8, (u32)(uintptr_t)Debug_Alert);
     offsets = (const u32 *)(table + 4);
     g_texLeft = 0;
+    memset(g_texLoaded, 0, sizeof g_texLoaded);
     for (s32 i = 0; mode != LOAD_TABLES && i < world->texture_count; i++) {
         if (mode == LOAD_USED && !(i < TEX_MAX && g_texUse[i])) continue;
         if (mode == LOAD_USED && g_textureMemUsed + VRAM_MARGIN > VRAM_CAP) {
@@ -129,8 +132,14 @@ static u32 guest_ghq_load(const char *path, int mode)
         }
         if (Texture_LoadFromMemory(&world->textures[i], g_resBufCur + offsets[i], 0u) == 0u)
             game_log_line("guest-scene: texture %d did not load", (int)i + 1);
-        else
-            loaded++;
+        else if (i < TEX_MAX)
+            loaded++, g_texLoaded[i] = 1, first = first < 0 ? i : first;
+    }
+    /* The loader's mesh resolver never returns from a texture record that was not loaded (2026-11-11: the game
+     * thread hung there), so each record left out stands in as a copy of the first loaded one. Nothing the boss copy
+     * draws uses those; only loaded records are freed (g_texLoaded). */
+    for (s32 i = 0; mode == LOAD_USED && first >= 0 && i < world->texture_count; i++) {
+        if (i < TEX_MAX && !g_texLoaded[i]) world->textures[i] = world->textures[first];
     }
     if (mode == LOAD_USED)
         game_log_line("guest-scene: textures: %d of %d loaded for the boss copy, %d left out for want of video memory", loaded,
@@ -308,7 +317,10 @@ void GuestScene_FreeScene(void)
         unmerge(); /* the arena's own tables, before it is freed */
         Pvr_WaitRenderDone();
         for (s32 i = 0; g_guest.textures != NULL && i < g_guest.texture_count; i++) {
-            if (g_guest.textures[i].mem_size == 0u && g_guest.textures[i].surface_addr == 0u) continue; /* never loaded */
+            if (i >= TEX_MAX || !g_texLoaded[i]) { /* never loaded: nothing of its own to free */
+                Mem_Zero(&g_guest.textures[i], SPRITE_TEXTURE_SIZE);
+                continue;
+            }
             if (g_renderMode == RENDER_MODE_PVR) Texture_FreeSurface(&g_guest.textures[i]);
             Mem_Zero(&g_guest.textures[i], SPRITE_TEXTURE_SIZE);
         }
