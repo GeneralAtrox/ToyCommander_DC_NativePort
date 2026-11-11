@@ -344,8 +344,30 @@ static void probe_aim(s32 view)
              vp->cam_xf.pos.y - e->body->xform.pos.y, heading(&gun.rot), heading(&shell.rot));
 }
 
+/* --kbm-probe 1: each change of a view's actions (InputMap held bits), stick and look, for the keyboard and mouse
+ * proof (a test's --kbm-inject shows each action reaching the game). */
+static void probe_input(s32 view)
+{
+    static u32 s_last[VIEWPORT_COUNT][4];
+    const char *v = host_arg("--kbm-probe");
+    Viewport *vp = &g_viewports[view];
+    InputMap *map;
+    u32 now[4];
+    if (v == NULL || v[0] != '1' || vp->pad == NULL || (map = VIEWPORT_INPUT_MAP(vp)) == NULL) return;
+    now[0] = map->held;
+    now[1] = (u32)(s32)(vp->pad->stick_x * 100.0f) & 0xffffu;
+    now[2] = (u32)(s32)(vp->pad->stick_y * 100.0f) & 0xffffu;
+    now[3] = (u32)(s32)(g_look[view].yaw / 1000.0f) & 0xffffu;
+    if (now[0] == s_last[view][0] && now[1] == s_last[view][1] && now[2] == s_last[view][2] && now[3] == s_last[view][3]) return;
+    s_last[view][0] = now[0], s_last[view][1] = now[1], s_last[view][2] = now[2], s_last[view][3] = now[3];
+    port_log("kbm-probe: view %d vblank %u actions %#x stick %.2f %.2f look yaw %.0f pitch %.0f mouse %d
+", (int)view,
+             (unsigned)port_vblank_count(), (unsigned)map->held, vp->pad->stick_x, vp->pad->stick_y, g_look[view].yaw,
+             g_look[view].pitch, (port_pad_ex_held(vp->port >= 0 && vp->port < VIEWPORT_COUNT ? vp->port : view) & HOST_PAD_MOUSE_LOOK) != 0);
+}
+
 void RightStick_AfterCamera(s32 view)
 {
     after_camera(view);
-    if (view >= 0 && view < VIEWPORT_COUNT) probe_aim(view);
+    if (view >= 0 && view < VIEWPORT_COUNT) probe_aim(view), probe_input(view);
 }
