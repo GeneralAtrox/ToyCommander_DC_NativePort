@@ -11,7 +11,12 @@
  * Off, nothing here runs.
  *
  * Camera + turret turns a tank's turret joint with stick X (RightStick_ApplyAimJoints, on the tick, so the shots go
- * where it points) and the camera along it; stick Y still pitches the camera. Other vehicles get Camera. */
+ * where it points) and the camera along it; stick Y still pitches the camera. Other vehicles get Camera.
+ *
+ * The mouse look: the kit turns player 1's right stick while the middle button is held and the mouse moves, keeps it
+ * there, and centres it on a middle click; the pad then carries HOST_PAD_MOUSE_LOOK (recorded, so a replay gives it
+ * back). With the option Off, that view gets Camera while the pad has it, and until the camera has eased back behind
+ * the vehicle after the click. A pad without it (every controller, every recording made before) leaves Off as it was. */
 #include "game.h"
 #include "platform.h"
 #include "game_log.h"
@@ -30,6 +35,7 @@ static const char *const k_labels[MODE_COUNT] = {"&Off", "&Camera", "Camera + &t
 static const char *const k_values[MODE_COUNT] = {"0", "1", "2"};
 static int g_chosen = -1; /* the menu's (and the setting's) mode: a level takes it as it begins */
 static int g_mode;        /* this level's */
+static int g_mouse_ok;    /* this level is played (the mouse look turns no attract demo) */
 
 typedef struct Look {
     f32 yaw, pitch;   /* angle units */
@@ -119,11 +125,13 @@ void RightStick_LevelBegin(void)
 {
     int mode;
     probe_joints();
+    g_mouse_ok = 0;
     /* a level played (not an attract demo, whose recorded play the stick must not turn) */
     if (g_world != &g_levelWorld || g_useFirstViewport != 0) {
         g_mode = MODE_OFF;
         return;
     }
+    g_mouse_ok = 1;
     mode = port_play_option("right-stick", chosen());
     g_mode = mode >= MODE_OFF && mode < MODE_COUNT ? mode : MODE_OFF;
     for (int v = 0; v < VIEWPORT_COUNT; v++) {
@@ -204,10 +212,23 @@ void RightStick_ApplyAimJoints(Entity *e)
     }
 }
 
+/* The mode a view runs this tick: the level's, or with it Off, Camera for the mouse look (see the top). */
+static int view_mode(s32 view, const Viewport *vp)
+{
+    Look *l = &g_look[view];
+    s32 pad;
+    if (g_mode != MODE_OFF || !g_mouse_ok) return g_mode;
+    pad = vp->port >= 0 && vp->port < VIEWPORT_COUNT ? vp->port : view;
+    if (port_pad_ex_held(pad) & HOST_PAD_MOUSE_LOOK) return MODE_CAMERA;
+    if (l->yaw > 1.0f || l->yaw < -1.0f || l->pitch > 1.0f || l->pitch < -1.0f) return MODE_CAMERA; /* easing back */
+    l->yaw = l->pitch = 0.0f;
+    return MODE_OFF;
+}
+
 void RightStick_BeforeCamera(s32 view)
 {
     Look *l;
-    if (g_mode == MODE_OFF || view < 0 || view >= VIEWPORT_COUNT) return;
+    if (view < 0 || view >= VIEWPORT_COUNT) return; /* only a turned camera (after_camera ran) has anything to undo */
     l = &g_look[view];
     if (l->turned) g_viewports[view].cam_xf = l->game;
     l->turned = 0;
@@ -262,9 +283,10 @@ static void after_camera(s32 view)
     Look *l;
     s8 x, y;
     s32 yaw, pitch;
-    if (g_mode == MODE_OFF || view < 0 || view >= VIEWPORT_COUNT) return;
+    if (view < 0 || view >= VIEWPORT_COUNT) return;
     vp = &g_viewports[view];
     l = &g_look[view];
+    if (view_mode(view, vp) == MODE_OFF) return;
     if (vp->followed == NULL || vp->followed->body == NULL || vp->hud_off != 0) return;
     read_stick(vp, view, &x, &y);
     if (g_mode == MODE_TURRET && g_turret[view].unit == vp->followed && g_turret[view].joint >= 0) {

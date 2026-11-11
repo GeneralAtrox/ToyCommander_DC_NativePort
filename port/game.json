@@ -1,6 +1,6 @@
 {
   "name": "Toy Commander",
-  "contract": "1.19.0",
+  "contract": "1.20.0",
   "decomp": "../decomp",
   "entry": {"name": "Game_Main", "addr": "8c02796a"},
   "image_base": "8c010000",
@@ -48,7 +48,12 @@
     "8c075850": "Lib_VtxRepeatPrevTex"
   },
   "console": {"country": "0x32", "language": 1, "broadcast": "0x31"},
-  "arrows": "stick",
+  "keys": {"W": "RT", "S": "LT", "A": "LSLEFT", "D": "LSRIGHT", "R": "LSUP", "F": "LSDOWN", "Q": "X",
+           "UP": "UP", "DOWN": "DOWN", "LEFT": "LEFT", "RIGHT": "RIGHT",
+           "MOUSELEFT": "A", "MOUSERIGHT": "B", "WHEELUP": "Y", "WHEELDOWN": "Y",
+           "Z": "A", "X": "B", "SPACE": "RT", "LSHIFT": "LT", "RETURN": "START", "KP_ENTER": "START", "ESCAPE": "START",
+           "BACKSPACE": "B"},
+  "key_ramp": 6,
   "coop": 4,
   "game_menu": true,
   "texture_pack": "packs/tc_art",
