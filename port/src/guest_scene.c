@@ -6,8 +6,8 @@
  * battle_ai.c), aire08Boss's entity 112, Huggy Bear's plane, is loaded and copied as below, then parked: halted, out
  * of the views' lists, no player's. GuestScene_BossUnit gives battle_ai.c its entity id, and a bot whose streak
  * reached the top tier drives it. The whole mission's textures do not fit beside an arena's (2.31 MB; a 2-human
- * battle in arena 1 has 2.34 MB of the kit's 4.40 in use), so in play the guest is loaded twice: first its tables
- * alone, to mark the textures the copy needs (mark_used), then again with only those. Should even those not fit, the
+ * battle in arena 1 has 2.34 MB of the kit's 4.40 in use), so in play only the textures the copy needs are loaded:
+ * the fixed list k_playTex, which mark_used works out and prints after a full test load. Should even those not fit, the
  * copy stays parked and is not offered (the streaks then raise the bot's own unit, as before).
  *
  * --guest-scene NAME[,ENT] (tests only; the copy is then placed in front of player 1 instead): when a battle arena's entities spawn (Coop_SpawnEntities, before the
@@ -48,6 +48,9 @@ enum { LOAD_ALL, LOAD_TABLES, LOAD_USED }; /* guest_ghq_load: every texture (tes
 static u8 g_texUse[TEX_MAX];  /* in play: the guest textures the boss copy needs (id - 1), from a tables-only load */
 static int g_texLeft;         /* of those, left out for want of video memory: the copy is then not offered */
 static const u8 *g_fxLo, *g_fxHi; /* the guest's effects table in its buffer */
+/* PLAY_GUEST's textures the boss copy draws with: the ids a full test load prints (mark_used, --guest-scene
+ * aire08Boss,112: "guest-scene: needs ids ..."). */
+static const u16 k_playTex[] = {0};
 
 int BattleAi_BossCopyWanted(void);
 static int g_bossAuto;        /* loaded for the boss streaks, not by --guest-scene: the copy is parked for a bot */
@@ -231,9 +234,14 @@ static void guest_load(const char *arg)
     }
     level = g_levelWorld;
     ok = 0u;
-    /* In play two loads: the tables alone, to see which textures the boss copy needs (the loader binds meshes and
-     * effects to texture records by pointer), then the guest again with only those textures. A test loads it all. */
-    for (int pass = g_bossAuto && comma != NULL ? 0 : 1; pass < 2; pass++) {
+    /* In play only the textures in k_playTex are loaded; a test loads them all, and prints that list. */
+    if (g_bossAuto) {
+        memset(g_texUse, 0, sizeof g_texUse);
+        for (u32 k = 0; k < sizeof k_playTex / sizeof k_playTex[0]; k++) {
+            if (k_playTex[k] >= 1 && k_playTex[k] <= TEX_MAX) g_texUse[k_playTex[k] - 1] = 1;
+        }
+    }
+    for (int pass = 1; pass < 2; pass++) {
         g_resBuf = g_resBufCur = g_guestBuf; /* the guest's own resource buffer while it loads */
         g_resBufEnd = g_guestBuf + sizeof g_guestBuf;
         vars = ResBuf_Alloc(GUEST_VARS);
@@ -241,13 +249,12 @@ static void guest_load(const char *arg)
         g_levelWorld.mem.buffer_d8 = g_levelWorld.mem.buffer_d8_cur = vars;
         g_levelWorld.mem.buffer_d8_size = GUEST_VARS;
         g_world = &g_levelWorld;
-        ok = guest_ghq_load(path, pass == 0 ? LOAD_TABLES : g_bossAuto && comma != NULL ? LOAD_USED : LOAD_ALL);
+        ok = guest_ghq_load(path, g_bossAuto ? LOAD_USED : LOAD_ALL);
         g_guest = g_levelWorld;
         g_levelWorld = level;
         g_world = &g_levelWorld;
-        if (!ok) break;
-        if (pass == 0) mark_used((s32)atoi(comma + 1));
     }
+    if (ok && !g_bossAuto && comma != NULL) mark_used((s32)atoi(comma + 1));
     g_guestUsed = (u32)(g_resBufCur - g_guestBuf);
     g_resBuf = res_buf, g_resBufCur = res_cur, g_resBufEnd = res_end;
     g_demoData = demo;
@@ -664,6 +671,14 @@ static void mark_used(s32 ent)
     for (int i = 0; i < TEX_MAX; i++) n += g_texUse[i];
     game_log_line("guest-scene: the boss copy needs %d of the guest's %d textures (effects table %u bytes)", n,
                   (int)w->texture_count, (unsigned)(g_fxHi - g_fxLo));
+    for (int i = 0; i < TEX_MAX;) { /* the list for k_playTex, 24 ids a line */
+        char line[200];
+        int len = 0, k = 0;
+        for (; i < TEX_MAX && k < 24; i++) {
+            if (g_texUse[i]) len += snprintf(line + len, sizeof line - (size_t)len, "%d,", i + 1), k++;
+        }
+        if (k > 0) game_log_line("guest-scene: needs ids %s", line);
+    }
 }
 
 /* A joined table: the arena's entries, then the guest's; returns what the world's table pointer becomes. */
