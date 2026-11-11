@@ -91,7 +91,16 @@
  *   - bots score a boss higher as a hunting goal (boss_bonus; the spread rule still divides it).
  *   - each human's HUD (Hud_DrawTimeOrScore, 8c028bf8, wrapped) shows the streak as 8 pips under the score, and
  *     "Boss at 3", "Boss ready" or the boss's name; a boss has its name drawn over it in every other view.
- * Log: "battle-ai: streak slot S kills K tier T", "battle-ai: boss slot S tier T health H", "battle-ai: boss slot S
+ *   - the real boss (step 5, 2026-11-11): with bots in play, guest_scene.c loads the final boss's mission beside the
+ *     arena and parks a copy of Huggy Bear's plane (BattleAi_BossCopyWanted; --battle-boss-copy 0 leaves it out, and
+ *     the streaks then play as they did). A bot whose streak reached the top tier respawns in that copy instead of
+ *     its own raised unit, when no other bot has it: the bot's unit, kind and map layer become the copy's until it
+ *     dies, then go back (boss_swap). Its health is the top tier's (5 x the bot's own unit's), its weapons its own at
+ *     level 3; its own speeds. No arena script runs on the copy (its variables are its own mission's): at 0 health it
+ *     is halted, and its whole worth is added to the killer's team here. The kill table gets no entry for it. A human's
+ *     top tier is still the raised unit. --battle-boss-top-at K (tests) makes the top tier K kills.
+ * Log: "battle-ai: bot B takes the boss copy, unit U", "battle-ai: bot B back in unit U",
+ * "battle-ai: streak slot S kills K tier T", "battle-ai: boss slot S tier T health H", "battle-ai: boss slot S
  * killed by slot K worth W" (K -1: no player; W 0: no score added), "battle-ai: card slot S category C choice N" (a
  * human confirmed the card: C 0 planes, 1 helicopters, 2 ground; N the game's choice, 0..26). Deterministic: no
  * randomness at all. */
@@ -102,6 +111,7 @@
 #include "battle_ai.h"
 #include "game_fixes.h"
 void GuestScene_DumpTick(void);
+s32 GuestScene_BossUnit(void); /* guest_scene.c: the parked boss copy's entity id in this arena, or 0 */
 
 #define PLAYERS_MAX 16 /* humans and bots together in one battle */
 #define BOT_MAX (PLAYERS_MAX - 1)
@@ -262,6 +272,9 @@ typedef struct Bot {
     u32 zone_seen[ZONES];      /* when the bot was last in each zone */
     int goals, taken, pickups, hunts, zone_goals; /* log only: goals chosen, turrets its shots took, pickup goals
                                                    * reached, enemy and zone goals chosen */
+    s32 home_id;               /* while it drives the boss copy: its own unit (0: it drives its own), */
+    Entity *home;              /* whose variables hold its locators, */
+    int home_kind;             /* and that unit's kind */
 } Bot;
 
 static float sq(float x) { return x > 0.0f ? sh4_fsqrt_rm(x) : 0.0f; }
@@ -284,6 +297,8 @@ static u32 parse_u32(const char *v)
 
 static int g_parsed, g_override = -1, g_menuBots, g_menuSaved, g_trace;
 static int g_streakOverride = -1, g_streakMenu, g_streakSaved; /* boss streaks: --battle-boss-streaks, the menu's */
+static int g_topAt = 8;     /* kills in a row for the top tier (--battle-boss-top-at, tests) */
+static int g_bossBot = -1;  /* the bot driving the boss copy (-1: none) */
 static u32 g_nextTrace;
 static u32 g_seed0 = 0x5eed7c01u, g_rng;
 static int g_seenBakes = -1;
@@ -407,6 +422,10 @@ int BattleAi_Count(void)
         if (v != NULL) g_override = clamp_bots(atoi(v));
         g_menuBots = g_menuSaved = clamp_bots(port_setting_get_int("game.battle_bots", 0));
         if (bs != NULL) g_streakOverride = atoi(bs) != 0;
+        {
+            const char *ta = host_arg("--battle-boss-top-at");
+            if (ta != NULL && atoi(ta) > 0) g_topAt = atoi(ta);
+        }
         g_streakMenu = g_streakSaved = port_setting_get_int("game.battle_boss_streaks", 0) != 0;
         if (s != NULL) g_seed0 = parse_u32(s);
         g_trace = host_arg("--battle-bots-trace") != NULL;
@@ -419,6 +438,18 @@ static int streaks_on(void)
 {
     (void)BattleAi_Count();
     return g_streakOverride >= 0 ? g_streakOverride : g_streakMenu;
+}
+
+/* The boss copy (guest_scene.c) is wanted in a battle: boss streaks on, bots in play, and not turned off
+ * (--battle-boss-copy 0). */
+int BattleAi_BossCopyWanted(void)
+{
+    static int s_off = -1;
+    if (s_off < 0) {
+        const char *v = host_arg("--battle-boss-copy");
+        s_off = v != NULL && atoi(v) == 0;
+    }
+    return !s_off && BattleAi_Count() > 0 && streaks_on();
 }
 
 static u32 rnd(void)
@@ -765,11 +796,12 @@ static s32 pick_locator(Bot *b, int relax)
 {
     s32 c[6];
     int n = 0, start, i;
-    s32 g = var_at(b->e, 444 + 4 * b->team);
+    const Entity *le = b->home != NULL ? b->home : b->e; /* the boss copy's variables are its own mission's */
+    s32 g = var_at(le, 444 + 4 * b->team);
     if (g_botCount > CLASSIC_MAX && g_locN[b->team & 3] > 0) return pick_pooled(b, relax);
     if (g > 0) c[n++] = g;
     for (i = 0; i < 5; i++) {
-        s32 v = var_at(b->e, 488 + 4 * i);
+        s32 v = var_at(le, 488 + 4 * i);
         if (v > 0) c[n++] = v;
     }
     if (n == 0) return 0;
@@ -847,6 +879,10 @@ static void die(Bot *b, u32 now)
     b->alive = 0, b->state = ST_DEAD, b->died_at = now, b->deaths++;
     game_log_line("battle-ai: bot %d dies, attacker %d", (int)(b - g_bots), (int)Entity_GetAttackerId(b->id));
     end_thread(e);
+    if (b->home_id != 0) { /* the boss copy: no arena script runs on it (its variables are its own mission's) */
+        Entity_HaltById(b->id);
+        return;
+    }
     if (s <= 0) {
         Entity_HaltById(b->id);
         return;
@@ -870,6 +906,7 @@ static void setup(u32 now)
     for (i = 0; i < BOT_MAX; i++) g_bots[i] = zero;
     for (i = 0; i < IDS_MAX; i++) taken[i] = 0;
     g_botCount = 0;
+    g_bossBot = -1;
     g_badCount = 0;
     g_planBot = -1;
     g_pickCount = 0;
@@ -1000,7 +1037,7 @@ static u32 g_cardTick[4];
 
 static int lang(void) { return g_language >= 0 && g_language < 4 ? g_language : 0; }
 
-static int tier_of(int kills) { return kills >= 8 ? 3 : kills >= 5 ? 2 : kills >= 3 ? 1 : 0; }
+static int tier_of(int kills) { return kills >= g_topAt ? 3 : kills >= 5 ? 2 : kills >= 3 ? 1 : 0; }
 
 static int worth_of(int tier) { return tier >= 3 ? 5 : 3; }
 
@@ -1049,8 +1086,10 @@ static void boss_apply(int s, Entity *e, s32 id)
     Streak *k = &g_sk[s];
     UnitExt *u = e->ext.unit;
     int tier = k->ready, locked = (e->state_flags & ENTITY_STATE_SLOT1_LOCKED) != 0;
+    Bot *bb = g_botsArena == g_arenaStarts ? bot_of(id) : NULL;
+    int copy = bb != NULL && bb->home != NULL; /* the boss copy: the top tier's health from its driver's own unit */
     k->saved_max = u->max_health;
-    u->max_health = u->max_health * (tier >= 3 ? 5 : 3);
+    u->max_health = copy ? bb->home->ext.unit->max_health * 5 : u->max_health * (tier >= 3 ? 5 : 3);
     u->health = u->max_health;
     for (int w = 0; w < WEAPON_SLOT_COUNT; w++) {
         WeaponSlot *ws = &u->slots[w];
@@ -1061,10 +1100,10 @@ static void boss_apply(int s, Entity *e, s32 id)
     for (int j = 0; j < 2; j++) {
         f32 *v = speed_at(u, e->desc->kind, j);
         k->saved_speed[j] = v != NULL ? *v : 0.0f;
-        if (v != NULL) *v *= BOSS_SPEED;
+        if (v != NULL && !copy) *v *= BOSS_SPEED;
     }
     k->boss_id = id, k->boss_tier = tier;
-    game_log_line("battle-ai: boss slot %d tier %d health %d", s, tier, (int)u->health);
+    game_log_line("battle-ai: boss slot %d tier %d health %d%s", s, tier, (int)u->health, copy ? " (the boss copy)" : "");
 }
 
 /* Player s's boss died: its health limit and speeds go back (a respawn of the unit starts from them). */
@@ -1095,7 +1134,9 @@ static void unit_died(s32 id, Entity *e)
     if (b >= 0) {
         s32 team = enemy ? ae->ext.unit->team : -1;
         int w = worth_of(g_sk[b].boss_tier);
-        if (team >= 0 && team < 4) Game_SetValue(g_gameValues[team] + w - 1, (u32)team); /* the death script adds 1 */
+        Bot *vb = g_botsArena == g_arenaStarts ? bot_of(id) : NULL;
+        int own = vb != NULL && vb->home_id != 0; /* the boss copy runs no death script: its whole worth is added here */
+        if (team >= 0 && team < 4) Game_SetValue(g_gameValues[team] + w - (own ? 0 : 1), (u32)team); /* the death script adds 1 */
         else w = 0;
         game_log_line("battle-ai: boss slot %d killed by slot %d worth %d", b, enemy ? k : -1, w);
         boss_end(b, e);
@@ -1122,6 +1163,32 @@ static void unit_spawned(s32 id, Entity *e)
     k = &g_sk[v];
     if (k->take && k->ready > 0 && k->boss_id == 0) boss_apply(v, e, id);
     k->ready = k->take = k->focus = 0;
+}
+
+/* A dead bot about to respawn: back to its own unit after the boss copy died under it; into the boss copy when its
+ * streak reached the top tier, the copy is parked (halted) and no other bot drives it. Called once per death. */
+static void boss_swap(Bot *b)
+{
+    int i = (int)(b - g_bots);
+    s32 boss;
+    Entity *be;
+    if (b->home_id != 0) {
+        b->id = b->home_id, b->e = b->home, b->kind = b->home_kind;
+        b->layer = b->kind == 10 ? NAV_GROUND : NAV_AIR;
+        b->home_id = 0, b->home = NULL;
+        if (g_bossBot == i) g_bossBot = -1;
+        game_log_line("battle-ai: bot %d back in unit %d", i, (int)b->id);
+    }
+    if (!g_skLive || g_skArena != g_arenaStarts || g_bossBot >= 0) return;
+    if (!g_sk[4 + i].take || g_sk[4 + i].ready < 3) return;
+    boss = GuestScene_BossUnit();
+    be = entity_at(boss);
+    if (boss <= 0 || boss > IDS_MAX || !is_unit(be) || !(be->state_flags & ENTITY_STATE_HALTED)) return;
+    b->home_id = b->id, b->home = b->e, b->home_kind = b->kind;
+    b->id = boss, b->e = be, b->kind = be->desc->kind;
+    b->layer = b->kind == 10 ? NAV_GROUND : NAV_AIR;
+    g_bossBot = i;
+    game_log_line("battle-ai: bot %d takes the boss copy, unit %d (kind %d)", i, (int)boss, b->kind);
 }
 
 /* Every game tick with the streaks on, after the bots: the units' deaths and spawns. The arena's first tick only
@@ -2021,7 +2088,10 @@ static void think(Bot *b, u32 now)
     if (!b->alive) {
         if (b->pending ||
             (now - b->died_at >= RESPAWN_MS && ((e->state_flags & ENTITY_STATE_HALTED) || now - b->died_at >= RESPAWN_MAX_MS))) {
-            if (!b->pending) b->pending = 1, b->wait_from = now;
+            if (!b->pending) {
+                b->pending = 1, b->wait_from = now;
+                boss_swap(b); /* into the boss copy at a top-tier streak, or back out of it */
+            }
             (void)spawn(b, now);
         }
         return;

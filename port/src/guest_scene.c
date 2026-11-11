@@ -2,7 +2,13 @@
  * bosses and Huggy Bear"). It loads a mission's resources and, with ENT, spawns a copy of one of its entities
  * (the boss copy, at the end of this file).
  *
- * --guest-scene NAME[,ENT] (tests only): when a battle arena's entities spawn (Coop_SpawnEntities, before the
+ * In play (step 5's last part, 2026-11-11): with boss streaks on and bots in a battle (BattleAi_BossCopyWanted,
+ * battle_ai.c), aire08Boss's entity 112, Huggy Bear's plane, is loaded and copied as below, then parked: halted, out
+ * of the views' lists, no player's. GuestScene_BossUnit gives battle_ai.c its entity id, and a bot whose streak
+ * reached the top tier drives it. It is left out, with a log line, in an arena whose own textures leave it no video
+ * memory (the streaks then raise the bot's own unit, as before).
+ *
+ * --guest-scene NAME[,ENT] (tests only; the copy is then placed in front of player 1 instead): when a battle arena's entities spawn (Coop_SpawnEntities, before the
  * game's World_SpawnEntities), \SCENE\NAME.GHQ is loaded into a resource buffer of its own (g_guestBuf, port
  * memory: after the arena's tables, 1.3 MB is left, too little for a mission's 1.2 MB of texture images to pass
  * through on their way to video memory). The game's loader
@@ -32,6 +38,13 @@
 #define GUEST_SLACK 0x20000u  /* resource buffer kept free beyond the guest's measured size */
 
 #define GUEST_BUF 0x300000u   /* the guest's own resource buffer */
+#define PLAY_GUEST "aire08Boss,112" /* the boss copy of the boss streaks */
+#define PLAY_VRAM 0x260000u   /* video memory its textures take (2.31 MB measured), */
+#define VRAM_CAP (4403u * 1024u) /* of the kit's texture memory */
+
+int BattleAi_BossCopyWanted(void);
+static int g_bossAuto;        /* loaded for the boss streaks, not by --guest-scene: the copy is parked for a bot */
+static s32 g_bossUnit;        /* the parked copy's entity id in this arena (0: none) */
 
 static GameWorld g_guest;              /* the guest's world, once loaded */
 static u8 g_guestBuf[GUEST_BUF];       /* what the guest keeps; the arena's resource buffer is not touched */
@@ -243,9 +256,17 @@ void GuestScene_ArenaSpawning(void)
         s_name = host_arg("--guest-scene");
         s_arg = s_name != NULL;
     }
-    if (!s_arg || g_world != &g_levelWorld || g_sceneIsGroup9 == 0) return;
+    g_bossUnit = 0;
+    if (g_world != &g_levelWorld || g_sceneIsGroup9 == 0) return;
+    if (!s_arg && !BattleAi_BossCopyWanted()) return;
+    g_bossAuto = !s_arg;
     if (g_guestFor != NULL && g_guestFor == g_levelWorld.mem.scene_data) return; /* a restart: still loaded */
-    guest_load(s_name);
+    if (!s_arg && g_textureMemUsed + PLAY_VRAM > VRAM_CAP) {
+        game_log_line("guest-scene: boss copy left out: video memory %u used, it needs %u of %u", (unsigned)g_textureMemUsed,
+                      (unsigned)PLAY_VRAM, (unsigned)VRAM_CAP);
+        return;
+    }
+    guest_load(s_arg ? s_name : PLAY_GUEST);
 }
 
 /* Wraps Ghq_FreeScene (8c041c08): the guest's textures and sound bank go before the arena's. */
@@ -657,8 +678,9 @@ static void merge(const char *scene, s32 ent)
 
 static void unmerge(void)
 {
-    g_bossLit = NULL;
     GameWorld *w = &g_levelWorld;
+    g_bossLit = NULL;
+    g_bossUnit = 0;
     if (!g_merged) return;
     w->meshes = g_saved.meshes, w->anims = g_saved.anims, w->effect_defs = g_saved.effects;
     w->unit_defs = g_saved.units, w->weapon_defs = g_saved.weapons, w->layer_defs = g_saved.layers;
@@ -698,10 +720,24 @@ static f32 body_radius(const RigidBody *b)
 void GuestScene_BossSpawned(s32 id)
 {
     Entity *boss = g_world->entities[id - 1];
-    g_bossPending = id;
+    g_bossLit = boss; /* its draw keeps its mission's rule (GuestScene_MeshNodeDraw) */
+    if (g_bossAuto && boss->ext.base != NULL && boss->body != NULL) { /* parked until a bot takes it (battle_ai.c) */
+        boss->ext.b->value_148 = 0;
+        boss->ext.unit->player_index_init = -1;
+        Entity_HaltById(id);
+        g_bossUnit = id;
+    } else if (!g_bossAuto) {
+        g_bossPending = id;
+    }
     game_log_line("guest-scene: boss copy is entity %d, kind %d, meter %d, state %08x, body %s", (int)id,
                   (int)boss->desc->kind, boss->ext.base != NULL ? (int)boss->ext.unit->meter_shown : -9,
                   (unsigned)boss->state_flags, boss->body != NULL ? "yes" : "no");
+}
+
+/* The parked boss copy's entity id in the arena running, for battle_ai.c; 0: none. */
+s32 GuestScene_BossUnit(void)
+{
+    return g_world == &g_levelWorld && g_merged ? g_bossUnit : 0;
 }
 
 /* The boss copy is drawn under its own mission's ambient light (its scene header's words 0..2, which Scene_Update
