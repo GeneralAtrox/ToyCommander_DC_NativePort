@@ -7,6 +7,7 @@
  * --movie-native always. */
 #include "game.h"
 #include "platform.h"
+#include "game_log.h"
 
 static int g_native; /* this movie's picture goes to the kit (asked as it starts) */
 static int g_told;   /* this movie's frame-texture count is in the game log */
