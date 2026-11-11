@@ -50,7 +50,7 @@ static int g_texLeft;         /* of those, left out for want of video memory: th
 static const u8 *g_fxLo, *g_fxHi; /* the guest's effects table in its buffer */
 /* PLAY_GUEST's textures the boss copy draws with: the ids a full test load prints (mark_used, --guest-scene
  * aire08Boss,112: "guest-scene: needs ids ..."). */
-static const u16 k_playTex[] = {0};
+static const u16 k_playTex[] = {1,2,3,4,5,6,8,9,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,90,91,92,93,94,95,98,99,102,104,108,111,112,113,190,191,192,193,194,195,199,200,201,202,203,204,206,207};
 
 int BattleAi_BossCopyWanted(void);
 static int g_bossAuto;        /* loaded for the boss streaks, not by --guest-scene: the copy is parked for a bot */
