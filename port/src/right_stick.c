@@ -360,8 +360,7 @@ static void probe_input(s32 view)
     now[3] = (u32)(s32)(g_look[view].yaw / 1000.0f) & 0xffffu;
     if (now[0] == s_last[view][0] && now[1] == s_last[view][1] && now[2] == s_last[view][2] && now[3] == s_last[view][3]) return;
     s_last[view][0] = now[0], s_last[view][1] = now[1], s_last[view][2] = now[2], s_last[view][3] = now[3];
-    port_log("kbm-probe: view %d vblank %u actions %#x stick %.2f %.2f look yaw %.0f pitch %.0f mouse %d
-", (int)view,
+    port_log("kbm-probe: view %d vblank %u actions %#x stick %.2f %.2f look yaw %.0f pitch %.0f mouse %d\n", (int)view,
              (unsigned)port_vblank_count(), (unsigned)map->held, vp->pad->stick_x, vp->pad->stick_y, g_look[view].yaw,
              g_look[view].pitch, (port_pad_ex_held(vp->port >= 0 && vp->port < VIEWPORT_COUNT ? vp->port : view) & HOST_PAD_MOUSE_LOOK) != 0);
 }
