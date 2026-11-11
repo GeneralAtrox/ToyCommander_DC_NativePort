@@ -9,12 +9,14 @@
 #include "platform.h"
 
 static int g_native; /* this movie's picture goes to the kit (asked as it starts) */
+static int g_told;   /* this movie's frame-texture count is in the game log */
 
 /* 8c04c6f8: the movie, then the kit's picture taken down. */
 s32 MovieNative_Play(const char *path)
 {
     s32 aborted;
     g_native = port_movie_native();
+    g_told = 0;
     aborted = Movie_Play(path);
     if (g_native) port_movie_hide();
     g_native = 0;
@@ -32,6 +34,12 @@ s32 MovieNative_DrawFrame(MovieHooks *hooks)
     u16 *converted;
 
     if (!g_native) return Movie_DrawFrame(hooks);
+    if (!g_told) { /* Movie_AllocFrames asks for 4 and stops at the first the video memory refuses (the kit's
+                    * "texture memory full" line when START skipped the movie before) */
+        g_told = 1;
+        game_log_line("movie: %d of 4 frame textures, video memory %u in use", (int)g_movieFrameCount,
+                      (unsigned)g_textureMemUsed);
+    }
 
     pixels = (u32)Lib_VideoStart(hooks->video);
     for (;;) {
