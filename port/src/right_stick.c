@@ -16,6 +16,7 @@
 #include "platform.h"
 #include "game_log.h"
 #include "right_stick.h"
+#include "pad_buttons.h"
 
 #define LOOK_YAW 27306    /* full stick: 150 degrees either way (0x10000 a turn) */
 #define LOOK_DOWN 8192    /* full stick down: the camera rises 45 degrees about the vehicle, looking down */
@@ -81,8 +82,10 @@ static PortMenuItem k_menu[] = {
 
 const PortMenuItem *game_menu_extra(unsigned *count)
 {
-    *count = (unsigned)(sizeof k_menu / sizeof k_menu[0]);
-    return k_menu;
+    static PortMenuItem all[1u + PAD_BUTTONS_MENU_ITEMS];
+    all[0] = k_menu[0];
+    *count = 1u + PadButtons_Menu(&all[1], PAD_BUTTONS_MENU_ITEMS);
+    return all;
 }
 
 /* --right-stick-probe 1: each vehicle's joints (parent, offset, vertices) and which of them its gun pitch turns, to
