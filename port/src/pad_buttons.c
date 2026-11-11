@@ -10,9 +10,6 @@
  *
  * --pad-buttons 1.lb=3,2.rsup=1 sets rows as the menu does (player.row=action number, 0 unused): for scripted proofs,
  * which have no menu bar. */
-#include <string.h>
-#include <stdio.h>
-#include <stdlib.h>
 #include "game.h"
 #include "platform.h"
 #include "game_log.h"
@@ -57,11 +54,30 @@ static int g_menuPlayer;
 static u32 g_held[PLAYERS];
 static char g_rowSetting[ROWS][32];
 
+/* The settings key of a row for the menu's player: game.padex.p<N>.<row>, the kit's own (game.h declares the game's
+ * string functions under the C library's names, so the text is put together here). */
 static void row_settings(void)
 {
+    static const char head[] = "game.padex.p";
     for (unsigned row = 0u; row < ROWS; row++) {
-        snprintf(g_rowSetting[row], sizeof g_rowSetting[row], "game.padex.p%d.%s", g_menuPlayer + 1, k_rowKeys[row]);
+        char *out = g_rowSetting[row];
+        unsigned n = 0u;
+        for (const char *c = head; *c; c++) out[n++] = *c;
+        out[n++] = (char)('1' + g_menuPlayer);
+        out[n++] = '.';
+        for (const char *c = k_rowKeys[row]; *c; c++) out[n++] = *c;
+        out[n] = 0;
     }
+}
+
+static int digits(const char **at)
+{
+    int value = 0;
+    while (**at >= '0' && **at <= '9') {
+        value = value * 10 + (**at - '0');
+        (*at)++;
+    }
+    return value;
 }
 
 static void assign(int player, unsigned row, int action, const char *by)
@@ -91,20 +107,27 @@ static void ready(void)
         }
     }
     v = host_arg("--pad-buttons");
-    while (v != NULL && *v) {
-        int player = (int)strtol(v, NULL, 10) - 1;
-        const char *dot = strchr(v, '.');
-        const char *eq = dot != NULL ? strchr(dot, '=') : NULL;
-        const char *next = strchr(v, ',');
-        if (dot != NULL && eq != NULL && (next == NULL || eq < next)) {
+    while (v != NULL && *v) { /* player.row=action, ... */
+        int player = digits(&v) - 1;
+        if (*v == '.') {
+            v++;
             for (unsigned row = 0u; row < ROWS; row++) {
-                size_t n = strlen(k_rowKeys[row]);
-                if ((size_t)(eq - dot - 1) == n && strncmp(dot + 1, k_rowKeys[row], n) == 0) {
-                    assign(player, row, (int)strtol(eq + 1, NULL, 10), "--pad-buttons");
+                const char *key = k_rowKeys[row];
+                const char *c = v;
+                while (*key && *c == *key) {
+                    c++;
+                    key++;
+                }
+                if (!*key && *c == '=') {
+                    c++;
+                    assign(player, row, digits(&c), "--pad-buttons");
+                    v = c;
+                    break;
                 }
             }
         }
-        v = next != NULL ? next + 1 : NULL;
+        while (*v && *v != ',') v++;
+        if (*v == ',') v++;
     }
 }
 
