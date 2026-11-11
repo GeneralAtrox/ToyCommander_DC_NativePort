@@ -5,8 +5,10 @@
  * In play (step 5's last part, 2026-11-11): with boss streaks on and bots in a battle (BattleAi_BossCopyWanted,
  * battle_ai.c), aire08Boss's entity 112, Huggy Bear's plane, is loaded and copied as below, then parked: halted, out
  * of the views' lists, no player's. GuestScene_BossUnit gives battle_ai.c its entity id, and a bot whose streak
- * reached the top tier drives it. It is left out, with a log line, in an arena whose own textures leave it no video
- * memory (the streaks then raise the bot's own unit, as before).
+ * reached the top tier drives it. The whole mission's textures do not fit beside an arena's (2.31 MB; a 2-human
+ * battle in arena 1 has 2.34 MB of the kit's 4.40 in use), so in play the guest is loaded twice: first its tables
+ * alone, to mark the textures the copy needs (mark_used), then again with only those. Should even those not fit, the
+ * copy stays parked and is not offered (the streaks then raise the bot's own unit, as before).
  *
  * --guest-scene NAME[,ENT] (tests only; the copy is then placed in front of player 1 instead): when a battle arena's entities spawn (Coop_SpawnEntities, before the
  * game's World_SpawnEntities), \SCENE\NAME.GHQ is loaded into a resource buffer of its own (g_guestBuf, port
@@ -39,8 +41,13 @@
 
 #define GUEST_BUF 0x300000u   /* the guest's own resource buffer */
 #define PLAY_GUEST "aire08Boss,112" /* the boss copy of the boss streaks */
-#define PLAY_VRAM 0x260000u   /* video memory its textures take (2.31 MB measured), */
+#define VRAM_MARGIN 0x40000u  /* in play a texture is loaded only with this much video memory still free */
 #define VRAM_CAP (4403u * 1024u) /* of the kit's texture memory */
+#define TEX_MAX 1024
+enum { LOAD_ALL, LOAD_TABLES, LOAD_USED }; /* guest_ghq_load: every texture (tests); none, nor fonts; g_texUse's */
+static u8 g_texUse[TEX_MAX];  /* in play: the guest textures the boss copy needs (id - 1), from a tables-only load */
+static int g_texLeft;         /* of those, left out for want of video memory: the copy is then not offered */
+static const u8 *g_fxLo, *g_fxHi; /* the guest's effects table in its buffer */
 
 int BattleAi_BossCopyWanted(void);
 static int g_bossAuto;        /* loaded for the boss streaks, not by --guest-scene: the copy is parked for a bot */
@@ -92,8 +99,9 @@ static u32 guest_need(const char *path)
  * definitions (an arena's sound RAM has no room for a mission's bank: the game's loader stops at "Can't load sound
  * bank for Mission"), the system textures or demo data. A guest's sound ids are not usable: whatever of the guest
  * an arena uses takes the arena's own sounds. */
-static u32 guest_ghq_load(const char *path)
+static u32 guest_ghq_load(const char *path, int mode)
 {
+    int loaded = 0;
     GameWorld *world = g_world;
     u32 r8_entry = sh4_r(8), bytes;
     const u32 *offsets;
@@ -106,20 +114,33 @@ static u32 guest_ghq_load(const char *path)
     world->textures = (SpriteTexture *)ResBuf_Alloc(bytes);
     Mem_Zero(world->textures, bytes);
     table = g_resBufCur;
-    Ghq_LoadEntry(&g_ghqFile, GHQ_TEXTURES, table);
+    if (mode != LOAD_TABLES) Ghq_LoadEntry(&g_ghqFile, GHQ_TEXTURES, table);
     sh4_set_r(8, (u32)(uintptr_t)Debug_Alert);
     offsets = (const u32 *)(table + 4);
-    for (s32 i = 0; i < world->texture_count; i++) {
+    g_texLeft = 0;
+    for (s32 i = 0; mode != LOAD_TABLES && i < world->texture_count; i++) {
+        if (mode == LOAD_USED && !(i < TEX_MAX && g_texUse[i])) continue;
+        if (mode == LOAD_USED && g_textureMemUsed + VRAM_MARGIN > VRAM_CAP) {
+            g_texLeft++;
+            continue;
+        }
         if (Texture_LoadFromMemory(&world->textures[i], g_resBufCur + offsets[i], 0u) == 0u)
             game_log_line("guest-scene: texture %d did not load", (int)i + 1);
+        else
+            loaded++;
     }
+    if (mode == LOAD_USED)
+        game_log_line("guest-scene: textures: %d of %d loaded for the boss copy, %d left out for want of video memory", loaded,
+                      (int)world->texture_count, g_texLeft);
     world->sound_samples = NULL;
     world->sound_defs = NULL;
     world->table_1d4 = Ghq_LoadTable(GHQ_TABLE_3, NULL);
     world->meshes = Ghq_LoadTable(GHQ_MESHES, (GhqFixupFn)Ghq_ResolveMesh);
     world->anims = Ghq_LoadTable(GHQ_ANIMS, Ghq_NoFixup);
+    g_fxLo = g_resBufCur;
     world->effect_defs = Ghq_LoadTable(GHQ_EFFECTS, (GhqFixupFn)Ghq_ResolveEffect);
-    world->fonts = Ghq_LoadTable(GHQ_FONTS, SpriteSet_Resolve);
+    g_fxHi = g_resBufCur;
+    world->fonts = mode == LOAD_ALL ? Ghq_LoadTable(GHQ_FONTS, SpriteSet_Resolve) : NULL; /* a guest's fonts are not used */
     close_ghq();
     sh4_set_r(8, r8_entry);
     return 1u;
@@ -179,6 +200,7 @@ static void log_entity(s32 ent)
 }
 
 static void merge(const char *scene, s32 ent);
+static void mark_used(s32 ent);
 static void unmerge(void);
 
 static void guest_load(const char *arg)
@@ -207,18 +229,25 @@ static void guest_load(const char *arg)
         game_log_line("guest-scene: %s not loaded: needs %u, its buffer holds %u", path, (unsigned)need, (unsigned)room);
         return;
     }
-    g_resBuf = g_resBufCur = g_guestBuf; /* the guest's own resource buffer while it loads */
-    g_resBufEnd = g_guestBuf + sizeof g_guestBuf;
-    vars = ResBuf_Alloc(GUEST_VARS);
     level = g_levelWorld;
-    memset(&g_levelWorld, 0, sizeof g_levelWorld);
-    g_levelWorld.mem.buffer_d8 = g_levelWorld.mem.buffer_d8_cur = vars;
-    g_levelWorld.mem.buffer_d8_size = GUEST_VARS;
-    g_world = &g_levelWorld;
-    ok = guest_ghq_load(path);
-    g_guest = g_levelWorld;
-    g_levelWorld = level;
-    g_world = &g_levelWorld;
+    ok = 0u;
+    /* In play two loads: the tables alone, to see which textures the boss copy needs (the loader binds meshes and
+     * effects to texture records by pointer), then the guest again with only those textures. A test loads it all. */
+    for (int pass = g_bossAuto && comma != NULL ? 0 : 1; pass < 2; pass++) {
+        g_resBuf = g_resBufCur = g_guestBuf; /* the guest's own resource buffer while it loads */
+        g_resBufEnd = g_guestBuf + sizeof g_guestBuf;
+        vars = ResBuf_Alloc(GUEST_VARS);
+        memset(&g_levelWorld, 0, sizeof g_levelWorld);
+        g_levelWorld.mem.buffer_d8 = g_levelWorld.mem.buffer_d8_cur = vars;
+        g_levelWorld.mem.buffer_d8_size = GUEST_VARS;
+        g_world = &g_levelWorld;
+        ok = guest_ghq_load(path, pass == 0 ? LOAD_TABLES : g_bossAuto && comma != NULL ? LOAD_USED : LOAD_ALL);
+        g_guest = g_levelWorld;
+        g_levelWorld = level;
+        g_world = &g_levelWorld;
+        if (!ok) break;
+        if (pass == 0) mark_used((s32)atoi(comma + 1));
+    }
     g_guestUsed = (u32)(g_resBufCur - g_guestBuf);
     g_resBuf = res_buf, g_resBufCur = res_cur, g_resBufEnd = res_end;
     g_demoData = demo;
@@ -261,11 +290,6 @@ void GuestScene_ArenaSpawning(void)
     if (!s_arg && !BattleAi_BossCopyWanted()) return;
     g_bossAuto = !s_arg;
     if (g_guestFor != NULL && g_guestFor == g_levelWorld.mem.scene_data) return; /* a restart: still loaded */
-    if (!s_arg && g_textureMemUsed + PLAY_VRAM > VRAM_CAP) {
-        game_log_line("guest-scene: boss copy left out: video memory %u used, it needs %u of %u", (unsigned)g_textureMemUsed,
-                      (unsigned)PLAY_VRAM, (unsigned)VRAM_CAP);
-        return;
-    }
     guest_load(s_arg ? s_name : PLAY_GUEST);
 }
 
@@ -277,6 +301,7 @@ void GuestScene_FreeScene(void)
         unmerge(); /* the arena's own tables, before it is freed */
         Pvr_WaitRenderDone();
         for (s32 i = 0; g_guest.textures != NULL && i < g_guest.texture_count; i++) {
+            if (g_guest.textures[i].mem_size == 0u && g_guest.textures[i].surface_addr == 0u) continue; /* never loaded */
             if (g_renderMode == RENDER_MODE_PVR) Texture_FreeSurface(&g_guest.textures[i]);
             Mem_Zero(&g_guest.textures[i], SPRITE_TEXTURE_SIZE);
         }
@@ -529,6 +554,118 @@ static void renum_unit(UnitDef *u)
     if (f & 0x1000u) renum(field(u, u->ptr_7c), (s32)g_texBase);
 }
 
+/* ---- In play: the guest textures the boss copy needs (after a tables-only load, before any id is renumbered) ---- */
+
+static void use_tex_ptr(const GameWorld *w, uintptr_t a)
+{
+    uintptr_t lo = (uintptr_t)w->textures;
+    u32 i;
+    if (w->textures == NULL || a < lo || (a - lo) % SPRITE_TEXTURE_SIZE != 0u) return;
+    i = (u32)((a - lo) / SPRITE_TEXTURE_SIZE);
+    if (i < (u32)w->texture_count && i < TEX_MAX) g_texUse[i] = 1;
+}
+
+static void use_tex_id(const GameWorld *w, s32 id)
+{
+    if (id >= 1 && id <= w->texture_count && id <= TEX_MAX) g_texUse[id - 1] = 1;
+}
+
+static void use_mesh(const GameWorld *w, Mesh *m)
+{
+    LibMeshPartIter it;
+    for (void *g = m != NULL ? Lib_MeshPartIterBegin(&it, m) : NULL; g != NULL; g = Lib_MeshPartIterNext(&it))
+        use_tex_ptr(w, (uintptr_t)((void *const *)g)[1]);
+}
+
+static void use_mesh_id(const GameWorld *w, s32 id)
+{
+    if (id >= 1 && (u32)id <= table_count(w->meshes)) use_mesh(w, w->meshes[id - 1]);
+}
+
+/* A weapon's per-level ids (levels()): meshes, or textures. */
+static void use_levels(const GameWorld *w, const void *def, const void *arr, int mesh)
+{
+    const s32 *p = (const s32 *)field(def, arr);
+    for (int l = 0; p != NULL && l < WEAPON_LEVELS; l++) {
+        if (mesh) use_mesh_id(w, p[l]);
+        else use_tex_id(w, p[l]);
+    }
+}
+
+/* Marks in g_texUse what guest entity ent draws with: its meshes (the ids in its kind data once its start values
+ * are in), its HUD icon, its unit definition's and weapons' textures and the weapons' meshes, and every texture and
+ * mesh an effect definition points at (its weapons' and engine's effects, and whatever those start). */
+static void mark_used(s32 ent)
+{
+    static u8 ext[0x1000];
+    static const u16 k_meshes[] = {0x58, 0x5c, 0x60, 0x64, 0x68, 0x130};
+    const GameWorld *w = &g_guest;
+    const StartValues *sv = &k_starts[0]; /* PLAY_GUEST's */
+    const EntityDesc *d;
+    u32 at = 0, nm = table_count(w->meshes);
+    s32 def, wid[5];
+    int n = 0;
+    memset(g_texUse, 0, sizeof g_texUse);
+    if (ent < 1 || ent > w->entity_count) return;
+    d = w->entity_descs[ent - 1];
+    for (s32 i = 0; i < d->layer_count; i++) {
+        const EntityLayerDef *l = w->layer_defs[d->layer_ids[i] - 1];
+        if (at + l->data_size <= sizeof ext) Mem_Copy(ext + at, (const u8 *)l + l->data_offset, l->data_size);
+        at += l->data_size;
+    }
+    if (at > sizeof ext) at = sizeof ext;
+    for (u32 k = 0; k < sv->n; k++) {
+        if ((u32)sv->v[k].off + 4u > at) continue;
+        if (sv->v[k].is_float) *(f32 *)(ext + sv->v[k].off) = sv->v[k].f;
+        else *(s32 *)(ext + sv->v[k].off) = sv->v[k].i;
+    }
+    for (u32 k = 0; k < 6; k++) use_mesh_id(w, word_at(ext, at, k_meshes[k]));
+    use_tex_id(w, word_at(ext, at, 0x11c));
+    def = word_at(ext, at, 0x208);
+    if (def >= 1 && def <= w->unit_def_count) {
+        const UnitDef *u = w->unit_defs[def - 1];
+        u32 f = u->flags;
+        if (!(f & 0x1u) && field(u, u->slot_icons) != NULL) {
+            use_tex_id(w, (s32)u->slot_icons->frame_tex);
+            use_tex_id(w, (s32)u->slot_icons->frame_selected_tex);
+        }
+        if ((f & 0x2000u) && field(u, u->meters) != NULL) {
+            for (int k = 0; k < 5; k++) use_tex_id(w, ((const s32 *)u->meters)[k]);
+        }
+        if ((f & 0x4000u) && field(u, u->meters_alt) != NULL) {
+            for (int k = 0; k < 5; k++) use_tex_id(w, ((const s32 *)u->meters_alt)[k]);
+        }
+        if ((f & 0x1000u) && field(u, u->ptr_7c) != NULL) use_tex_id(w, *(const s32 *)field(u, u->ptr_7c));
+    }
+    wid[0] = word_at(ext, at, 0x23c);
+    for (u32 i = 0; i < 4; i++) wid[1 + i] = word_at(ext, at, 0x244u + 0x1cu * i);
+    for (int i = 0; i < 5; i++) {
+        const WeaponDef *wd;
+        u32 f;
+        if (wid[i] < 1 || wid[i] > w->weapon_def_count) continue;
+        wd = w->weapon_defs[wid[i] - 1];
+        f = wd->flags;
+        if (f & 0x2u) use_levels(w, wd, wd->mesh, 1);
+        if (f & 0x4000u) use_levels(w, wd, wd->icons, 0);
+        if (f & 0x8000u) use_levels(w, wd, wd->icons_alt, 0);
+        if (f & 0x20000u) use_levels(w, wd, wd->aim_icons, 0);
+    }
+    for (const u8 *p = (const u8 *)(((uintptr_t)g_fxLo + 3u) & ~(uintptr_t)3u); g_fxLo != NULL && p + 4 <= g_fxHi; p += 4) {
+        uintptr_t v = *(const u32 *)p;
+        if (v < (uintptr_t)g_guestBuf || v >= (uintptr_t)(g_guestBuf + sizeof g_guestBuf)) continue;
+        use_tex_ptr(w, v);
+        for (u32 m = 0; m < nm; m++) {
+            if ((uintptr_t)w->meshes[m] == v) {
+                use_mesh(w, w->meshes[m]);
+                break;
+            }
+        }
+    }
+    for (int i = 0; i < TEX_MAX; i++) n += g_texUse[i];
+    game_log_line("guest-scene: the boss copy needs %d of the guest's %d textures (effects table %u bytes)", n,
+                  (int)w->texture_count, (unsigned)(g_fxHi - g_fxLo));
+}
+
 /* A joined table: the arena's entries, then the guest's; returns what the world's table pointer becomes. */
 static void *join(Merged *m, void *const *arena, s32 na, void *const *guest, s32 ng)
 {
@@ -725,7 +862,7 @@ void GuestScene_BossSpawned(s32 id)
         boss->ext.b->value_148 = 0;
         boss->ext.unit->player_index_init = -1;
         Entity_HaltById(id);
-        g_bossUnit = id;
+        g_bossUnit = g_texLeft == 0 ? id : 0; /* short of textures it stays parked */
     } else if (!g_bossAuto) {
         g_bossPending = id;
     }
