@@ -11,9 +11,7 @@
 #include "game_log.h"
 #include "right_stick.h"
 
-/* The kit's switch (port/base, input_kbm.c; being added with contract 1.21.0). Declared here until the kit's
- * game-facing header (base.h) carries it. */
-void input_kbm_mouse_steer(int on);
+/* input_kbm_mouse_steer: the kit's switch (base.h, through platform.h; contract 1.21.0). */
 
 static int g_on = -1; /* -1: not asked yet */
 
