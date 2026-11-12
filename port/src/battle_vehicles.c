@@ -76,6 +76,18 @@ int BattleVehicles_Types(void)
     return g_override >= 0 ? g_override : g_menu;
 }
 
+/* --battle-vehicle-hints 0 (tests only; no setting, no menu): none of the select screen's and the cards' added text,
+ * so a replay compare against a build without them can show it is the only picture change. */
+int BattleVehicles_Hints(void)
+{
+    static int s_hints = -1;
+    if (s_hints < 0) {
+        const char *v = host_arg("--battle-vehicle-hints");
+        s_hints = v == NULL || atoi(v) != 0;
+    }
+    return s_hints;
+}
+
 int BattleVehicles_RowOf(s32 choice) { return choice < 18 ? 0 : choice < 24 ? 2 : 1; }
 int BattleVehicles_KindOf(s32 choice) { return choice < 18 ? 11 : choice < 24 ? 10 : 12; }
 s32 BattleVehicles_RowFirst(int row) { return k_rowFirst[row >= 0 && row < BV_ROWS ? row : 0]; }
@@ -228,6 +240,7 @@ void BattleVehicles_SelectAfter(void)
 void BattleVehicles_DrawSelect(void)
 {
     char line[40];
+    if (!BattleVehicles_Hints()) return;
     for (int p = 0; p < 4; p++) {
         const PlayerSetup *s = &g_playerSetups[p];
         int row;
@@ -271,6 +284,7 @@ void BattleVehicles_DrawCard(s32 player)
         s->choice = choice_step(s->choice, (pressed & DIR_PREV) != 0 ? -1 : 1);
     }
     if (s->value_14 != 0 || s->choice < 0 || s->choice >= CHOICES) return; /* confirmed: the card closes */
+    if (!BattleVehicles_Hints()) return;
     row = BattleVehicles_RowOf(s->choice);
     cx = (f32)vp->screen_x + (f32)vp->screen_w * 0.5f, top = (f32)vp->screen_y;
     Menu_DrawShadowText(BattleVehicles_RowName(row), 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_HIGHLIGHT, TEXTBOX_COLOR_SHADOW,

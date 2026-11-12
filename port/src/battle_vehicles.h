@@ -7,6 +7,7 @@
 
 #define BV_ROWS 3 /* the respawn card's rows, in the order drawn: planes, helicopters, ground */
 
+int BattleVehicles_Hints(void);           /* 0: --battle-vehicle-hints 0, the added select and card text not drawn */
 int BattleVehicles_Types(void);           /* 0 all, 1 planes (and helicopters), 2 ground: --battle-vehicle-types, else
                                            * the menu's (game.battle_vehicle_types) */
 int BattleVehicles_KindOf(s32 choice);    /* 10 ground, 11 plane, 12 helicopter (choices 18..23, 0..17, 24..26) */

@@ -2775,8 +2775,9 @@ void BattleAi_DrawPlayerCard(s32 player)
              BattleVehicles_RowCount(row) + boss_row);
     Menu_DrawShadowText(line, 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_DEFAULT, TEXTBOX_COLOR_SHADOW, 0, 0.45f, cx,
                         top + 34.0f, 0.99899995f);
-    Menu_DrawShadowText(BattleVehicles_UpDownHint(), 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_DEFAULT, TEXTBOX_COLOR_SHADOW,
-                        0, 0.4f, cx, top + 54.0f, 0.99899995f);
+    if (BattleVehicles_Hints())
+        Menu_DrawShadowText(BattleVehicles_UpDownHint(), 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_DEFAULT,
+                            TEXTBOX_COLOR_SHADOW, 0, 0.4f, cx, top + 54.0f, 0.99899995f);
 }
 
 /* Each boss but the view's own: its name over it, where the view sees it (projected as Hud_DrawPlayerMarkers does). */
