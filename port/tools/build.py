@@ -14,8 +14,19 @@ import sys
 PORT = pathlib.Path(__file__).resolve().parents[1]
 
 
+def marker_kit():
+    """Phangrade layout: the first folder above this file holding both Base and Integrations has Tools/DecompPipeline."""
+    for d in PORT.parents:
+        if (d / "Base").is_dir() and (d / "Integrations").is_dir():
+            return d / "Tools" / "DecompPipeline"
+    return None
+
+
 def kit_build():
     near = [PORT.parent.parent / "DecompPipeline", PORT.parent.parent.parent / "DecompPipeline"]
+    marker = marker_kit()
+    if marker:
+        near.insert(0, marker)
     if os.environ.get("DECOMP_PIPELINE"):
         near.insert(0, pathlib.Path(os.environ["DECOMP_PIPELINE"]))
     for d in near:
