@@ -7,6 +7,7 @@
 int BattleAi_Count(void);              /* computer opponents: --battle-bots N, else the menu's (game.battle_bots); 0 = off */
 void BattleAi_StepPhysics(f32 step);   /* wraps World_StepPhysics (8c03767e): the bots drive, then the game steps */
 s32 BattleAi_WaitChoice(u32 flags, s32 count, s32 *cursor); /* wraps Menu_WaitChoice (8c0234da): the fifth row */
+void BattleAi_DrawActorPrompt(s32 show_text, f32 rate); /* wraps Menu_DrawActorPrompt (8c02aa20): Ok/Back moved */
 void BattleAi_DrawMatchSetup(void);          /* wraps Menu_DrawMatchSetup (8c02d368): draws it */
 /* With a human in every slot the bots get vehicles of their own: copies of the arena's units, added past its own
  * entities by World_SpawnEntities' wrapper (coop.c). CopySources picks their descriptions (0: none), CopiesSpawned

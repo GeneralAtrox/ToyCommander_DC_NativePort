@@ -2523,14 +2523,17 @@ s32 BattleAi_FrontEndCommand(s32 cmd)
  * Seven rows at the game's 60 would end below the 480-line screen, so with Vehicle types every row is ROW_PITCH (50)
  * apart, from the first row's place to the old sixth's (buttons 90..390, selectors 133..433, all right-aligned to 600):
  * the game's four buttons and labels (and their slide-ins) move up, and its four selectors are drawn here at the same
- * pitch (match_setup_selectors: Menu_DrawMatchSetup with the pitch as a parameter). The game's Ok and Back icons (bottom
- * right, y about 393..437) would lie under the sixth and seventh values, so they move left along the bottom, to the clear
- * place between the seventh row's label and the sixth row's value (place_icons).
+ * pitch (match_setup_selectors: Menu_DrawMatchSetup with the pitch as a parameter), each value 6 higher than the game's
+ * so it sits between its own label's foot and the next label's top. The Ok and Back prompt (the menu's two figures and
+ * their words, Menu_DrawActorPrompt: x about 474..591, y 393..437) would lie under the sixth and seventh values, so on
+ * this screen it moves left along the bottom and up above the seventh value, into the clear place between the seventh
+ * row's label and the sixth row's value (BattleAi_DrawActorPrompt).
  * --battle-vehicle-ui 0 (tests only) keeps live's screen: six rows 60 apart, the game's selectors, the icons in place. */
 #define ROW_PITCH_GAME 60.0f
 #define ROW_PITCH 50.0f
 #define SEL_X 600.0f
-#define SEL_Y0 133.0f
+#define SEL_Y0 133.0f       /* the game's first selector */
+#define SEL_Y0_SEVEN 127.0f /* with seven rows: each value between its label's foot and the next label's top */
 #define SEL_SCALE 0.7f
 static OverlayText g_rowText, g_rowText2, g_rowText3;
 static int g_menuShown, g_menuShownSet; /* the row's value: the saved choice, at most the room beside the humans */
@@ -2540,7 +2543,8 @@ static int g_setupRows;                     /* 7 with Vehicle types, 6 as live; 
 static f32 g_pitch = ROW_PITCH_GAME;
 static unsigned char g_animMoved[OVERLAY_ANIM_MAX];
 static const char *g_streakValues[2];
-static int g_iconsPending; /* the icons not yet moved: the screen adds them after its first wait */
+static int g_iconsLogged; /* the Ok/Back move logged for this screen entry */
+static f32 g_selY0 = 133.0f; /* the selectors' first y: the game's 133, or 127 with seven rows (between the labels) */
 
 static s32 copy_anim(s32 a, f32 dy)
 {
@@ -2604,74 +2608,6 @@ static void streak_values_set(void)
     g_streakValues[1] = g_textStrings[418] != NULL ? g_textStrings[418] : "On";
 }
 
-/* The game's Ok and Back icons: the images and texts at the bottom right. */
-static int is_icon(f32 x, f32 y) { return x >= 400.0f && y >= 360.0f && y <= 470.0f; }
-
-/* The icons moved left along the bottom: their right edge 12 left of the sixth row's value, their left edge at least 12
- * right of the seventh row's label and button, and their bottom above the seventh row's value. If the gap is too narrow
- * they go as far right as the label allows (logged). */
-static void place_icons(void)
-{
-    f32 x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f, dx, dy, lo, hi, top7 = SEL_Y0 + 6.0f * ROW_PITCH;
-    int n = 0;
-    for (s32 i = 0; i < g_overlayImageCount; i++) {
-        const OverlayImage *im = &g_overlayImages[i];
-        if (!is_icon(im->x, im->y)) continue;
-        if (im->x < x0) x0 = im->x;
-        if (im->x + im->width * im->scale > x1) x1 = im->x + im->width * im->scale;
-        if (im->y < y0) y0 = im->y;
-        if (im->y + im->height * im->scale > y1) y1 = im->y + im->height * im->scale;
-        n++;
-    }
-    for (s32 i = 0; i < g_overlayTextCount; i++) {
-        const OverlayText *t = &g_overlayTexts[i];
-        if (t->text_id < 0 || !is_icon(t->x, t->y)) continue;
-        if (t->x < x0) x0 = t->x;
-        if (t->x + text_width(g_textStrings[t->text_id], t->param_b) > x1) x1 = t->x + text_width(g_textStrings[t->text_id], t->param_b);
-        n++;
-    }
-    if (n == 0) return;
-    g_iconsPending = 0;
-    streak_values_set();
-    hi = selector_left(g_streakValues, 2) - 12.0f;
-    lo = g_overlayButtons[6].x + g_overlayButtons[6].width * g_overlayButtons[6].scale + 12.0f;
-    if (g_rowText3On && g_rowText3.x + text_width(BattleVehicles_MenuLabel(), g_rowText3.param_b) + 12.0f > lo)
-        lo = g_rowText3.x + text_width(BattleVehicles_MenuLabel(), g_rowText3.param_b) + 12.0f;
-    dx = (hi - (x1 - x0) >= lo ? hi - (x1 - x0) : lo) - x0;
-    dy = y1 > top7 - 3.0f ? top7 - 3.0f - y1 : 0.0f;
-    for (s32 i = 0; i < g_overlayImageCount; i++) {
-        OverlayImage *im = &g_overlayImages[i];
-        if (!is_icon(im->x, im->y)) continue;
-        im->x += dx, im->y += dy;
-        move_anim(im->anim, dx, dy);
-    }
-    for (s32 i = 0; i < g_overlayTextCount; i++) {
-        OverlayText *t = &g_overlayTexts[i];
-        if (t->text_id < 0 || !is_icon(t->x, t->y)) continue;
-        t->x += dx, t->y += dy;
-        move_anim(t->anim, dx, dy);
-    }
-    game_log_line("battle-ai: setup icons: %d parts x %.0f..%.0f y %.0f..%.0f moved %.0f, %.0f (clear %.0f..%.0f%s)", n, x0, x1,
-                  y0, y1, dx, dy, lo, hi, hi - lo >= x1 - x0 ? "" : ": too narrow, past the sixth value");
-}
-
-/* The screen's images and texts in the game log (once per screen entry and once on its first drawn frame). */
-static void dump_overlay(const char *when)
-{
-    for (s32 i = 0; i < g_overlayImageCount; i++) {
-        const OverlayImage *im = &g_overlayImages[i];
-        const OverlayAnim *a = im->anim >= 0 && im->anim < OVERLAY_ANIM_MAX ? &g_overlayAnims[im->anim] : NULL;
-        game_log_line("battle-ai: setup %s image %d at %.0f,%.0f size %.0fx%.0f scale %.2f anim %d (%.0f,%.0f from %.0f,%.0f)", when,
-                      (int)i, im->x, im->y, im->width, im->height, im->scale, (int)im->anim, a ? a->x : 0.0f, a ? a->y : 0.0f,
-                      a ? a->start_x : 0.0f, a ? a->start_y : 0.0f);
-    }
-    for (s32 i = 0; i < g_overlayTextCount; i++) {
-        const OverlayText *t = &g_overlayTexts[i];
-        game_log_line("battle-ai: setup %s text %d id %d at %.0f,%.0f scale %.2f flags %u anim %d", when, (int)i, (int)t->text_id,
-                      t->x, t->y, t->param_b, (unsigned)t->flags, (int)t->anim);
-    }
-}
-
 static int near2(f32 a, f32 b) { return a - b < 2.0f && b - a < 2.0f; }
 
 static void add_row(void)
@@ -2679,14 +2615,14 @@ static void add_row(void)
     OverlayText *label[4] = {NULL, NULL, NULL, NULL};
     memset(g_animMoved, 0, sizeof g_animMoved);
     if (!BattleVehicles_Ui()) { /* live's screen */
-        g_pitch = ROW_PITCH_GAME;
+        g_pitch = ROW_PITCH_GAME, g_selY0 = SEL_Y0;
         g_rowTextOn = copy_row(4, ROW_PITCH_GAME, &g_rowText);
         g_rowText2On = copy_row(5, 2.0f * ROW_PITCH_GAME, &g_rowText2);
         g_rowText3On = 0;
         g_overlayButtonCount = g_setupRows = 6;
         return;
     }
-    g_pitch = ROW_PITCH;
+    g_pitch = ROW_PITCH, g_selY0 = SEL_Y0_SEVEN;
     for (s32 i = 0; i < g_overlayTextCount; i++) /* the four labels: text 420's column, 60 apart */
         if (g_overlayTexts[i].text_id == 420) label[3] = &g_overlayTexts[i];
     for (s32 i = 0; label[3] != NULL && i < g_overlayTextCount; i++) {
@@ -2707,8 +2643,7 @@ static void add_row(void)
     g_rowText2On = copy_row(5, 2.0f * ROW_PITCH, &g_rowText2);
     g_rowText3On = copy_row(6, 3.0f * ROW_PITCH, &g_rowText3);
     g_overlayButtonCount = g_setupRows = 7;
-    dump_overlay("entry");
-    g_iconsPending = 1;
+    g_iconsLogged = 0;
     game_log_line("battle-ai: setup rows 7, %.0f apart (labels found %d%d%d%d)", ROW_PITCH, label[0] != NULL,
                   label[1] != NULL, label[2] != NULL, label[3] != NULL);
 }
@@ -2735,11 +2670,11 @@ static void match_setup_selectors(f32 pitch)
         index++;
     }
     count = index - 1;
-    Menu_DrawOptionSelector(&g_matchLevelChoice, count, labels, 0, SEL_X, SEL_Y0, SEL_SCALE);
+    Menu_DrawOptionSelector(&g_matchLevelChoice, count, labels, 0, SEL_X, g_selY0, SEL_SCALE);
     labels[0] = g_textStrings[414], labels[1] = g_textStrings[415], labels[2] = g_textStrings[416];
-    Menu_DrawOptionSelector(&g_teamGame, 3, labels, 1, SEL_X, SEL_Y0 + pitch, SEL_SCALE);
+    Menu_DrawOptionSelector(&g_teamGame, 3, labels, 1, SEL_X, g_selY0 + pitch, SEL_SCALE);
     labels[0] = g_textStrings[419], labels[1] = g_textStrings[418];
-    Menu_DrawOptionSelector(&g_matchOptionChoice, 2, labels, 2, SEL_X, SEL_Y0 + 2.0f * pitch, SEL_SCALE);
+    Menu_DrawOptionSelector(&g_matchOptionChoice, 2, labels, 2, SEL_X, g_selY0 + 2.0f * pitch, SEL_SCALE);
     snprintf(text[0], sizeof text[0], "   ---   ");
     if (g_teamGame == 1) {
         for (index = 1; index < 5; index++) snprintf(text[index], sizeof text[index], g_strIntFmt, 30 * index);
@@ -2750,7 +2685,7 @@ static void match_setup_selectors(f32 pitch)
         for (value = 40; index <= 21; index++, value += 10) snprintf(text[index], sizeof text[index], g_strIntFmt, value);
     }
     for (index = 0; index < 22; index++) labels[index] = text[index];
-    Menu_DrawOptionSelector(&g_matchLimitChoice, 22, labels, 3, SEL_X, SEL_Y0 + 3.0f * pitch, SEL_SCALE);
+    Menu_DrawOptionSelector(&g_matchLimitChoice, 22, labels, 3, SEL_X, g_selY0 + 3.0f * pitch, SEL_SCALE);
 }
 
 /* An added row's label, sliding in as the fourth row's does. */
@@ -2773,7 +2708,7 @@ static void draw_streak_row(void)
     if (g_streakShown != g_streakShownSet) g_streakMenu = g_streakShown != 0; /* left or right since the last draw */
     g_streakShown = g_streakShownSet = g_streakMenu;
     streak_values_set();
-    Menu_DrawOptionSelector(&g_streakShown, 2, g_streakValues, 5, SEL_X, SEL_Y0 + 5.0f * g_pitch, SEL_SCALE);
+    Menu_DrawOptionSelector(&g_streakShown, 2, g_streakValues, 5, SEL_X, g_selY0 + 5.0f * g_pitch, SEL_SCALE);
     if (g_streakShown != g_streakShownSet) g_streakMenu = g_streakShown != 0, g_streakShownSet = g_streakShown;
     if (g_streakMenu != g_streakSaved) {
         g_streakSaved = g_streakMenu;
@@ -2786,7 +2721,7 @@ static void draw_streak_row(void)
 static void draw_types_row(void)
 {
     draw_label(&g_rowText3, g_rowText3On, BattleVehicles_MenuLabel());
-    BattleVehicles_MenuRow(6, SEL_X, SEL_Y0 + 6.0f * g_pitch);
+    BattleVehicles_MenuRow(6, SEL_X, g_selY0 + 6.0f * g_pitch);
 }
 
 void BattleAi_DrawMatchSetup(void)
@@ -2803,10 +2738,6 @@ void BattleAi_DrawMatchSetup(void)
     const char *k_note = k_slow[g_language >= 0 && g_language < 4 ? g_language : 0];
     const char *labels[BOT_MAX + 1];
     int room, seven = g_setupRows == 7 && g_overlayButtonCount == 7;
-    if (seven && g_iconsPending) {
-        if (g_iconsPending++ == 1) dump_overlay("frame");
-        place_icons();
-    }
     if (seven) match_setup_selectors(g_pitch);
     else Menu_DrawMatchSetup();
     if (g_setupRows == 0 || g_overlayButtonCount != g_setupRows) return;
@@ -2828,7 +2759,7 @@ void BattleAi_DrawMatchSetup(void)
     }
     for (int i = 0; i <= BOT_MAX; i++) labels[i] = k_values[i];
     if (g_textStrings[419] != NULL) labels[0] = g_textStrings[419]; /* the game's own "Off" (Active Environment's) */
-    Menu_DrawOptionSelector(&g_menuShown, room + 1, labels, 4, SEL_X, SEL_Y0 + 4.0f * g_pitch, SEL_SCALE);
+    Menu_DrawOptionSelector(&g_menuShown, room + 1, labels, 4, SEL_X, g_selY0 + 4.0f * g_pitch, SEL_SCALE);
     if (g_menuShown != g_menuShownSet) g_menuBots = clamp_bots(g_menuShown), g_menuShownSet = g_menuShown;
     if (g_menuBots != g_menuSaved) {
         g_menuSaved = g_menuBots;
@@ -2839,6 +2770,66 @@ void BattleAi_DrawMatchSetup(void)
     draw_streak_row();
     if (seven) draw_types_row();
 }
+
+/* The Ok and Back prompt's move on the seven-row screen: right of the seventh row's button and label, left of the sixth
+ * row's value, its foot above the seventh row's value (the game's prompt: "Ok" right-aligned at 495, "Back" from 552,
+ * both at 420, the figures 393..437). If the gap is too narrow it goes as far right as the label allows (logged). */
+#define PROMPT_FOOT 437.0f
+static void prompt_offset(f32 *dx, f32 *dy, f32 *lo, f32 *hi, f32 *x0, f32 *x1)
+{
+    const char *back = (g_menuFlags & 0x40000100u) != 0 ? g_textStrings[505] : g_textStrings[3];
+    f32 top7 = g_selY0 + 6.0f * g_pitch, r;
+    *x0 = 495.0f - text_width(g_textStrings[4], 0.5f);
+    *x1 = 552.0f + text_width(back, 0.5f);
+    streak_values_set();
+    *hi = selector_left(g_streakValues, 2) - 12.0f;
+    *lo = g_overlayButtons[6].x + g_overlayButtons[6].width * g_overlayButtons[6].scale + 12.0f;
+    r = g_rowText3On ? g_rowText3.x + text_width(BattleVehicles_MenuLabel(), g_rowText3.param_b) + 12.0f : 0.0f;
+    if (r > *lo) *lo = r;
+    *dx = (*hi - (*x1 - *x0) >= *lo ? *hi - (*x1 - *x0) : *lo) - *x0;
+    *dy = PROMPT_FOOT > top7 - 3.0f ? top7 - 3.0f - PROMPT_FOOT : 0.0f;
+}
+
+/* Wraps Menu_DrawActorPrompt (8c02aa20). On the seven-row match setup screen the figures are drawn with the menu's
+ * figure position moved and their words drawn here, moved alike (the game draws them at fixed places); everywhere
+ * else, and with --battle-vehicle-ui 0, the game's own. */
+void BattleAi_DrawActorPrompt(s32 show_text, f32 rate)
+{
+    u8 *cursor = (u8 *)&g_overlayButtonCursor;
+    u32 flags = g_menuFlags;
+    int show_b, show_a;
+    f32 dx, dy, lo, hi, x0, x1;
+    s32 ox = g_menuActors.x, oy = g_menuActors.y;
+    if (show_text == 0 || g_setupRows != 7 || g_overlayButtonCount != 7 || (flags & MENU_FLAG_MATCH_SETUP) == 0) {
+        Menu_DrawActorPrompt(show_text, rate);
+        return;
+    }
+    prompt_offset(&dx, &dy, &lo, &hi, &x0, &x1);
+    /* as Menu_DrawActorPrompt decides them, before it clears the cursor words */
+    show_b = g_menuActors.body_b != NULL && *(s32 *)(cursor + 0x10) == 0;
+    show_a = g_menuActors.body_b != NULL && g_menuActors.body_a != NULL && *(s32 *)(cursor + 0x0c) == 0 &&
+             (*(s32 *)(cursor + 0x10) != 0 || (flags & 0x10000u) != 0 || (flags & 0x102400u) == 0);
+    g_menuActors.x = ox + (s32)dx, g_menuActors.y = oy + (s32)dy;
+    Menu_DrawActorPrompt(0, rate);
+    g_menuActors.x = ox, g_menuActors.y = oy;
+    if (show_b) {
+        if ((flags & 0x40000100u) != 0)
+            Menu_DrawShadowText(g_textStrings[505], 0, 0u, TEXTBOX_COLOR_DEFAULT, TEXTBOX_COLOR_SHADOW, 1, 0.5f, 552.0f + dx,
+                                420.0f + dy, 0.99009997f);
+        else
+            Menu_DrawShadowText(g_textStrings[3], 0, 0u, TEXTBOX_COLOR_DEFAULT, TEXTBOX_COLOR_SHADOW, 1, 0.5f, 552.0f + dx,
+                                420.0f + dy, 0.099999994f);
+    }
+    if (show_a)
+        Menu_DrawShadowText(g_textStrings[4], 0, 4u, TEXTBOX_COLOR_DEFAULT, TEXTBOX_COLOR_SHADOW, 1, 0.5f, 495.0f + dx, 420.0f + dy,
+                            0.99009997f);
+    if (!g_iconsLogged) {
+        g_iconsLogged = 1;
+        game_log_line("battle-ai: setup Ok/Back x %.0f..%.0f moved by %.0f, %.0f (clear %.0f..%.0f%s)", x0, x1, dx, dy, lo, hi,
+                      hi - lo >= x1 - x0 ? "" : ": too narrow, as far right as the label allows");
+    }
+}
+
 
 /* ---- Boss streaks on screen: the respawn card's boss entry, the HUD's pips and the bosses' names ---- */
 

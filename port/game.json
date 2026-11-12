@@ -38,7 +38,7 @@
            "8c0431de": "BattleNav_ScriptsStartAll",
            "8c03767e": "BattleAi_StepPhysics",
            "8c045faa": "GameFix_ProjectileZones", "8c04472a": "GameFix_GridUpdate",
-           "8c0234da": "BattleAi_WaitChoice", "8c02d368": "BattleAi_DrawMatchSetup",
+           "8c0234da": "BattleAi_WaitChoice", "8c02d368": "BattleAi_DrawMatchSetup", "8c02aa20": "BattleAi_DrawActorPrompt",
            "8c02f48c": "BattleAi_DrawPlayerCard", "8c028bf8": "BattleAi_DrawTimeOrScore",
     "8c0253f8": "BattleAi_FrontEndCommand", "8c041c08": "GuestScene_FreeScene", "8c040e98": "GuestScene_TextureGet", "8c05d42c": "GuestScene_MeshNodeDraw"},
   "hardware": {
