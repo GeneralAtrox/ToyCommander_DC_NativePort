@@ -2540,6 +2540,7 @@ static int g_setupRows;                     /* 7 with Vehicle types, 6 as live; 
 static f32 g_pitch = ROW_PITCH_GAME;
 static unsigned char g_animMoved[OVERLAY_ANIM_MAX];
 static const char *g_streakValues[2];
+static int g_iconsPending; /* the icons not yet moved: the screen adds them after its first wait */
 
 static s32 copy_anim(s32 a, f32 dy)
 {
@@ -2629,10 +2630,8 @@ static void place_icons(void)
         if (t->x + text_width(g_textStrings[t->text_id], t->param_b) > x1) x1 = t->x + text_width(g_textStrings[t->text_id], t->param_b);
         n++;
     }
-    if (n == 0) {
-        game_log_line("battle-ai: setup icons: none at the bottom right");
-        return;
-    }
+    if (n == 0) return;
+    g_iconsPending = 0;
     streak_values_set();
     hi = selector_left(g_streakValues, 2) - 12.0f;
     lo = g_overlayButtons[6].x + g_overlayButtons[6].width * g_overlayButtons[6].scale + 12.0f;
@@ -2654,6 +2653,23 @@ static void place_icons(void)
     }
     game_log_line("battle-ai: setup icons: %d parts x %.0f..%.0f y %.0f..%.0f moved %.0f, %.0f (clear %.0f..%.0f%s)", n, x0, x1,
                   y0, y1, dx, dy, lo, hi, hi - lo >= x1 - x0 ? "" : ": too narrow, past the sixth value");
+}
+
+/* The screen's images and texts in the game log (once per screen entry and once on its first drawn frame). */
+static void dump_overlay(const char *when)
+{
+    for (s32 i = 0; i < g_overlayImageCount; i++) {
+        const OverlayImage *im = &g_overlayImages[i];
+        const OverlayAnim *a = im->anim >= 0 && im->anim < OVERLAY_ANIM_MAX ? &g_overlayAnims[im->anim] : NULL;
+        game_log_line("battle-ai: setup %s image %d at %.0f,%.0f size %.0fx%.0f scale %.2f anim %d (%.0f,%.0f from %.0f,%.0f)", when,
+                      (int)i, im->x, im->y, im->width, im->height, im->scale, (int)im->anim, a ? a->x : 0.0f, a ? a->y : 0.0f,
+                      a ? a->start_x : 0.0f, a ? a->start_y : 0.0f);
+    }
+    for (s32 i = 0; i < g_overlayTextCount; i++) {
+        const OverlayText *t = &g_overlayTexts[i];
+        game_log_line("battle-ai: setup %s text %d id %d at %.0f,%.0f scale %.2f flags %u anim %d", when, (int)i, (int)t->text_id,
+                      t->x, t->y, t->param_b, (unsigned)t->flags, (int)t->anim);
+    }
 }
 
 static int near2(f32 a, f32 b) { return a - b < 2.0f && b - a < 2.0f; }
@@ -2691,9 +2707,10 @@ static void add_row(void)
     g_rowText2On = copy_row(5, 2.0f * ROW_PITCH, &g_rowText2);
     g_rowText3On = copy_row(6, 3.0f * ROW_PITCH, &g_rowText3);
     g_overlayButtonCount = g_setupRows = 7;
+    dump_overlay("entry");
+    g_iconsPending = 1;
     game_log_line("battle-ai: setup rows 7, %.0f apart (labels found %d%d%d%d)", ROW_PITCH, label[0] != NULL,
                   label[1] != NULL, label[2] != NULL, label[3] != NULL);
-    place_icons();
 }
 
 s32 BattleAi_WaitChoice(u32 flags, s32 count, s32 *cursor)
@@ -2786,6 +2803,10 @@ void BattleAi_DrawMatchSetup(void)
     const char *k_note = k_slow[g_language >= 0 && g_language < 4 ? g_language : 0];
     const char *labels[BOT_MAX + 1];
     int room, seven = g_setupRows == 7 && g_overlayButtonCount == 7;
+    if (seven && g_iconsPending) {
+        if (g_iconsPending++ == 1) dump_overlay("frame");
+        place_icons();
+    }
     if (seven) match_setup_selectors(g_pitch);
     else Menu_DrawMatchSetup();
     if (g_setupRows == 0 || g_overlayButtonCount != g_setupRows) return;
