@@ -2526,8 +2526,8 @@ s32 BattleAi_FrontEndCommand(s32 cmd)
  * pitch (match_setup_selectors: Menu_DrawMatchSetup with the pitch as a parameter), each value 6 higher than the game's
  * so it sits between its own label's foot and the next label's top. The Ok and Back prompt (the menu's two figures and
  * their words, Menu_DrawActorPrompt: x about 474..591, y 393..437) would lie under the sixth and seventh values, so on
- * this screen it moves left along the bottom and up above the seventh value, into the clear place between the seventh
- * row's label and the sixth row's value (BattleAi_DrawActorPrompt).
+ * this screen it moves to the top-left corner, the band above the title's rule (y 52) that nothing else uses, where no
+ * row's label or value can reach it in any language (BattleAi_DrawActorPrompt).
  * --battle-vehicle-ui 0 (tests only) keeps live's screen: six rows 60 apart, the game's selectors, the icons in place. */
 #define ROW_PITCH_GAME 60.0f
 #define ROW_PITCH 50.0f
@@ -2589,17 +2589,6 @@ static f32 text_width(const char *text, f32 scale)
     if (text == NULL) return 0.0f;
     Font_Select(g_overlayFont, scale, 0.0f, 0.0f);
     return Font_GetTextWidth(text);
-}
-
-/* A selector's left edge (its left arrow's) for these values, as Menu_DrawOptionSelector lays it out at SEL_X. */
-static f32 selector_left(const char *const *values, int n)
-{
-    f32 w = 0.0f;
-    for (int i = 0; i < n; i++) {
-        f32 t = text_width(values[i], SEL_SCALE);
-        if (t > w) w = t;
-    }
-    return SEL_X - SEL_SCALE * 32.0f - SEL_SCALE * 20.0f - w - SEL_SCALE * 32.0f;
 }
 
 static void streak_values_set(void)
@@ -2733,7 +2722,7 @@ void BattleAi_DrawMatchSetup(void)
                                                        "13", "14", "15"};
     /* shown under the row while a count above CLASSIC_MAX is chosen: those run below the 150 fps target */
     static const char *const k_slow[4] = {"Above 4: below the 144 fps target", "Plus de 4 : sous l'objectif de 144 i/s",
-                                          "Mehr als 4: unter dem Ziel von 144 fps", "Mas de 4: por debajo del objetivo de 144 fps"};
+                                          "Mehr als 4: unter dem Ziel von 144 fps", "M\xE1s de 4: por debajo del objetivo de 144 fps"};
     const char *k_label = k_labels[g_language >= 0 && g_language < 4 ? g_language : 0];
     const char *k_note = k_slow[g_language >= 0 && g_language < 4 ? g_language : 0];
     const char *labels[BOT_MAX + 1];
@@ -2771,23 +2760,19 @@ void BattleAi_DrawMatchSetup(void)
     if (seven) draw_types_row();
 }
 
-/* The Ok and Back prompt's move on the seven-row screen: right of the seventh row's button and label, left of the sixth
- * row's value, its foot above the seventh row's value (the game's prompt: "Ok" right-aligned at 495, "Back" from 552,
- * both at 420, the figures 393..437). If the gap is too narrow it goes as far right as the label allows (logged). */
-#define PROMPT_FOOT 437.0f
-static void prompt_offset(f32 *dx, f32 *dy, f32 *lo, f32 *hi, f32 *x0, f32 *x1)
+/* The Ok and Back prompt's move on the seven-row screen: to the top-left corner, above the title's rule (y 52 to 54)
+ * and left of the title, a band no row's label or value reaches whatever the language. The game's prompt ("Ok"
+ * right-aligned at 495, "Back" from 552, both at 420; the figures' ink y 394..437) moves so that its left edge is at
+ * PROMPT_LEFT and its ink at y 4..47. */
+#define PROMPT_LEFT 20.0f
+#define PROMPT_DY (-390.0f)
+static void prompt_offset(f32 *dx, f32 *dy, f32 *x0, f32 *x1)
 {
     const char *back = (g_menuFlags & 0x40000100u) != 0 ? g_textStrings[505] : g_textStrings[3];
-    f32 top7 = g_selY0 + 6.0f * g_pitch, r;
     *x0 = 495.0f - text_width(g_textStrings[4], 0.5f);
     *x1 = 552.0f + text_width(back, 0.5f);
-    streak_values_set();
-    *hi = selector_left(g_streakValues, 2) - 12.0f;
-    *lo = g_overlayButtons[6].x + g_overlayButtons[6].width * g_overlayButtons[6].scale + 12.0f;
-    r = g_rowText3On ? g_rowText3.x + text_width(BattleVehicles_MenuLabel(), g_rowText3.param_b) + 12.0f : 0.0f;
-    if (r > *lo) *lo = r;
-    *dx = (*hi - (*x1 - *x0) >= *lo ? *hi - (*x1 - *x0) : *lo) - *x0;
-    *dy = PROMPT_FOOT > top7 - 3.0f ? top7 - 3.0f - PROMPT_FOOT : 0.0f;
+    *dx = PROMPT_LEFT - *x0;
+    *dy = PROMPT_DY;
 }
 
 /* Wraps Menu_DrawActorPrompt (8c02aa20). On the seven-row match setup screen the figures are drawn with the menu's
@@ -2798,13 +2783,13 @@ void BattleAi_DrawActorPrompt(s32 show_text, f32 rate)
     u8 *cursor = (u8 *)&g_overlayButtonCursor;
     u32 flags = g_menuFlags;
     int show_b, show_a;
-    f32 dx, dy, lo, hi, x0, x1;
+    f32 dx, dy, x0, x1;
     s32 ox = g_menuActors.x, oy = g_menuActors.y;
     if (show_text == 0 || g_setupRows != 7 || g_overlayButtonCount != 7 || (flags & MENU_FLAG_MATCH_SETUP) == 0) {
         Menu_DrawActorPrompt(show_text, rate);
         return;
     }
-    prompt_offset(&dx, &dy, &lo, &hi, &x0, &x1);
+    prompt_offset(&dx, &dy, &x0, &x1);
     /* as Menu_DrawActorPrompt decides them, before it clears the cursor words */
     show_b = g_menuActors.body_b != NULL && *(s32 *)(cursor + 0x10) == 0;
     show_a = g_menuActors.body_b != NULL && g_menuActors.body_a != NULL && *(s32 *)(cursor + 0x0c) == 0 &&
@@ -2825,8 +2810,8 @@ void BattleAi_DrawActorPrompt(s32 show_text, f32 rate)
                             0.99009997f);
     if (!g_iconsLogged) {
         g_iconsLogged = 1;
-        game_log_line("battle-ai: setup Ok/Back x %.0f..%.0f moved by %.0f, %.0f (clear %.0f..%.0f%s)", x0, x1, dx, dy, lo, hi,
-                      hi - lo >= x1 - x0 ? "" : ": too narrow, as far right as the label allows");
+        game_log_line("battle-ai: setup Ok/Back x %.0f..%.0f moved by %.0f, %.0f (top left, above the title's rule)", x0, x1,
+                      dx, dy);
     }
 }
 
