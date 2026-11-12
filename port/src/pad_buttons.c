@@ -14,6 +14,7 @@
 #include "platform.h"
 #include "game_log.h"
 #include "pad_buttons.h"
+#include "right_stick.h"
 
 #define ACTIONS 11u
 #define ROWS 10u
@@ -142,6 +143,9 @@ u32 PadButtons_InputMapUpdate(InputMap *map)
         if (map == &g_playerInputMaps[i]) {
             player = i;
         }
+    }
+    if (player == 0) {
+        MouseSteer_Frame(); /* mouse_steer.c: the kit's mouse steering on or off for this frame */
     }
     before = map->held;
     held = InputMap_Update(map);

@@ -1,6 +1,6 @@
 {
   "name": "Toy Commander",
-  "contract": "1.20.0",
+  "contract": "1.21.0",
   "decomp": "../decomp",
   "entry": {"name": "Game_Main", "addr": "8c02796a"},
   "image_base": "8c010000",
@@ -14,7 +14,7 @@
   "sources": ["src/hw.c", "src/display_hw.c", "src/frame_interp.c", "src/frame_blend.c", "src/frame_blend_math.c",
               "src/widescreen.c", "src/scene_start.c", "src/guest_scene.c", "src/movie_copy.c", "src/movie_native.c",
               "src/coop.c", "src/right_stick.c", "src/pad_buttons.c", "src/battle_nav.c", "src/battle_ai.c",
-              "src/game_fixes.c"],
+              "src/game_fixes.c", "src/battle_vehicles.c", "src/mouse_steer.c"],
   "wrap": {"8c01937c": "FrameInterp_DrawViewports", "8c04c230": "MovieNative_DrawFrame", "8c04c6f8": "MovieNative_Play", "8c03ec88": "FrameBlend_UpdateCamera",
            "8c027dba": "FrameInterp_UseShared",
            "8c060f04": "Widescreen_ApplyProjection",

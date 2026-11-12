@@ -76,8 +76,9 @@
  *   - a bot always takes it. A human's respawn is the game's own card (Hud_DrawPlayerCard, 8c02f48c, wrapped), which
  *     with the streaks on has categories (vehicle select, the design's step 5): the game's one list of 27 (choices
  *     0..17 planes, 18..23 ground vehicles, 24..26 helicopters) is three rows, Planes, Helicopters, Ground, the row's
- *     name drawn at the card's top. Left and right (the card's own bits, 0x1100 and 0x2200) move within the row and
- *     wrap; up and down (0x0440 and 0x0880, the bits the game's vertical menus read) move to the previous or next row's
+ *     name drawn at the card's top. Left and right (the card's own bits, 0x1100 and 0x2200) move along the row and on
+ *     into the next or previous one (2026-11-12; they wrapped inside the row before); up and down (0x0440 and 0x0880,
+ *     the bits the game's vertical menus read) move to the previous or next row's
  *     first entry. An offered boss is the first entry of the row of the vehicle it raises (the card's choice when the
  *     player died) and opens with focus; it shows that vehicle. Choosing the boss takes it, choosing a vehicle
  *     declines it. The game's card only draws and confirms: its own left and right are hidden from it. The card is
@@ -110,6 +111,7 @@
 #include "battle_nav.h"
 #include "battle_ai.h"
 #include "game_fixes.h"
+#include "battle_vehicles.h"
 void GuestScene_DumpTick(void);
 s32 GuestScene_BossUnit(void); /* guest_scene.c: the parked boss copy's entity id in this arena, or 0 */
 
@@ -930,21 +932,26 @@ static void setup(u32 now)
     }
     for (i = 0; i < count; i++) {
         Bot *b = &g_bots[g_botCount];
-        int want = 10 + i % 3, slot = nfree > 0 ? freeSlots[i % nfree] : -1, n = 0, pass, team = 0;
+        /* the kinds in turn (Vehicle types: only the allowed ones); pass 1 any allowed kind, pass 2 (only with a filter
+         * on: with All pass 1 is already any) any kind, so a bot is never left without a vehicle */
+        int want = BattleVehicles_BotWant(i), slot = nfree > 0 ? freeSlots[i % nfree] : -1, n = 0, pass, team = 0;
+        int passes = BattleVehicles_Types() != 0 ? 3 : 2, fallback = 0;
         s32 ids[64];
         if (nfree == 0) { /* every slot has a human: the bots' own vehicles */
             if (i < g_copyN && is_unit(entity_at(g_copyFirst + 1 + i))) ids[n++] = g_copyFirst + 1 + i;
-            pass = 2;
+            pass = 3;
         } else {
             pass = 0;
         }
-        for (; pass < 2 && n == 0; pass++) {
+        for (; pass < passes && n == 0; pass++) {
             for (s32 k = 0; k < WORLD_ENTITY_COUNT(g_world) && k < IDS_MAX && n < 64; k++) {
                 Entity *e = g_world->entities[k];
                 if (!is_unit(e) || taken[k] || e->ext.unit->player_index_init != slot) continue;
                 if (pass == 0 && e->desc->kind != want) continue;
+                if (pass == 1 && !BattleVehicles_KindAllowed(e->desc->kind)) continue;
                 ids[n++] = k + 1;
             }
+            fallback = pass == 2;
         }
         if (n == 0) continue;
         b->id = ids[rnd_n(n)];
@@ -965,6 +972,7 @@ static void setup(u32 now)
         g_botCount++;
         game_log_line("battle-ai: bot %d takes unit %d (slot %d, kind %d, team %d)", i, (int)b->id, slot, b->kind,
                       b->team);
+        BattleVehicles_BotPicked(i, b->kind, fallback || !BattleVehicles_KindAllowed(b->kind));
     }
     if (g_botCount > CLASSIC_MAX) gather_locators();
     for (i = 0; i < 4; i++) g_peak[i] = g_fullTicks[i] = 0;
@@ -1184,6 +1192,7 @@ static void boss_swap(Bot *b)
     boss = GuestScene_BossUnit();
     be = entity_at(boss);
     if (boss <= 0 || boss > IDS_MAX || !is_unit(be) || !(be->state_flags & ENTITY_STATE_HALTED)) return;
+    if (!BattleVehicles_BossCopyOk(i, be->desc->kind)) return; /* Vehicle types */
     b->home_id = b->id, b->home = b->e, b->home_kind = b->kind;
     b->id = boss, b->e = be, b->kind = be->desc->kind;
     b->layer = b->kind == 10 ? NAV_GROUND : NAV_AIR;
@@ -1225,6 +1234,7 @@ void BattleAi_ArenaStart(void)
 {
     g_arenaStarts++;
     g_skLive = 0;
+    BattleVehicles_ArenaStart();
 }
 
 /* ---- Goals and routes ---- */
@@ -2411,6 +2421,7 @@ static void update(void)
 void BattleAi_StepPhysics(f32 step)
 {
     GuestScene_DumpTick(); /* --entity-dump (guest_scene.c) */
+    BattleVehicles_Tick(); /* the humans' spawned kinds (log only) */
     if (BattleAi_Count() > 0 && g_world == &g_levelWorld && g_sceneIsGroup9 != 0 && BattleNav_Ready()) {
         BattleNavRegs saved;
         double t0 = g_prof_on ? BattleNav_Ms() : 0.0;
@@ -2454,13 +2465,14 @@ int BattleAi_CopySources(const GameWorld *w, s32 count, const EntityDesc **out)
     if (w != &g_levelWorld || g_sceneIsGroup9 == 0 || humans() < 4 || descs == NULL) return 0;
     if (need > bot_room()) need = bot_room();
     for (int i = 0; i < need; i++) {
-        int want = 10 + i % 3, nth = i / 3, seen = 0;
+        int t = BattleVehicles_Types(), want = BattleVehicles_BotWant(i), nth = t == 0 ? i / 3 : t == 1 ? i / 2 : i, seen = 0;
         const EntityDesc *pick = NULL;
-        for (int pass = 0; pass < 2 && pick == NULL; pass++) {
+        for (int pass = 0; pass < (t != 0 ? 3 : 2) && pick == NULL; pass++) { /* as setup's passes */
             seen = 0;
             for (s32 k = 0; k < count; k++) {
                 const EntityDesc *d = descs[k];
                 if (d == NULL || d->kind < 10 || d->kind > 12 || (pass == 0 && d->kind != want)) continue;
+                if (pass == 1 && !BattleVehicles_KindAllowed(d->kind)) continue;
                 if (seen++ == nth) {
                     pick = d;
                     break;
@@ -2497,6 +2509,7 @@ s32 BattleAi_FrontEndCommand(s32 cmd)
         }
         if (cmd >= -1 && cmd <= 3) return -1; /* a slot's choice: none for a copy */
     }
+    if (cmd >= 0 && cmd <= 3) return BattleVehicles_SlotCommand(cmd); /* Vehicle types; the pick logged */
     return FrontEnd_Command(cmd);
 }
 
@@ -2507,11 +2520,13 @@ s32 BattleAi_FrontEndCommand(s32 cmd)
  * slide-in, 60 lower) and the value are drawn after Menu_DrawMatchSetup's own four selectors, at the same spacing.
  * Menu_DrawOptionSelector with button 4 lets Menu_HandleInput change the value with left and right. Choosing the row
  * starts the match, as choosing any other row does. "Boss streaks" is a sixth row the same way, 60 lower again
- * (button 5, its label and slide-in copied after the fifth's, so the fifth's are as they were). */
-#define ROW_STEP 60.0f
-static OverlayText g_rowText, g_rowText2;
+ * (button 5, its label and slide-in copied after the fifth's, so the fifth's are as they were). "Vehicle types"
+ * (battle_vehicles.c) is a seventh (button 6). Seven rows at 60 apart would put the last below the 480-line screen, so
+ * the added rows are ROW_STEP (48) apart: buttons at 318, 366, 414, selectors at 361, 409, 457. */
+#define ROW_STEP 48.0f
+static OverlayText g_rowText, g_rowText2, g_rowText3;
 static int g_menuShown, g_menuShownSet; /* the row's value: the saved choice, at most the room beside the humans */
-static int g_rowTextOn, g_rowText2On;
+static int g_rowTextOn, g_rowText2On, g_rowText3On;
 static int g_streakShown, g_streakShownSet; /* the sixth row's value: 0 off, 1 on */
 
 static s32 copy_anim(s32 a, f32 dy)
@@ -2547,32 +2562,37 @@ static void add_row(void)
 {
     g_rowTextOn = copy_row(4, ROW_STEP, &g_rowText);
     g_rowText2On = copy_row(5, 2.0f * ROW_STEP, &g_rowText2);
-    g_overlayButtonCount = 6;
+    g_rowText3On = copy_row(6, 3.0f * ROW_STEP, &g_rowText3);
+    g_overlayButtonCount = 7;
 }
 
 s32 BattleAi_WaitChoice(u32 flags, s32 count, s32 *cursor)
 {
     if ((flags & MENU_FLAG_MATCH_SETUP) != 0 && count == 4) {
         if (g_overlayButtonCount == 4) add_row();
-        if (g_overlayButtonCount == 6) count = 6;
+        if (g_overlayButtonCount == 7) count = 7;
     }
     return Menu_WaitChoice(flags, count, cursor);
+}
+
+/* An added row's label, sliding in as the fourth row's does. */
+static void draw_label(const OverlayText *t, int on, const char *label)
+{
+    if (on) {
+        f32 x = t->x, y = t->y, depth = t->param_a, scale = t->param_b;
+        u32 angle = t->value_20, done = 1;
+        if (OverlayAnim_Step(t->anim, &x, &y, &depth, &scale, &angle, &done, Font_GetTextWidth(label))) {
+            Menu_DrawShadowText(label, (s32)angle, t->flags, t->color, t->color_b, (s32)done, scale, x, t->y, depth);
+        }
+    }
 }
 
 /* The sixth row, "Boss streaks": its label (as the fifth's), its Off/On selector (button 5), the setting saved. */
 static void draw_streak_row(void)
 {
     static const char *const k_labels[4] = {"Boss streaks", "Boss : victoires de suite", "Boss-Serien", "Rachas de jefe"};
-    const char *label = k_labels[lang()];
     const char *values[2];
-    if (g_rowText2On) {
-        f32 x = g_rowText2.x, y = g_rowText2.y, depth = g_rowText2.param_a, scale = g_rowText2.param_b;
-        u32 angle = g_rowText2.value_20, done = 1;
-        if (OverlayAnim_Step(g_rowText2.anim, &x, &y, &depth, &scale, &angle, &done, Font_GetTextWidth(label))) {
-            Menu_DrawShadowText(label, (s32)angle, g_rowText2.flags, g_rowText2.color, g_rowText2.color_b, (s32)done,
-                                scale, x, g_rowText2.y, depth);
-        }
-    }
+    draw_label(&g_rowText2, g_rowText2On, k_labels[lang()]);
     if (g_streakShown != g_streakShownSet) g_streakMenu = g_streakShown != 0; /* left or right since the last draw */
     g_streakShown = g_streakShownSet = g_streakMenu;
     values[0] = g_textStrings[419] != NULL ? g_textStrings[419] : "Off"; /* the game's own (Active Environment's) */
@@ -2584,6 +2604,13 @@ static void draw_streak_row(void)
         port_setting_set_int("game.battle_boss_streaks", g_streakMenu);
         game_log_line("battle-ai: menu boss streaks %s", g_streakMenu ? "on" : "off");
     }
+}
+
+/* The seventh row, "Vehicle types" (battle_vehicles.c): its label and its All / Planes only / Ground only selector. */
+static void draw_types_row(void)
+{
+    draw_label(&g_rowText3, g_rowText3On, BattleVehicles_MenuLabel());
+    BattleVehicles_MenuRow(6, 313.0f + 3.0f * ROW_STEP);
 }
 
 void BattleAi_DrawMatchSetup(void)
@@ -2601,7 +2628,7 @@ void BattleAi_DrawMatchSetup(void)
     const char *labels[BOT_MAX + 1];
     int room;
     Menu_DrawMatchSetup();
-    if (g_overlayButtonCount != 6) return;
+    if (g_overlayButtonCount != 7) return;
     (void)BattleAi_Count();
     room = bot_room();
     if (g_menuShown != g_menuShownSet) g_menuBots = clamp_bots(g_menuShown); /* left or right since the last draw */
@@ -2614,7 +2641,7 @@ void BattleAi_DrawMatchSetup(void)
                                 x, g_rowText.y, depth); /* the pen's y is the text's own, as Menu_DrawOverlay's */
             if (g_menuShown > CLASSIC_MAX) {
                 Menu_DrawShadowText(k_note, (s32)angle, g_rowText.flags, g_rowText.color, g_rowText.color_b, (s32)done,
-                                    scale * 0.6f, x, g_rowText.y + 34.0f, depth);
+                                    scale * 0.5f, x, g_rowText.y + 28.0f, depth); /* above the next row, 48 lower */
             }
         }
     }
@@ -2629,6 +2656,7 @@ void BattleAi_DrawMatchSetup(void)
                       g_menuBots > CLASSIC_MAX ? " (above 4: below the 150 fps target)" : "");
     }
     draw_streak_row();
+    draw_types_row();
 }
 
 /* ---- Boss streaks on screen: the respawn card's boss entry, the HUD's pips and the bosses' names ---- */
@@ -2639,32 +2667,44 @@ static int streaks_here(void)
     return streaks_on() && g_skLive && g_skArena == g_arenaStarts && g_world == &g_levelWorld && g_sceneIsGroup9 != 0;
 }
 
-/* The card's rows with boss streaks on, in order (planes, helicopters, ground): the game's choices first..first+count-1. */
-static const s32 k_rowFirst[CARD_ROWS] = {0, 24, 18};
-static const s32 k_rowCount[CARD_ROWS] = {18, 3, 6};
+/* The card's rows with boss streaks on, in order (planes, helicopters, ground): battle_vehicles.c's table. */
+#define row_of BattleVehicles_RowOf
 
-static int row_of(s32 choice) { return choice < 18 ? 0 : choice < 24 ? 2 : 1; }
-
-/* One press on player's card, once a game tick (the header says how it moves); offer: a boss is offered. */
+/* One press on player's card, once a game tick (the header says how it moves); offer: a boss is offered.
+ * Left and right walk the rows one after another in the order drawn (planes, helicopters, ground, then planes again),
+ * the choices Vehicle types allows; the boss entry stands just before its row's first entry. (Before 2026-11-12 they
+ * wrapped inside the row, so a player in a plane never reached the other rows by left and right: the user's "stuck
+ * with planes only".) Up and down go to the next row with an allowed choice, its first one. */
 static void card_move(int player, u32 pressed, int offer)
 {
     PlayerSetup *setup = &g_playerSetups[player];
     Streak *k = &g_sk[player];
     int row = row_of(setup->choice);
-    s32 first = k_rowFirst[row], last = first + k_rowCount[row] - 1;
-    int boss_row = offer && row == row_of(k->base);
+    int bp = BattleVehicles_CardPos(BattleVehicles_RowFirst(row_of(k->base))); /* the boss entry is just before this */
     if ((pressed & (CARD_UP | CARD_DOWN)) != 0) {
-        row = (row + ((pressed & CARD_UP) != 0 ? CARD_ROWS - 1 : 1)) % CARD_ROWS;
+        s32 start = -1;
+        for (int t = 0; t < CARD_ROWS && start < 0; t++) {
+            row = (row + ((pressed & CARD_UP) != 0 ? CARD_ROWS - 1 : 1)) % CARD_ROWS;
+            start = BattleVehicles_RowStart(row);
+        }
+        if (start < 0) return;
         k->focus = offer && row == row_of(k->base);
-        setup->choice = k->focus ? k->base : k_rowFirst[row];
-    } else if ((pressed & CARD_LEFT) != 0) {
-        if (k->focus) k->focus = 0, setup->choice = last;
-        else if (boss_row && setup->choice == first) k->focus = 1, setup->choice = k->base;
-        else setup->choice = setup->choice > first ? setup->choice - 1 : last;
+        setup->choice = k->focus ? k->base : start;
     } else {
-        if (k->focus) k->focus = 0, setup->choice = first;
-        else if (boss_row && setup->choice == last) k->focus = 1, setup->choice = k->base;
-        else setup->choice = setup->choice < last ? setup->choice + 1 : first;
+        int dir = (pressed & CARD_LEFT) != 0 ? -1 : 1;
+        if (k->focus) {
+            k->focus = 0;
+            setup->choice = BattleVehicles_CardStep(BattleVehicles_CardAt(dir > 0 ? bp - 1 : bp), dir);
+        } else {
+            s32 next = BattleVehicles_CardStep(setup->choice, dir);
+            int p = BattleVehicles_CardPos(setup->choice), q = BattleVehicles_CardPos(next);
+            int dn = dir > 0 ? (q - p + 27) % 27 : (p - q + 27) % 27; /* steps to the next allowed one */
+            int db = dir > 0 ? (bp - p + 27) % 27 : (p - bp + 27) % 27 + 1; /* steps past the boss entry */
+            if (dn == 0) dn = 27;
+            if (db == 0) db = 27;
+            if (offer && db <= dn) k->focus = 1, setup->choice = k->base;
+            else setup->choice = next;
+        }
     }
     Menu_PlayCachedSound(0);
 }
@@ -2676,9 +2716,6 @@ void BattleAi_DrawPlayerCard(s32 player)
 {
     static const char *const k_health[4][2] = {{"Health x3", "Health x5"}, {"Vie x3", "Vie x5"}, {"Leben x3", "Leben x5"},
                                                {"Vida x3", "Vida x5"}};
-    static const char *const k_rows[4][CARD_ROWS] = {{"Planes", "Helicopters", "Ground"}, {"Avions", "Helicos", "Au sol"},
-                                                     {"Flugzeuge", "Hubschrauber", "Boden"},
-                                                     {"Aviones", "Helicopteros", "Tierra"}};
     Viewport *vp;
     PlayerSetup *setup;
     InputMap *in;
@@ -2688,7 +2725,7 @@ void BattleAi_DrawPlayerCard(s32 player)
     f32 cx, top;
     char line[24];
     if (player < 0 || player >= 4 || !streaks_here()) {
-        Hud_DrawPlayerCard(player);
+        BattleVehicles_DrawCard(player); /* the game's card, Vehicle types and its hint */
         return;
     }
     vp = &g_viewports[player];
@@ -2701,6 +2738,7 @@ void BattleAi_DrawPlayerCard(s32 player)
     real = g_cardTick[player] != g_tickNo; /* the tick's own draw, not an in-between frame's */
     if (real) {
         g_cardTick[player] = g_tickNo;
+        if (!k->focus) BattleVehicles_Snap(player, "card"); /* Vehicle types (nothing at All) */
         if ((was & CARD_OK) == 0 && (was & (CARD_LEFT | CARD_RIGHT | CARD_UP | CARD_DOWN)) != 0) card_move(player, was, offer);
     }
     in->pressed = was & ~(CARD_LEFT | CARD_RIGHT); /* the game's card moves nothing: the rows do */
@@ -2721,7 +2759,7 @@ void BattleAi_DrawPlayerCard(s32 player)
         return;
     }
     cx = (f32)vp->screen_x + (f32)vp->screen_w * 0.5f, top = (f32)vp->screen_y;
-    Menu_DrawShadowText(k_rows[lang()][row], 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_HIGHLIGHT, TEXTBOX_COLOR_SHADOW, 0,
+    Menu_DrawShadowText(BattleVehicles_RowName(row), 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_HIGHLIGHT, TEXTBOX_COLOR_SHADOW, 0,
                         0.6f, cx, top + 10.0f, 0.99899995f);
     if (k->focus) {
         Menu_DrawShadowText(boss_name(k->ready), 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_HIGHLIGHT, TEXTBOX_COLOR_SHADOW, 0,
@@ -2731,10 +2769,12 @@ void BattleAi_DrawPlayerCard(s32 player)
         return;
     }
     boss_row = offer && row == row_of(k->base); /* the boss is this row's entry 1 */
-    snprintf(line, sizeof line, "%d / %d", (int)(setup->choice - k_rowFirst[row]) + 1 + boss_row,
-             (int)k_rowCount[row] + boss_row);
+    snprintf(line, sizeof line, "%d / %d", (int)(setup->choice - BattleVehicles_RowFirst(row)) + 1 + boss_row,
+             BattleVehicles_RowCount(row) + boss_row);
     Menu_DrawShadowText(line, 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_DEFAULT, TEXTBOX_COLOR_SHADOW, 0, 0.45f, cx,
                         top + 34.0f, 0.99899995f);
+    Menu_DrawShadowText(BattleVehicles_UpDownHint(), 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_DEFAULT, TEXTBOX_COLOR_SHADOW,
+                        0, 0.4f, cx, top + 54.0f, 0.99899995f);
 }
 
 /* Each boss but the view's own: its name over it, where the view sees it (projected as Hud_DrawPlayerMarkers does). */

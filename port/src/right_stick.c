@@ -144,6 +144,9 @@ void RightStick_LevelBegin(void)
     if (g_mode != MODE_OFF) game_log_line("right stick: %s this level", g_mode == MODE_CAMERA ? "camera" : "camera + turret");
 }
 
+void RightStick_LevelEnd(void) { g_mouse_ok = 0; }
+int RightStick_MouseOk(void) { return g_mouse_ok; }
+
 /* A stick axis, -1..1, with the dead zone taken out. */
 static f32 axis(s8 raw)
 {
@@ -345,28 +348,33 @@ static void probe_aim(s32 view)
 }
 
 /* --kbm-probe 1: each change of a view's actions (InputMap held bits), stick and look, for the keyboard and mouse
- * proof (a test's --kbm-inject shows each action reaching the game). */
+ * proof (a test's --kbm-inject shows each action reaching the game); with the mouse steering (mouse_steer.c, view 0
+ * only) on or off and the followed vehicle's kind. The stick is the one the game read (its pad's). */
 static void probe_input(s32 view)
 {
-    static u32 s_last[VIEWPORT_COUNT][5];
+    static u32 s_last[VIEWPORT_COUNT][6];
     const char *v = host_arg("--kbm-probe");
     Viewport *vp = &g_viewports[view];
     InputMap *map;
-    u32 now[5], pad;
-    int i;
+    u32 now[6], pad;
+    int i, steer, kind;
     if (v == NULL || v[0] != '1' || vp->pad == NULL || (map = VIEWPORT_INPUT_MAP(vp)) == NULL) return;
+    steer = view == 0 && MouseSteer_On();
+    kind = vp->followed != NULL && vp->followed->desc != NULL ? (int)vp->followed->desc->kind : 0;
     now[0] = map->held;
     now[1] = (u32)(s32)(vp->pad->stick_x * 100.0f) & 0xffffu;
     now[2] = (u32)(s32)(vp->pad->stick_y * 100.0f) & 0xffffu;
     now[3] = (u32)(s32)(g_look[view].yaw / 1000.0f) & 0xffffu;
     pad = port_pad_ex_held(vp->port >= 0 && vp->port < VIEWPORT_COUNT ? vp->port : view);
     now[4] = pad;
-    for (i = 0; i < 5 && now[i] == s_last[view][i]; i++) {}
-    if (i == 5) return;
-    for (i = 0; i < 5; i++) s_last[view][i] = now[i];
-    port_log("kbm-probe: view %d vblank %u actions %#x stick %.2f %.2f look yaw %.0f pitch %.0f mouse %d pad %#x\n", (int)view,
-             (unsigned)port_vblank_count(), (unsigned)map->held, vp->pad->stick_x, vp->pad->stick_y, g_look[view].yaw,
-             g_look[view].pitch, (pad & HOST_PAD_MOUSE_LOOK) != 0, (unsigned)pad);
+    now[5] = (u32)steer | (u32)kind << 1;
+    for (i = 0; i < 6 && now[i] == s_last[view][i]; i++) {}
+    if (i == 6) return;
+    for (i = 0; i < 6; i++) s_last[view][i] = now[i];
+    port_log("kbm-probe: view %d vblank %u actions %#x stick %.2f %.2f look yaw %.0f pitch %.0f mouse %d pad %#x steer %d "
+             "kind %d\n", (int)view, (unsigned)port_vblank_count(), (unsigned)map->held, vp->pad->stick_x,
+             vp->pad->stick_y, g_look[view].yaw, g_look[view].pitch, (pad & HOST_PAD_MOUSE_LOOK) != 0, (unsigned)pad,
+             steer, kind);
 }
 
 void RightStick_AfterCamera(s32 view)

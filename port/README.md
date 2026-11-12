@@ -49,7 +49,7 @@ control presets (`g_inputPresets`, 16 of them; Options, Controls). Preset 0, the
 |---|---|---|---|---|
 | Accelerate | R trigger (analog) | RT | W (or Space) | `INPUT_ACTION_ACCEL`: the throttle, 0 to 1 (`Player_ReadPedals`) |
 | Brake / reverse | L trigger (analog) | LT | S (or Left Shift) | `INPUT_ACTION_REVERSE` |
-| Steer | Analog stick X | Left stick | A / D | the stick |
+| Steer | Analog stick X | Left stick | A / D; in a flying toy also mouse movement | the stick |
 | Pitch (flying toys) | Analog stick Y | Left stick | R / F (stick forward / back) | `pitch_input` (kinds 11 and 12); the game's invert option applies |
 | Main weapon | A | A | Left click (or Z) | `INPUT_ACTION_MAIN`: held, fires weapon slot 0 (the machine gun); with no weapon, unloads an item |
 | Selected weapon | B | B | Right click (or X) | `INPUT_ACTION_SECONDARY`: fires the selected weapon (rockets until another is picked); with no weapon, loads an item |
@@ -85,7 +85,10 @@ moves at the same speed at any frame rate.
 little; the game's own stick curve then applies. The game has no previous-weapon action, so both wheel directions pick
 the next one. Holding the middle button and moving the mouse turns the camera about the toy as the right stick does
 (150 degrees either way, a little up or down), and it stays there until a middle click brings it back behind the toy;
-this works with Input > Right stick Off, and only in a played level. Flying toys don't reverse: S on a plane slows it
+this works with Input > Right stick Off, and only in a played level. In a plane or a helicopter, moving the mouse
+steers it through the left stick (the kit's mouse steering, `mouse_steer.c`, contract 1.21.0); R and F
+still pitch. It is on only while you fly a played level, not paused; in a ground toy, the menus, the briefing and
+movies the mouse does not steer. Flying toys don't reverse: S on a plane slows it
 to a quarter throttle (`drive_k11_update_throttle`), and on the ground it starts the landing hold.
 
 ## Copy game context

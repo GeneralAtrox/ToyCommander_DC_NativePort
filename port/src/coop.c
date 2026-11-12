@@ -32,6 +32,7 @@
 #include "coop.h"
 #include "right_stick.h"
 #include "battle_ai.h"
+#include "battle_vehicles.h"
 
 u8 *Coop_LevelBegin(void);
 void Coop_MenuHandleInput(void);
@@ -192,6 +193,14 @@ static void probe_menu(void)
     last_pressed = pressed;
 }
 
+/* The game's menu input, with battle_vehicles.c's Vehicle types filter around the player select screen's. */
+static void menu_input(void)
+{
+    BattleVehicles_SelectBefore();
+    Menu_HandleInput();
+    BattleVehicles_SelectAfter();
+}
+
 void Coop_MenuHandleInput(void)
 {
     Viewport *active = g_activeViewport;
@@ -200,7 +209,7 @@ void Coop_MenuHandleInput(void)
         probe_menu();
     }
     if (port_coop_max() < 2) {
-        Menu_HandleInput();
+        menu_input();
         return;
     }
     if ((g_menuFlags & MENU_FLAG_LEVEL_SELECT) != 0) {
@@ -221,7 +230,7 @@ void Coop_MenuHandleInput(void)
         port_coop_join_open((int)(active - g_viewports), g_names, g_pickedMission->vehicle_count,
                             g_pickedMission->mode != COOP_PICK);
     }
-    Menu_HandleInput();
+    menu_input();
 }
 
 /* ---- The Y coin ----
@@ -376,9 +385,13 @@ static void draw_y_coin(s32 x, s32 y)
 void Coop_MenuDrawFrontEnd(void)
 {
     int briefing = on_briefing(); /* the draw clears the screen bits it reads */
+    int player_select = (g_menuFlags & MENU_FLAG_PLAYER_SELECT) != 0 && g_sceneIsGroup9 == 0;
     char line[48];
 
     Menu_DrawFrontEnd();
+    if (player_select) {
+        BattleVehicles_DrawSelect(); /* the vehicle's category and how to change it */
+    }
     if (port_coop_join_showing()) {
         Draw_GouraudRect(0xd0102040u, 0xd0102040u, 0xd0102040u, 0xd0102040u, 140.0f, 130.0f, 500.0f, 350.0f,
                          0.995f);
@@ -925,6 +938,7 @@ u32 Coop_LevelRecordResult(u32 unused_r4, s32 player)
 void Coop_SceneFinish(void)
 {
     Scene_Finish();
+    RightStick_LevelEnd(); /* the mouse look and mouse steering stop with the level */
     g_live = 0;
     g_copyCount = 0;
     restore_descs();
