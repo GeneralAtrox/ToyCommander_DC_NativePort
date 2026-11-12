@@ -105,9 +105,6 @@
  * killed by slot K worth W" (K -1: no player; W 0: no score added), "battle-ai: card slot S category C choice N" (a
  * human confirmed the card: C 0 planes, 1 helicopters, 2 ground; N the game's choice, 0..26). Deterministic: no
  * randomness at all. */
-#include <math.h>
-#include <stdio.h>
-#include <string.h>
 #include "game.h"
 #include "platform.h"
 #include "game_log.h"
@@ -2659,6 +2656,8 @@ static void place_icons(void)
                   y0, y1, dx, dy, lo, hi, hi - lo >= x1 - x0 ? "" : ": too narrow, past the sixth value");
 }
 
+static int near2(f32 a, f32 b) { return a - b < 2.0f && b - a < 2.0f; }
+
 static void add_row(void)
 {
     OverlayText *label[4] = {NULL, NULL, NULL, NULL};
@@ -2677,8 +2676,8 @@ static void add_row(void)
     for (s32 i = 0; label[3] != NULL && i < g_overlayTextCount; i++) {
         OverlayText *t = &g_overlayTexts[i];
         for (int k = 0; k < 3; k++) {
-            if (t != label[3] && t->text_id >= 0 && fabsf(t->x - label[3]->x) < 2.0f &&
-                fabsf(t->y - (label[3]->y - ROW_PITCH_GAME * (f32)(3 - k))) < 2.0f)
+            if (t != label[3] && t->text_id >= 0 && near2(t->x, label[3]->x) &&
+                near2(t->y, label[3]->y - ROW_PITCH_GAME * (f32)(3 - k)))
                 label[k] = t;
         }
     }
