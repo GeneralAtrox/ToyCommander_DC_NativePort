@@ -9,8 +9,8 @@
  * human spawn logs the kind it got against the table's). No choice is a boss; the boss copy comes only from the
  * streaks (guest_scene.c).
  *
- * The option "Vehicle types" (All, Planes only, Ground only; game.battle_vehicle_types 0/1/2, --battle-vehicle-types
- * N for tests) is the seventh row of the match setup screen (battle_ai.c draws its label). "Planes only" is aircraft:
+ * The option "Vehicle types" (All, Aircraft only, Ground only; game.battle_vehicle_types 0/1/2, --battle-vehicle-types
+ * N for tests) is the seventh row of the match setup screen (battle_ai.c draws its label). "Aircraft only" (1) is
  * planes and helicopters (kinds 11 and 12, both flown with pitch); "Ground only" is kind 10. It filters:
  *   - the player select screen (Menu_PlayerSelectInput, through Menu_HandleInput's wrapper in coop.c): up and down
  *     skip a disallowed choice; a disallowed choice snaps to the first allowed one while the screen shows;
@@ -44,11 +44,11 @@ static const int k_rowCount[BV_ROWS] = {18, 3, 6};
 static const char *const k_rowNames[4][BV_ROWS] = {{"Planes", "Helicopters", "Ground"}, {"Avions", "Helicos", "Au sol"},
                                                    {"Flugzeuge", "Hubschrauber", "Boden"},
                                                    {"Aviones", "Helicopteros", "Tierra"}};
-static const char *const k_typeNames[4][TYPES] = {{"All", "Planes only", "Ground only"},
+static const char *const k_typeNames[4][TYPES] = {{"All", "Aircraft only", "Ground only"},
                                                   {"Tous", "Avions seulement", "Au sol seulement"},
                                                   {"Alle", "Nur Flugzeuge", "Nur Boden"},
                                                   {"Todos", "Solo aviones", "Solo tierra"}};
-static const char *const k_typeLog[TYPES] = {"all", "planes", "ground"};
+static const char *const k_typeLog[TYPES] = {"all", "aircraft", "ground"};
 static const char *const k_labels[4] = {"Vehicle types", "Types de vehicules", "Fahrzeugtypen", "Tipos de vehiculo"};
 static const char *const k_hintUD[4] = {"Up/Down: vehicle", "Haut/Bas : vehicule", "Hoch/Runter: Fahrzeug",
                                         "Arriba/Abajo: vehiculo"};

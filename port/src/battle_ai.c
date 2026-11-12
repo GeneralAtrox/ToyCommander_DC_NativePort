@@ -2717,7 +2717,7 @@ static void draw_streak_row(void)
     }
 }
 
-/* The seventh row, "Vehicle types" (battle_vehicles.c): its label and its All / Planes only / Ground only selector. */
+/* The seventh row, "Vehicle types" (battle_vehicles.c): its label and its All / Aircraft only / Ground only selector. */
 static void draw_types_row(void)
 {
     draw_label(&g_rowText3, g_rowText3On, BattleVehicles_MenuLabel());
