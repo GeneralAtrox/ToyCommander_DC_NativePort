@@ -45,9 +45,9 @@ static const char *const k_rowNames[4][BV_ROWS] = {{"Planes", "Helicopters", "Gr
                                                    {"Flugzeuge", "Hubschrauber", "Boden"},
                                                    {"Aviones", "Helicopteros", "Tierra"}};
 static const char *const k_typeNames[4][TYPES] = {{"All", "Aircraft only", "Ground only"},
-                                                  {"Tous", "Avions seulement", "Au sol seulement"},
-                                                  {"Alle", "Nur Flugzeuge", "Nur Boden"},
-                                                  {"Todos", "Solo aviones", "Solo tierra"}};
+                                                  {"Tous", "Aeronefs seulement", "Au sol seulement"},
+                                                  {"Alle", "Nur Luftfahrzeuge", "Nur Boden"},
+                                                  {"Todos", "Solo aeronaves", "Solo tierra"}};
 static const char *const k_typeLog[TYPES] = {"all", "aircraft", "ground"};
 static const char *const k_labels[4] = {"Vehicle types", "Types de vehicules", "Fahrzeugtypen", "Tipos de vehiculo"};
 static const char *const k_hintUD[4] = {"Up/Down: vehicle", "Haut/Bas : vehicule", "Hoch/Runter: Fahrzeug",
