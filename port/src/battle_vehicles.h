@@ -35,6 +35,7 @@ s32 BattleVehicles_SlotCommand(s32 cmd);  /* FrontEnd_Command 0..3: a slot's cho
 void BattleVehicles_ArenaStart(void);
 void BattleVehicles_Tick(void);           /* each game tick in a battle: the spawned vehicles' kinds (log) */
 const char *BattleVehicles_MenuLabel(void);
-void BattleVehicles_MenuRow(s32 button, f32 y); /* the option's selector on the match setup screen, saved at once */
+/* The option's selector on the match setup screen (its right edge at x), the choice saved at once. */
+void BattleVehicles_MenuRow(s32 button, f32 x, f32 y);
 
 #endif

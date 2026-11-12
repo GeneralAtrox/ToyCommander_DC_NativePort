@@ -223,7 +223,8 @@ void BattleVehicles_SelectAfter(void)
 }
 
 /* Under each choosing player's icon (Menu_DrawPlayerSelect's DrawJoinedPlayer: the icon's view is 100 x 90 at x + 1,
- * y + 113): the category and the place in it, and while choosing, how to change it. */
+ * y + 113): the category and the place in it, and while choosing, how to change it, under the vehicle and above the
+ * slot's lower edge (y + 198, the screen's divider for the top slots). */
 void BattleVehicles_DrawSelect(void)
 {
     char line[40];
@@ -237,10 +238,10 @@ void BattleVehicles_DrawSelect(void)
         snprintf(line, sizeof line, "%s %d/%d", BattleVehicles_RowName(row),
                  (int)(s->choice - BattleVehicles_RowFirst(row)) + 1, BattleVehicles_RowCount(row));
         Menu_DrawShadowText(line, 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_HIGHLIGHT, TEXTBOX_COLOR_SHADOW, 1, 0.45f, x,
-                            y + 196.0f, 0.99899995f);
+                            y + 166.0f, 0.99899995f);
         if (s->state == 2) {
             Menu_DrawShadowText(k_hintUD[lang()], 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_DEFAULT, TEXTBOX_COLOR_SHADOW, 1,
-                                0.38f, x, y + 213.0f, 0.99899995f);
+                                0.38f, x, y + 181.0f, 0.99899995f);
         }
     }
 }
@@ -326,14 +327,14 @@ void BattleVehicles_Tick(void)
 
 /* ---- The match setup screen's seventh row ---- */
 
-void BattleVehicles_MenuRow(s32 button, f32 y)
+void BattleVehicles_MenuRow(s32 button, f32 x, f32 y)
 {
     const char *values[TYPES];
     (void)BattleVehicles_Types();
     if (g_shown != g_shownSet) g_menu = clamp_types(g_shown); /* left or right since the last draw */
     g_shown = g_shownSet = g_menu;
     for (int i = 0; i < TYPES; i++) values[i] = k_typeNames[lang()][i];
-    Menu_DrawOptionSelector(&g_shown, TYPES, values, button, 600.0f, y, 0.7f);
+    Menu_DrawOptionSelector(&g_shown, TYPES, values, button, x, y, 0.7f);
     if (g_shown != g_shownSet) g_menu = clamp_types(g_shown), g_shownSet = g_shown;
     if (g_menu != g_saved) {
         g_saved = g_menu;

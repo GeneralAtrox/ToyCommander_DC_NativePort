@@ -2522,8 +2522,10 @@ s32 BattleAi_FrontEndCommand(s32 cmd)
  * starts the match, as choosing any other row does. "Boss streaks" is a sixth row the same way, 60 lower again
  * (button 5, its label and slide-in copied after the fifth's, so the fifth's are as they were). "Vehicle types"
  * (battle_vehicles.c) is a seventh (button 6). Seven rows at 60 apart would put the last below the 480-line screen, so
- * the added rows are ROW_STEP (48) apart: buttons at 318, 366, 414, selectors at 361, 409, 457. */
+ * the added rows are ROW_STEP (48) apart: buttons at 318, 366, 414, selectors at 361, 409, 457. The screen's Ok and
+ * Back icons sit at x 470..600, y 395..435: the sixth and seventh selectors end at VALUE_X_LOW, left of them. */
 #define ROW_STEP 48.0f
+#define VALUE_X_LOW 455.0f
 static OverlayText g_rowText, g_rowText2, g_rowText3;
 static int g_menuShown, g_menuShownSet; /* the row's value: the saved choice, at most the room beside the humans */
 static int g_rowTextOn, g_rowText2On, g_rowText3On;
@@ -2597,7 +2599,7 @@ static void draw_streak_row(void)
     g_streakShown = g_streakShownSet = g_streakMenu;
     values[0] = g_textStrings[419] != NULL ? g_textStrings[419] : "Off"; /* the game's own (Active Environment's) */
     values[1] = g_textStrings[418] != NULL ? g_textStrings[418] : "On";
-    Menu_DrawOptionSelector(&g_streakShown, 2, values, 5, 600.0f, 313.0f + 2.0f * ROW_STEP, 0.7f);
+    Menu_DrawOptionSelector(&g_streakShown, 2, values, 5, VALUE_X_LOW, 313.0f + 2.0f * ROW_STEP, 0.7f);
     if (g_streakShown != g_streakShownSet) g_streakMenu = g_streakShown != 0, g_streakShownSet = g_streakShown;
     if (g_streakMenu != g_streakSaved) {
         g_streakSaved = g_streakMenu;
@@ -2610,7 +2612,7 @@ static void draw_streak_row(void)
 static void draw_types_row(void)
 {
     draw_label(&g_rowText3, g_rowText3On, BattleVehicles_MenuLabel());
-    BattleVehicles_MenuRow(6, 313.0f + 3.0f * ROW_STEP);
+    BattleVehicles_MenuRow(6, VALUE_X_LOW, 313.0f + 3.0f * ROW_STEP);
 }
 
 void BattleAi_DrawMatchSetup(void)
