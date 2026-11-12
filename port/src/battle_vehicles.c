@@ -76,16 +76,17 @@ int BattleVehicles_Types(void)
     return g_override >= 0 ? g_override : g_menu;
 }
 
-/* --battle-vehicle-hints 0 (tests only; no setting, no menu): none of the select screen's and the cards' added text,
- * so a replay compare against a build without them can show it is the only picture change. */
-int BattleVehicles_Hints(void)
+/* --battle-vehicle-ui 0 (tests only; no setting, no menu): the screens as live: none of the select screen's and the
+ * cards' added text, and the match setup screen without the Vehicle types row, its re-spacing or the moved Ok and Back
+ * icons (battle_ai.c), so a replay compare against live shows these are the only picture changes. */
+int BattleVehicles_Ui(void)
 {
-    static int s_hints = -1;
-    if (s_hints < 0) {
-        const char *v = host_arg("--battle-vehicle-hints");
-        s_hints = v == NULL || atoi(v) != 0;
+    static int s_ui = -1;
+    if (s_ui < 0) {
+        const char *v = host_arg("--battle-vehicle-ui");
+        s_ui = v == NULL || atoi(v) != 0;
     }
-    return s_hints;
+    return s_ui;
 }
 
 int BattleVehicles_RowOf(s32 choice) { return choice < 18 ? 0 : choice < 24 ? 2 : 1; }
@@ -240,7 +241,7 @@ void BattleVehicles_SelectAfter(void)
 void BattleVehicles_DrawSelect(void)
 {
     char line[40];
-    if (!BattleVehicles_Hints()) return;
+    if (!BattleVehicles_Ui()) return;
     for (int p = 0; p < 4; p++) {
         const PlayerSetup *s = &g_playerSetups[p];
         int row;
@@ -284,7 +285,7 @@ void BattleVehicles_DrawCard(s32 player)
         s->choice = choice_step(s->choice, (pressed & DIR_PREV) != 0 ? -1 : 1);
     }
     if (s->value_14 != 0 || s->choice < 0 || s->choice >= CHOICES) return; /* confirmed: the card closes */
-    if (!BattleVehicles_Hints()) return;
+    if (!BattleVehicles_Ui()) return;
     row = BattleVehicles_RowOf(s->choice);
     cx = (f32)vp->screen_x + (f32)vp->screen_w * 0.5f, top = (f32)vp->screen_y;
     Menu_DrawShadowText(BattleVehicles_RowName(row), 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_HIGHLIGHT, TEXTBOX_COLOR_SHADOW,
