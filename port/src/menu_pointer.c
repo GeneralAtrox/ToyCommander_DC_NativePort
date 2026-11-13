@@ -78,7 +78,7 @@ static int button_place(const OverlayButton *b, f32 *x, f32 *y, f32 *scale)
 
 void MenuPointer_Frame(void)
 {
-    static const PortMenuPointer none;
+    static const PortMenuPointer none = {0};
     static PortMenuPointer m;
     u32 flags = g_menuFlags;
     s32 n = g_overlayButtonCount, sel = g_overlaySelectedButton;
