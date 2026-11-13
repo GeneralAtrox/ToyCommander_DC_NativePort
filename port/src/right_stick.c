@@ -1,5 +1,5 @@
-/* Toy Commander's right stick (docs/IDEA_VAULT.md, "Right thumbstick: camera and aiming"): Input > Right stick,
- * Off / Camera / Camera + turret, off by default. Camera turns each view's follow camera about its vehicle with that
+/* Toy Commander's right stick (docs/IDEA_VAULT.md, "Right thumbstick: camera and aiming"): Input > Right stick
+ * (the kit's menu, from game.json menu_choices): Off / Camera / Camera + turret, off by default. Camera turns each view's follow camera about its vehicle with that
  * player's right stick (co-op: each player's own stick and view).
  *
  * The game's lock-on reads the view's camera (Viewport_FindLockTarget 8c040278 from cam_xf), so the turn is made on
@@ -21,7 +21,6 @@
 #include "platform.h"
 #include "game_log.h"
 #include "right_stick.h"
-#include "pad_buttons.h"
 
 #define LOOK_YAW 27306    /* full stick: 150 degrees either way (0x10000 a turn) */
 #define LOOK_DOWN 8192    /* full stick down: the camera rises 45 degrees about the vehicle, looking down */
@@ -31,9 +30,6 @@
 
 enum { MODE_OFF, MODE_CAMERA, MODE_TURRET, MODE_COUNT };
 
-static const char *const k_labels[MODE_COUNT] = {"&Off", "&Camera", "Camera + &turret"};
-static const char *const k_values[MODE_COUNT] = {"0", "1", "2"};
-static int g_chosen = -1; /* the menu's (and the setting's) mode: a level takes it as it begins */
 static int g_mode;        /* this level's */
 static int g_mouse_ok;    /* this level is played (the mouse look turns no attract demo) */
 
@@ -63,35 +59,18 @@ static int same(const char *a, const char *b)
     return *a == *b;
 }
 
+/* The mode the --right-stick option or the setting game.right_stick (the kit's Input > Right stick, from game.json
+ * menu_choices) gives. Read as each level begins (RightStick_LevelBegin, its only caller), so a choice made in the
+ * menu applies from the next mission; never per frame. */
 static int chosen(void)
 {
-    if (g_chosen < 0) {
-        const char *v = host_arg("--right-stick");
-        if (v != NULL) {
-            g_chosen = same(v, "camera") || same(v, "1") ? MODE_CAMERA
-                       : same(v, "turret") || same(v, "2") ? MODE_TURRET : MODE_OFF;
-        } else {
-            g_chosen = port_setting_get_int("game.right_stick", MODE_OFF);
-            if (g_chosen < MODE_OFF || g_chosen >= MODE_COUNT) g_chosen = MODE_OFF;
-        }
+    const char *v = host_arg("--right-stick");
+    int mode;
+    if (v != NULL) {
+        return same(v, "camera") || same(v, "1") ? MODE_CAMERA : same(v, "turret") || same(v, "2") ? MODE_TURRET : MODE_OFF;
     }
-    return g_chosen;
-}
-
-static int menu_get(void) { return chosen(); }
-static void menu_set(int value) { g_chosen = value >= MODE_OFF && value < MODE_COUNT ? value : MODE_OFF; }
-
-static PortMenuItem k_menu[] = {
-    {"Input", "&Right stick (from the next mission)", PORT_MENU_CHOICE, "game.right_stick", menu_get, menu_set,
-     k_labels, k_values, MODE_COUNT, NULL},
-};
-
-const PortMenuItem *game_menu_extra(unsigned *count)
-{
-    static PortMenuItem all[1u + PAD_BUTTONS_MENU_ITEMS];
-    all[0] = k_menu[0];
-    *count = 1u + PadButtons_Menu(&all[1], PAD_BUTTONS_MENU_ITEMS);
-    return all;
+    mode = port_setting_get_int("game.right_stick", MODE_OFF);
+    return mode >= MODE_OFF && mode < MODE_COUNT ? mode : MODE_OFF;
 }
 
 /* --right-stick-probe 1: each vehicle's joints (parent, offset, vertices) and which of them its gun pitch turns, to
