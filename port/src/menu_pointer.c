@@ -19,7 +19,8 @@
  *   MenuPointer_DrawOptionSelector  the wrap of Menu_DrawOptionSelector (game.json "wrap"; battle_ai.c's match setup
  *                            rows call it by this name): draws the row, then notes its band.
  * The wheel steps the selection in these menus (the kit's, while a menu is given), so the bonus-level switch and the
- * co-op join keep Tab and the pad's Y. Log (port.log): the kit's "input: menu pointer on/off" and its clicks. */
+ * co-op join keep Tab and the pad's Y. Log (port.log): the kit's "input: menu pointer on/off" and its clicks, and here
+ * "menu pointer: flags F, N entries: i x,y wxh ..." each time the menu's flags, entries or rectangles change. */
 #include "game.h" /* declares the C library it uses itself: no <string.h> */
 #include "platform.h"
 #include "menu_pointer.h"
@@ -32,6 +33,23 @@
 static s16 g_rows[ROWS][4];
 static u32 g_rowFrame[ROWS]; /* g_frame when drawn; 0 never */
 static u32 g_frame = 1;
+
+/* port.log: the entries each time the flags, the count or a rectangle changes (not the selection) */
+static void log_menu(u32 flags, const PortMenuPointer *m)
+{
+    static u32 last_flags;
+    static PortMenuPointer last;
+    char line[480];
+    int at = 0, same = flags == last_flags && m->count == last.count && m->horizontal == last.horizontal;
+    for (int i = 0; same && i < m->count; i++)
+        for (int c = 0; c < 4; c++) same &= m->rect[i][c] == last.rect[i][c] && m->press[i] == last.press[i];
+    if (same) return;
+    last_flags = flags, last = *m;
+    for (int i = 0; i < m->count && at < (int)sizeof line - 40; i++)
+        at += snprintf(line + at, sizeof line - (size_t)at, " %d %d,%d %dx%d%s", i, m->rect[i][0], m->rect[i][1], m->rect[i][2],
+                       m->rect[i][3], m->press[i] ? "r" : "");
+    port_log("menu pointer: flags %08x, %d entries%s:%s\n", (unsigned)flags, m->count, m->horizontal ? " (a row)" : "", line);
+}
 
 static s16 clamp16(f32 v) { return (s16)(v < -30000.0f ? -30000.0f : v > 30000.0f ? 30000.0f : v); }
 
@@ -118,5 +136,6 @@ void MenuPointer_Frame(void)
                 m.press[r] = HOST_PAD_RIGHT; /* a click on a row: the next value, not the screen's OK */
             }
     }
+    log_menu(flags, &m);
     input_kbm_menu_pointer(&m);
 }
