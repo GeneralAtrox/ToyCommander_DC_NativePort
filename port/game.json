@@ -1,6 +1,11 @@
 {
   "name": "Toy Commander",
-  "contract": "2.12.0",
+  "contract": "2.19.0",
+  "media": {"clips": [
+    {"id": "bumper", "file": "*BUMPER_LRTF.AVI", "container": "avi", "video": "tm2x", "audio": "dk4", "decoder": "game", "screen": [640, 480]},
+    {"id": "intro", "file": "*INTRO_LRTF.AVI", "container": "avi", "video": "tm2x", "audio": "dk4", "decoder": "game", "screen": [640, 480]},
+    {"id": "final", "file": "*FINAL_LRTF.AVI", "container": "avi", "video": "tm2x", "audio": "dk4", "decoder": "game", "screen": [640, 480]}
+  ]},
   "session_ahead": "old",
   "decomp": "../decomp",
   "entry": {"name": "Game_Main", "addr": "8c02796a"},
