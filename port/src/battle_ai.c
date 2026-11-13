@@ -110,6 +110,7 @@
 #include "game_log.h"
 #include "battle_nav.h"
 #include "battle_ai.h"
+#include "menu_pointer.h" /* the match setup rows by the mouse */
 #include "game_fixes.h"
 #include "battle_vehicles.h"
 void GuestScene_DumpTick(void);
@@ -2659,11 +2660,11 @@ static void match_setup_selectors(f32 pitch)
         index++;
     }
     count = index - 1;
-    Menu_DrawOptionSelector(&g_matchLevelChoice, count, labels, 0, SEL_X, g_selY0, SEL_SCALE);
+    MenuPointer_DrawOptionSelector(&g_matchLevelChoice, count, labels, 0, SEL_X, g_selY0, SEL_SCALE);
     labels[0] = g_textStrings[414], labels[1] = g_textStrings[415], labels[2] = g_textStrings[416];
-    Menu_DrawOptionSelector(&g_teamGame, 3, labels, 1, SEL_X, g_selY0 + pitch, SEL_SCALE);
+    MenuPointer_DrawOptionSelector(&g_teamGame, 3, labels, 1, SEL_X, g_selY0 + pitch, SEL_SCALE);
     labels[0] = g_textStrings[419], labels[1] = g_textStrings[418];
-    Menu_DrawOptionSelector(&g_matchOptionChoice, 2, labels, 2, SEL_X, g_selY0 + 2.0f * pitch, SEL_SCALE);
+    MenuPointer_DrawOptionSelector(&g_matchOptionChoice, 2, labels, 2, SEL_X, g_selY0 + 2.0f * pitch, SEL_SCALE);
     snprintf(text[0], sizeof text[0], "   ---   ");
     if (g_teamGame == 1) {
         for (index = 1; index < 5; index++) snprintf(text[index], sizeof text[index], g_strIntFmt, 30 * index);
@@ -2674,7 +2675,7 @@ static void match_setup_selectors(f32 pitch)
         for (value = 40; index <= 21; index++, value += 10) snprintf(text[index], sizeof text[index], g_strIntFmt, value);
     }
     for (index = 0; index < 22; index++) labels[index] = text[index];
-    Menu_DrawOptionSelector(&g_matchLimitChoice, 22, labels, 3, SEL_X, g_selY0 + 3.0f * pitch, SEL_SCALE);
+    MenuPointer_DrawOptionSelector(&g_matchLimitChoice, 22, labels, 3, SEL_X, g_selY0 + 3.0f * pitch, SEL_SCALE);
 }
 
 /* An added row's label, sliding in as the fourth row's does. */
@@ -2697,7 +2698,7 @@ static void draw_streak_row(void)
     if (g_streakShown != g_streakShownSet) g_streakMenu = g_streakShown != 0; /* left or right since the last draw */
     g_streakShown = g_streakShownSet = g_streakMenu;
     streak_values_set();
-    Menu_DrawOptionSelector(&g_streakShown, 2, g_streakValues, 5, SEL_X, g_selY0 + 5.0f * g_pitch, SEL_SCALE);
+    MenuPointer_DrawOptionSelector(&g_streakShown, 2, g_streakValues, 5, SEL_X, g_selY0 + 5.0f * g_pitch, SEL_SCALE);
     if (g_streakShown != g_streakShownSet) g_streakMenu = g_streakShown != 0, g_streakShownSet = g_streakShown;
     if (g_streakMenu != g_streakSaved) {
         g_streakSaved = g_streakMenu;
@@ -2748,7 +2749,7 @@ void BattleAi_DrawMatchSetup(void)
     }
     for (int i = 0; i <= BOT_MAX; i++) labels[i] = k_values[i];
     if (g_textStrings[419] != NULL) labels[0] = g_textStrings[419]; /* the game's own "Off" (Active Environment's) */
-    Menu_DrawOptionSelector(&g_menuShown, room + 1, labels, 4, SEL_X, g_selY0 + 4.0f * g_pitch, SEL_SCALE);
+    MenuPointer_DrawOptionSelector(&g_menuShown, room + 1, labels, 4, SEL_X, g_selY0 + 4.0f * g_pitch, SEL_SCALE);
     if (g_menuShown != g_menuShownSet) g_menuBots = clamp_bots(g_menuShown), g_menuShownSet = g_menuShown;
     if (g_menuBots != g_menuSaved) {
         g_menuSaved = g_menuBots;

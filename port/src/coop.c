@@ -34,6 +34,7 @@
 #include "battle_ai.h"
 #include "battle_vehicles.h"
 #include "bonus_levels.h"
+#include "menu_pointer.h"
 
 u8 *Coop_LevelBegin(void);
 void Coop_MenuHandleInput(void);
@@ -206,6 +207,7 @@ void Coop_MenuHandleInput(void)
 {
     Viewport *active = g_activeViewport;
 
+    MenuPointer_Frame();     /* the mouse in the menus: the entries to the kit (menu_pointer.c) */
     BonusLevels_MenuInput(); /* Y on the Kitchen's level select: the bonus set (bonus_levels.c) */
     if (coop_probe_on()) {
         probe_menu();
