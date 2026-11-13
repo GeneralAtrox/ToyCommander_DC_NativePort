@@ -20,8 +20,7 @@
  *                            rows call it by this name): draws the row, then notes its band.
  * The wheel steps the selection in these menus (the kit's, while a menu is given), so the bonus-level switch and the
  * co-op join keep Tab and the pad's Y. Log (port.log): the kit's "input: menu pointer on/off" and its clicks. */
-#include <string.h>
-#include "game.h"
+#include "game.h" /* declares the C library it uses itself: no <string.h> */
 #include "platform.h"
 #include "menu_pointer.h"
 
@@ -79,6 +78,7 @@ static int button_place(const OverlayButton *b, f32 *x, f32 *y, f32 *scale)
 
 void MenuPointer_Frame(void)
 {
+    static const PortMenuPointer none;
     static PortMenuPointer m;
     u32 flags = g_menuFlags;
     s32 n = g_overlayButtonCount, sel = g_overlaySelectedButton;
@@ -88,7 +88,7 @@ void MenuPointer_Frame(void)
         input_kbm_menu_pointer(NULL);
         return;
     }
-    memset(&m, 0, sizeof m);
+    m = none;
     m.count = n > PORT_MENU_POINTER_MAX ? PORT_MENU_POINTER_MAX : n;
     m.selected = sel >= 0 && sel < m.count ? sel : -1;
     m.wrap = 1; /* Menu_HandleInput: past the last comes the first */
@@ -114,7 +114,7 @@ void MenuPointer_Frame(void)
         }
         for (int r = 0; r < ROWS && r < m.count; r++)
             if (g_rowFrame[r] != 0 && g_frame - g_rowFrame[r] <= 2) {
-                memcpy(m.rect[r], g_rows[r], sizeof g_rows[r]);
+                for (int c = 0; c < 4; c++) m.rect[r][c] = g_rows[r][c];
                 m.press[r] = HOST_PAD_RIGHT; /* a click on a row: the next value, not the screen's OK */
             }
     }
