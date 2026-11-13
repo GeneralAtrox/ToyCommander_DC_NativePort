@@ -1,7 +1,7 @@
 /* The opening movies' picture, native: the game still plays each movie itself (Movie_Play: its Duck TrueMotion 2X
  * decoder, its DK4 ADPCM sound through ac_digi, its frame pacing and the START skip in Movie_PollAbort), but each
- * decoded frame goes to the kit's movie picture (port_movie_show_yuv422, runtime/gfx/gfx_movie.c), converted by the
- * renderer's own YUV conversion, in place of the texture upload and the 640x480 textured quad the emulated renderer
+ * decoded frame goes to the Core's movie picture (port_movie_show_yuv422, runtime/gfx/gfx_movie.c; the movies are
+ * named in game.json "media", decoder "game"), converted on the graphics card with the renderer's own YUV sums, in place of the texture upload and the 640x480 textured quad the emulated renderer
  * drew. Every wait, poll and frame hook of Movie_DrawFrame runs as before, on the same blanks; the frees
  * Texture_Upload does run too. --movie-native off keeps the original (the answer key); checks keep it unless
  * --movie-native always. */
@@ -16,9 +16,10 @@ static int g_told;   /* this movie's frame-texture count is in the game log */
 s32 MovieNative_Play(const char *path)
 {
     s32 aborted;
-    g_native = port_movie_native();
+    g_native = port_movie_open(path); /* its clip (game.json "media") in the log; --movie-native decides */
     g_told = 0;
     aborted = Movie_Play(path);
+    port_movie_end(aborted != 0); /* the Core video interface hears it played out or skipped */
     if (g_native) port_movie_hide();
     g_native = 0;
     return aborted;
