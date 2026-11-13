@@ -1,6 +1,6 @@
 {
   "name": "Toy Commander",
-  "contract": "2.12.0",
+  "contract": "2.13.0",
   "present_pace": false,
   "session_ahead": "old",
   "decomp": "../decomp",
@@ -59,7 +59,8 @@
            "BACKSPACE": "B", "TAB": "Y"},
   "key_ramp": 6,
   "coop": 4,
-  "game_menu": true,
+  "menu_choices": [{"menu": "Input", "label": "&Right stick (from the next mission)", "setting": "game.right_stick", "choices": ["&Off", "&Camera", "Camera + &turret"], "values": ["0", "1", "2"]}],
+  "extra_buttons": {"actions": ["&Accelerate", "&Brake / reverse", "&Fire main weapon", "Fire &selected weapon", "Ne&xt weapon", "S&witch vehicle", "Camera &1", "Camera &2", "Camera &3", "Camera &4", "&Pause"], "players": 4},
   "texture_pack": "packs/tc_art",
   "loose_dir": "Bonus",
   "widescreen": true,
