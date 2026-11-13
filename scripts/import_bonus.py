@@ -103,7 +103,8 @@ def main(argv):
             lines = [b"\xa3%03d:%s\r\n" % (i, t[i].rstrip()) for i in ids if i in t]
             if len(lines) != len(ids):
                 print(f"{lvl}_{lang}.TXT: ids missing on the disc: {[i for i in ids if i not in t]}")
-            (dest / f"{lvl}_{lang}.TXT").write_bytes(b"".join(lines))
+            if lines:  # a level the demo gives no text of its own keeps retail's
+                (dest / f"{lvl}_{lang}.TXT").write_bytes(b"".join(lines))
         print(f"{lvl}_<lang>.TXT  {len(ids)} lines each")
     return 0
 

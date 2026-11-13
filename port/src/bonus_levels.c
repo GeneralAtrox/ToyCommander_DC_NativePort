@@ -261,11 +261,13 @@ void BonusLevels_MenuInput(void)
 int BonusLevels_DrawPrompt(int level_select)
 {
     if (!level_select || BonusLevels_Count() == 0 || g_menuRecordGroup != KITCHEN) return 0;
-    if (!Coop_DrawYCoin(470, 370)) {
-        Menu_DrawShadowText("Y", 0, 0u, TEXTBOX_COLOR_DEFAULT, TEXTBOX_COLOR_SHADOW, 1, 0.5f, 500.0f, 420.0f, 0.98999995f);
+    /* Top left, the one corner of the level select the game leaves empty (Hall of Fame and Ok/Back are along the
+     * bottom, the boss time and vehicles on the right); the coin is drawn 40 pixels right of and below its x, y. */
+    if (!Coop_DrawYCoin(-10, -8)) {
+        Menu_DrawShadowText("Y", 0, 0u, TEXTBOX_COLOR_DEFAULT, TEXTBOX_COLOR_SHADOW, 1, 0.8f, 24.0f, 22.0f, 0.98999995f);
     }
     Menu_DrawShadowText(g_on ? "Normal missions" : "Summer and Christmas", 0, 0u, TEXTBOX_COLOR_DEFAULT,
-                        TEXTBOX_COLOR_SHADOW, 1, 0.5f, 530.0f, 420.0f, 0.98999995f);
+                        TEXTBOX_COLOR_SHADOW, 1, 0.8f, 58.0f, 22.0f, 0.98999995f);
     return 1;
 }
 
