@@ -3,6 +3,7 @@
  * mission's launch from the house map starts it instead. Without the option the wrapper changes nothing. */
 #include "game.h"
 #include "platform.h"
+#include "bonus_levels.h"
 
 static int g_started;
 
@@ -43,5 +44,7 @@ void SceneStart_Select(s32 group, s32 number)
             port_log("start-scene: \"%s\" is not G,N; ignored\n", want);
         }
     }
+    BonusLevels_Select(&group, &number); /* a bonus entry of the Kitchen: its level's own slot */
     Scene_Select(group, number);
+    BonusLevels_Selected(); /* and its file from the bonus folder */
 }

@@ -33,6 +33,7 @@
 #include "right_stick.h"
 #include "battle_ai.h"
 #include "battle_vehicles.h"
+#include "bonus_levels.h"
 
 u8 *Coop_LevelBegin(void);
 void Coop_MenuHandleInput(void);
@@ -205,6 +206,7 @@ void Coop_MenuHandleInput(void)
 {
     Viewport *active = g_activeViewport;
 
+    BonusLevels_MenuInput(); /* Y on the Kitchen's level select: the bonus set (bonus_levels.c) */
     if (coop_probe_on()) {
         probe_menu();
     }
@@ -215,6 +217,7 @@ void Coop_MenuHandleInput(void)
     if ((g_menuFlags & MENU_FLAG_LEVEL_SELECT) != 0) {
         const CoopMission *test = test_mission();
         g_pickedMission = test != NULL ? test : mission_for(g_menuRecordGroup, g_overlaySelectedButton + 1);
+        if (BonusLevels_On()) g_pickedMission = NULL; /* a bonus level has no co-op */
     }
     if (port_coop_players() != 0 && ((g_menuFlags & MENU_FLAG_LEVEL_SELECT) != 0 || (g_levelRan && on_briefing()))) {
         port_coop_end();
@@ -349,7 +352,7 @@ static void y_face_free(void)
 }
 
 /* The X coin drawn again at (x, y) with the Y face and green sides; its own face and sides put back after. */
-static void draw_y_coin(s32 x, s32 y)
+int Coop_DrawYCoin(s32 x, s32 y)
 {
     MeshNode *marker = &g_menuMarkerNode.node.node;
     LibAnimCtrl *ctrl = (LibAnimCtrl *)g_menuMarkerNode.ctrl;
@@ -358,13 +361,13 @@ static void draw_y_coin(s32 x, s32 y)
     Material *side = NULL;
     MeshIter it;
     int n = 0;
-    if (marker->mesh == NULL || ctrl == NULL || !y_face_make()) return;
+    if (marker->mesh == NULL || ctrl == NULL || !y_face_make()) return 0;
     MeshIter_Init(&it, marker->mesh);
     if (it.polys_left != 0) {
         do groups[n++] = it.group;
         while (n < 2 && MeshIter_NextGroup(&it, (MeshPolyFn)Menu_NoPolyFn) != 0);
     }
-    if (n < 2 || groups[0]->texture == NULL || groups[1]->texture != NULL || groups[1]->material == NULL) return;
+    if (n < 2 || groups[0]->texture == NULL || groups[1]->texture != NULL || groups[1]->material == NULL) return 0;
     face = groups[0]->texture;
     side = groups[1]->material;
     g_ySide = *side;
@@ -380,15 +383,19 @@ static void draw_y_coin(s32 x, s32 y)
     MeshNode_DrawShared(marker, LIB_ANIM_POSE_BUF_JOINTS(ctrl->out));
     groups[0]->texture = face;
     groups[1]->material = side;
+    return 1;
 }
 
 void Coop_MenuDrawFrontEnd(void)
 {
     int briefing = on_briefing(); /* the draw clears the screen bits it reads */
+    int level_select = (g_menuFlags & MENU_FLAG_LEVEL_SELECT) != 0;
+    int bonus;
     int player_select = (g_menuFlags & MENU_FLAG_PLAYER_SELECT) != 0 && g_sceneIsGroup9 == 0;
     char line[48];
 
     Menu_DrawFrontEnd();
+    bonus = BonusLevels_DrawPrompt(level_select); /* the Y prompt on the Kitchen's level select */
     if (player_select) {
         BattleVehicles_DrawSelect(); /* the vehicle's category and how to change it */
     }
@@ -405,10 +412,10 @@ void Coop_MenuDrawFrontEnd(void)
         Menu_DrawShadowText("A JOIN, READY   B LEAVE   P1 A: START", 0, 1u, TEXTBOX_COLOR_DEFAULT,
                             TEXTBOX_COLOR_SHADOW, 1, 0.5f, 320.0f, 325.0f, 0.999f);
     } else if (briefing && g_pickedMission != NULL && port_coop_enabled()) {
-        draw_y_coin(200, 410); /* 40 below the X coin: a coin is taller than a line */
+        (void)Coop_DrawYCoin(200, 410); /* 40 below the X coin: a coin is taller than a line */
         Menu_DrawShadowText("Co-op", 0, 0u, TEXTBOX_COLOR_DEFAULT, TEXTBOX_COLOR_SHADOW, 1, 0.5f, 260.0f, 460.0f,
                             0.98999995f);
-    } else {
+    } else if (!bonus) {
         y_face_free();
     }
 }
@@ -906,7 +913,7 @@ u32 Coop_LevelRecordResult(u32 unused_r4, s32 player)
     s32 index = g_sceneIndex;
     Viewport *lead = g_activeViewport;
 
-    if (!g_live || index < 0 || index >= (s32)(sizeof g_levelRecords / sizeof g_levelRecords[0])) {
+    if ((!g_live && !BonusLevels_Running()) || index < 0 || index >= (s32)(sizeof g_levelRecords / sizeof g_levelRecords[0])) {
         return Level_RecordResult(unused_r4, player);
     }
     record = g_levelRecords[index];
@@ -915,7 +922,10 @@ u32 Coop_LevelRecordResult(u32 unused_r4, s32 player)
     hint = g_levelSelectHint;
     bonus = g_bonusWeaponUnlocked;
     result = Level_RecordResult(unused_r4, player);
-    if ((g_gameFlags & GAME_FLAG_EXIT_CODE_2) != 0 && lead != NULL) {
+    if (!g_live) { /* a bonus level (bonus_levels.c): the retail slot's records stay as they were */
+        game_log_line("bonus: level %d,%d ended (%s); records and progress left as they were", (int)g_sceneGroup,
+                      (int)g_sceneNumber, (g_gameFlags & GAME_FLAG_EXIT_CODE_2) != 0 ? "won" : "not won");
+    } else if ((g_gameFlags & GAME_FLAG_EXIT_CODE_2) != 0 && lead != NULL) {
         char key[48];
         int players = port_coop_players();
         int ms = (int)(lead->time_11c - lead->time_118);
