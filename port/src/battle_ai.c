@@ -1397,6 +1397,25 @@ static void streak_tick(void)
         if (g_grantS >= 0 && g_grantS < STREAK_PLAYERS) g_sk[g_grantS].kills = g_grantK;
         game_log_line("battle-ai: boss streak on, arena %d%s", (int)g_matchLevelChoice + 1, g_grantS >= 0 ? " (test grant)" : "");
     }
+    /* The test end comes before the death check: set a tick later, its attacker was
+     * gone (attacker unit 0, 5f39b29's b1), so the check sees it in this tick, as it sees a real kill. */
+    for (int p = 0; p < 4 && !first && g_testEnd > 0; p++) {
+        Streak *k = &g_sk[p];
+        Entity *be = k->rung >= 0 && now - k->boss_since >= (u32)g_testEnd ? entity_at(k->boss_id) : NULL;
+        if (g_playerSetups[p].state == 3 && is_unit(be) && be->ext.unit->health > 0) {
+            Entity *by = be; /* as if the first bot of another team shot it (else by itself) */
+            for (int i = 0; i < g_botCount && g_botsArena == g_arenaStarts; i++) {
+                if (g_bots[i].team != be->ext.unit->team && is_unit(g_bots[i].e)) {
+                    by = g_bots[i].e;
+                    break;
+                }
+            }
+            be->ext.unit->attacker = by;
+            be->ext.unit->health = 0;
+            game_log_line("battle-ai: boss slot %d test end after %d ms, as if unit %d (team %d) shot it; bots %d, of this arena %d", p,
+                          (int)(now - k->boss_since), (int)by->value_84, (int)by->ext.unit->team, g_botCount, g_botsArena == g_arenaStarts);
+        }
+    }
     for (s32 i = 0; i < WORLD_ENTITY_COUNT(g_world) && i < IDS_MAX; i++) {
         Entity *e = g_world->entities[i];
         int alive;
@@ -1416,22 +1435,6 @@ static void streak_tick(void)
         held = (port_pad_ex_held(port >= 0 && port < 4 ? port : p) & combo) == combo; /* the view's pad, as right_stick.c */
         if (held && !k->held) human_try(p, now);
         k->held = held;
-        if (g_testEnd > 0 && k->rung >= 0 && now - k->boss_since >= (u32)g_testEnd) {
-            Entity *be = entity_at(k->boss_id);
-            if (is_unit(be) && be->ext.unit->health > 0) {
-                Entity *by = be; /* as if the first bot of another team shot it (else by itself) */
-                for (int i = 0; i < g_botCount && g_botsArena == g_arenaStarts; i++) {
-                    if (g_bots[i].team != be->ext.unit->team && is_unit(g_bots[i].e)) {
-                        by = g_bots[i].e;
-                        break;
-                    }
-                }
-                be->ext.unit->attacker = by;
-                be->ext.unit->health = 0;
-                game_log_line("battle-ai: boss slot %d test end after %d ms, as if unit %d (team %d) shot it; bots %d, of this arena %d", p,
-                              (int)(now - k->boss_since), (int)by->value_84, (int)by->ext.unit->team, g_botCount, g_botsArena == g_arenaStarts);
-            }
-        }
     }
     if (g_check >= 0 && (s32)(now - g_checkAt) >= 0) {
         s32 t[4][5], sc[4];
