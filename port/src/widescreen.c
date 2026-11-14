@@ -270,51 +270,33 @@ void Widescreen_GouraudRectAlpha(u32 argb_tl, u32 argb_tr, u32 argb_br, u32 argb
     }
 }
 
-/* A full-screen picture behind a menu (the orange main menu, level select's glow): an opaque overlay image covering
- * the 640x480 screen, unturned. The wrapper draws it once across the whole frame at the same scale and place, with the
- * texture clamped past its edges (the PVR's clamp mode), so each edge's colours carry on into the sides: the picture
- * itself is neither stretched nor repeated. The sprite's header gets the same changes Menu_DrawSprite makes; the clamp
- * bits go only on the copy sent. Anything else (a picture with alpha, turned, smaller, or flipped) is the game's own. */
-#define WIDE_TSP_CLAMP_U 0x00010000u
-#define WIDE_TSP_CLAMP_V 0x00008000u
-
+/* A full-screen picture behind a menu (the orange main menu and the screens off it, level select's glow): an opaque
+ * overlay image covering the 640x480 screen, unturned. At a wider or taller frame the picture stays at its own place and
+ * size, and the frame around it is black (the user, 2026-11-13: "The main menu has stretched textures on the edges ...
+ * make it black bars"; it was drawn across the frame with the texture clamped, which smeared each edge's colours into
+ * the sides). The bars are opaque black rectangles at the picture's depth, beside it and not over it, so what the game
+ * draws in front (the boy, the buttons) is unchanged. Anything else (a picture with alpha, turned, smaller, or flipped),
+ * a 4:3 frame and a check draw the game's own. */
 void Widescreen_DrawSprite(OverlaySprite *sprite, SpriteTexture *texture, u32 argb, s32 angle, f32 x0, f32 y0, f32 x1,
                            f32 y1, f32 depth)
 {
     f32 side = 320.0f * port_widescreen();
     f32 over = 240.0f * port_tallscreen();
-    f32 left = x0, right = x1, top = y0, bottom = y1;
-    f32 u0, u1, v0, v1;
-    PvrPolyHeader header;
+    f32 left = 320.0f - side, right = 320.0f + side, top = 240.0f - over, bottom = 240.0f + over;
+    Menu_DrawSprite(sprite, texture, argb, angle, x0, y0, x1, y1, depth);
     if (!port_shape_chosen() || (side <= 320.0f && over <= 240.0f) || texture == NULL || texture->has_alpha != 0u ||
         angle != 0 || x0 > 0.0f || y0 > 0.0f || x1 < 640.0f || y1 < 480.0f ||
         (sprite->header.tsp & (PVR_TSP_FLIP_U | PVR_TSP_FLIP_V)) != 0u) {
-        Menu_DrawSprite(sprite, texture, argb, angle, x0, y0, x1, y1, depth);
         return;
     }
-    sprite->header.pcw |= PVR_PCW_TEXTURE;
-    sprite->header.texture = texture;
-    sprite->header.tsp |= PVR_TSP_IGNORE_TEX_ALPHA;
-    header = sprite->header;
-    if (320.0f - side < left) {
-        left = 320.0f - side;
-        right = 320.0f + side;
-        header.tsp |= WIDE_TSP_CLAMP_U;
+    if (left < x0) {
+        Draw_GouraudRect(0xff000000u, 0xff000000u, 0xff000000u, 0xff000000u, left, top, x0, bottom, depth);
+        Draw_GouraudRect(0xff000000u, 0xff000000u, 0xff000000u, 0xff000000u, x1, top, right, bottom, depth);
     }
-    if (240.0f - over < top) {
-        top = 240.0f - over;
-        bottom = 240.0f + over;
-        header.tsp |= WIDE_TSP_CLAMP_V;
+    if (top < y0) {
+        Draw_GouraudRect(0xff000000u, 0xff000000u, 0xff000000u, 0xff000000u, x0, top, x1, y0, depth);
+        Draw_GouraudRect(0xff000000u, 0xff000000u, 0xff000000u, 0xff000000u, x0, y1, x1, bottom, depth);
     }
-    u0 = (left - x0) / (x1 - x0);
-    u1 = (right - x0) / (x1 - x0);
-    v0 = (top - y0) / (y1 - y0);
-    v1 = (bottom - y0) / (y1 - y0);
-    PvrHeader_Submit(&header);
-    Menu_WriteTexVertex(left, top, depth, u0, v0, argb, 0xff000000u);
-    Menu_WriteTexVertex(right, top, depth, u1, v0, argb, 0xff000000u);
-    Menu_WriteTexVertex(left, bottom, depth, u0, v1, argb, 0xff000000u);
-    Menu_WriteTexVertexEnd(right, bottom, depth, u1, v1, argb, 0xff000000u);
 }
 
 /* The backdrop of the VM menu's screens is a repeating pattern (2.67 by 2 repeats over the screen). The wrapper draws
