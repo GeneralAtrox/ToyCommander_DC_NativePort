@@ -92,3 +92,15 @@ s32 MovieNative_DrawFrame(MovieHooks *hooks)
     if ((s32)next_index >= g_movieFrameCount) g_movieFrameIndex = 0;
     return 0;
 }
+
+/* 8c04c1f0: Movie_PollAbort, the movies' skip check (START on pad 1, or the exit request), and the Core's skip rule:
+ * any button of any pad newly down skips a movie (the user, 2026-11-14), in every run, whoever draws the picture. */
+s32 MovieNative_PollAbort(void)
+{
+    s32 aborted = Movie_PollAbort();
+    if (!aborted && port_movie_skip_pressed()) {
+        g_movieAborted = 1;
+        aborted = 1;
+    }
+    return aborted;
+}
