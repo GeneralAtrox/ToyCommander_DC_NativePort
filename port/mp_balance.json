@@ -1,0 +1,31 @@
+{
+ "about": "Toy Commander multiplayer balance: the battle arenas only (single-player and co-op missions keep the game's own numbers). One table, read by port/src/mp_balance.c and battle_ai.c through port/src/mp_balance_table.h: run py -3.12 tools/mp_balance_table.py after a change, then rebuild. Each run's game log prints the numbers in effect (lines 'mp-balance: ...'). Percentages scale the game's own value of each weapon.",
+ "health_rocket_hits": 2,
+ "health_fixed": 0,
+ "ammo_refill": 99,
+ "rocket_speed_pct": 160,
+ "rocket_turn_pct": 250,
+ "rocket_keep_lock": 1,
+ "bomb_radius_pct": 250,
+ "mine_radius_pct": 250,
+ "mines_per_click": 3,
+ "mine_spread": 140,
+ "turret_missile_speed_pct": 250,
+ "streak_first": 3,
+ "streak_step": 1,
+ "notes": {
+  "health_rocket_hits": "every vehicle (not the bosses) gets the same health: this many hits of the strongest missile at the top weapon level (the user: two fully upgraded rockets destroy a player)",
+  "health_fixed": "above 0: this health instead of the rocket rule",
+  "ammo_refill": "an ammo pickup gives this much (the game caps a slot at 99, so 99 fills it; the game's pickups give 10)",
+  "rocket_speed_pct": "a vehicle's missiles: launch speed",
+  "rocket_turn_pct": "a vehicle's missiles: how fast they turn toward their target (the game: 4, 6, 8 per tick at levels 1, 2, 3)",
+  "rocket_keep_lock": "1: a player's missile keeps homing on its target when the player's lock moves to another (the game drops it)",
+  "bomb_radius_pct": "a vehicle's bombs (falling weapons): blast radius",
+  "mine_radius_pct": "a vehicle's mines: blast radius",
+  "mines_per_click": "mines placed by one press, one ammo each (fewer when the ammo runs out)",
+  "mine_spread": "the mines of one press lie this far apart, side by side",
+  "turret_missile_speed_pct": "the arenas' turrets: missile launch speed",
+  "streak_first": "Boss streak: kills for the first boss (Cyclone)",
+  "streak_step": "Boss streak: kills more for each next boss (1: Huggy Bear at 3 + 7 = 10)"
+ }
+}

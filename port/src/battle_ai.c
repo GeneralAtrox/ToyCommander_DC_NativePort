@@ -74,8 +74,9 @@
  *     did not all load is not offered).
  *   - a player is a human (slot 0..3, a joined pad) or a bot (slot 4 + its index). A kill is a unit of another team
  *     brought to 0 health with the player's unit as its attacker (Entity_GetAttackerId, as track_kills): the
- *     killer's streak grows. Dying ends it. The ladder: 3 kills Cyclone, 5 Roly Poly, 7 Vroom-Vroom, 9 Blackjack,
- *     11 Buggy-Wug, 13 Peggy, 15 Sir Aldarak XIII, 17 Huggy Bear. The player gets the highest boss reached that is
+ *     killer's streak grows. Dying ends it. The ladder (port/mp_balance.json's streak_first and streak_step, the
+ *     user 2026-11-14: the first boss at 3 kills, then one more boss per kill): 3 kills Cyclone, 4 Roly Poly,
+ *     5 Vroom-Vroom, 6 Blackjack, 7 Buggy-Wug, 8 Peggy, 9 Sir Aldarak XIII, 10 Huggy Bear (before: 3, 5, ... 17). The player gets the highest boss reached that is
  *     free (parked, not taken by another player, its kind allowed by Vehicle types), else the next lower free one.
  *   - a human takes it with the boss buttons (default L3 + R3 together; Input > "Boss streak: take the boss with",
  *     pad_buttons.c, setting game.battle_boss_button) while driving: the boss appears where the player's vehicle
@@ -89,8 +90,8 @@
  *     game's own g_gameValues (Hud_DrawScore shows it, the match limit tests it): the death script adds 1 for a
  *     human's boss, Game_SetValue the rest; a bot's boss runs no death script, so all of it is added here.
  *   - bots score a boss higher as a hunting goal (boss_bonus; the spread rule still divides it).
- *   - each human's HUD (Hud_DrawTimeOrScore, 8c028bf8, wrapped) shows the streak as 17 pips under the score (taller
- *     at each boss), and "<boss>: L3+R3" when one can be taken, the boss's name while the player is one, else
+ *   - each human's HUD (Hud_DrawTimeOrScore, 8c028bf8, wrapped) shows the streak as one pip per kill up to the last boss's
+ *     (10 pips; taller at each boss, so every rung has a pip the player can see), and "<boss>: L3+R3" when one can be taken, the boss's name while the player is one, else
  *     "<next boss> at N"; the vehicle card names the first boss ("Kill streak 3: Cyclone"); a boss has its name drawn
  *     over it in every other view. The card's rows (planes, helicopters, ground) are as before.
  *   - tests: --battle-boss-grant S,K starts slot S's streak at K kills; --battle-boss-test-end MS ends a human's boss
@@ -107,6 +108,8 @@
 #include "game_log.h"
 #include "battle_nav.h"
 #include "battle_ai.h"
+#include "mp_balance.h" /* the multiplayer balance and its table (streak ladder) */
+#include "mp_balance_table.h"
 #include "menu_pointer.h" /* the match setup rows by the mouse */
 #include "game_fixes.h"
 #include "battle_vehicles.h"
@@ -185,7 +188,7 @@ s32 GuestScene_BossUnit(int r); /* guest_scene.c: rung r's parked boss in this a
 #define ENEMY_W 40.0f
 #define ZONE_W 25.0f
 #define STREAK_PLAYERS (4 + BOT_MAX) /* humans 0..3, bots 4.. */
-#define STREAK_PIPS 17      /* the last boss's kills */
+#define STREAK_PIPS (MPB_STREAK_FIRST + 7 * MPB_STREAK_STEP) /* the last boss's kills: every rung has its pip */
 #define BOUNTY_W 40.0f      /* a boss's bounty per kill it is worth, added to an enemy's hunting score */
 #define CARD_OK 0x10u       /* the respawn card's buttons (Hud_DrawPlayerCard's pressed bits) */
 #define CARD_LEFT 0x1100u
@@ -1027,7 +1030,7 @@ static void track_kills(void)
 /* ---- Boss streak (the header's last part) ---- */
 
 #define RUNGS 8
-static const int k_rungAt[RUNGS] = {3, 5, 7, 9, 11, 13, 15, 17};
+#define k_rungAt(r) MpBalance_StreakAt(r) /* kills for rung r: port/mp_balance.json */
 static const char *const k_rungName[RUNGS] = {"Cyclone", "Roly Poly",  "Vroom-Vroom",      "Blackjack",
                                               "Buggy-Wug", "Peggy",    "Sir Aldarak XIII", "Huggy Bear"};
 
@@ -1097,7 +1100,7 @@ static int rung_free(int r)
 static int rung_for(const Streak *k)
 {
     for (int r = RUNGS - 1; r > k->rung; r--) {
-        if (k->kills >= k_rungAt[r] && rung_free(r)) return r;
+        if (k->kills >= k_rungAt(r) && rung_free(r)) return r;
     }
     return -1;
 }
@@ -1441,7 +1444,9 @@ static void streak_tick(void)
         g_skLive = 1;
         g_check = -1;
         if (g_grantS >= 0 && g_grantS < STREAK_PLAYERS) g_sk[g_grantS].kills = g_grantK;
-        game_log_line("battle-ai: boss streak on, arena %d%s", (int)g_matchLevelChoice + 1, g_grantS >= 0 ? " (test grant)" : "");
+        game_log_line("battle-ai: boss streak on, arena %d%s, ladder %d %d %d %d %d %d %d %d kills, %d pips", (int)g_matchLevelChoice + 1,
+                      g_grantS >= 0 ? " (test grant)" : "", k_rungAt(0), k_rungAt(1), k_rungAt(2), k_rungAt(3), k_rungAt(4),
+                      k_rungAt(5), k_rungAt(6), k_rungAt(7), STREAK_PIPS);
         for (int r = 0; r < RUNGS && g_hpTrace; r++) {
             if (is_unit(entity_at(GuestScene_BossUnit(r)))) log_cam(k_rungName[r], entity_at(GuestScene_BossUnit(r)));
         }
@@ -1630,6 +1635,7 @@ void BattleAi_ArenaStart(void)
     g_arenaStarts++;
     g_skLive = 0;
     BattleVehicles_ArenaStart();
+    MpBalance_ArenaStart();
 }
 
 /* ---- Goals and routes ---- */
@@ -2365,7 +2371,7 @@ static void fire(Bot *b, Entity *t, float dot, float d, int guns, u32 now)
                 if (s->ammo <= 0) continue;
                 if (def != NULL && (def->flags & UNIT_DEF_HAS_LAUNCH_POINTS) != 0 && UNIT_DEF_LAUNCH_POINTS(def) != NULL)
                     point = UNIT_DEF_LAUNCH_POINTS(def)->projectile;
-                (void)Projectile_Spawn(e, point, s, t, 1);
+                (void)MpBalance_ProjectileSpawn(e, point, s, t, 1); /* the arena's rocket speed (mp_balance.c) */
                 s->ammo--;
             }
             b->next_launch = now + LAUNCH_MS;
@@ -2821,6 +2827,7 @@ void BattleAi_StepPhysics(f32 step)
 {
     GuestScene_DumpTick(); /* --entity-dump (guest_scene.c) */
     BattleVehicles_Tick(); /* the humans' spawned kinds (log only) */
+    MpBalance_Tick();      /* the arena's common health (mp_balance.c) */
     if (BattleAi_Count() > 0 && g_world == &g_levelWorld && g_sceneIsGroup9 != 0 && BattleNav_Ready()) {
         BattleNavRegs saved;
         double t0 = g_prof_on ? BattleNav_Ms() : 0.0;
@@ -2907,6 +2914,9 @@ void BattleAi_CopiesSpawned(GameWorld *w, s32 first, int n)
 
 s32 BattleAi_FrontEndCommand(s32 cmd)
 {
+    int handled = 0;
+    s32 music = MusicModes_FrontEndCommand(cmd, &handled); /* the music option's non-stop choices (music_modes.c) */
+    if (handled) return music;
     if (g_copyN > 0 && g_world == &g_levelWorld && is_copy(g_currentEntityId)) {
         if (cmd >= 0x42 && cmd <= 0x46) { /* a slot's card: a copy has none */
             g_copyFiltered++;
@@ -3265,7 +3275,7 @@ static void card_move(int player, u32 pressed)
 static int next_rung(int kills)
 {
     for (int r = 0; r < RUNGS; r++) {
-        if (k_rungAt[r] > kills) return r;
+        if (k_rungAt(r) > kills) return r;
     }
     return RUNGS - 1;
 }
@@ -3315,7 +3325,7 @@ void BattleAi_DrawPlayerCard(s32 player)
         Menu_DrawShadowText(BattleVehicles_UpDownHint(), 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_DEFAULT,
                             TEXTBOX_COLOR_SHADOW, 0, 0.4f, cx, top + 54.0f, 0.99899995f);
     r = next_rung(g_sk[player].kills);
-    snprintf(line, sizeof line, k_card[lang()], k_rungAt[r], k_rungName[r]);
+    snprintf(line, sizeof line, k_card[lang()], k_rungAt(r), k_rungName[r]);
     Menu_DrawShadowText(line, 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_HIGHLIGHT, TEXTBOX_COLOR_SHADOW, 0, 0.4f, cx,
                         top + 74.0f, 0.99899995f);
 }
@@ -3362,13 +3372,14 @@ void BattleAi_DrawTimeOrScore(s32 player)
     lit = k->kills < STREAK_PIPS ? k->kills : STREAK_PIPS;
     for (int i = 0; i < STREAK_PIPS; i++) {
         u32 c = i < lit ? TEXTBOX_COLOR_HIGHLIGHT : 0xff404040u;
-        f32 x0 = x + 6.0f * (f32)i, y0 = (i >= 2 && (i & 1) == 0) ? y : y + 2.0f; /* taller at 3, 5, ... 17 */
+        int at = i + 1 - MPB_STREAK_FIRST; /* taller at each rung's kills */
+        f32 x0 = x + 6.0f * (f32)i, y0 = (at >= 0 && at % MPB_STREAK_STEP == 0) ? y : y + 2.0f;
         Draw_GouraudRect(c, c, c, c, x0, y0, x0 + 4.0f, y + 8.0f, 0.9985f);
     }
     r = rung_for(k), hi = 1;
     if (r >= 0) snprintf(line, sizeof line, "%s: %s", k_rungName[r], PadButtons_BossComboName());
     else if (k->rung >= 0) snprintf(line, sizeof line, "%s", k_rungName[k->rung]);
-    else r = next_rung(k->kills), hi = 0, snprintf(line, sizeof line, k_at[lang()], k_rungName[r], k_rungAt[r]);
+    else r = next_rung(k->kills), hi = 0, snprintf(line, sizeof line, k_at[lang()], k_rungName[r], k_rungAt(r));
     Menu_DrawShadowText(line, 0, TEXT_ALIGN_RIGHT, hi ? TEXTBOX_COLOR_HIGHLIGHT : TEXTBOX_COLOR_DEFAULT,
                         TEXTBOX_COLOR_SHADOW, 0, 0.45f, hud->right - 18.0f, y + 12.0f, 0.99899995f);
 }
