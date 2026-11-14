@@ -41,8 +41,8 @@ void Coop_MenuHandleInput(void);
 void Coop_MenuDrawFrontEnd(void);
 u8 *Coop_SpawnEntities(f32 pass_fr6, f32 pass_fr7, f32 pass_fr8);
 void GuestScene_ArenaSpawning(void);
-const EntityDesc *GuestScene_BossDesc(void);
-void GuestScene_BossSpawned(s32 id);
+const EntityDesc *GuestScene_BossDesc(int k);
+void GuestScene_BossSpawned(int k, s32 id);
 Entity *Coop_ViewportUpdate(s32 index);
 void Coop_PlayersUpdateControls(void);
 u32 Coop_LevelRecordResult(u32 unused_r4, s32 player);
@@ -59,6 +59,7 @@ void Coop_SceneFinish(void);
 #define COOP_MAX 4
 #define COPY_SPACING 2.5f /* copies stand this many of the vehicle's bounding radii apart, beside it */
 #define DESCS_MAX 1024
+#define BOSS_COPIES 8 /* guest_scene.c's BOSSES */
 
 static const CoopMission *g_pickedMission; /* the level select's choice, for the join screen */
 static int g_levelRan;                     /* a level began with this session: back on the menu, it ends */
@@ -555,7 +556,7 @@ u8 *Coop_SpawnEntities(f32 pass_fr6, f32 pass_fr7, f32 pass_fr8)
     u8 *next;
     int copies = 0, battle = 0;
     const EntityDesc *extra[16];
-    s32 boss_id = 0;
+    s32 boss_id[BOSS_COPIES] = {0};
 
     restore_descs(); /* a reload of the same scene spawns from its own table again */
     GuestScene_ArenaSpawning(); /* --guest-scene (guest_scene.c): a second mission's resources */
@@ -593,8 +594,8 @@ u8 *Coop_SpawnEntities(f32 pass_fr6, f32 pass_fr7, f32 pass_fr8)
     } else {
         battle = 0;
     }
-    {   /* --guest-scene NAME,ENT: the boss copy (guest_scene.c) after everything else */
-        const EntityDesc *boss = GuestScene_BossDesc();
+    for (int k = 0; k < BOSS_COPIES; k++) { /* Boss streak's copies, or --guest-scene NAME,ENT's (guest_scene.c), last */
+        const EntityDesc *boss = GuestScene_BossDesc(k);
         s32 n = WORLD_ENTITY_COUNT(world);
         if (boss != NULL && n + 1 <= DESCS_MAX) {
             if (g_descsWorld == NULL) {
@@ -606,11 +607,13 @@ u8 *Coop_SpawnEntities(f32 pass_fr6, f32 pass_fr7, f32 pass_fr8)
             }
             g_descs[n] = boss;
             WORLD_ENTITY_COUNT(world) = n + 1;
-            boss_id = n + 1;
+            boss_id[k] = n + 1;
         }
     }
     next = World_SpawnEntities(pass_fr6, pass_fr7, pass_fr8);
-    if (boss_id > 0) GuestScene_BossSpawned(boss_id);
+    for (int k = 0; k < BOSS_COPIES; k++) {
+        if (boss_id[k] > 0) GuestScene_BossSpawned(k, boss_id[k]);
+    }
     if (battle > 0) {
         for (int c = 0; c < battle; c++) drop_script(world->entities[count + c]);
         BattleAi_CopiesSpawned(world, count, battle);
