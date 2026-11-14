@@ -381,6 +381,27 @@ def joins(shape):
     return res
 
 
+SPUR_DEG = 30.0       # an outline vertex whose two edges meet at less than this is a spur
+
+
+def spurs(shape, short=3.0):
+    """Spurs: convex corners (pointing out of the shape) where the two edges meet at under SPUR_DEG (a turn over
+    180 - SPUR_DEG), and needles made of two convex corners with under `short` art px of line between them whose edges meet at under it.
+    [(x, y, angle_deg)]."""
+    lines = shape["lines"]
+    n = len(lines)
+    X, th, L = corners(lines, [lines[k][0] for k in range(n)])
+    out = []
+    sgn = 1.0 if sum(th) > 0 else -1.0       # a corner turning the loop's own way points out (convex)
+    for k in range(n):
+        if th[k] * sgn > 0 and 180 - abs(math.degrees(th[k])) < SPUR_DEG:
+            out.append((round(float(X[k][0]), 1), round(float(X[k][1]), 1), round(180 - abs(math.degrees(th[k])), 1)))
+        k2 = (k + 1) % n
+        if L[k] < short and th[k] * sgn > 0 and th[k2] * sgn > 0 and 180 - abs(math.degrees(th[k] + th[k2])) < SPUR_DEG:
+            out.append((round(float(X[k][0]), 1), round(float(X[k][1]), 1), round(180 - abs(math.degrees(th[k] + th[k2])), 1)))
+    return out
+
+
 def tang(p, end):
     if p[0] == 'L':
         return unit(p[2] - p[1])

@@ -249,6 +249,8 @@ MARGIN = 12          # art px: the outer edge is worked out this far past the ar
 ROUND_ERR = 0.8      # art px: the bars' and the outer edge's fit tolerance (their curves are long and gentle)
 OUTER_SHARP_MIN = 45.0   # degrees: the outer edge's corners turning less than this are arcs
 WIDTH_MIN = 0.5      # of the median outline width: the least black outline kept round the coloured parts
+SPUR_OPEN = 2.0      # art px: the outer edge's opening radius (takes off spurs thinner than twice this)
+FOLLOW_OUT = (2.0, 4.0)   # art px: the same where the original's black reaches past the offset (tighter, so a step in the original stays one step)
 FOLLOW = (6.0, 10.0)  # art px: the outer edge is the offset of the shapes inside where the original's edge is within
                      # the first of the offset, the original's own edge past the second, blended between
 
@@ -290,7 +292,11 @@ def silhouette(orig, rows, fitp, groups, edge):
     sd_f = np.max(np.stack([widths[g[0]] - d for g, d in zip(groups, dists)]), 0)
     du = np.min(np.stack(dists), 0)
     del dists
-    wt = np.clip((FOLLOW[1] - np.abs(sd_f - sd_o)) / (FOLLOW[1] - FOLLOW[0]), 0, 1)
+    dif = sd_o - sd_f                              # > 0: the original's black reaches past the offset
+    lo = np.where(dif > 0, FOLLOW_OUT[0], FOLLOW[0])
+    hi = np.where(dif > 0, FOLLOW_OUT[1], FOLLOW[1])
+    wt = np.clip((hi - np.abs(dif)) / (hi - lo), 0, 1)
+    del dif, lo, hi
     wt = ndimage.gaussian_filter(wt, 4 * up)
     sd = wt * sd_f + (1 - wt) * sd_o
     wmin = WIDTH_MIN * float(np.median(edge[2]))
@@ -298,6 +304,14 @@ def silhouette(orig, rows, fitp, groups, edge):
     f = np.clip(sd + 0.5, 0, 1)
     m = f >= 0.5
     f[ndimage.binary_fill_holes(m) & ~m] = 1
+    # no spurs: where the blend leaves a point thinner than 2 * SPUR_OPEN (where the offset and the original's edge
+    # cross at a step), an opening takes it off; the black round the shapes inside is never touched
+    r = int(round(SPUR_OPEN * up))
+    disk = np.hypot(*np.mgrid[-r:r + 1, -r:r + 1]) <= r
+    m = f >= 0.5
+    cut = m & ~ndimage.binary_opening(m, disk) & (du > wmin + 1)
+    print("outer edge: opening took off %d samples" % int(cut.sum()))
+    f[cut] = 0
     out, follow = [], []
     for o, hs in edge_loops(f, up=up):
         for k, c in enumerate([o] + hs):
@@ -495,6 +509,9 @@ def build_geometry(orig_t, ft, dall):
         o = max((c for c, hs in edge_loops(np.where(blab == k, np.maximum(CAMO, ~camo_m), 0))),
                 key=lambda c: abs(contour.area(c)))
         groups.append(("camo bar, " + ("left" if x < 884 else "right"), [bf.fit_loop(o, 1.0)[0]]))
+    if os.environ.get("LOGO_SIL_DUMP"):          # the outer edge's inputs, for trying its settings alone
+        import pickle
+        pickle.dump((orig_t, ft, groups, dall), open(os.environ["LOGO_SIL_DUMP"], "wb"))
     L["silhouette"], widths, follow = silhouette(orig_t, (56, 322), ft, groups, dall)
     return L, {"w_star": w_star, "w_toy": w_toy, "outline_widths": widths, "follow": follow}
 
@@ -603,7 +620,7 @@ def check(e, sx):
            "err_mean": None if err is None or not len(err) else round(float(np.mean(err)), 3),
            "err_p95": None if err is None or not len(err) else round(float(np.percentile(err, 95)), 3),
            "err_max": None if err is None or not len(err) else round(float(np.max(err)), 3),
-           "ref": e["ref"], "derived": e["derived"]}
+           "spurs": bf.spurs(s), "ref": e["ref"], "derived": e["derived"]}
     if "err_orig" in e:
         out["err_orig_mean"] = round(float(np.mean(e["err_orig"])), 3)
         out["err_orig_p95"] = round(float(np.percentile(e["err_orig"], 95)), 3)
@@ -644,7 +661,10 @@ def main():
                "colours": {n: np.round(c, 1).tolist() for n, c in (("black", C_BLACK), ("white", C_WHITE),
                            ("red", C_RED), ("camo_dark", C_DRK), ("camo_green", C_GRN), ("camo_yellow", C_YEL))},
                "geometry": {n: [{"name": e["name"], "path": geometry.path_string([cmds]),
-                                 "arcs": [[float(c[0]), float(c[1]), float(r)] for c, r in a], "check": e["check"]}
+                                 "arcs": [[float(c[0]), float(c[1]), float(r)] for c, r in a], "check": e["check"],
+                                 "shape": {"lines": [[*map(float, c_), *map(float, d_)] for c_, d_ in e["shape"]["lines"]],
+                                           "radii": [float(r_) for r_ in e["shape"]["radii"]],
+                                           "sharp": [bool(x_) for x_ in e["shape"]["sharp"]]}}
                                 for e, cmds, a in zip(els, layers[n], arcs[n])] for n, els in geo.items()}},
               open(OUT / "geometry.json", "w"), indent=0)
     write_svg(layers)
