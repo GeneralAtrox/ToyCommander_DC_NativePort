@@ -1220,6 +1220,45 @@ static void log_tallies(const char *what, s32 t[4][5], s32 sc[4])
 
 static void log_cam(const char *what, const Entity *e);
 
+/* A human's chase camera on a boss. The camera sits at the followed unit's camera mount (Entity_GetCamMount: the
+ * mount set at ext word 0x20c, back mount cam_index, its distance and two angles; Viewport_UpdateCamera passes it to
+ * Camera_UpdateKind10/11 and the default, which keep that distance). The bosses' own mounts are from 1.85 to 2.7
+ * times their radius (Cyclone 900 for 332, Peggy 1000 for 540, Sir Aldarak XIII 441 for 207), but Huggy Bear's are
+ * a toy plane's (150 at angles 2500/700 for a radius of 545: the camera inside its model). A boss whose back mount
+ * is nearer than CAM_NEAR radii gets its own copy of the set with those mounts at CAM_BACK radii, raised to at least
+ * the other planes' angles (Blackjack's 4300/2600). Mount 0 (straight above, unused by the chase) is left as it is.
+ * Only a human's take runs it, so a game without Boss streak never reaches it. */
+#define CAM_NEAR 1.8f
+#define CAM_BACK 2.0f
+#define CAM_MOUNTS 4
+static CamMountSet g_camSet[RUNGS];
+static CamMount g_camBack[RUNGS][CAM_MOUNTS];
+
+static void boss_cam(int r, Entity *be)
+{
+    CamMountSet *m = be->ext.b->cam_mounts;
+    f32 rad = body_r(be->body);
+    int changed = 0;
+    if (m == NULL || m == &g_camSet[r] || (m->flags & CAM_MOUNT_BACK) == 0u || m->back == NULL) return;
+    for (int i = 0; i < CAM_MOUNTS; i++) {
+        CamMount *c = &g_camBack[r][i];
+        *c = m->back[i];
+        if (i == 0 || !(c->distance > 1.0f) || !(c->distance < CAM_NEAR * rad)) continue;
+        c->distance = CAM_BACK * rad;
+        if (c->angle_a < 4300) c->angle_a = 4300;
+        if (c->angle_b < 2600) c->angle_b = 2600;
+        changed++;
+    }
+    if (changed == 0) return;
+    g_camSet[r] = *m;
+    g_camSet[r].back = g_camBack[r];
+    be->ext.b->cam_mounts = &g_camSet[r];
+    game_log_line("battle-ai: boss %s camera mounts set back: %d of %d to %.0f (radius %.0f), mount %d now %.0f at %d %d", k_rungName[r],
+                  changed, CAM_MOUNTS - 1, CAM_BACK * rad, rad, (int)be->ext.unit->cam_index,
+                  g_camBack[r][be->ext.unit->cam_index & 3].distance, (int)g_camBack[r][be->ext.unit->cam_index & 3].angle_a,
+                  (int)g_camBack[r][be->ext.unit->cam_index & 3].angle_b);
+}
+
 /* Human p takes rung r's boss in place of the vehicle it drives (its own unit, or a lower boss). */
 static void human_take(int p, int r, Entity *from, u32 now)
 {
@@ -1241,6 +1280,7 @@ static void human_take(int p, int r, Entity *from, u32 now)
     unit_on(b, (u32)home->ext.unit->team, 0);
     put_at(be, from);
     fill(be);
+    boss_cam(r, be); /* a camera outside its model */
     if (g_viewports[p].unit_count < 30) g_viewports[p].units[g_viewports[p].unit_count++] = be;
     Entity_DropViewsById(b);
     if (fid != k->home_id) boss_park(fid);
@@ -1494,13 +1534,14 @@ static void hp_describe(s32 id, const Entity *me)
     if (a->body != NULL) pos_of(a, p);
     if (me != NULL && me->body != NULL) pos_of(me, q);
     game_log_line("hp-trace: entity %d kind %d layers %d state %08x desc script var %d value_84 %d body %s r %.0f at %.0f %.0f %.0f, "
-                  "%.0f from the unit; vars %s; ext team %d health %d max %d",
+                  "%.0f from the unit; vars %s; ext team %d health %d max %d; a turret %d (weapon var[412] %d)",
                   (int)id, (int)a->desc->kind, (int)a->desc->layer_count, (unsigned)a->state_flags, (int)a->desc->script_var,
                   (int)a->value_84, a->body != NULL ? "yes" : "no", a->body != NULL ? body_r(a->body) : 0.0f, p[0], p[1], p[2],
                   a->body != NULL && me != NULL ? dist3(p, q) : -1.0f, a->vars != NULL ? "yes" : "no",
                   a->desc->kind >= 7 && a->ext.base != NULL ? (int)a->ext.unit->team : -9,
                   a->desc->kind >= 7 && a->ext.base != NULL ? (int)a->ext.unit->health : -9,
-                  a->desc->kind >= 7 && a->ext.base != NULL ? (int)a->ext.unit->max_health : -9);
+                  a->desc->kind >= 7 && a->ext.base != NULL ? (int)a->ext.unit->max_health : -9, is_turret(a),
+                  is_turret(a) ? (int)var_at(a, 412) : 0);
 }
 
 static void hp_trace(void)
@@ -1548,6 +1589,25 @@ void BattleAi_EntityDamage(s32 entity_id, s32 amount)
                       (int)(entity_id == -1 ? g_currentEntityId : entity_id), (int)amount, (int)g_currentEntityId);
     }
     Entity_Damage(entity_id, amount);
+}
+
+/* game.json wrap 8c016ff0: a projectile's impact, logged when it lands within its blast of slot 0's unit. */
+Projectile *BattleAi_ProjectileHit(Projectile *p, Entity *hit, const Vec3 *pos)
+{
+    Entity *me = g_viewports[0].followed;
+    if (g_hpTrace && g_hpEv < 400u && is_unit(me) && p != NULL && pos != NULL) {
+        const WeaponDamage *d = WeaponDef_GetDamage(p->def, p->level);
+        float q[3], at[3] = {pos->x, pos->y, pos->z};
+        pos_of(me, q);
+        if (d != NULL && (hit == me || dist3(at, q) < d->radius + body_r(me->body))) {
+            g_hpEv++;
+            game_log_line("hp-trace: t %u projectile of entity %d (kind %d) hits entity %d, %.0f from unit %d: damage %d radius %.0f",
+                          (unsigned)g_gameTime, p->owner != NULL ? (int)p->owner->value_84 : 0,
+                          p->owner != NULL ? (int)p->owner->desc->kind : -1, hit != NULL ? (int)hit->value_84 : 0, dist3(at, q),
+                          (int)me->value_84, (int)d->damage, d->radius);
+        }
+    }
+    return Projectile_Hit(p, hit, pos);
 }
 
 void BattleAi_LocatorExplode(s32 locator_id, s32 damage, f32 radius, f32 force)
