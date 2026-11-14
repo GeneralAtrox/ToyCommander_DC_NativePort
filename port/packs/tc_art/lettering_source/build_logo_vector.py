@@ -5,19 +5,24 @@
 #
 # Source: the user's crisp raster lettering_source/user_logo_crisp.png (1767x890, the art the user chose), registered to
 # the original textures exactly as place_user_logo.py does (x/y scale and offset fitted on the non-black parts).
-# Every edge is exact geometry (straight lines and true circular arcs, spritevec.arcfit) fitted to the art's
-# half-coverage edges:
+# Every edge is block geometry (blockfit.py): each straight run one line end to end, each corner one circular arc
+# tangent to both lines (every join tangent-continuous) or a sharp corner where the art is sharp, curved runs a few
+# arcs meeting tangent, fitted to the art's half-coverage edges:
 #   - COMMANDER: live text in Stencil (spritevec fonts matched it, 0.53 texels, allowed 1.66): the face's own glyph
 #     outlines, each letter placed on the art by commander_fit.py (commander.json); its black ring is the glyphs
-#     grown by the art's ring width, fitted as exact geometry.
-#   - toy's white outline, the stars (white) and toy's letters (red): their half-coverage edges. spritevec fonts
-#     refused "toy" (best Impact, 12.37 texels, allowed 2.88): stylised lettering, so exact geometry.
-#   - camouflage bars: the camo region's edge, exact geometry; only the camo pattern inside is traced
-#     (spritevec.refine.smooth), clipped by the bar geometry so no traced edge shows.
+#     grown by the art's ring width.
+#   - toy's white outline and toy's letters (red). spritevec fonts refused "toy" (best Impact, 12.37 texels, allowed
+#     2.88): stylised lettering, so block geometry. The stars: ten straight edges each.
+#   - black offsets: each star's ring (lines parallel to its ten edges, each at the art's own distance) and the black
+#     between the toy and the camo (the toy's white outline grown by the art's width), painted over the bars.
+#   - camouflage bars: the camo's outer edge, running on under those offsets; only the camo pattern inside is traced
+#     (spritevec.refine.smooth), clipped by the bars so no traced edge shows.
 #   - the outer black outline (the transparency edge): the art has no outer edge (its outline is its black backdrop),
-#     so it is the original's transparency edge registered into the art, its signed distance smoothed over EDGE_SIGMA
-#     art px and kept at least half the measured outline width from the coloured parts, then fitted as exact geometry.
+#     so it is the toy's outline and the bars grown by the original's own outline widths wherever the original's
+#     registered edge is within FOLLOW of that, the original's edge (smoothed over EDGE_SIGMA) elsewhere.
 #   - everything else inside is black, as in the art.
+# Every build checks itself (geometry.json "check"; elements.py writes review/joins.md): each join's change of
+# tangent angle, lines and arcs per element, and each edge's error against the art.
 # Needs commander.json (from commander_fit.py) in OUT_DIR; ttfglyph.py reads the font for commander_fit.py.
 # Rendered with 8x8 supersampled coverage per pixel, colours blended in sRGB like the pack's other images, straight
 # (not premultiplied) alpha with black RGB at the edge as the current pack stores it. The TM and everything below the
@@ -26,12 +31,16 @@
 #   py -3.12 -I build_logo_vector.py PACK_DIR ORIGINALS_DIR OUT_DIR [BASE_DIR]
 # PACK_DIR holds the current 82e7/f80a PNGs and lettering_source/user_logo_crisp.png; ORIGINALS_DIR the decoded
 # originals (title_texture_512.png, logo_texture_256.png); OUT_DIR gets the PNGs, logo.svg and geometry CSVs.
-import sys, pathlib, math, json
+import sys, os, pathlib, math, json
 import numpy as np
 from PIL import Image
 from scipy import ndimage
 sys.path.insert(0, "C:/Projects/Phangrade/Tools/sprite-vectoriser")
 from spritevec import contour, arcfit, refine, geometry  # noqa: E402
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import blockfit as bf  # noqa: E402
+from PIL import ImageDraw, ImageChops  # noqa: E402
+from scipy.optimize import minimize  # noqa: E402
 try:
     import psutil
     psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
@@ -45,9 +54,6 @@ BASE = pathlib.Path(sys.argv[4]) if len(sys.argv) > 4 else PACK
 S = 8                 # pack scale over the original textures
 SS = 8                # supersamples per pixel side
 FLAT = 1.5            # output px: longest chord when flattening curves for coverage
-# arcfit, in art pixels (the art is about 2.3 output px per pixel): its edge noise is about half a pixel
-arcfit.TOL, arcfit.SIGMA, arcfit.ARC_TOL, arcfit.MIN_LINE = 0.45, 1.2, 0.35, 6.0
-arcfit.SNAP = 0.0     # no snapping: COMMANDER, the bars and the hand-drawn edges are all at small turns
 MIN_AREA = 25.0       # art px^2: smaller loops are noise
 CAMO_SIGMA = 1.5      # art px: smoothing of the traced camo pattern
 
@@ -166,23 +172,36 @@ GRN_F = np.clip((G - C_DRK[1]) / (C_GRN[1] - C_DRK[1]), 0, 1)[iy, ix]
 YEL_F = np.clip((R - C_GRN[0]) / (C_YEL[0] - C_GRN[0]), 0, 1)[iy, ix]
 
 
-def loops(field, pad=3):
-    """Exact-geometry loops of a coverage field: [(commands, arcs, line endpoints)] in art px (pixel centres at
-    whole numbers + 0.5, i.e. continuous coordinates)."""
-    shapes = contour.nest(contour.marching(np.pad(field, pad)), min_area=MIN_AREA)
-    pcs = [arcfit.loop_pieces(c - pad + 0.5) for o, hs in shapes for c in [o] + hs]
-    arcfit.align(pcs, gap=0.3)
-    out = []
-    for lp in pcs:
-        cmds, arcs = arcfit.contour(lp)
-        out.append((cmds, arcs))
-    return out
+def edge_loops(field, pad=3, up=1, shift=(0.0, 0.0), min_area=MIN_AREA):
+    """[(outer, [holes])] of a coverage field's half-coverage edge, in art px (pixel centres at whole + 0.5); a field
+    on an `up` times finer grid whose first sample sits `shift` (in its own samples) from the art's origin."""
+    shapes = contour.nest(contour.marching(np.pad(field, pad)), min_area=min_area * up * up)
+    f = lambda c: (c - pad + np.asarray(shift, float) + 0.5) / up
+    return [(f(o), [f(h) for h in hs]) for o, hs in shapes]
 
 
 def traced(field, pad=3):
     shapes = contour.nest(contour.marching(np.pad(field, pad)), min_area=MIN_AREA)
     return [geometry.from_points(refine.smooth(c - pad + 0.5, sigma=CAMO_SIGMA, tol=0.05)) for o, hs in shapes
             for c in [o] + hs]
+
+
+def mask_of(shapes, h, w, up=2, shift=(0.0, 0.0)):
+    """Even-odd fill of block shapes on an up-times grid (shift: art px added before scaling)."""
+    im = Image.new("1", (w * up, h * up), 0)
+    for s in shapes:
+        one = Image.new("1", im.size, 0)
+        pts = (bf.sample(s, 0.5 / up) + np.asarray(shift, float)) * up - 0.5
+        ImageDraw.Draw(one).polygon([tuple(p) for p in pts.tolist()], fill=1)
+        im = ImageChops.logical_xor(im, one)
+    return np.asarray(im)
+
+
+def el(name, shape, ref_pts=None, ref="the art's edge", err=None, derived=False):
+    """One element: its shape, and its edge error against a reference edge (art px)."""
+    if err is None and ref_pts is not None and len(ref_pts):
+        err = bf.error(shape, ref_pts)
+    return {"name": name, "shape": shape, "err": err, "ref": ref, "derived": derived}
 
 
 def logo_alpha(orig, rows):
@@ -226,53 +245,79 @@ def outline_widths(orig, rows, fitp):
 
 
 EDGE_SIGMA = 5.0     # art px (about 1.4 original texels): the original edge's hand-drawn texel bumps smoothed away
-OUTER_FIT = (1.0, 2.5, 0.5, 10.0)   # arcfit TOL, SIGMA, ARC_TOL, MIN_LINE (art px) for the outer edge
 MARGIN = 12          # art px: the outer edge is worked out this far past the art's sides
+ROUND_ERR = 0.8      # art px: the bars' and the outer edge's fit tolerance (their curves are long and gentle)
+OUTER_SHARP_MIN = 45.0   # degrees: the outer edge's corners turning less than this are arcs
 WIDTH_MIN = 0.5      # of the median outline width: the least black outline kept round the coloured parts
+FOLLOW = (6.0, 10.0)  # art px: the outer edge is the offset of the shapes inside where the original's edge is within
+                     # the first of the offset, the original's own edge past the second, blended between
 
 
-def silhouette(orig, rows, fitp, edge):
-    """The outer edge: the original's transparency edge, registered into the art's space, its signed distance
-    smoothed over EDGE_SIGMA (the texel bumps go, the shape stays), and never closer to the coloured parts than
-    WIDTH_MIN of the original's outline width; then fitted as exact lines and arcs."""
+def silhouette(orig, rows, fitp, groups, edge):
+    """The outer edge. groups: [(name, [shapes])] the outline surrounds (toy's white outline, the camo bars,
+    COMMANDER's ring). Each gets the original's own outline width (the median distance from the original's
+    registered edge to it, over the edge points nearest it), and their union grown by those widths is the edge
+    wherever the original's edge (registered, smoothed over EDGE_SIGMA) lies within FOLLOW[0] of it; elsewhere the
+    original's edge. Then fitted as lines and arcs (blockfit)."""
     sx, sy, tx, ty = fitp
-    up = 4
+    up = 2
     h, w = USER.shape[:2]
     am = logo_alpha(orig, rows)
-    # (past the texture's border its edge texels carry on, so the border cuts the edge as it cuts the original)
-    # 4x art pixel o -> texture texel index o * s / 4 - 0.375 s + t (pixel centres as fit() maps them)
-    # the grid reaches MARGIN art px past the art's sides, since the original's logo runs to the texture's sides
-    big = ndimage.affine_transform(am, np.diag([sy / up, sx / up]),
-                                   offset=(ty - 0.375 * sy, tx - (0.375 + MARGIN) * sx),
-                                   output_shape=(h * up, (w + 2 * MARGIN) * up), order=1, mode="nearest") > 0.5
-    sd = (ndimage.distance_transform_edt(big).astype(np.float32) - ndimage.distance_transform_edt(~big)
-          .astype(np.float32)) / up
+    # up-grid sample o -> art index (o - (up - 1) / 2) / up -> texel index = art index * s + t
+    off = -(up - 1) / 2 / up
+    bigf = ndimage.affine_transform(am, np.diag([sy / up, sx / up]), offset=(ty + off * sy, tx + (off - MARGIN) * sx),
+                                    output_shape=(h * up, (w + 2 * MARGIN) * up), order=1, mode="nearest")
+    big = bigf > 0.5
+    sd_o = (ndimage.distance_transform_edt(big).astype(np.float32) - ndimage.distance_transform_edt(~big)
+            .astype(np.float32)) / up
     del big
-    sd = ndimage.gaussian_filter(sd, EDGE_SIGMA * up)
-    union = np.maximum(np.maximum(WHITE, RED), CAMO)
-    u = ndimage.binary_fill_holes(ndimage.zoom(np.pad(union, ((0, 0), (MARGIN, MARGIN))), up, order=1) > 0.5)
-    du = (ndimage.distance_transform_edt(~u) / up).astype(np.float32)
-    del u
+    sd_o = ndimage.gaussian_filter(sd_o, EDGE_SIGMA * up)
+    raw_edge = np.vstack([o for o, hs in edge_loops(bigf, up=up)]) - np.array([MARGIN, 0])
+    del bigf
+    dists, widths = [], {}
+    for name, shapes in groups:
+        if isinstance(shapes, np.ndarray):
+            m = np.repeat(np.repeat(np.pad(shapes, ((0, 0), (MARGIN, MARGIN))), up, 0), up, 1)
+        else:
+            m = mask_of(shapes, h, w + 2 * MARGIN, up, (MARGIN, 0))
+        dists.append((ndimage.distance_transform_edt(~m) / up).astype(np.float32))
+    at = lambda f, P: ndimage.map_coordinates(f, [P[:, 1] * up - 0.5, (P[:, 0] + MARGIN) * up - 0.5], order=1)
+    dd = np.stack([at(d, raw_edge) for d in dists])
+    owner = dd.argmin(0)
+    for k, (name, _) in enumerate(groups):
+        sel = dd[k][owner == k]
+        widths[name] = float(np.median(sel)) if len(sel) > 40 else float(np.median(dd.min(0)))
+    sd_f = np.max(np.stack([widths[g[0]] - d for g, d in zip(groups, dists)]), 0)
+    du = np.min(np.stack(dists), 0)
+    del dists
+    wt = np.clip((FOLLOW[1] - np.abs(sd_f - sd_o)) / (FOLLOW[1] - FOLLOW[0]), 0, 1)
+    wt = ndimage.gaussian_filter(wt, 4 * up)
+    sd = wt * sd_f + (1 - wt) * sd_o
     wmin = WIDTH_MIN * float(np.median(edge[2]))
-    print("outer edge: smoothed over %.1f art px, at least %.1f art px of black outline" % (EDGE_SIGMA, wmin))
-    f = np.clip(np.maximum(sd, wmin - du) + 0.5, 0, 1)
-    del sd, du
+    sd = np.maximum(sd, wmin - du)
+    f = np.clip(sd + 0.5, 0, 1)
     m = f >= 0.5
     f[ndimage.binary_fill_holes(m) & ~m] = 1
-    shapes = contour.nest(contour.marching(np.pad(f, 3)), min_area=MIN_AREA * up * up)
-    # the original's edge is hand-drawn at 512: fitted with looser tolerances than the crisp art's edges, so its
-    # near-straight runs are single lines and its waves under a third of an original texel go
-    keep = arcfit.TOL, arcfit.SIGMA, arcfit.ARC_TOL, arcfit.MIN_LINE
-    arcfit.TOL, arcfit.SIGMA, arcfit.ARC_TOL, arcfit.MIN_LINE = OUTER_FIT
-    pcs = [arcfit.loop_pieces((c - 3 + 0.5) / up - np.array([MARGIN, 0])) for o, hs in shapes for c in [o] + hs]
-    out = [arcfit.contour(lp) for lp in pcs]
-    arcfit.TOL, arcfit.SIGMA, arcfit.ARC_TOL, arcfit.MIN_LINE = keep
-    return out
+    out, follow = [], []
+    for o, hs in edge_loops(f, up=up):
+        for k, c in enumerate([o] + hs):
+            c = c - np.array([MARGIN, 0])
+            keep = bf.SHARP_MIN, bf.SPLIT_ERR    # the outer edge is rounded: sharp only at real corners, and held
+            bf.SHARP_MIN, bf.SPLIT_ERR = OUTER_SHARP_MIN, ROUND_ERR   # closer so its long curves stay arcs
+            s, e = bf.fit_loop(c, 1.0)
+            bf.SHARP_MIN, bf.SPLIT_ERR = keep
+            follow.append(at(wt, bf.sample(s, 1.0)))
+            out.append(el("outer black outline" + ("" if k == 0 else " (hole %d)" % k), s, err=e,
+                          ref="the outer edge it fits (offset of the shapes inside, or the registered original)"))
+            out[-1]["err_orig"] = bf.error(s, raw_edge)
+    fo = float((np.concatenate(follow) > 0.5).mean())
+    print("outer edge: widths %s art px; %.0f%% of it follows the offset of the shapes inside; at least %.1f art px"
+          % ({k: round(v, 1) for k, v in widths.items()}, 100 * fo, wmin))
+    return out, widths, fo
 
 
-def ring(width):
-    """COMMANDER's black ring: the Stencil glyphs grown by `width` art px (an offset of the face's outlines)."""
-    from PIL import ImageDraw, ImageChops
+def ring_field(width):
+    """COMMANDER's black ring's edges: the Stencil glyphs grown by `width` art px (on a 4x grid)."""
     up = 4
     h, w = USER.shape[:2]
     im = Image.new("1", (w * up, h * up), 0)
@@ -283,13 +328,175 @@ def ring(width):
             im = ImageChops.logical_xor(im, one)
     m = np.asarray(im)
     ys, xs = np.nonzero(m)
-    y0, y1, x0, x1 = ys.min() - 4 * up * int(width + 2), ys.max() + 4 * up * int(width + 2),         xs.min() - 4 * up * int(width + 2), xs.max() + 4 * up * int(width + 2)
-    y0, x0 = max(0, y0), max(0, x0)
-    sub = m[y0:y1, x0:x1]
+    pad = up * int(width + 6)
+    y0, x0 = max(0, ys.min() - pad), max(0, xs.min() - pad)
+    sub = m[y0:ys.max() + pad, x0:xs.max() + pad]
     f = np.clip(width - ndimage.distance_transform_edt(~sub).astype(np.float32) / up + 0.5, 0, 1)
-    shapes = contour.nest(contour.marching(np.pad(f, 3)), min_area=MIN_AREA * up * up)
-    pcs = [arcfit.loop_pieces((c - 3 + np.array([x0, y0]) + 0.5) / up) for o, hs in shapes for c in [o] + hs]
-    return [arcfit.contour(lp) for lp in pcs]
+    return edge_loops(f, up=up, shift=(x0, y0))
+
+
+def shifted(shape, dx, dy):
+    return {"lines": [(c + np.array([dx, dy]), d) for c, d in shape["lines"]], "radii": shape["radii"],
+            "sharp": shape["sharp"]}
+
+
+def offset_field(shape, wd, up=3):
+    """The shape grown by wd art px, from its exact distance field (no self-crossings at concave runs), fitted."""
+    pts = bf.sample(shape, 1.0)
+    x0, y0 = (int(math.floor(v - wd - 6)) for v in pts.min(0))
+    x1, y1 = (int(math.ceil(v + wd + 6)) for v in pts.max(0))
+    m = mask_of([shape], y1 - y0, x1 - x0, up, (-x0, -y0))
+    f = np.clip(wd - ndimage.distance_transform_edt(~m).astype(np.float32) / up + 0.5, 0, 1)
+    del m
+    o = max((c for c, hs in edge_loops(f, up=up, shift=(x0 * up, y0 * up))), key=lambda c: abs(contour.area(c)))
+    return bf.fit_loop(o, 1.0)[0]
+
+
+def star_ring(shape, ref, w0):
+    """A star's black ring: lines parallel to the star's ten edges, each moved out by its own distance (the median
+    distance of the art's camo edge beside the middle half of that edge: the art draws the ring a little heavier on
+    one side), joined like the star (one arc per corner, fitted to the art's corner, tangent to both lines, or sharp)."""
+    lines = shape["lines"]
+    n = len(lines)
+    X, th, L = bf.corners(lines, [c for c, _ in lines])
+    out_n = -1.0 if sum(th) > 0 else 1.0
+    ws, nl = [], []
+    for k in range(n):
+        c, d = lines[k]
+        nrm = bf.perp(d) * out_n
+        t = (ref - X[k]) @ d
+        sd = (ref - c) @ nrm
+        sel = (t > 0.25 * L[k]) & (t < 0.75 * L[k]) & (sd > 0.4 * w0) & (sd < 2.0 * w0)
+        wk = float(np.median(sd[sel])) if sel.sum() > 5 else w0
+        ws.append(wk)
+        nl.append((c + nrm * wk, d))
+    X2, th2, L2 = bf.corners(nl, [c for c, _ in nl])
+    radii = []
+    for k in range(n):
+        reach = 0.5 * min(max(L2[k - 1], 0), max(L2[k], 0))
+        win = ref[np.hypot(*(ref - X2[k]).T) < max(reach, 3.0)]
+        r = bf.corner_radius(win, X2[k], nl[k - 1][1], nl[k][1], th2[k], max(L2[k - 1], 0), max(L2[k], 0)) \
+            if len(win) > 5 else (shape["radii"][k] + (ws[k - 1] + ws[k]) / 2 if (th2[k] > 0) == (sum(th2) > 0) else 0.0)
+        radii.append(r)
+    radii = bf.settle(nl, radii, None, X2, th2, L2)
+    return {"lines": nl, "radii": radii, "sharp": [r == 0 for r in radii]}, ws
+
+
+def build_geometry(orig_t, ft, dall):
+    h, w = USER.shape[:2]
+    L = {}
+    # white: toy's outline (outer and inner edges), the stars (ten straight edges each), any other piece
+    wl = edge_loops(WHITE_NC)
+    toy_i = int(np.argmax([abs(contour.area(o)) for o, _ in wl]))
+    L["white"], stars, toy = [], [], None
+    for i, (o, hs) in enumerate(wl):
+        x0, x1 = o[:, 0].min(), o[:, 0].max()
+        cx = (x0 + x1) / 2
+        star = i != toy_i and x1 - x0 < 260 and (cx < 300 or cx > 1500)
+        nm = "toy's white outline" if i == toy_i else ("star, left" if cx < 884 else "star, right") if star \
+            else "white piece at x %.0f..%.0f" % (x0, x1)
+        s, e = bf.fit_loop(o, 1.0, 10 if star else None)
+        L["white"].append(el(nm + (" (outer edge)" if i == toy_i else ""), s, err=e))
+        if star:
+            stars.append(L["white"][-1])
+        if i == toy_i:
+            toy = L["white"][-1]
+        for j, hh in enumerate(hs):
+            s, e = bf.fit_loop(hh, 1.0)
+            L["white"].append(el(nm + " (inner edge %d)" % (j + 1), s, err=e))
+    # red: toy's letters
+    L["red"] = []
+    for o, hs in edge_loops(RED):
+        cx = (o[:, 0].min() + o[:, 0].max()) / 2
+        part = "t" if cx < 650 else "o" if cx < 950 else "y"
+        for j, c in enumerate([o] + hs):
+            s, e = bf.fit_loop(c, 1.0)
+            L["red"].append(el("toy's red '%s'%s" % (part, "" if j == 0 else " (inner edge %d)" % j), s, err=e))
+    # COMMANDER's ring: the Stencil glyphs grown by the art's ring width, fitted (reference: that grown edge)
+    L["ring"] = []
+    for o, hs in ring_field(CMD["ring_width"]):
+        for j, c in enumerate([o] + hs):
+            s, e = bf.fit_loop(c, 1.0)
+            L["ring"].append(el("COMMANDER's black ring" + ("" if j == 0 else " (inner edge %d)" % j), s, err=e,
+                                ref="the Stencil glyphs grown by %.2f art px" % CMD["ring_width"]))
+    ring_s = [e_["shape"] for e_ in L["ring"]]
+    # black between the stars / toy and the camo: exact offsets of the star and toy shapes by the art's widths
+    camo_m = CAMO > 0.5
+    camo_e = np.vstack([c for o, hs in edge_loops(CAMO) for c in [o] + hs])
+    dc = ndimage.distance_transform_edt(~camo_m)
+    at = lambda P: ndimage.map_coordinates(dc, [P[:, 1] - 0.5, P[:, 0] - 0.5], order=1) - 0.5
+    ds = np.concatenate([at(bf.sample(st["shape"], 0.5)) for st in stars])
+    w_star = float(np.median(ds[ds < 40]))
+    dt = at(bf.sample(toy["shape"], 0.5))
+    w_toy = float(np.median(dt[dt < 30]))
+    print("black between: stars and camo %.2f art px, toy's outline and camo %.2f art px" % (w_star, w_toy))
+    L["cover"] = []
+    # each star's black ring: the star grown by w and moved by (dx, dy) (the art draws it a little heavier on one
+    # side), w, dx and dy fitted to the art's camo edge round the star
+    for st in stars:
+        ref = camo_e[bf.error(st["shape"], camo_e) < w_star + 8]
+        off, ws = star_ring(st["shape"], ref, w_star)
+        ref = camo_e[bf.error(off, camo_e) < 6]
+        L["cover"].append(el(st["name"] + ": its black ring (its ten edges moved out by %.1f..%.1f)" % (min(ws), max(ws)),
+                             off, ref, "the art's camo edge round the star", derived=True))
+        print("%s ring: edges moved out by %s art px" % (st["name"], [round(v, 1) for v in ws]))
+    # the toy's black toward the camo: its white outline grown by w_toy (the exact distance offset, fitted)
+    toy_off = offset_field(toy["shape"], w_toy)
+    star_zone = np.min([bf.error(c["shape"], camo_e) for c in L["cover"]], 0) < 6
+    ring_zone = np.min([bf.error(s_, camo_e) for s_ in ring_s], 0) < 6
+    ref_t = camo_e[(bf.error(toy_off, camo_e) < 4) & ~star_zone & ~ring_zone]
+    L["cover"].append(el("toy's black outline toward the camo (the white outline grown by %.2f)" % w_toy, toy_off,
+                         ref_t, "the art's camo edge along the toy", derived=True))
+    # the camo bars: the camo's outer edge, carried on under the black that covers it (so that black, not the bar,
+    # makes the edge there), holes filled, as smooth fields so the hidden part stays simple
+    cover_m = mask_of([c["shape"] for c in L["cover"]] + ring_s, h, w, 2)
+    cover_a = cover_m.reshape(h, 2, w, 2).mean((1, 3)) > 0.5
+    del cover_m
+    ext = np.minimum(np.clip(100.5 - ndimage.distance_transform_edt(~camo_m), 0, 1),
+                     np.clip(ndimage.distance_transform_edt(cover_a) - 3, 0, 1))
+    bar = np.maximum(CAMO, ndimage.gaussian_filter(ext.astype(np.float32), 1.5) * (ext > 0))
+    m = bar >= 0.5
+    lab, _ = ndimage.label(m)
+    m &= np.isin(lab, np.unique(lab[ndimage.binary_erosion(camo_m, iterations=2)]))
+    # fill only the holes the black covers (an inlet round a star); a hole the art shows as black (the mouth of
+    # COMMANDER's C, closed off by its ring) stays a hole, its edge inside the ring
+    hl, nh = ndimage.label(ndimage.binary_fill_holes(m) & ~m)
+    shown = ndimage.sum(~cover_a & ~camo_m & (WHITE < 0.5) & (RED < 0.5), hl, range(1, nh + 1)) if nh else []   # art black left showing
+    area = ndimage.sum(np.ones_like(m), hl, range(1, nh + 1)) if nh else []
+    hole = [k for k in range(nh) if shown[k] >= 20 and shown[k] > 0.5 * area[k]]   # mostly art black left showing
+    m |= np.isin(hl, [k + 1 for k in range(nh) if k not in hole])
+    print("camo bar holes: %d, kept as holes %d: %s" % (nh, len(hole), [(int(shown[k]), int(area[k])) for k in hole]))
+    bar = np.where(m, np.maximum(bar, ndimage.binary_erosion(m) * 1.0), np.minimum(bar, 0.49))
+    vis = ndimage.distance_transform_edt(~cover_a)
+    filled = ndimage.binary_fill_holes(camo_m)
+    raw_bar = np.vstack([o for o, hs in edge_loops(np.where(filled & ~camo_m, 1.0, CAMO))])
+    raw_bar = raw_bar[ndimage.map_coordinates(vis, [raw_bar[:, 1] - 0.5, raw_bar[:, 0] - 0.5], order=0) > 3]
+    L["camo"] = []
+    for o, hs in edge_loops(bar):
+        keep, bf.SPLIT_ERR = bf.SPLIT_ERR, ROUND_ERR
+        s_, e = bf.fit_loop(o, 1.0)
+        bf.SPLIT_ERR = keep
+        cx = (o[:, 0].min() + o[:, 0].max()) / 2
+        L["camo"].append(el("camo bar, %s (outer edge)" % ("left" if cx < 884 else "right"), s_,
+                            raw_bar[bf.error(s_, raw_bar) < 6], "the art's camo edge where it shows"))
+        for hole in hs:
+            keep, bf.SPLIT_ERR = bf.SPLIT_ERR, ROUND_ERR
+            sh, e = bf.fit_loop(hole, 1.0)
+            bf.SPLIT_ERR = keep
+            L["camo"].append(el("camo bar, %s: hole at x %d..%d (under black)" % (
+                "left" if cx < 884 else "right", hole[:, 0].min(), hole[:, 0].max()), sh, hole, "its own edge (hidden by the black ring)"))
+    # the outer black outline round the toy and the bars
+    # (the bars as the art draws them: the fitted bar shapes run on under the black, which the outline must not see)
+    blab, nb = ndimage.label(filled)
+    bars = sorted(((ndimage.find_objects(blab)[k][1].start, k + 1) for k in range(nb)
+                   if (blab == k + 1).sum() > 2000))
+    groups = [("toy", [toy["shape"]])]
+    for x, k in bars:
+        o = max((c for c, hs in edge_loops(np.where(blab == k, np.maximum(CAMO, ~camo_m), 0))),
+                key=lambda c: abs(contour.area(c)))
+        groups.append(("camo bar, " + ("left" if x < 884 else "right"), [bf.fit_loop(o, 1.0)[0]]))
+    L["silhouette"], widths, follow = silhouette(orig_t, (56, 322), ft, groups, dall)
+    return L, {"w_star": w_star, "w_toy": w_toy, "outline_widths": widths, "follow": follow}
 
 
 # ---- rendering ----
@@ -368,13 +575,39 @@ def render(layers, fitp, size):
     c = cov("camo")[..., None]
     rgb += (camo - rgb) * c
     del camo, c
-    for name, col in (("white", C_WHITE), ("red", C_RED), ("ring", C_BLACK), ("commander", C_WHITE)):
+    for name, col in (("cover", C_BLACK), ("white", C_WHITE), ("red", C_RED), ("ring", C_BLACK),
+                      ("commander", C_WHITE)):
         c = cov(name)[..., None]
         rgb += (col - rgb) * c
         del c
     a = cov("silhouette")
     rgb[a <= 0] = 0
     return np.dstack([np.clip(rgb + 0.5, 0, 255), np.clip(a * 255 + 0.5, 0, 255)]).astype(np.uint8)
+
+
+def check(e, sx):
+    """The automatic check of one element: lines, arcs and sharp corners; every join's change of tangent angle
+    (any over 2 degrees that is not a sharp corner is a fault); edge error against its reference."""
+    s = e["shape"]
+    nl, na, nc = bf.counts(s)
+    j = bf.joins(s)
+    smooth = [a for a, dl in j if not dl]
+    bad = [round(a, 2) for a in smooth if a > 2.0]
+    radii = [r for r in s["radii"] if r > 0]
+    err = e["err"]
+    out = {"lines": nl, "arcs": na, "sharp_corners": nc, "joins": len(j),
+           "max_smooth_join_deg": round(max(smooth) if smooth else 0.0, 4), "faulty_joins": bad,
+           "sharp_turns_deg": sorted(round(a, 1) for a, dl in j if dl),
+           "min_radius_art": round(min(radii), 2) if radii else None,
+           "min_radius_4096": round(min(radii) * sx * 8, 2) if radii else None,
+           "err_mean": None if err is None or not len(err) else round(float(np.mean(err)), 3),
+           "err_p95": None if err is None or not len(err) else round(float(np.percentile(err, 95)), 3),
+           "err_max": None if err is None or not len(err) else round(float(np.max(err)), 3),
+           "ref": e["ref"], "derived": e["derived"]}
+    if "err_orig" in e:
+        out["err_orig_mean"] = round(float(np.mean(e["err_orig"])), 3)
+        out["err_orig_p95"] = round(float(np.percentile(e["err_orig"], 95)), 3)
+    return out
 
 
 def main():
@@ -386,28 +619,37 @@ def main():
     print("fit title sx %.5f sy %.5f tx %.3f ty %.3f IoU %.4f" % (*ft, iou_t))
     print("fit small sx %.5f sy %.5f tx %.3f ty %.3f IoU %.4f" % (*fs, iou_s))
     lab, widths, dall = outline_widths(orig_t, (56, 322), ft)
-    for k, (w, p10, p90, npts) in widths.items():
-        if npts:
-            sl = ndimage.find_objects(lab)[k - 1]
-            print("part %2d box x %4d..%4d y %3d..%3d: outline %.1f art px (10%%..90%% %s..%s, %d edge points)" % (
-                k, sl[1].start, sl[1].stop, sl[0].start, sl[0].stop, w, p10 and round(p10, 1), p90 and round(p90, 1), npts))
     print("colours black %s white %s red %s camo dark %s green %s yellow %s" % tuple(
         np.round(c).astype(int).tolist() for c in (C_BLACK, C_WHITE, C_RED, C_DRK, C_GRN, C_YEL)))
-    geo = {"white": loops(WHITE_NC), "ring": ring(CMD["ring_width"]), "red": loops(RED), "camo": loops(CAMO), "silhouette": silhouette(orig_t, (56, 322), ft, dall)}
-    layers = {n: [c for c, _ in v] for n, v in geo.items()}
+    geo, info = build_geometry(orig_t, ft, dall)
+    layers, arcs, checks = {}, {}, {}
+    for n, els in geo.items():
+        layers[n], arcs[n] = [], []
+        for e in els:
+            cmds, a = bf.to_cmds(e["shape"])
+            layers[n].append(cmds)
+            arcs[n].append(a)
+            e["check"] = check(e, ft[0])
     layers["camo_green"], layers["camo_yellow"] = traced(GRN_F), traced(YEL_F)
     layers["commander"] = [[tuple(c) for c in cont] for L in CMD["letters"] for cont in L["paths"]]
-    for n, v in geo.items():
-        nl = sum(1 for c, _ in v for cmd in c if cmd[0] == 'L')
-        print("%-10s %3d loops, %4d lines, %4d arcs" % (n, len(v), nl, sum(len(a) for _, a in v)))
-    json.dump({"fit_title": ft, "fit_small": fs, "outline_widths": {int(k): v[0] for k, v in widths.items()},
+    for n, els in geo.items():
+        for e in els:
+            c = e["check"]
+            print("%-11s %-62s %3d lines %3d arcs %2d sharp; smooth joins max %.3f deg%s; error %s / %s art px"
+                  % (n, e["name"][:62], c["lines"], c["arcs"], c["sharp_corners"], c["max_smooth_join_deg"],
+                     " FAULTS %s" % c["faulty_joins"] if c["faulty_joins"] else "", c["err_mean"], c["err_p95"]))
+    json.dump({"fit_title": ft, "fit_small": fs, "outline_widths": info["outline_widths"],
+               "black_widths": {"star_to_camo": info["w_star"], "toy_to_camo": info["w_toy"]},
+               "outer_follows_offset": info["follow"],
                "colours": {n: np.round(c, 1).tolist() for n, c in (("black", C_BLACK), ("white", C_WHITE),
                            ("red", C_RED), ("camo_dark", C_DRK), ("camo_green", C_GRN), ("camo_yellow", C_YEL))},
-               "geometry": {n: [{"path": geometry.path_string([c]),
-                                 "arcs": [[float(a[0][0]), float(a[0][1]), float(a[1])] for a in arcs]}
-                                for c, arcs in v] for n, v in geo.items()}},
+               "geometry": {n: [{"name": e["name"], "path": geometry.path_string([cmds]),
+                                 "arcs": [[float(c[0]), float(c[1]), float(r)] for c, r in a], "check": e["check"]}
+                                for e, cmds, a in zip(els, layers[n], arcs[n])] for n, els in geo.items()}},
               open(OUT / "geometry.json", "w"), indent=0)
     write_svg(layers)
+    if os.environ.get("LOGO_GEOMETRY_ONLY"):
+        return
     for name, orig, fitp, size, rows in (("82e70d572281b2b6", orig_t, ft, 4096, (56, 322)),
                                          ("f80aad94a6763834", orig_s, fs, 2048, (58, 198))):
         new = render(layers, fitp, size)
@@ -418,7 +660,6 @@ def main():
         hit = int((new[y0:y1, x0:x1, 3] > 0).sum())
         tm = cur[y0:y1, x0:x1].copy()
         cur[:r1] = new[:r1]
-        # the TM: the current pack's vector TM pixels, over the new logo (the logo does not reach its box: %d px)
         t = Image.fromarray(cur[y0:y1, x0:x1])
         t.alpha_composite(Image.fromarray(tm))
         cur[y0:y1, x0:x1] = np.asarray(t)
@@ -434,14 +675,17 @@ def write_svg(layers):
         [[tuple(c) for c in cont] for cont in L["paths"]])) for i, L in enumerate(CMD["letters"]))
     h, w = USER.shape[:2]
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">
-<!-- Toy Commander "toy COMMANDER" logo, exact geometry (lines and circular arcs as cubics) in the user's crisp art's
-     pixel space; build_logo_vector.py maps it into the two textures with geometry.json's fits. Only the camo pattern
-     (camo_green, camo_yellow) is traced, clipped by the camo bars' geometry. -->
+<!-- Toy Commander "toy COMMANDER" logo in the user's crisp art's pixel space; build_logo_vector.py maps it into the
+     two textures with geometry.json's fits. Every edge is straight lines joined by single circular arcs (drawn as
+     cubics) tangent to them, or sharp corners where the art is sharp; the black rings round the stars and between
+     the toy and the camo are exact offsets of those shapes. Only the camo pattern (camo_green, camo_yellow) is
+     traced, clipped by the camo bars. -->
 <defs><clipPath id="camo"><path clip-rule="evenodd" d="{ps("camo")}"/></clipPath></defs>
 <path id="silhouette" fill="{hexc(C_BLACK)}" fill-rule="evenodd" d="{ps("silhouette")}"/>
 <g clip-path="url(#camo)"><rect width="{w}" height="{h}" fill="{hexc(C_DRK)}"/>
 <path id="camo_green" fill="{hexc(C_GRN)}" fill-rule="evenodd" d="{ps("camo_green")}"/>
 <path id="camo_yellow" fill="{hexc(C_YEL)}" fill-rule="evenodd" d="{ps("camo_yellow")}"/></g>
+<path id="black_offsets" fill="{hexc(C_BLACK)}" fill-rule="nonzero" d="{ps("cover")}"/>
 <path id="white" fill="{hexc(C_WHITE)}" fill-rule="evenodd" d="{ps("white")}"/>
 <path id="red" fill="{hexc(C_RED)}" fill-rule="evenodd" d="{ps("red")}"/>
 <path id="commander_ring" fill="{hexc(C_BLACK)}" fill-rule="evenodd" d="{ps("ring")}"/>
