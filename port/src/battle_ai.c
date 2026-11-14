@@ -75,10 +75,8 @@
  *   - a player is a human (slot 0..3, a joined pad) or a bot (slot 4 + its index). A kill is a unit of another team
  *     brought to 0 health with the player's unit as its attacker (Entity_GetAttackerId, as track_kills): the
  *     killer's streak grows. Dying ends it. The ladder: 3 kills Cyclone, 5 Roly Poly, 7 Vroom-Vroom, 9 Blackjack,
- *     11 Buggy-Wug, 13 Peggy, 15 Sir Aldarak XIII, 17 Huggy Bear (bots only: from the chase camera a human would sit
- *     inside its model, 2026-11-14 laptop2 chase frames, so a human's ladder stops at Sir Aldarak XIII). The player gets
- *     the highest boss reached that is free (parked, not taken by another player, its kind allowed by Vehicle types),
- *     else the next lower free one.
+ *     11 Buggy-Wug, 13 Peggy, 15 Sir Aldarak XIII, 17 Huggy Bear. The player gets the highest boss reached that is
+ *     free (parked, not taken by another player, its kind allowed by Vehicle types), else the next lower free one.
  *   - a human takes it with the boss buttons (default L3 + R3 together; Input > "Boss streak: take the boss with",
  *     pad_buttons.c, setting game.battle_boss_button) while driving: the boss appears where the player's vehicle
  *     was, moving as it moved, with full health, fuel and 99 ammo in each weapon (slot 1 left as it is when locked).
@@ -187,7 +185,7 @@ s32 GuestScene_BossUnit(int r); /* guest_scene.c: rung r's parked boss in this a
 #define ENEMY_W 40.0f
 #define ZONE_W 25.0f
 #define STREAK_PLAYERS (4 + BOT_MAX) /* humans 0..3, bots 4.. */
-#define STREAK_PIPS 15      /* a human's last boss's kills (HUMAN_RUNGS) */
+#define STREAK_PIPS 17      /* the last boss's kills */
 #define BOUNTY_W 40.0f      /* a boss's bounty per kill it is worth, added to an enemy's hunting score */
 #define CARD_OK 0x10u       /* the respawn card's buttons (Hud_DrawPlayerCard's pressed bits) */
 #define CARD_LEFT 0x1100u
@@ -1030,8 +1028,6 @@ static void track_kills(void)
 
 #define RUNGS 8
 static const int k_rungAt[RUNGS] = {3, 5, 7, 9, 11, 13, 15, 17};
-/* A human's ladder: all but Huggy Bear, whose chase camera sits inside its own model (nothing of it can be seen). */
-#define HUMAN_RUNGS (RUNGS - 1)
 static const char *const k_rungName[RUNGS] = {"Cyclone", "Roly Poly",  "Vroom-Vroom",      "Blackjack",
                                               "Buggy-Wug", "Peggy",    "Sir Aldarak XIII", "Huggy Bear"};
 
@@ -1100,7 +1096,7 @@ static int rung_free(int r)
 /* The boss the streak gives: the highest reached that is free, above the one the player is (-1: none). */
 static int rung_for(const Streak *k)
 {
-    for (int r = (k < &g_sk[4] ? HUMAN_RUNGS : RUNGS) - 1; r > k->rung; r--) {
+    for (int r = RUNGS - 1; r > k->rung; r--) {
         if (k->kills >= k_rungAt[r] && rung_free(r)) return r;
     }
     return -1;
@@ -3271,10 +3267,10 @@ static void card_move(int player, u32 pressed)
 /* The next boss the player's streak reaches. */
 static int next_rung(int kills)
 {
-    for (int r = 0; r < HUMAN_RUNGS; r++) { /* a human's next boss (the card and the HUD are humans') */
+    for (int r = 0; r < RUNGS; r++) {
         if (k_rungAt[r] > kills) return r;
     }
-    return HUMAN_RUNGS - 1;
+    return RUNGS - 1;
 }
 
 /* Wraps Hud_DrawPlayerCard (8c02f48c), a battle player's card while it has no vehicle (Game_DrawViewports draws it):
