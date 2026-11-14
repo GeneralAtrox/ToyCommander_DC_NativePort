@@ -1216,47 +1216,35 @@ static void log_tallies(const char *what, s32 t[4][5], s32 sc[4])
 
 static void log_cam(const char *what, const Entity *e);
 
-/* A human's chase camera on a boss. The camera sits at the followed unit's camera mount (Entity_GetCamMount: the
- * mount set at ext word 0x20c, back mount cam_index, its distance and two angles; Viewport_UpdateCamera passes it to
+/* A human's chase camera on a boss. The camera sits at the followed unit's camera mount (Entity_GetCamMount: back
+ * mount cam_index of the unit definition at ext word 0x20c (UNIT_DEF; s11.h's CamMountSet is its first 0x7c bytes,
+ * the back mounts its word 0x74), its distance and two angles; Viewport_UpdateCamera passes it to
  * Camera_UpdateKind10/11 and the default, which keep that distance). The bosses' own mounts are from 1.85 to 2.7
- * times their radius (Cyclone 900 for 332, Peggy 1000 for 540, Sir Aldarak XIII 441 for 207), but Huggy Bear's are
- * a toy plane's (150 at angles 2500/700 for a radius of 545: the camera inside its model). A boss whose back mount
- * is nearer than CAM_NEAR radii gets its own copy of the set with those mounts at CAM_BACK radii, raised to at least
- * the other planes' angles (Blackjack's 4300/2600). Mount 0 (straight above, unused by the chase) is left as it is,
- * and a boss whose chase mount (cam_index) is already outside it keeps all its own mounts.
- * Only a human's take runs it, so a game without Boss streak never reaches it. */
+ * times their radius (Cyclone 900 for 332, Peggy 1000 for 540, Sir Aldarak XIII 441 for 207), but Huggy Bear's is
+ * a toy plane's (150 at angles 2500/700 for a radius of 545: the camera inside its model). A boss whose chase mount
+ * is nearer than CAM_NEAR radii has that one mount set to CAM_BACK radii, raised to at least the other planes'
+ * angles (Blackjack's 4300/2600), in its own definition: the guest scene's copy, which only the boss copy uses and
+ * the next arena's load replaces. The definition stays where it is: its later words (the HUD's meters at 0x80 and
+ * 0x84, the engine at 0x8c) are read through the same pointer. Only a human's take runs it, so a game without Boss
+ * streak never reaches it. */
 #define CAM_NEAR 1.8f
 #define CAM_BACK 2.0f
-#define CAM_MOUNTS 4
-static CamMountSet g_camSet[RUNGS];
-static CamMount g_camBack[RUNGS][CAM_MOUNTS];
 
 static void boss_cam(int r, Entity *be)
 {
     CamMountSet *m = be->ext.b->cam_mounts;
     f32 rad = body_r(be->body);
-    int changed = 0;
     s32 ci = be->ext.unit->cam_index;
-    if (m == NULL || m == &g_camSet[r] || (m->flags & CAM_MOUNT_BACK) == 0u || m->back == NULL) return;
-    if (ci < 1 || ci >= CAM_MOUNTS || !(m->back[ci].distance < CAM_NEAR * rad)) return; /* its chase mount is outside it */
-    for (int i = 0; i < CAM_MOUNTS; i++) {
-        CamMount *c = &g_camBack[r][i];
-        *c = m->back[i];
-        if (i == 0 || !(c->distance > 1.0f) || !(c->distance < CAM_NEAR * rad)) continue;
-        c->distance = CAM_BACK * rad;
-        if (c->angle_a < 4300) c->angle_a = 4300;
-        if (c->angle_b < 2600) c->angle_b = 2600;
-        changed++;
-    }
-    if (changed == 0) return;
-    g_camSet[r] = *m;
-    g_camSet[r].back = g_camBack[r];
-    be->ext.b->cam_mounts = &g_camSet[r];
-    game_log_line("battle-ai: boss %s camera mounts set back: %d of %d to %.0f (radius %.0f), mount %d now %.0f at %d %d", k_rungName[r],
-                  changed, CAM_MOUNTS - 1, CAM_BACK * rad, rad, (int)ci, g_camBack[r][ci].distance, (int)g_camBack[r][ci].angle_a,
-                  (int)g_camBack[r][ci].angle_b);
+    CamMount *c;
+    if (m == NULL || (m->flags & CAM_MOUNT_BACK) == 0u || m->back == NULL || ci < 1) return;
+    c = &m->back[ci];
+    if (!(c->distance > 1.0f) || !(c->distance < CAM_NEAR * rad)) return; /* its chase mount is outside it (or set already) */
+    c->distance = CAM_BACK * rad;
+    if (c->angle_a < 4300) c->angle_a = 4300;
+    if (c->angle_b < 2600) c->angle_b = 2600;
+    game_log_line("battle-ai: boss %s chase camera mount %d set back to %.0f (radius %.0f) at %d %d", k_rungName[r], (int)ci,
+                  c->distance, rad, (int)c->angle_a, (int)c->angle_b);
 }
-
 /* Human p takes rung r's boss in place of the vehicle it drives (its own unit, or a lower boss). */
 static void human_take(int p, int r, Entity *from, u32 now)
 {
@@ -1279,6 +1267,13 @@ static void human_take(int p, int r, Entity *from, u32 now)
     put_at(be, from);
     fill(be);
     boss_cam(r, be); /* a camera outside its model */
+    if (g_hpTrace) {
+        const UnitDef *d = UNIT_DEF(be->ext.base);
+        game_log_line("hp-trace: hud at the take: unit %d def flags %08x meters_alt %s (fuel tex %d health tex %d) health %d/%d fuel %d/%d", (int)b,
+                      d != NULL ? (unsigned)d->flags : 0u, d != NULL && d->meters_alt != NULL ? "yes" : "no",
+                      d != NULL && d->meters_alt != NULL ? (int)d->meters_alt->fuel_tex : 0, d != NULL && d->meters_alt != NULL ? (int)d->meters_alt->health_tex : 0,
+                      (int)u->health, (int)u->max_health, (int)u->fuel, (int)u->fuel_max);
+    }
     if (g_viewports[p].unit_count < 30) g_viewports[p].units[g_viewports[p].unit_count++] = be;
     Entity_DropViewsById(b);
     if (fid != k->home_id) boss_park(fid);
