@@ -68,6 +68,8 @@ int BattleAi_BossCopyWanted(void);
 static int g_bossAuto;        /* loaded for the boss streaks, not by --guest-scene: the copy is parked for a bot */
 static s32 g_bossUnit;        /* the parked copy's entity id in this arena (0: none) */
 
+static Entity *g_pinned; /* --guest-boss-close: the placed unit, held at g_pinXf */
+static Transform g_pinXf;
 static GameWorld g_guest;              /* the guest's world, once loaded */
 static u8 g_guestBuf[GUEST_BUF];       /* what the guest keeps; the arena's resource buffer is not touched */
 static u32 g_guestUsed;
@@ -334,6 +336,7 @@ void GuestScene_ArenaSpawning(void)
 /* Wraps Ghq_FreeScene (8c041c08): the guest's textures and sound bank go before the arena's. */
 void GuestScene_FreeScene(void)
 {
+    g_pinned = NULL; /* test pin: not past its scene */
     if (g_guestFor != NULL && g_world == &g_levelWorld && g_levelWorld.mem.scene_data == g_guestFor) {
         u32 vram0 = g_textureMemUsed;
         unmerge(); /* the arena's own tables, before it is freed */
@@ -397,6 +400,11 @@ void GuestScene_DumpTick(void)
     static const void *s_scene;
     Entity *e;
     if (g_bossPending > 0) place_boss();
+    if (g_pinned != NULL && g_world == &g_levelWorld && g_pinned->body != NULL) { /* test: the close-up holds still */
+        g_pinned->body->xform = g_pinXf;
+        g_pinned->body->rest_pos = g_pinXf.pos;
+        g_pinned->event_flags |= ENTITY_EVENT_XFORM_SET;
+    }
     { /* test: --move-entity N puts entity N of a mission in front of player 1, 30 ticks into the scene */
         static const char *s_mv = (const char *)1;
         static const void *s_mvScene;
@@ -837,6 +845,14 @@ static void survey(u32 vram0)
     for (int i = 0; i < TEX_MAX && i < g_guest.texture_count; i++) {
         if (uni[i]) uni_n++, uni_bytes += g_guest.textures[i].mem_size, uni_ms += g_texMs[i];
     }
+    for (int i = 0; i < TEX_MAX;) { /* the union's ids, for the play list */
+        char line[200];
+        int len = 0, k = 0;
+        for (; i < TEX_MAX && k < 24; i++) {
+            if (uni[i]) len += snprintf(line + len, sizeof line - (size_t)len, "%d,", i + 1), k++;
+        }
+        if (k > 0) game_log_line("guest-scene: survey union ids %s", line);
+    }
     game_log_line("guest-scene: survey: all eight bosses (112, 117..124) %d textures, %u bytes, %d.%03d ms to load; with the "
                   "arena %u of %u (%s, margin %u)", uni_n, (unsigned)uni_bytes, (int)uni_ms, (int)(uni_ms * 1000.0f) % 1000,
                   (unsigned)(vram0 + uni_bytes), (unsigned)VRAM_CAP,
@@ -1246,11 +1262,12 @@ static void place_boss(void)
         const RigidBody *pb = p1->body;
         f32 d = 1.5f * (body_radius(pb) + body_radius(b)); /* 4x put it behind the room's wall */
         if (host_arg("--guest-boss-near") != NULL) d = body_radius(pb) + 250.0f; /* test: close in front of the camera */
+        if (host_arg("--guest-boss-close") != NULL) d = 2.2f * body_radius(b); /* test: a close-up, player 1 not drawn */
         for (int r = 0; r < 3; r++)
             game_log_line("guest-scene: player 1 rot row %d %d %d %d (x1000)", r, (int)(1000.0f * pb->xform.rot.row[r].x),
                           (int)(1000.0f * pb->xform.rot.row[r].y), (int)(1000.0f * pb->xform.rot.row[r].z));
         b->xform.pos.x = pb->xform.pos.x - d * pb->xform.rot.row[2].x;
-        b->xform.pos.y = pb->xform.pos.y + 150.0f; /* it flies: it stays at the height it is given */
+        b->xform.pos.y = pb->xform.pos.y + (host_arg("--guest-boss-close") != NULL ? 0.4f * body_radius(b) : 150.0f); /* it flies: it stays at the height it is given */
         b->xform.rot = pb->xform.rot; /* facing player 1's unit: turned half round about the vertical */
         b->xform.rot.row[0].x = -b->xform.rot.row[0].x, b->xform.rot.row[0].z = -b->xform.rot.row[0].z;
         b->xform.rot.row[1].x = -b->xform.rot.row[1].x, b->xform.rot.row[1].z = -b->xform.rot.row[1].z;
@@ -1259,6 +1276,7 @@ static void place_boss(void)
         b->rest_pos = b->xform.pos;
         ENTITY_UNIT(boss)->start_xf = b->xform; /* where righting itself puts it back */
         ENTITY_UNIT(boss)->start_xf_b = b->xform;
+        if (host_arg("--guest-boss-close") != NULL) g_pinned = boss, g_pinXf = b->xform; /* held there each tick */
         /* Only for the probe: a port function in frame_fn loses the display-list pointer (r14) the game's draw
          * hands back, so whatever the wrapped draw writes is overwritten and the boss never shows. */
         if (host_arg("--guest-boss-probe") != NULL && boss->frame_fn != NULL && boss->frame_fn != (EntityFrameFn)boss_draw) {
@@ -1301,6 +1319,9 @@ static void place_boss(void)
 #define BOSS_PANEL_DIFFUSE 2.5f
 u32 GuestScene_MeshNodeDraw(MeshNode *node, u32 mode)
 {
+    static int s_close = -1;
+    if (s_close < 0) s_close = host_arg("--guest-boss-close") != NULL;
+    if (s_close && g_bossP1 != NULL && node == (MeshNode *)g_bossP1->body) return 0u; /* test: player 1's unit not drawn */
     if (g_bossLit != NULL && node == (MeshNode *)g_bossLit->body && g_sceneIsGroup9 != 0) {
         mode &= ~2u;
         if ((g_bossLit->state_flags & ENTITY_STATE_HALTED_A) == 0 && g_useFirstViewport == 0) mode |= 2u;
