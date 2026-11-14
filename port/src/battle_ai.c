@@ -2775,6 +2775,7 @@ static f32 g_pitch = ROW_PITCH_GAME;
 static unsigned char g_animMoved[OVERLAY_ANIM_MAX];
 static const char *g_streakValues[2];
 static int g_iconsLogged; /* the Ok/Back move logged for this screen entry */
+static int g_labelLogged; /* the sixth row's label place logged for this screen entry (where its text can be) */
 static f32 g_selY0 = 133.0f; /* the selectors' first y: the game's 133, or 127 with seven rows (between the labels) */
 
 static s32 copy_anim(s32 a, f32 dy)
@@ -2864,6 +2865,7 @@ static void add_row(void)
     g_rowText3On = copy_row(6, 3.0f * ROW_PITCH, &g_rowText3);
     g_overlayButtonCount = g_setupRows = 7;
     g_iconsLogged = 0;
+    g_labelLogged = 0;
     game_log_line("battle-ai: setup rows 7, %.0f apart (labels found %d%d%d%d)", ROW_PITCH, label[0] != NULL,
                   label[1] != NULL, label[2] != NULL, label[3] != NULL);
 }
@@ -2916,6 +2918,11 @@ static void draw_label(const OverlayText *t, int on, const char *label)
         u32 angle = t->value_20, done = 1;
         if (OverlayAnim_Step(t->anim, &x, &y, &depth, &scale, &angle, &done, Font_GetTextWidth(label))) {
             Menu_DrawShadowText(label, (s32)angle, t->flags, t->color, t->color_b, (s32)done, scale, x, t->y, depth);
+            if (t == &g_rowText2 && done && !g_labelLogged) { /* log only: where the row's label is, once settled */
+                g_labelLogged = 1;
+                game_log_line("battle-ai: setup row 6 label \"%s\" x %.1f y %.1f scale %.3f width %.1f align %x pitch %.0f", label, x,
+                              t->y, scale, Font_GetTextWidth(label), (unsigned)t->flags, g_pitch);
+            }
         }
     }
 }
