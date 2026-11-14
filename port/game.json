@@ -1,7 +1,6 @@
 {
   "name": "Toy Commander",
   "contract": "2.12.0",
-  "present_pace": false,
   "session_ahead": "old",
   "decomp": "../decomp",
   "entry": {"name": "Game_Main", "addr": "8c02796a"},
