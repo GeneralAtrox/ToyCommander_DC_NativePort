@@ -1222,7 +1222,8 @@ static void log_cam(const char *what, const Entity *e);
  * times their radius (Cyclone 900 for 332, Peggy 1000 for 540, Sir Aldarak XIII 441 for 207), but Huggy Bear's are
  * a toy plane's (150 at angles 2500/700 for a radius of 545: the camera inside its model). A boss whose back mount
  * is nearer than CAM_NEAR radii gets its own copy of the set with those mounts at CAM_BACK radii, raised to at least
- * the other planes' angles (Blackjack's 4300/2600). Mount 0 (straight above, unused by the chase) is left as it is.
+ * the other planes' angles (Blackjack's 4300/2600). Mount 0 (straight above, unused by the chase) is left as it is,
+ * and a boss whose chase mount (cam_index) is already outside it keeps all its own mounts.
  * Only a human's take runs it, so a game without Boss streak never reaches it. */
 #define CAM_NEAR 1.8f
 #define CAM_BACK 2.0f
@@ -1235,7 +1236,9 @@ static void boss_cam(int r, Entity *be)
     CamMountSet *m = be->ext.b->cam_mounts;
     f32 rad = body_r(be->body);
     int changed = 0;
+    s32 ci = be->ext.unit->cam_index;
     if (m == NULL || m == &g_camSet[r] || (m->flags & CAM_MOUNT_BACK) == 0u || m->back == NULL) return;
+    if (ci < 1 || ci >= CAM_MOUNTS || !(m->back[ci].distance < CAM_NEAR * rad)) return; /* its chase mount is outside it */
     for (int i = 0; i < CAM_MOUNTS; i++) {
         CamMount *c = &g_camBack[r][i];
         *c = m->back[i];
@@ -1250,9 +1253,8 @@ static void boss_cam(int r, Entity *be)
     g_camSet[r].back = g_camBack[r];
     be->ext.b->cam_mounts = &g_camSet[r];
     game_log_line("battle-ai: boss %s camera mounts set back: %d of %d to %.0f (radius %.0f), mount %d now %.0f at %d %d", k_rungName[r],
-                  changed, CAM_MOUNTS - 1, CAM_BACK * rad, rad, (int)be->ext.unit->cam_index,
-                  g_camBack[r][be->ext.unit->cam_index & 3].distance, (int)g_camBack[r][be->ext.unit->cam_index & 3].angle_a,
-                  (int)g_camBack[r][be->ext.unit->cam_index & 3].angle_b);
+                  changed, CAM_MOUNTS - 1, CAM_BACK * rad, rad, (int)ci, g_camBack[r][ci].distance, (int)g_camBack[r][ci].angle_a,
+                  (int)g_camBack[r][ci].angle_b);
 }
 
 /* Human p takes rung r's boss in place of the vehicle it drives (its own unit, or a lower boss). */
