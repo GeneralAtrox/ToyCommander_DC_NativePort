@@ -255,8 +255,8 @@ static Patch *patch_for(const WeaponDef *d, int turret, int speed_pct, int radiu
     }
     game_log_line("mp-balance: patched weapon %d kind %d for %s: speed %.3g -> %.3g, radius %.0f -> %.0f (level 3)", weapon_id(d),
                   (int)WeaponDef_GetKind(d), turret ? "turrets" : "vehicles",
-                  p->def.launch != NULL ? d->launch[2].speed : 0.0f, p->def.launch != NULL ? p->launch[2].speed : 0.0f,
-                  p->def.damage != NULL ? d->damage[2].radius : 0.0f, p->def.damage != NULL ? p->damage[2].radius : 0.0f);
+                  p->def.launch == p->launch ? d->launch[2].speed : 0.0f, p->def.launch == p->launch ? p->launch[2].speed : 0.0f,
+                  p->def.damage == p->damage ? d->damage[2].radius : 0.0f, p->def.damage == p->damage ? p->damage[2].radius : 0.0f);
     return p;
 }
 
