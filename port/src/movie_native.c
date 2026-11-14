@@ -11,6 +11,8 @@
 
 static int g_native; /* this movie's picture goes to the kit (asked as it starts) */
 static int g_told;   /* this movie's frame-texture count is in the game log */
+s32 MovieNative_PollAbort(void); /* below: the skip check this file's frame loop asks too (a wrap covers only the
+                                    * translated callers of 8c04c1f0) */
 
 /* 8c04c6f8: the movie, then the kit's picture taken down. */
 s32 MovieNative_Play(const char *path)
@@ -47,7 +49,7 @@ s32 MovieNative_DrawFrame(MovieHooks *hooks)
     for (;;) {
         status = Km_GetTextureStatus(g_movieFrameRenderIds[g_movieFrameIndex]);
         if (status >= PVR_RENDER_DONE_MIN && status <= PVR_RENDER_DONE_MAX) break;
-        if (Movie_PollAbort() != 0) return 0;
+        if (MovieNative_PollAbort() != 0) return 0;
     }
 
     tex = g_movieFrames[g_movieFrameIndex];
@@ -69,14 +71,14 @@ s32 MovieNative_DrawFrame(MovieHooks *hooks)
 
     tex = g_movieFrames[g_movieFrameIndex];
     while (((s32 (*)(SpriteTexture *))g_frameBeginFn)(tex) == 0) {
-        if (Movie_PollAbort() != 0) return 0;
+        if (MovieNative_PollAbort() != 0) return 0;
     }
 
     tex = g_movieFrames[g_movieFrameIndex];
     if (tex != NULL) g_pvrHeaders[2].texture = tex; /* what the original leaves the header pointing at */
 
     do {
-        Movie_PollAbort();
+        MovieNative_PollAbort();
     } while (Pvr_TextureQueueBusy() != 0);
 
     /* the picture, for the scene this frame end draws (the quad's scene in the original) */
