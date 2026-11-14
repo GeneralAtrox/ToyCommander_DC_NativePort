@@ -65,46 +65,43 @@
  * World_InitAll), before a battle is known, so it is not raised here. Counts above CLASSIC_MAX run below the 150 fps target (the game's own code for the extra vehicles), so
  * the menu says so under the row and the log says so at the match's start.
  *
- * Boss streaks (2026-11-09, .work\bots16\design, "The rules (proposal)" and "Bounty on boss players"): a sixth row,
- * "Boss streaks" (Off, On; the game's own texts 419 and 418, Active Environment's), saved as game.battle_boss_streaks;
+ * Boss streak (2026-11-14; before it, 2026-11-09's "Boss streaks" raised the player's own unit): a sixth row,
+ * "Boss streak" (Off, On; the game's own texts 419 and 418, Active Environment's), saved as game.battle_boss_streaks;
  * --battle-boss-streaks 0|1 overrides it, for tests. Off (the default), nothing below runs: no game call, no change
- * to anyone's play. On, every game tick (after the bots) the units' health is read as track_kills reads it:
- *   - a player is a human (slot 0..3, a joined pad: the units of that slot) or a bot (slot 4 + its index). A kill is
- *     a unit of another team brought to 0 health with the player's unit as its attacker (Entity_GetAttackerId, as
- *     track_kills): the killer's streak grows. 3 in a row unlock tier 1, 5 tier 2, 8 the top tier (Huggy Bear). A
- *     death ends the streak, and the tier it reached is offered at that player's next respawn.
- *   - a bot always takes it. A human's respawn is the game's own card (Hud_DrawPlayerCard, 8c02f48c, wrapped), which
- *     with the streaks on has categories (vehicle select, the design's step 5): the game's one list of 27 (choices
- *     0..17 planes, 18..23 ground vehicles, 24..26 helicopters) is three rows, Planes, Helicopters, Ground, the row's
- *     name drawn at the card's top. Left and right (the card's own bits, 0x1100 and 0x2200) move along the row and on
- *     into the next or previous one (2026-11-12; they wrapped inside the row before); up and down (0x0440 and 0x0880,
- *     the bits the game's vertical menus read) move to the previous or next row's
- *     first entry. An offered boss is the first entry of the row of the vehicle it raises (the card's choice when the
- *     player died) and opens with focus; it shows that vehicle. Choosing the boss takes it, choosing a vehicle
- *     declines it. The game's card only draws and confirms: its own left and right are hidden from it. The card is
- *     drawn again in in-between frames (frame_interp.c), so its input is weighed once per game tick.
- *   - the boss is the unit the player next spawns in, raised through its UnitExt: health x3 (x5 top tier), every
- *     weapon slot at level 3 and slots 1..3 at 99 ammo (slot 1 left as it is when locked, as the pickups leave it),
- *     its own speeds +15%. It lasts until it dies; then its health limit and speeds go back.
- *   - killing a boss counts 3 kills (5 top tier) on the killer's team score, the game's own g_gameValues (Hud_DrawScore
- *     shows it, the match limit tests it): the death script adds 1, Game_SetValue the rest. The kill table
- *     (g_playerTallies) is the death script's, unchanged.
+ * to anyone's play, and guest_scene.c loads nothing. On, in a battle (humans, bots, or both):
+ *   - guest_scene.c loads the final duel's mission (aire08Boss) on the arena's load screen and parks a copy of each
+ *     of its eight bosses beside the arena, halted and out of every view (GuestScene_BossUnit; a boss whose textures
+ *     did not all load is not offered).
+ *   - a player is a human (slot 0..3, a joined pad) or a bot (slot 4 + its index). A kill is a unit of another team
+ *     brought to 0 health with the player's unit as its attacker (Entity_GetAttackerId, as track_kills): the
+ *     killer's streak grows. Dying ends it. The ladder: 3 kills Cyclone, 5 Roly Poly, 7 Vroom-Vroom, 9 Blackjack,
+ *     11 Buggy-Wug, 13 Peggy, 15 Sir Aldarak XIII, 17 Huggy Bear. The player gets the highest boss reached that is
+ *     free (parked, not taken by another player, its kind allowed by Vehicle types), else the next lower free one.
+ *   - a human takes it with the boss buttons (default L3 + R3 together; Input > "Boss streak: take the boss with",
+ *     pad_buttons.c, setting game.battle_boss_button) while driving: the boss appears where the player's vehicle
+ *     was, moving as it moved, with full health, fuel and 99 ammo in each weapon (slot 1 left as it is when locked).
+ *     The player's own vehicle is parked, not killed: no life lost, no kill or death counted for anyone. Taking a
+ *     boss spends the streak; while a boss, a new streak can take a higher boss (the old one is parked).
+ *   - a bot takes it at once, the same way (its own unit parked); it goes back to its own unit when it respawns.
+ *   - a boss runs no arena script. When a human's boss dies, the human's own unit takes its place and dies there
+ *     through the arena's own death script (the explosion, the score, the kill table, the vehicle card and the
+ *     respawn are the game's own). Killing a boss counts 3 kills (Huggy Bear 5) on the killer's team score, the
+ *     game's own g_gameValues (Hud_DrawScore shows it, the match limit tests it): the death script adds 1 for a
+ *     human's boss, Game_SetValue the rest; a bot's boss runs no death script, so all of it is added here.
  *   - bots score a boss higher as a hunting goal (boss_bonus; the spread rule still divides it).
- *   - each human's HUD (Hud_DrawTimeOrScore, 8c028bf8, wrapped) shows the streak as 8 pips under the score, and
- *     "Boss at 3", "Boss ready" or the boss's name; a boss has its name drawn over it in every other view.
- *   - the real boss (step 5, 2026-11-11): with bots in play, guest_scene.c loads the final boss's mission beside the
- *     arena and parks a copy of Huggy Bear's plane (BattleAi_BossCopyWanted; --battle-boss-copy 0 leaves it out, and
- *     the streaks then play as they did). A bot whose streak reached the top tier respawns in that copy instead of
- *     its own raised unit, when no other bot has it: the bot's unit, kind and map layer become the copy's until it
- *     dies, then go back (boss_swap). Its health is the top tier's (5 x the bot's own unit's), its weapons its own at
- *     level 3; its own speeds. No arena script runs on the copy (its variables are its own mission's): at 0 health it
- *     is halted, and its whole worth is added to the killer's team here. The kill table gets no entry for it. A human's
- *     top tier is still the raised unit. --battle-boss-top-at K (tests) makes the top tier K kills.
- * Log: "battle-ai: bot B takes the boss copy, unit U", "battle-ai: bot B back in unit U",
- * "battle-ai: streak slot S kills K tier T", "battle-ai: boss slot S tier T health H", "battle-ai: boss slot S
- * killed by slot K worth W" (K -1: no player; W 0: no score added), "battle-ai: card slot S category C choice N" (a
- * human confirmed the card: C 0 planes, 1 helicopters, 2 ground; N the game's choice, 0..26). Deterministic: no
- * randomness at all. */
+ *   - each human's HUD (Hud_DrawTimeOrScore, 8c028bf8, wrapped) shows the streak as 17 pips under the score (taller
+ *     at each boss), and "<boss>: L3+R3" when one can be taken, the boss's name while the player is one, else
+ *     "<next boss> at N"; the vehicle card names the first boss ("Kill streak 3: Cyclone"); a boss has its name drawn
+ *     over it in every other view. The card's rows (planes, helicopters, ground) are as before.
+ *   - tests: --battle-boss-grant S,K starts slot S's streak at K kills; --battle-boss-test-end MS ends a human's boss
+ *     MS ms after it was taken (health 0), to show the way back.
+ * Log: "battle-ai: boss take slot S rung R <name> unit B from unit U health H/H fuel F/F ammo A A A take T ms",
+ * "battle-ai: boss take tallies ...", "battle-ai: boss take +1 s ..." (the kill table and team scores at the take and
+ * a second later), "battle-ai: boss take tick T ms", "battle-ai: bot B takes <name> ...", "battle-ai: bot B back in
+ * unit U", "battle-ai: streak slot S kills K", "battle-ai: boss slot S (<name>) killed by slot K worth W" (K -1: no
+ * player; W 0: no score added), "battle-ai: boss slot S back in unit U (death script D)", "battle-ai: card slot S
+ * category C choice N" (a human confirmed the card: C 0 planes, 1 helicopters, 2 ground; N the game's choice,
+ * 0..26). Deterministic: no randomness at all. */
 #include "game.h"
 #include "platform.h"
 #include "game_log.h"
@@ -114,7 +111,8 @@
 #include "game_fixes.h"
 #include "battle_vehicles.h"
 void GuestScene_DumpTick(void);
-s32 GuestScene_BossUnit(void); /* guest_scene.c: the parked boss copy's entity id in this arena, or 0 */
+s32 GuestScene_BossUnit(int r); /* guest_scene.c: rung r's parked boss in this arena, or 0 */
+#include "pad_buttons.h"
 
 #define PLAYERS_MAX 16 /* humans and bots together in one battle */
 #define BOT_MAX (PLAYERS_MAX - 1)
@@ -187,8 +185,7 @@ s32 GuestScene_BossUnit(void); /* guest_scene.c: the parked boss copy's entity i
 #define ENEMY_W 40.0f
 #define ZONE_W 25.0f
 #define STREAK_PLAYERS (4 + BOT_MAX) /* humans 0..3, bots 4.. */
-#define STREAK_PIPS 8       /* the top tier's kills */
-#define BOSS_SPEED 1.15f    /* a boss's speeds */
+#define STREAK_PIPS 17      /* the last boss's kills */
 #define BOUNTY_W 40.0f      /* a boss's bounty per kill it is worth, added to an enemy's hunting score */
 #define CARD_OK 0x10u       /* the respawn card's buttons (Hud_DrawPlayerCard's pressed bits) */
 #define CARD_LEFT 0x1100u
@@ -299,9 +296,8 @@ static u32 parse_u32(const char *v)
 }
 
 static int g_parsed, g_override = -1, g_menuBots, g_menuSaved, g_trace;
+static int g_grantS = -1, g_grantK, g_testEnd; /* tests: --battle-boss-grant S,K; --battle-boss-test-end MS */
 static int g_streakOverride = -1, g_streakMenu, g_streakSaved; /* boss streaks: --battle-boss-streaks, the menu's */
-static int g_topAt = 8;     /* kills in a row for the top tier (--battle-boss-top-at, tests) */
-static int g_bossBot = -1;  /* the bot driving the boss copy (-1: none) */
 static u32 g_nextTrace;
 static u32 g_seed0 = 0x5eed7c01u, g_rng;
 static int g_seenBakes = -1;
@@ -426,8 +422,14 @@ int BattleAi_Count(void)
         g_menuBots = g_menuSaved = clamp_bots(port_setting_get_int("game.battle_bots", 0));
         if (bs != NULL) g_streakOverride = atoi(bs) != 0;
         {
-            const char *ta = host_arg("--battle-boss-top-at");
-            if (ta != NULL && atoi(ta) > 0) g_topAt = atoi(ta);
+            const char *gr = host_arg("--battle-boss-grant"), *te = host_arg("--battle-boss-test-end");
+            if (gr != NULL) {
+                const char *c = gr;
+                g_grantS = atoi(gr);
+                while (*c && *c != ',') c++;
+                g_grantK = *c == ',' ? atoi(c + 1) : 0;
+            }
+            if (te != NULL) g_testEnd = atoi(te);
         }
         g_streakMenu = g_streakSaved = port_setting_get_int("game.battle_boss_streaks", 0) != 0;
         if (s != NULL) g_seed0 = parse_u32(s);
@@ -443,7 +445,7 @@ static int streaks_on(void)
     return g_streakOverride >= 0 ? g_streakOverride : g_streakMenu;
 }
 
-/* The boss copy (guest_scene.c) is wanted in a battle: boss streaks on, bots in play, and not turned off
+/* The boss copies (guest_scene.c) are wanted in a battle: boss streak on, and not turned off
  * (--battle-boss-copy 0). */
 int BattleAi_BossCopyWanted(void)
 {
@@ -452,7 +454,7 @@ int BattleAi_BossCopyWanted(void)
         const char *v = host_arg("--battle-boss-copy");
         s_off = v != NULL && atoi(v) == 0;
     }
-    return !s_off && BattleAi_Count() > 0 && streaks_on();
+    return !s_off && streaks_on();
 }
 
 static u32 rnd(void)
@@ -909,7 +911,6 @@ static void setup(u32 now)
     for (i = 0; i < BOT_MAX; i++) g_bots[i] = zero;
     for (i = 0; i < IDS_MAX; i++) taken[i] = 0;
     g_botCount = 0;
-    g_bossBot = -1;
     g_badCount = 0;
     g_planBot = -1;
     g_pickCount = 0;
@@ -1021,42 +1022,42 @@ static void track_kills(void)
     }
 }
 
-/* ---- Boss streaks (the header's last part) ---- */
+/* ---- Boss streak (the header's last part) ---- */
+
+#define RUNGS 8
+static const int k_rungAt[RUNGS] = {3, 5, 7, 9, 11, 13, 15, 17};
+static const char *const k_rungName[RUNGS] = {"Cyclone", "Roly Poly",  "Vroom-Vroom",      "Blackjack",
+                                              "Buggy-Wug", "Peggy",    "Sir Aldarak XIII", "Huggy Bear"};
 
 typedef struct Streak {
-    int kills;          /* kills in a row this life */
-    int ready;          /* the tier offered at the next respawn (0: none) */
-    int take;           /* 1: the next spawn is a boss (a bot always; a human who chose it on the card) */
-    int focus;          /* a human's card: the boss entry has focus */
-    s32 base;           /* a human's card: the choice the boss raises (the boss entry stands just before it) */
-    s32 boss_id;        /* the player's boss unit now (0: none), its tier, and what it had before it was raised */
-    int boss_tier;
-    s32 saved_max;
-    f32 saved_speed[2];
+    int kills;          /* kills in a row since the player last died or took a boss */
+    int rung;           /* the boss the player is now (-1: none), */
+    s32 boss_id;        /* its unit (0: none), */
+    s32 home_id;        /* a human's own unit, parked meanwhile (0: none), */
+    u32 boss_since;     /* and when it was taken */
+    int held;           /* a human's boss buttons were held last tick */
 } Streak;
 
 static Streak g_sk[STREAK_PLAYERS];
-static u8 g_skHp[IDS_MAX], g_skUp[IDS_MAX]; /* each unit's health above 0, and live() (spawned), last tick */
+static u8 g_skHp[IDS_MAX];  /* each unit's health above 0, last tick */
 static u32 g_arenaStarts;   /* Scripts_StartAll calls (BattleAi_ArenaStart): a new arena each */
 static u32 g_skArena;       /* the arena the streaks were set up for */
 static u32 g_botsArena;     /* the arena the bots were set up for: g_bots is this arena's */
 static int g_skLive;        /* the streaks run in this arena */
 static u32 g_tickNo;        /* game ticks with the streaks on: the card's input is weighed once a tick */
 static u32 g_cardTick[4];
+static int g_check = -1;    /* a human's take, checked again a second later: its slot, when, what it was */
+static u32 g_checkAt;
+static s32 g_checkTally[4][5], g_checkScore[4];
+static int g_checkDeaths;
+static int g_took;          /* a human took a boss this tick (log: the tick's time) */
+static double g_takeMs;
 
 static int lang(void) { return g_language >= 0 && g_language < 4 ? g_language : 0; }
 
-static int tier_of(int kills) { return kills >= g_topAt ? 3 : kills >= 5 ? 2 : kills >= 3 ? 1 : 0; }
+static int worth_of(int rung) { return rung >= RUNGS - 1 ? 5 : 3; }
 
-static int worth_of(int tier) { return tier >= 3 ? 5 : 3; }
-
-/* The boss's name, by language and tier 1..3. */
-static const char *boss_name(int tier)
-{
-    static const char *const k_names[4][3] = {{"Boss", "Super boss", "Huggy Bear"}, {"Boss", "Super boss", "Huggy Bear"},
-                                              {"Boss", "Superboss", "Huggy Bear"}, {"Jefe", "Superjefe", "Huggy Bear"}};
-    return k_names[lang()][tier < 1 ? 0 : tier > 3 ? 2 : tier - 1];
-}
+static const char *rung_name(int r) { return r >= 0 && r < RUNGS ? k_rungName[r] : "Boss"; }
 
 /* The player a unit is: a bot's (4 + its index), a human's (the joined slot its units are), else -1. */
 static int player_of(s32 id)
@@ -1081,152 +1082,365 @@ static int boss_player(s32 id)
     return -1;
 }
 
-/* The unit's own speeds (UnitExt, by kind): forward and back for cars and helicopters, the one for planes. */
-static f32 *speed_at(UnitExt *u, int kind, int k)
+/* Rung r's boss is parked here and nobody has it, and Vehicle types allows its kind. */
+static int rung_free(int r)
 {
-    if (kind == 10) return k == 0 ? &u->k10_speed_fwd : &u->k10_speed_back;
-    if (kind == 12) return k == 0 ? &u->k12_speed_fwd : &u->k12_speed_back;
-    return k == 0 ? &u->k11_speed : NULL;
+    s32 id = GuestScene_BossUnit(r);
+    Entity *e = entity_at(id);
+    return id > 0 && id <= IDS_MAX && is_unit(e) && (e->state_flags & ENTITY_STATE_HALTED) != 0 && boss_player(id) < 0 &&
+           BattleVehicles_KindAllowed(e->desc->kind);
 }
 
-/* Player s's next unit, id, is its boss: raised as the header says. */
-static void boss_apply(int s, Entity *e, s32 id)
+/* The boss the streak gives: the highest reached that is free, above the one the player is (-1: none). */
+static int rung_for(const Streak *k)
 {
-    Streak *k = &g_sk[s];
+    for (int r = RUNGS - 1; r > k->rung; r--) {
+        if (k->kills >= k_rungAt[r] && rung_free(r)) return r;
+    }
+    return -1;
+}
+
+static f32 body_r(const RigidBody *b)
+{
+    if (b != NULL && b->model != NULL) {
+        const BodyShape *s = (const BodyShape *)((const u8 *)b->model + b->model->shape_offset);
+        if (s->radius > 1.0f) return s->radius;
+    }
+    return 150.0f;
+}
+
+/* dst takes src's place: its pose (raised by the difference of their sizes) and its speed. */
+static void put_at(Entity *dst, const Entity *src)
+{
+    RigidBody *d = dst->body;
+    const RigidBody *s = src->body;
+    UnitExt *u = dst->ext.unit;
+    f32 lift = body_r(d) - body_r(s);
+    d->xform = s->xform;
+    if (lift > 0.0f) d->xform.pos.y += lift;
+    d->dyn.velocity = s->dyn.velocity;
+    d->rest_pos = d->xform.pos;
+    u->start_xf = d->xform;
+    u->start_xf_b = d->xform;
+    dst->event_flags |= ENTITY_EVENT_XFORM_SET;
+    Entity_UpdateMesh(dst, 1u);
+}
+
+/* A unit into play, as the arena's respawn script (and spawn) puts one. */
+static void unit_on(s32 id, u32 team, int rumble_off)
+{
+    s32 was = g_currentEntityId;
+    g_currentEntityId = id;
+    Entity_ResumeById(id);
+    Unit_ResetById(id);
+    Entity_SetValue124(id, team);
+    Unit_SetThrottleById(id, 0.0f);
+    Entity_SetValue158(id, rumble_off ? 1u : 0u);
+    Entity_SetValue150(id, 1);
+    Entity_SetBlocking(id, 1);
+    Entity_SetActive(id, 1);
+    g_currentEntityId = was;
+}
+
+/* A unit out of play without dying: inactive, out of the way, halted. */
+static void unit_off(s32 id)
+{
+    s32 was = g_currentEntityId;
+    g_currentEntityId = id;
+    Entity_SetValue158(id, 1);
+    Entity_SetValue150(id, 0);
+    Entity_SetBlocking(id, 0);
+    Entity_SetActive(id, 0);
+    Entity_HaltById(id);
+    g_currentEntityId = was;
+}
+
+/* Full health and fuel, 99 ammo in each weapon (slot 1 left as it is when locked, as the pickups leave it). */
+static void fill(Entity *e)
+{
     UnitExt *u = e->ext.unit;
-    int tier = k->ready, locked = (e->state_flags & ENTITY_STATE_SLOT1_LOCKED) != 0;
-    Bot *bb = g_botsArena == g_arenaStarts ? bot_of(id) : NULL;
-    int copy = bb != NULL && bb->home != NULL; /* the boss copy: the top tier's health from its driver's own unit */
-    k->saved_max = u->max_health;
-    u->max_health = copy ? bb->home->ext.unit->max_health * 5 : u->max_health * (tier >= 3 ? 5 : 3);
+    int locked = (e->state_flags & ENTITY_STATE_SLOT1_LOCKED) != 0;
     u->health = u->max_health;
-    for (int w = 0; w < WEAPON_SLOT_COUNT; w++) {
-        WeaponSlot *ws = &u->slots[w];
-        if (ws->enabled == NULL || (w == 1 && locked)) continue;
-        ws->level = WEAPON_LEVEL_MAX;
-        if (w > 0) ws->ammo = WEAPON_AMMO_MAX;
+    u->fuel = u->fuel_max;
+    for (int w = 1; w < WEAPON_SLOT_COUNT; w++) {
+        if (u->slots[w].enabled == NULL || (w == 1 && locked)) continue;
+        u->slots[w].ammo = WEAPON_AMMO_MAX;
     }
-    for (int j = 0; j < 2; j++) {
-        f32 *v = speed_at(u, e->desc->kind, j);
-        k->saved_speed[j] = v != NULL ? *v : 0.0f;
-        if (v != NULL && !copy) *v *= BOSS_SPEED;
-    }
-    k->boss_id = id, k->boss_tier = tier;
-    game_log_line("battle-ai: boss slot %d tier %d health %d%s", s, tier, (int)u->health, copy ? " (the boss copy)" : "");
 }
 
-/* Player s's boss died: its health limit and speeds go back (a respawn of the unit starts from them). */
-static void boss_end(int s, Entity *e)
+static void view_remove(const Entity *e)
 {
-    Streak *k = &g_sk[s];
-    UnitExt *u = e->ext.unit;
-    u->max_health = k->saved_max;
-    for (int j = 0; j < 2; j++) {
-        f32 *v = speed_at(u, e->desc->kind, j);
-        if (v != NULL) *v = k->saved_speed[j];
+    for (int v = 0; v < 4; v++) {
+        Viewport *vp = &g_viewports[v];
+        for (s32 i = 0; i < vp->unit_count && i < 30; i++) {
+            if (vp->units[i] != e) continue;
+            for (s32 j = i; j + 1 < vp->unit_count && j + 1 < 30; j++) vp->units[j] = vp->units[j + 1];
+            vp->unit_count--;
+            i--;
+        }
     }
-    k->boss_id = 0, k->boss_tier = 0;
 }
 
-/* Unit id's health reached 0: the killer's streak, a boss's score and end, the victim's streak ended. */
+/* A boss back to its park: halted, nobody's, in no view. */
+static void boss_park(s32 id)
+{
+    Entity *e = entity_at(id);
+    if (!is_unit(e)) return;
+    unit_off(id);
+    e->ext.unit->player_index_init = -1;
+    e->ext.unit->meter_shown = 0;
+    e->ext.b->value_148 = 0;
+    e->state_flags &= ~ENTITY_STATE_HALTED_A;
+    view_remove(e);
+}
+
+static void tallies(s32 t[4][5], s32 sc[4])
+{
+    for (int p = 0; p < 4; p++) {
+        for (int c = 0; c < 4; c++) t[p][c] = g_playerTallies[p].counts[c];
+        t[p][4] = g_playerTallies[p].team_count;
+        sc[p] = g_gameValues[p];
+    }
+}
+
+static void log_tallies(const char *what, s32 t[4][5], s32 sc[4])
+{
+    game_log_line("battle-ai: boss take %s tallies %d %d %d %d %d / %d %d %d %d %d / %d %d %d %d %d / %d %d %d %d %d "
+                  "team scores %d %d %d %d", what, (int)t[0][0], (int)t[0][1], (int)t[0][2], (int)t[0][3], (int)t[0][4],
+                  (int)t[1][0], (int)t[1][1], (int)t[1][2], (int)t[1][3], (int)t[1][4], (int)t[2][0], (int)t[2][1],
+                  (int)t[2][2], (int)t[2][3], (int)t[2][4], (int)t[3][0], (int)t[3][1], (int)t[3][2], (int)t[3][3],
+                  (int)t[3][4], (int)sc[0], (int)sc[1], (int)sc[2], (int)sc[3]);
+}
+
+/* Human p takes rung r's boss in place of the vehicle it drives (its own unit, or a lower boss). */
+static void human_take(int p, int r, Entity *from, u32 now)
+{
+    Streak *k = &g_sk[p];
+    s32 fid = (s32)from->value_84, b = GuestScene_BossUnit(r);
+    Entity *be = entity_at(b), *home;
+    UnitExt *u = be->ext.unit;
+    double t0 = BattleNav_Ms();
+    if (k->rung < 0) {
+        k->home_id = fid;
+        end_thread(from); /* its arena script: it is parked, not dead */
+    }
+    home = entity_at(k->home_id);
+    unit_off(fid);
+    u->player_index_init = p;
+    u->meter_shown = home->ext.unit->meter_shown;
+    u->player_num = home->ext.unit->player_num;
+    be->ext.b->value_148 = home->ext.b->value_148;
+    unit_on(b, (u32)home->ext.unit->team, 0);
+    put_at(be, from);
+    fill(be);
+    if (g_viewports[p].unit_count < 30) g_viewports[p].units[g_viewports[p].unit_count++] = be;
+    Entity_DropViewsById(b);
+    if (fid != k->home_id) boss_park(fid);
+    k->rung = r, k->boss_id = b, k->boss_since = now, k->kills = 0;
+    g_skHp[b - 1] = 1;
+    g_takeMs = BattleNav_Ms() - t0;
+    g_took = 1;
+    game_log_line("battle-ai: boss take slot %d rung %d %s unit %d from unit %d health %d/%d fuel %d/%d ammo %d %d %d "
+                  "take %.2f ms", p, r, k_rungName[r], (int)b, (int)fid, (int)u->health, (int)u->max_health, (int)u->fuel,
+                  (int)u->fuel_max, (int)u->slots[1].ammo, (int)u->slots[2].ammo, (int)u->slots[3].ammo, g_takeMs);
+    tallies(g_checkTally, g_checkScore);
+    log_tallies("at", g_checkTally, g_checkScore);
+    g_check = p, g_checkAt = now + 1000u, g_checkDeaths = 0;
+}
+
+/* Starts the arena's death script on a unit, as die() does for a bot. */
+static void start_death(Entity *e, s32 id, s32 s)
+{
+    s32 was = g_currentEntityId, t;
+    g_currentEntityId = id;
+    t = Script_StartThread(id, s, SCRIPT_NO_THREAD, SCRIPT_START_CHILD);
+    g_currentEntityId = was;
+    if (ENTITY_SCRIPT_THREAD(e) < 0 && t >= 0 && t < g_slotPool->capacity) {
+        ScriptThread *th = (ScriptThread *)(g_slotPool->items + t * SLOT_ITEM_SIZE);
+        if (th->flags != 0 && th->entity_id == id) ENTITY_SCRIPT_THREAD(e) = t;
+    }
+}
+
+/* Human p's boss b died: its own unit takes the boss's place and dies there by the arena's own death script. */
+static void human_back(int p, s32 b)
+{
+    Streak *k = &g_sk[p];
+    Entity *be = entity_at(b), *home = entity_at(k->home_id);
+    s32 id = k->home_id, s;
+    k->home_id = 0;
+    if (!is_unit(home)) {
+        boss_park(b);
+        return;
+    }
+    unit_on(id, (u32)home->ext.unit->team, 0);
+    put_at(home, be);
+    home->ext.unit->attacker = be->ext.unit->attacker;
+    home->ext.unit->health = 0;
+    g_skHp[id - 1] = 0, g_wasAlive[id - 1] = 0, g_lastHp[id - 1] = 0;
+    Entity_DropViewsById(id);
+    boss_park(b);
+    s = g_deathScript > 0 ? g_deathScript : var_at(home, 84);
+    if (s > 0) start_death(home, id, s);
+    game_log_line("battle-ai: boss slot %d back in unit %d (death script %d)", p, (int)id, (int)s);
+}
+
+/* Unit id's health reached 0: the killer's streak, a boss's worth and way back, the victim's streak ended. */
 static void unit_died(s32 id, Entity *e)
 {
     s32 a = Entity_GetAttackerId(id);
     Entity *ae = entity_at(a);
     int v = player_of(id), b = boss_player(id), k = a != id ? player_of(a) : -1;
     int enemy = k >= 0 && is_unit(ae) && ae->ext.unit->team != e->ext.unit->team;
+    g_checkDeaths++;
     if (enemy) {
-        Streak *ks = &g_sk[k];
-        ks->kills++;
-        game_log_line("battle-ai: streak slot %d kills %d tier %d", k, ks->kills, tier_of(ks->kills));
+        g_sk[k].kills++;
+        game_log_line("battle-ai: streak slot %d kills %d", k, g_sk[k].kills);
     }
     if (b >= 0) {
         s32 team = enemy ? ae->ext.unit->team : -1;
-        int w = worth_of(g_sk[b].boss_tier);
-        Bot *vb = g_botsArena == g_arenaStarts ? bot_of(id) : NULL;
-        int own = vb != NULL && vb->home_id != 0; /* the boss copy runs no death script: its whole worth is added here */
-        if (team >= 0 && team < 4) Game_SetValue(g_gameValues[team] + w - (own ? 0 : 1), (u32)team); /* the death script adds 1 */
+        int w = worth_of(g_sk[b].rung), r = g_sk[b].rung;
+        if (team >= 0 && team < 4) Game_SetValue(g_gameValues[team] + w - (b < 4 ? 1 : 0), (u32)team); /* a human's: the death script adds 1 */
         else w = 0;
-        game_log_line("battle-ai: boss slot %d killed by slot %d worth %d", b, enemy ? k : -1, w);
-        boss_end(b, e);
+        game_log_line("battle-ai: boss slot %d (%s) killed by slot %d worth %d", b, rung_name(r), enemy ? k : -1, w);
+        g_sk[b].rung = -1, g_sk[b].boss_id = 0;
+        if (b < 4) human_back(b, id);
     }
     if (v >= 0) {
-        Streak *vs = &g_sk[v];
-        int had = vs->kills;
-        vs->ready = tier_of(vs->kills);
-        vs->kills = 0;
-        vs->take = v >= 4 && vs->ready > 0; /* a bot always takes it; a human chooses on the card */
-        vs->focus = v < 4 && vs->ready > 0;
-        if (v < 4) vs->base = g_playerSetups[v].choice;
-        if (had > 0) game_log_line("battle-ai: streak slot %d kills 0 tier %d", v, vs->ready);
+        if (g_sk[v].kills > 0) game_log_line("battle-ai: streak slot %d kills 0", v);
+        g_sk[v].kills = 0;
     }
 }
 
-/* Unit id came into play (spawned, or respawned after a death): a player's boss when it took one. An offer not taken
- * by now is gone. */
-static void unit_spawned(s32 id, Entity *e)
-{
-    int v = player_of(id);
-    Streak *k;
-    if (v < 0) return;
-    k = &g_sk[v];
-    if (k->take && k->ready > 0 && k->boss_id == 0) boss_apply(v, e, id);
-    k->ready = k->take = k->focus = 0;
-}
-
-/* A dead bot about to respawn: back to its own unit after the boss copy died under it; into the boss copy when its
- * streak reached the top tier, the copy is parked (halted) and no other bot drives it. Called once per death. */
-static void boss_swap(Bot *b)
+/* Bot b takes rung r's boss in place of the vehicle it drives. */
+static void bot_take(Bot *b, int r, u32 now)
 {
     int i = (int)(b - g_bots);
-    s32 boss;
-    Entity *be;
-    if (b->home_id != 0) {
-        b->id = b->home_id, b->e = b->home, b->kind = b->home_kind;
-        b->layer = b->kind == 10 ? NAV_GROUND : NAV_AIR;
-        b->home_id = 0, b->home = NULL;
-        if (g_bossBot == i) g_bossBot = -1;
-        game_log_line("battle-ai: bot %d back in unit %d", i, (int)b->id);
+    Streak *k = &g_sk[4 + i];
+    s32 fid = b->id, id = GuestScene_BossUnit(r);
+    Entity *be = entity_at(id), *from = b->e;
+    UnitExt *u = be->ext.unit;
+    if (b->home_id == 0) {
+        b->home_id = b->id, b->home = b->e, b->home_kind = b->kind;
+        end_thread(from);
     }
-    if (!g_skLive || g_skArena != g_arenaStarts || g_bossBot >= 0) return;
-    if (!g_sk[4 + i].take || g_sk[4 + i].ready < 3) return;
-    boss = GuestScene_BossUnit();
-    be = entity_at(boss);
-    if (boss <= 0 || boss > IDS_MAX || !is_unit(be) || !(be->state_flags & ENTITY_STATE_HALTED)) return;
-    if (!BattleVehicles_BossCopyOk(i, be->desc->kind)) return; /* Vehicle types */
-    b->home_id = b->id, b->home = b->e, b->home_kind = b->kind;
-    b->id = boss, b->e = be, b->kind = be->desc->kind;
+    unit_off(fid);
+    unit_on(id, (u32)b->team, 1);
+    put_at(be, from);
+    fill(be);
+    u->meter_shown = 0;
+    u->track_throttle = 0.0f;
+    be->state_flags |= ENTITY_STATE_HALTED_A; /* steered: Unit_ApplyTrackThrottle ramps its throttle */
+    if (fid != b->home_id) boss_park(fid);
+    b->id = id, b->e = be, b->kind = be->desc->kind;
     b->layer = b->kind == 10 ? NAV_GROUND : NAV_AIR;
-    g_bossBot = i;
-    game_log_line("battle-ai: bot %d takes the boss copy, unit %d (kind %d)", i, (int)boss, b->kind);
+    reset_motion(b, now);
+    k->rung = r, k->boss_id = id, k->boss_since = now, k->kills = 0;
+    g_skHp[id - 1] = 1, g_wasAlive[id - 1] = 1, g_lastHp[id - 1] = u->health;
+    game_log_line("battle-ai: bot %d takes %s (rung %d), unit %d kind %d from unit %d, health %d", i, k_rungName[r], r,
+                  (int)id, b->kind, (int)fid, (int)u->health);
 }
 
-/* Every game tick with the streaks on, after the bots: the units' deaths and spawns. The arena's first tick only
- * takes the units' state. */
+/* A live bot with a streak that reaches a boss takes it. */
+static void bot_boss(Bot *b, u32 now)
+{
+    int r;
+    if (!g_skLive || g_skArena != g_arenaStarts || g_botsArena != g_arenaStarts) return;
+    r = rung_for(&g_sk[4 + (int)(b - g_bots)]);
+    if (r >= 0) bot_take(b, r, now);
+}
+
+/* A dead bot about to respawn: back to its own unit after its boss died under it (the boss parked). */
+static void boss_swap(Bot *b)
+{
+    s32 boss = b->id;
+    if (b->home_id == 0) return;
+    b->id = b->home_id, b->e = b->home, b->kind = b->home_kind;
+    b->layer = b->kind == 10 ? NAV_GROUND : NAV_AIR;
+    b->home_id = 0, b->home = NULL;
+    boss_park(boss);
+    game_log_line("battle-ai: bot %d back in unit %d", (int)(b - g_bots), (int)b->id);
+}
+
+/* A human pressed the boss buttons: the vehicle it drives (its own, or its boss) becomes the boss its streak gives. */
+static void human_try(int p, u32 now)
+{
+    Streak *k = &g_sk[p];
+    Entity *f = g_viewports[p].followed;
+    s32 fid;
+    int r;
+    if (!live(f)) return;
+    fid = (s32)f->value_84;
+    if (k->rung >= 0 ? fid != k->boss_id : player_of(fid) != p) return;
+    r = rung_for(k);
+    if (r < 0) {
+        game_log_line("battle-ai: boss buttons slot %d, kills %d: no boss to take", p, k->kills);
+        return;
+    }
+    human_take(p, r, f, now);
+}
+
+/* Every game tick with the streaks on, after the bots: the units' deaths, the humans' boss buttons. The arena's first
+ * tick only takes the units' state. */
 static void streak_tick(void)
 {
     int first = g_skArena != g_arenaStarts || !g_skLive;
+    u32 now = g_gameTime, combo = PadButtons_BossCombo();
     static Streak zero;
     g_tickNo++;
     if (first) {
-        for (int s = 0; s < STREAK_PLAYERS; s++) g_sk[s] = zero;
+        for (int s = 0; s < STREAK_PLAYERS; s++) g_sk[s] = zero, g_sk[s].rung = -1;
         for (int p = 0; p < 4; p++) g_cardTick[p] = 0;
         g_skArena = g_arenaStarts;
         g_skLive = 1;
-        game_log_line("battle-ai: boss streaks on, arena %d", (int)g_matchLevelChoice + 1);
+        g_check = -1;
+        if (g_grantS >= 0 && g_grantS < STREAK_PLAYERS) g_sk[g_grantS].kills = g_grantK;
+        game_log_line("battle-ai: boss streak on, arena %d%s", (int)g_matchLevelChoice + 1, g_grantS >= 0 ? " (test grant)" : "");
     }
     for (s32 i = 0; i < WORLD_ENTITY_COUNT(g_world) && i < IDS_MAX; i++) {
         Entity *e = g_world->entities[i];
-        int alive, up;
+        int alive;
         if (!is_unit(e)) {
-            g_skHp[i] = g_skUp[i] = 0;
+            g_skHp[i] = 0;
             continue;
         }
         alive = e->ext.unit->health > 0;
-        up = live(e);
         if (!first && g_skHp[i] && !alive) unit_died(i + 1, e);
-        if (!first && !g_skUp[i] && up) unit_spawned(i + 1, e);
-        g_skHp[i] = (u8)alive, g_skUp[i] = (u8)up;
+        g_skHp[i] = (u8)alive;
+    }
+    if (first) return;
+    for (int p = 0; p < 4; p++) {
+        Streak *k = &g_sk[p];
+        int held;
+        if (g_playerSetups[p].state != 3) continue;
+        held = (port_pad_ex_held(p) & combo) == combo;
+        if (held && !k->held) human_try(p, now);
+        k->held = held;
+        if (g_testEnd > 0 && k->rung >= 0 && now - k->boss_since >= (u32)g_testEnd) {
+            Entity *be = entity_at(k->boss_id);
+            if (is_unit(be) && be->ext.unit->health > 0) {
+                be->ext.unit->attacker = be;
+                be->ext.unit->health = 0;
+                game_log_line("battle-ai: boss slot %d test end after %d ms", p, (int)(now - k->boss_since));
+            }
+        }
+    }
+    if (g_check >= 0 && (s32)(now - g_checkAt) >= 0) {
+        s32 t[4][5], sc[4];
+        const Streak *k = &g_sk[g_check];
+        Entity *home = entity_at(k->home_id);
+        int same = 1;
+        tallies(t, sc);
+        for (int p = 0; p < 4; p++) {
+            for (int c = 0; c < 5; c++) same &= t[p][c] == g_checkTally[p][c];
+            same &= sc[p] == g_checkScore[p];
+        }
+        log_tallies("+1 s", t, sc);
+        game_log_line("battle-ai: boss take +1 s slot %d: tallies and scores %s, %d units died meanwhile, own unit %d health %d %s, "
+                      "boss %d health %d", g_check, same ? "the same" : "CHANGED", g_checkDeaths, (int)k->home_id,
+                      home != NULL && home->ext.base != NULL ? (int)home->ext.unit->health : -1,
+                      home != NULL && (home->state_flags & ENTITY_STATE_HALTED) ? "parked" : "not parked", (int)k->boss_id,
+                      k->boss_id != 0 && is_unit(entity_at(k->boss_id)) ? (int)entity_at(k->boss_id)->ext.unit->health : -1);
+        g_check = -1;
     }
 }
 
@@ -1380,12 +1594,12 @@ static float height_w(const Bot *b, float y)
 }
 
 /* Added to an enemy's hunting score: a boss player's bounty (step 4 of the design), BOUNTY_W per kill it is worth.
- * 0 with boss streaks off. */
+ * 0 with boss streak off. */
 static float boss_bonus(const Entity *target)
 {
     if (!g_skLive) return 0.0f;
     for (int s = 0; s < STREAK_PLAYERS; s++) {
-        if (g_sk[s].boss_id != 0 && entity_at(g_sk[s].boss_id) == target) return BOUNTY_W * (float)worth_of(g_sk[s].boss_tier);
+        if (g_sk[s].boss_id != 0 && entity_at(g_sk[s].boss_id) == target) return BOUNTY_W * (float)worth_of(g_sk[s].rung);
     }
     return 0.0f;
 }
@@ -2101,7 +2315,7 @@ static void think(Bot *b, u32 now)
             (now - b->died_at >= RESPAWN_MS && ((e->state_flags & ENTITY_STATE_HALTED) || now - b->died_at >= RESPAWN_MAX_MS))) {
             if (!b->pending) {
                 b->pending = 1, b->wait_from = now;
-                boss_swap(b); /* into the boss copy at a top-tier streak, or back out of it */
+                boss_swap(b); /* back to its own unit after its boss died */
             }
             (void)spawn(b, now);
         }
@@ -2110,6 +2324,10 @@ static void think(Bot *b, u32 now)
     if (u->health <= 0) {
         die(b, now);
         return;
+    }
+    if (g_skLive) {
+        bot_boss(b, now); /* its streak reached a boss: into it */
+        e = b->e, u = e->ext.unit;
     }
     u->meter_shown = 0;
     pos_of(e, pos);
@@ -2440,9 +2658,14 @@ void BattleAi_StepPhysics(f32 step)
     }
     if (streaks_on() && g_world == &g_levelWorld && g_sceneIsGroup9 != 0) {
         BattleNavRegs saved;
+        double t0 = BattleNav_Ms();
         BattleNav_SaveRegs(&saved);
         streak_tick();
         BattleNav_RestoreRegs(&saved);
+        if (g_took) { /* a human took a boss: the whole tick's streak work (log only) */
+            g_took = 0;
+            game_log_line("battle-ai: boss take tick %.2f ms (the take %.2f ms)", BattleNav_Ms() - t0, g_takeMs);
+        }
     }
     World_StepPhysics(step);
 }
@@ -2690,10 +2913,10 @@ static void draw_label(const OverlayText *t, int on, const char *label)
     }
 }
 
-/* The sixth row, "Boss streaks": its label (as the fifth's), its Off/On selector (button 5), the setting saved. */
+/* The sixth row, "Boss streak": its label (as the fifth's), its Off/On selector (button 5), the setting saved. */
 static void draw_streak_row(void)
 {
-    static const char *const k_labels[4] = {"Boss streaks", "Boss : victoires de suite", "Boss-Serien", "Rachas de jefe"};
+    static const char *const k_labels[4] = {"Boss streak", "Boss : victoires de suite", "Boss-Serie", "Racha de jefe"};
     draw_label(&g_rowText2, g_rowText2On, k_labels[lang()]);
     if (g_streakShown != g_streakShownSet) g_streakMenu = g_streakShown != 0; /* left or right since the last draw */
     g_streakShown = g_streakShownSet = g_streakMenu;
@@ -2703,7 +2926,7 @@ static void draw_streak_row(void)
     if (g_streakMenu != g_streakSaved) {
         g_streakSaved = g_streakMenu;
         port_setting_set_int("game.battle_boss_streaks", g_streakMenu);
-        game_log_line("battle-ai: menu boss streaks %s", g_streakMenu ? "on" : "off");
+        game_log_line("battle-ai: menu boss streak %s", g_streakMenu ? "on" : "off");
     }
 }
 
@@ -2817,7 +3040,7 @@ void BattleAi_DrawActorPrompt(s32 show_text, f32 rate)
 }
 
 
-/* ---- Boss streaks on screen: the respawn card's boss entry, the HUD's pips and the bosses' names ---- */
+/* ---- Boss streak on screen: the card's rows and first boss, the HUD's pips and the bosses' names ---- */
 
 /* The streaks run in this battle arena (set up by the tick). */
 static int streaks_here(void)
@@ -2825,20 +3048,17 @@ static int streaks_here(void)
     return streaks_on() && g_skLive && g_skArena == g_arenaStarts && g_world == &g_levelWorld && g_sceneIsGroup9 != 0;
 }
 
-/* The card's rows with boss streaks on, in order (planes, helicopters, ground): battle_vehicles.c's table. */
+/* The card's rows with boss streak on, in order (planes, helicopters, ground): battle_vehicles.c's table. */
 #define row_of BattleVehicles_RowOf
 
-/* One press on player's card, once a game tick (the header says how it moves); offer: a boss is offered.
- * Left and right walk the rows one after another in the order drawn (planes, helicopters, ground, then planes again),
- * the choices Vehicle types allows; the boss entry stands just before its row's first entry. (Before 2026-11-12 they
- * wrapped inside the row, so a player in a plane never reached the other rows by left and right: the user's "stuck
- * with planes only".) Up and down go to the next row with an allowed choice, its first one. */
-static void card_move(int player, u32 pressed, int offer)
+/* One press on player's card, once a game tick. Left and right walk the rows one after another in the order drawn
+ * (planes, helicopters, ground, then planes again), the choices Vehicle types allows. (Before 2026-11-12 they wrapped
+ * inside the row, so a player in a plane never reached the other rows by left and right: the user's "stuck with planes
+ * only".) Up and down go to the next row with an allowed choice, its first one. */
+static void card_move(int player, u32 pressed)
 {
     PlayerSetup *setup = &g_playerSetups[player];
-    Streak *k = &g_sk[player];
     int row = row_of(setup->choice);
-    int bp = BattleVehicles_CardPos(BattleVehicles_RowFirst(row_of(k->base))); /* the boss entry is just before this */
     if ((pressed & (CARD_UP | CARD_DOWN)) != 0) {
         s32 start = -1;
         for (int t = 0; t < CARD_ROWS && start < 0; t++) {
@@ -2846,42 +3066,35 @@ static void card_move(int player, u32 pressed, int offer)
             start = BattleVehicles_RowStart(row);
         }
         if (start < 0) return;
-        k->focus = offer && row == row_of(k->base);
-        setup->choice = k->focus ? k->base : start;
+        setup->choice = start;
     } else {
-        int dir = (pressed & CARD_LEFT) != 0 ? -1 : 1;
-        if (k->focus) {
-            k->focus = 0;
-            setup->choice = BattleVehicles_CardStep(BattleVehicles_CardAt(dir > 0 ? bp - 1 : bp), dir);
-        } else {
-            s32 next = BattleVehicles_CardStep(setup->choice, dir);
-            int p = BattleVehicles_CardPos(setup->choice), q = BattleVehicles_CardPos(next);
-            int dn = dir > 0 ? (q - p + 27) % 27 : (p - q + 27) % 27; /* steps to the next allowed one */
-            int db = dir > 0 ? (bp - p + 27) % 27 : (p - bp + 27) % 27 + 1; /* steps past the boss entry */
-            if (dn == 0) dn = 27;
-            if (db == 0) db = 27;
-            if (offer && db <= dn) k->focus = 1, setup->choice = k->base;
-            else setup->choice = next;
-        }
+        setup->choice = BattleVehicles_CardStep(setup->choice, (pressed & CARD_LEFT) != 0 ? -1 : 1);
     }
     Menu_PlayCachedSound(0);
 }
 
+/* The next boss the player's streak reaches. */
+static int next_rung(int kills)
+{
+    for (int r = 0; r < RUNGS; r++) {
+        if (k_rungAt[r] > kills) return r;
+    }
+    return RUNGS - 1;
+}
+
 /* Wraps Hud_DrawPlayerCard (8c02f48c), a battle player's card while it has no vehicle (Game_DrawViewports draws it):
- * with boss streaks on, the rows and the boss entry (the header says how they move); the game's card draws and takes
- * the confirm. Else only the game's card. */
+ * with boss streak on, the rows (the header says how they move) and the first boss by name; the game's card draws and
+ * takes the confirm. Else only the game's card. */
 void BattleAi_DrawPlayerCard(s32 player)
 {
-    static const char *const k_health[4][2] = {{"Health x3", "Health x5"}, {"Vie x3", "Vie x5"}, {"Leben x3", "Leben x5"},
-                                               {"Vida x3", "Vida x5"}};
+    static const char *const k_card[4] = {"Kill streak %d: %s", "%d de suite : %s", "Serie %d: %s", "Racha %d: %s"};
     Viewport *vp;
     PlayerSetup *setup;
     InputMap *in;
-    Streak *k;
     u32 was;
-    int real, offer, row, boss_row;
+    int real, row, r;
     f32 cx, top;
-    char line[24];
+    char line[48];
     if (player < 0 || player >= 4 || !streaks_here()) {
         BattleVehicles_DrawCard(player); /* the game's card, Vehicle types and its hint */
         return;
@@ -2889,51 +3102,34 @@ void BattleAi_DrawPlayerCard(s32 player)
     vp = &g_viewports[player];
     setup = &g_playerSetups[player];
     in = vp->input_map;
-    k = &g_sk[player];
     was = in->pressed;
-    offer = k->ready > 0 && !k->take;
-    if (!offer) k->focus = 0;
     real = g_cardTick[player] != g_tickNo; /* the tick's own draw, not an in-between frame's */
     if (real) {
         g_cardTick[player] = g_tickNo;
-        if (!k->focus) BattleVehicles_Snap(player, "card"); /* Vehicle types (nothing at All) */
-        if ((was & CARD_OK) == 0 && (was & (CARD_LEFT | CARD_RIGHT | CARD_UP | CARD_DOWN)) != 0) card_move(player, was, offer);
+        BattleVehicles_Snap(player, "card"); /* Vehicle types (nothing at All) */
+        if ((was & CARD_OK) == 0 && (was & (CARD_LEFT | CARD_RIGHT | CARD_UP | CARD_DOWN)) != 0) card_move(player, was);
     }
     in->pressed = was & ~(CARD_LEFT | CARD_RIGHT); /* the game's card moves nothing: the rows do */
     Hud_DrawPlayerCard(player);
     in->pressed = was;
     row = row_of(setup->choice);
-    if (real && (was & CARD_OK) != 0 && setup->value_14 != 0) { /* the card closed: the boss chosen, or a vehicle */
+    if (real && (was & CARD_OK) != 0 && setup->value_14 != 0) { /* the card closed */
         game_log_line("battle-ai: card slot %d category %d choice %d", (int)player, row, (int)setup->choice);
-        if (offer) {
-            if (k->focus) {
-                k->take = 1;
-            } else {
-                k->ready = 0;
-                game_log_line("battle-ai: boss slot %d declined", player);
-            }
-        }
-        k->focus = 0;
         return;
     }
     cx = (f32)vp->screen_x + (f32)vp->screen_w * 0.5f, top = (f32)vp->screen_y;
     Menu_DrawShadowText(BattleVehicles_RowName(row), 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_HIGHLIGHT, TEXTBOX_COLOR_SHADOW, 0,
                         0.6f, cx, top + 10.0f, 0.99899995f);
-    if (k->focus) {
-        Menu_DrawShadowText(boss_name(k->ready), 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_HIGHLIGHT, TEXTBOX_COLOR_SHADOW, 0,
-                            0.7f, cx, top + 34.0f, 0.99899995f);
-        Menu_DrawShadowText(k_health[lang()][k->ready >= 3], 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_DEFAULT,
-                            TEXTBOX_COLOR_SHADOW, 0, 0.45f, cx, top + 62.0f, 0.99899995f);
-        return;
-    }
-    boss_row = offer && row == row_of(k->base); /* the boss is this row's entry 1 */
-    snprintf(line, sizeof line, "%d / %d", (int)(setup->choice - BattleVehicles_RowFirst(row)) + 1 + boss_row,
-             BattleVehicles_RowCount(row) + boss_row);
+    snprintf(line, sizeof line, "%d / %d", (int)(setup->choice - BattleVehicles_RowFirst(row)) + 1, BattleVehicles_RowCount(row));
     Menu_DrawShadowText(line, 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_DEFAULT, TEXTBOX_COLOR_SHADOW, 0, 0.45f, cx,
                         top + 34.0f, 0.99899995f);
     if (BattleVehicles_Ui())
         Menu_DrawShadowText(BattleVehicles_UpDownHint(), 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_DEFAULT,
                             TEXTBOX_COLOR_SHADOW, 0, 0.4f, cx, top + 54.0f, 0.99899995f);
+    r = next_rung(g_sk[player].kills);
+    snprintf(line, sizeof line, k_card[lang()], k_rungAt[r], k_rungName[r]);
+    Menu_DrawShadowText(line, 0, TEXT_ALIGN_CENTER_X, TEXTBOX_COLOR_HIGHLIGHT, TEXTBOX_COLOR_SHADOW, 0, 0.4f, cx,
+                        top + 74.0f, 0.99899995f);
 }
 
 /* Each boss but the view's own: its name over it, where the view sees it (projected as Hud_DrawPlayerMarkers does). */
@@ -2950,24 +3146,23 @@ static void draw_boss_names(Viewport *view)
         Vec3_Transform(&v, &g_viewTransform, &p);
         if (Camera_ProjectPoint(&sp, &v) == 0) continue;
         if (sp.x < hud->left || sp.x > hud->right || sp.y < hud->top || sp.y > hud->bottom) continue;
-        Menu_DrawShadowText(boss_name(g_sk[s].boss_tier), 0, TEXT_ALIGN_CENTER_X | TEXT_ALIGN_BOTTOM,
+        Menu_DrawShadowText(rung_name(g_sk[s].rung), 0, TEXT_ALIGN_CENTER_X | TEXT_ALIGN_BOTTOM,
                             TEXTBOX_COLOR_HIGHLIGHT, TEXTBOX_COLOR_SHADOW, 0, 0.5f, sp.x, sp.y, 0.99899995f);
     }
 }
 
-/* Wraps Hud_DrawTimeOrScore (8c028bf8), the last of a view's HUD (Hud_DrawViewport): with boss streaks on in a battle,
- * the bosses' names, then under the view's score its player's streak as pips (taller at 3, 5 and 8) and a line:
- * "Boss at 3", "Boss ready", or the boss's name while the player is one. */
+/* Wraps Hud_DrawTimeOrScore (8c028bf8), the last of a view's HUD (Hud_DrawViewport): with boss streak on in a battle,
+ * the bosses' names, then under the view's score its player's streak as pips (taller at each boss) and a line:
+ * "<boss>: L3+R3" when one can be taken, the boss's name while the player is one, else "<next boss> at N". */
 void BattleAi_DrawTimeOrScore(s32 player)
 {
-    static const char *const k_at[4] = {"Boss at 3", "Boss : 3 de suite", "Boss bei 3", "Jefe: 3 seguidas"};
-    static const char *const k_ready[4] = {"Boss ready", "Boss disponible", "Boss bereit", "Jefe listo"};
+    static const char *const k_at[4] = {"%s at %d", "%s : %d de suite", "%s bei %d", "%s: %d seguidas"};
     Viewport *view;
     HudRect *hud;
     const Streak *k;
-    const char *line;
+    char line[48];
     f32 x, y;
-    int lit;
+    int lit, r, hi;
     Hud_DrawTimeOrScore(player);
     if (player < 0 || player >= 4 || !streaks_here()) return;
     view = &g_viewports[player];
@@ -2975,14 +3170,17 @@ void BattleAi_DrawTimeOrScore(s32 player)
     draw_boss_names(view);
     hud = VIEWPORT_HUD(view);
     k = &g_sk[player];
-    x = hud->right - 90.0f, y = hud->top + 26.0f;
+    x = hud->right - 18.0f - 6.0f * (f32)STREAK_PIPS, y = hud->top + 26.0f;
     lit = k->kills < STREAK_PIPS ? k->kills : STREAK_PIPS;
     for (int i = 0; i < STREAK_PIPS; i++) {
         u32 c = i < lit ? TEXTBOX_COLOR_HIGHLIGHT : 0xff404040u;
-        f32 x0 = x + 9.0f * (f32)i, y0 = (i == 2 || i == 4 || i == 7) ? y : y + 2.0f;
-        Draw_GouraudRect(c, c, c, c, x0, y0, x0 + 6.0f, y + 8.0f, 0.9985f);
+        f32 x0 = x + 6.0f * (f32)i, y0 = (i >= 2 && (i & 1) == 0) ? y : y + 2.0f; /* taller at 3, 5, ... 17 */
+        Draw_GouraudRect(c, c, c, c, x0, y0, x0 + 4.0f, y + 8.0f, 0.9985f);
     }
-    line = k->boss_id != 0 ? boss_name(k->boss_tier) : tier_of(k->kills) > 0 || k->ready > 0 ? k_ready[lang()] : k_at[lang()];
-    Menu_DrawShadowText(line, 0, TEXT_ALIGN_RIGHT, k->boss_id != 0 || tier_of(k->kills) > 0 ? TEXTBOX_COLOR_HIGHLIGHT : TEXTBOX_COLOR_DEFAULT,
+    r = rung_for(k), hi = 1;
+    if (r >= 0) snprintf(line, sizeof line, "%s: %s", k_rungName[r], PadButtons_BossComboName());
+    else if (k->rung >= 0) snprintf(line, sizeof line, "%s", k_rungName[k->rung]);
+    else r = next_rung(k->kills), hi = 0, snprintf(line, sizeof line, k_at[lang()], k_rungName[r], k_rungAt[r]);
+    Menu_DrawShadowText(line, 0, TEXT_ALIGN_RIGHT, hi ? TEXTBOX_COLOR_HIGHLIGHT : TEXTBOX_COLOR_DEFAULT,
                         TEXTBOX_COLOR_SHADOW, 0, 0.45f, hud->right - 18.0f, y + 12.0f, 0.99899995f);
 }

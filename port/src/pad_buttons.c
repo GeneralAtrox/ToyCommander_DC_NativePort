@@ -9,7 +9,11 @@
  * word before, as the game does. Only the four players' maps (g_playerInputMaps) are touched.
  *
  * --pad-buttons 1.lb=3,2.rsup=1 sets rows as the menu does (player.row=action number, 0 unused): for scripted proofs,
- * which have no menu bar. */
+ * which have no menu bar.
+ *
+ * Boss streak (battle_ai.c, 2026-11-14): the buttons that take a boss, held together: L3 + R3 (the default), LB + RB,
+ * Back or Guide. Input > "Boss streak: take the boss with", saved as game.battle_boss_button (0..3), the same for
+ * every player. They are read from the pad as they are, whatever extra-button action they also carry. */
 #include "game.h"
 #include "platform.h"
 #include "game_log.h"
@@ -49,6 +53,12 @@ static const char *const k_rowLabels[ROWS] = {
 };
 static const char *const k_playerLabels[PLAYERS] = {"Player &1", "Player &2", "Player &3", "Player &4"};
 static const char *const k_playerValues[PLAYERS] = {"1", "2", "3", "4"};
+
+static const char *const k_comboChoices[4] = {"&L3 + R3 (both stick clicks)", "L&B + RB", "&Back", "&Guide"};
+static const char *const k_comboValues[4] = {"0", "1", "2", "3"};
+static const char *const k_comboNames[4] = {"L3+R3", "LB+RB", "Back", "Guide"};
+static const u32 k_comboBits[4] = {HOST_PAD_L3 | HOST_PAD_R3, HOST_PAD_LB | HOST_PAD_RB, HOST_PAD_BACK, HOST_PAD_GUIDE};
+static int g_combo = -1;
 
 static int g_ready;
 static int g_menuPlayer;
@@ -204,6 +214,26 @@ static int (*const k_rowGet[ROWS])(void) = {row_get_0, row_get_1, row_get_2, row
 static void (*const k_rowSet[ROWS])(int) = {row_set_0, row_set_1, row_set_2, row_set_3, row_set_4,
                                             row_set_5, row_set_6, row_set_7, row_set_8, row_set_9};
 
+static int combo_get(void)
+{
+    if (g_combo < 0) {
+        int v = port_setting_get_int("game.battle_boss_button", 0);
+        g_combo = v >= 0 && v < 4 ? v : 0;
+    }
+    return g_combo;
+}
+static void combo_set(int value)
+{
+    int v = value >= 0 && value < 4 ? value : 0;
+    if (v != combo_get()) {
+        port_setting_set_int("game.battle_boss_button", v);
+        game_log_line("pad buttons: boss streak buttons %s", k_comboNames[v]);
+    }
+    g_combo = v;
+}
+u32 PadButtons_BossCombo(void) { return k_comboBits[combo_get()]; }
+const char *PadButtons_BossComboName(void) { return k_comboNames[combo_get()]; }
+
 unsigned PadButtons_Menu(PortMenuItem *out, unsigned cap)
 {
     unsigned n = 0u;
@@ -234,5 +264,16 @@ unsigned PadButtons_Menu(PortMenuItem *out, unsigned cap)
         out[n].n_choices = ACTIONS + 1u;
         out[n].available = NULL;
     }
+    out[n].menu = "Input";
+    out[n].label = "Boss streak: take the boss &with";
+    out[n].kind = PORT_MENU_CHOICE;
+    out[n].setting = "game.battle_boss_button";
+    out[n].get = combo_get;
+    out[n].set = combo_set;
+    out[n].choices = k_comboChoices;
+    out[n].values = k_comboValues;
+    out[n].n_choices = 4u;
+    out[n].available = NULL;
+    n++;
     return n;
 }

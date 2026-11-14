@@ -2,13 +2,17 @@
  * bosses and Huggy Bear"). It loads a mission's resources and, with ENT, spawns a copy of one of its entities
  * (the boss copy, at the end of this file).
  *
- * In play (step 5's last part, 2026-11-11): with boss streaks on and bots in a battle (BattleAi_BossCopyWanted,
- * battle_ai.c), aire08Boss's entity 112, Huggy Bear's plane, is loaded and copied as below, then parked: halted, out
- * of the views' lists, no player's. GuestScene_BossUnit gives battle_ai.c its entity id, and a bot whose streak
- * reached the top tier drives it. The whole mission's textures do not fit beside an arena's (2.31 MB; a 2-human
- * battle in arena 1 has 2.34 MB of the kit's 4.40 in use), so in play only the textures the copy needs are loaded:
- * the fixed list k_playTex, which mark_used works out and prints after a full test load. Should even those not fit, the
- * copy stays parked and is not offered (the streaks then raise the bot's own unit, as before).
+ * In play (Boss streak, 2026-11-14): with Boss streak on in a battle (BattleAi_BossCopyWanted, battle_ai.c), the
+ * final duel's eight units of aire08Boss are loaded and copied as below, then parked: halted, out of the views'
+ * lists, no player's. They are the ladder of the streaks, in order (k_ladder): 117 Cyclone, 118 Roly Poly, 120
+ * Vroom-Vroom, 121 Blackjack, 122 Buggy-Wug, 123 Peggy, 124 Sir Aldarak XIII, 112 Huggy Bear.
+ * GuestScene_BossUnit(rung) gives battle_ai.c a copy's entity id, and a player whose streak reached that rung drives
+ * it. The whole mission's textures do not fit beside an arena's (2.31 MB), so in play only the textures the eight
+ * need are loaded: the fixed list k_playTex (118 textures, 589,436 bytes; the survey's union), loaded on the arena's
+ * load screen. Measured 2026-11-14 on MAGNUS: the arenas alone use 2,298,542 (arena 3) to 2,803,118 (arena 7) bytes
+ * of the kit's 4,508,672, the same at 2 and at 16 players; with the eight, 3,392,554 at most, 1,116,118 under the cap
+ * (854,000 beyond the 256 KB load margin). A boss any of whose textures did not load is not offered (g_bossTexOk).
+ * The load is 13 to 19 ms of the load screen, the textures' upload 1.7 to 3.8 ms of that.
  *
  * --guest-scene NAME[,ENT] (tests only; the copy is then placed in front of player 1 instead): when a battle arena's entities spawn (Coop_SpawnEntities, before the
  * game's World_SpawnEntities), \SCENE\NAME.GHQ is loaded into a resource buffer of its own (g_guestBuf, port
@@ -40,7 +44,9 @@
 #define GUEST_SLACK 0x20000u  /* resource buffer kept free beyond the guest's measured size */
 
 #define GUEST_BUF 0x300000u   /* the guest's own resource buffer */
-#define PLAY_GUEST "aire08Boss,112" /* the boss copy of the boss streaks */
+#define PLAY_GUEST "aire08Boss"   /* the boss copies of Boss streak */
+#define BOSSES 8
+static const s32 k_ladder[BOSSES] = {117, 118, 120, 121, 122, 123, 124, 112}; /* the rungs' entities, in order */
 #define VRAM_MARGIN 0x40000u  /* in play a texture is loaded only with this much video memory still free */
 #define VRAM_CAP (4403u * 1024u) /* of the kit's texture memory */
 #define TEX_MAX 1024
@@ -60,13 +66,17 @@ static double now_ms(void)
     QueryPerformanceFrequency(&f);
     return (double)t * 1000.0 / (double)f;
 }
-/* PLAY_GUEST's textures the boss copy draws with: the ids a full test load prints (mark_used, --guest-scene
- * aire08Boss,112: "guest-scene: needs ids ..."). */
-static const u16 k_playTex[] = {1,2,3,4,5,6,8,9,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,90,91,92,93,94,95,98,99,102,104,108,111,112,113,190,191,192,193,194,195,199,200,201,202,203,204,206,207};
+/* PLAY_GUEST's textures the eight boss copies draw with: the union a full test load prints (--guest-scene
+ * aire08Boss,112 --guest-boss-survey 1: "guest-scene: survey union ids ..."). */
+static const u16 k_playTex[] = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,90,91,92,93,94,95,98,99,101,102,104,106,107,108,111,112,113,190,191,192,193,194,195,199,200,201,202,203,204,206,207};
 
 int BattleAi_BossCopyWanted(void);
-static int g_bossAuto;        /* loaded for the boss streaks, not by --guest-scene: the copy is parked for a bot */
-static s32 g_bossUnit;        /* the parked copy's entity id in this arena (0: none) */
+static int g_bossAuto;        /* loaded for Boss streak, not by --guest-scene: the copies are parked */
+static s32 g_bossIds[BOSSES]; /* each rung's parked copy in this arena (0: none, or its textures did not all load) */
+static u8 g_bossTexOk[BOSSES]; /* every texture the rung's boss draws with is loaded */
+static int g_bossSpawnN;      /* copies spawned in this arena so far (GuestScene_BossSpawned) */
+static Entity *g_lit[BOSSES]; /* the copies drawn under their mission's rule (GuestScene_MeshNodeDraw) */
+static int g_litN;
 
 static Entity *g_pinned; /* --guest-boss-close: the placed unit, held at g_pinXf */
 static Transform g_pinXf;
@@ -231,7 +241,7 @@ static void log_entity(s32 ent)
     }
 }
 
-static void merge(const char *scene, s32 ent);
+static void merge(const char *scene, const s32 *ents, int n);
 static void mark_used(s32 ent, int quiet);
 static void survey(u32 vram0);
 static void unmerge(void);
@@ -287,6 +297,15 @@ static void guest_load(const char *arg)
         g_world = &g_levelWorld;
     }
     if (ok && !g_bossAuto && comma != NULL) mark_used((s32)atoi(comma + 1), 0);
+    if (ok && g_bossAuto) { /* each boss: every texture it draws with is loaded */
+        for (int k = 0; k < BOSSES; k++) {
+            int miss = 0;
+            mark_used(k_ladder[k], 1);
+            for (int i = 0; i < TEX_MAX && i < g_guest.texture_count; i++) miss += g_texUse[i] && !g_texLoaded[i];
+            g_bossTexOk[k] = miss == 0;
+            if (miss) game_log_line("guest-scene: boss %d not offered: %d of its textures not loaded", (int)k_ladder[k], miss);
+        }
+    }
     if (ok && !g_bossAuto && host_arg("--guest-boss-survey") != NULL) survey(vram0);
     g_guestUsed = (u32)(g_resBufCur - g_guestBuf);
     g_resBuf = res_buf, g_resBufCur = res_cur, g_resBufEnd = res_end;
@@ -310,9 +329,12 @@ static void guest_load(const char *arg)
                   (int)g_guest.texture_count, (int)g_guest.sound_count, (unsigned)table_count(g_guest.meshes),
                   (unsigned)table_count(g_guest.anims), (unsigned)table_count(g_guest.effect_defs),
                   (unsigned)table_count(g_guest.sound_defs), (unsigned)table_count(g_guest.fonts));
-    if (comma != NULL) {
-        log_entity((s32)atoi(comma + 1));
-        merge(name, (s32)atoi(comma + 1));
+    if (g_bossAuto) {
+        merge(name, k_ladder, BOSSES);
+    } else if (comma != NULL) {
+        s32 ent = (s32)atoi(comma + 1);
+        log_entity(ent);
+        merge(name, &ent, 1);
     }
 }
 
@@ -325,7 +347,8 @@ void GuestScene_ArenaSpawning(void)
         s_name = host_arg("--guest-scene");
         s_arg = s_name != NULL;
     }
-    g_bossUnit = 0;
+    for (int k = 0; k < BOSSES; k++) g_bossIds[k] = 0;
+    g_bossSpawnN = 0;
     if (g_world != &g_levelWorld || g_sceneIsGroup9 == 0) return;
     if (!s_arg && !BattleAi_BossCopyWanted()) return;
     g_bossAuto = !s_arg;
@@ -392,7 +415,6 @@ static void dump_words(const char *what, s32 id, const u8 *base, u32 size)
 static void place_boss(void);
 static s32 strongest_unit(void);
 static s32 g_bossPending;
-static Entity *g_bossLit;
 
 void GuestScene_DumpTick(void)
 {
@@ -459,7 +481,7 @@ void GuestScene_DumpTick(void)
  * before the arena is freed. */
 
 #define MERGE_CAP 2048
-#define BOSS_BUF 0x8000u
+#define BOSS_BUF 0x40000u
 #define PATCHED_MAX 4096
 #define WEAPON_LEVELS 3
 
@@ -477,8 +499,9 @@ static struct {
 } g_saved;
 static int g_merged;
 static u32 g_texBase, g_texCount; /* Texture_Get: ids g_texBase + 1 .. g_texBase + g_texCount are the guest's */
-static u8 g_bossBuf[BOSS_BUF];    /* the copied layer definitions and description */
-static const EntityDesc *g_bossDesc;
+static u8 g_bossBuf[BOSS_BUF];    /* the copied layer definitions and descriptions */
+static u32 g_bossUsed;            /* of it */
+static const EntityDesc *g_bossDescs[BOSSES]; /* [rung] (or [0]: the test's one); NULL: not copied */
 static const void *g_patched[PATCHED_MAX];
 static int g_patchedCount;
 
@@ -878,20 +901,22 @@ static s32 *start_word(EntityLayerDef *const *copy, const u32 *at, s32 n, u32 of
     return NULL;
 }
 
-/* The copied layer definitions and description of guest entity ent; 0 when it can't be copied. */
-static int copy_boss(const char *scene, s32 ent)
+/* The copied layer definitions and description of guest entity ent (copy k); 0 when it can't be copied. The copies'
+ * layer definitions follow the arena's, one copy's after another (g_saved.layer_count so far). */
+static int copy_boss(const char *scene, s32 ent, int k)
 {
     const StartValues *sv = find_starts(scene, ent);
     const EntityDesc *d;
     EntityLayerDef *copy[32];
-    u32 at[32], used = 0, ext = 0;
+    u32 at[32], used = g_bossUsed, ext = 0;
+    s32 lay0 = g_base.layers + g_saved.layer_count;
     EntityDesc *desc;
     if (sv == NULL || ent < 1 || ent > g_guest.entity_count) {
         game_log_line("guest-scene: entity %d of %s not copied: its start values are not known", (int)ent, scene);
         return 0;
     }
     d = g_guest.entity_descs[ent - 1];
-    if (d->layer_count > 32 || g_base.layers + d->layer_count > MERGE_CAP) return 0;
+    if (d->layer_count > 32 || lay0 + d->layer_count > MERGE_CAP) return 0;
     for (s32 i = 0; i < d->layer_count; i++) {
         const EntityLayerDef *l = g_guest.layer_defs[d->layer_ids[i] - 1];
         u32 size = l->data_offset + l->data_size + l->vars_size;
@@ -902,7 +927,7 @@ static int copy_boss(const char *scene, s32 ent)
         used = (used + size + 2u + 3u) & ~3u;
         at[i] = ext;
         ext += l->data_size;
-        g_mLayers.slot[1 + g_base.layers + i] = copy[i];
+        g_mLayers.slot[1 + lay0 + i] = copy[i];
     }
     for (u32 k = 0; k < sv->n; k++) {
         s32 *w = start_word(copy, at, d->layer_count, sv->v[k].off);
@@ -927,25 +952,27 @@ static int copy_boss(const char *scene, s32 ent)
     if (used + 0x1cu + 4u * (u32)d->layer_count + 4u > BOSS_BUF) return 0;
     desc = (EntityDesc *)(g_bossBuf + used);
     Mem_Copy(desc, d, 0x1c);
-    for (s32 i = 0; i < d->layer_count; i++) desc->layer_ids[i] = g_base.layers + 1 + i;
+    for (s32 i = 0; i < d->layer_count; i++) desc->layer_ids[i] = lay0 + 1 + i;
     desc->script_offset = 0x1cu + 4u * (u32)d->layer_count;
     *(u32 *)((u8 *)desc + desc->script_offset) = 0; /* its start script: Yield */
     desc->script_var = -1;                           /* no script thread */
-    g_saved.layer_count = d->layer_count;            /* the copies joined after the arena's layer definitions */
-    g_bossDesc = desc;
+    g_saved.layer_count += d->layer_count;           /* the copies joined after the arena's layer definitions */
+    g_bossDescs[k] = desc;
     {
         const s32 *w = start_word(copy, at, d->layer_count, 0x208);
         const s32 *m = start_word(copy, at, d->layer_count, 0x58);
         game_log_line("guest-scene: entity %d copied: %d layers, %u bytes, kind data %u; mesh %d unit def %d (arena ids)",
-                      (int)ent, (int)d->layer_count, (unsigned)(used + desc->script_offset + 4u), (unsigned)ext,
+                      (int)ent, (int)d->layer_count, (unsigned)(used + desc->script_offset + 4u - g_bossUsed), (unsigned)ext,
                       m != NULL ? (int)*m : 0, w != NULL ? (int)*w : 0);
     }
+    g_bossUsed = (used + desc->script_offset + 4u + 3u) & ~3u;
     return 1;
 }
 
-/* Joins the guest's tables to the arena's and copies entity ent. */
-static void merge(const char *scene, s32 ent)
+/* Joins the guest's tables to the arena's and copies entities ents[0..n). */
+static void merge(const char *scene, const s32 *ents, int n)
 {
+    int copied = 0;
     GameWorld *w = &g_levelWorld;
     s32 gm = (s32)table_count(g_guest.meshes), ga = (s32)table_count(g_guest.anims),
         ge = (s32)table_count(g_guest.effect_defs);
@@ -967,7 +994,11 @@ static void merge(const char *scene, s32 ent)
     for (s32 i = 0; i < g_guest.unit_def_count; i++) renum_unit(g_guest.unit_defs[i]);
     for (s32 i = 0; i < g_guest.weapon_def_count; i++) renum_weapon(g_guest.weapon_defs[i]);
     g_saved.layer_count = 0;
-    if (!copy_boss(scene, ent)) return;
+    g_bossUsed = 0;
+    for (int k = 0; k < BOSSES; k++) g_bossDescs[k] = NULL;
+    for (int k = 0; k < n && k < BOSSES; k++) copied += copy_boss(scene, ents[k], k);
+    if (copied == 0) return;
+    game_log_line("guest-scene: %d of %d copies made, %u bytes", copied, n, (unsigned)g_bossUsed);
     g_saved.meshes = w->meshes, g_saved.anims = w->anims, g_saved.effects = w->effect_defs;
     g_saved.units = w->unit_defs, g_saved.weapons = w->weapon_defs, g_saved.layers = w->layer_defs;
     g_saved.unit_count = w->unit_def_count, g_saved.weapon_count = w->weapon_def_count;
@@ -1004,15 +1035,15 @@ static void merge(const char *scene, s32 ent)
 static void unmerge(void)
 {
     GameWorld *w = &g_levelWorld;
-    g_bossLit = NULL;
-    g_bossUnit = 0;
+    g_litN = 0;
+    for (int k = 0; k < BOSSES; k++) g_bossIds[k] = 0;
     if (!g_merged) return;
     w->meshes = g_saved.meshes, w->anims = g_saved.anims, w->effect_defs = g_saved.effects;
     w->unit_defs = g_saved.units, w->weapon_defs = g_saved.weapons, w->layer_defs = g_saved.layers;
     w->unit_def_count = g_saved.unit_count, w->weapon_def_count = g_saved.weapon_count;
     w->layer_def_count = g_base.layers;
     g_texBase = g_texCount = 0u;
-    g_bossDesc = NULL;
+    for (int k = 0; k < BOSSES; k++) g_bossDescs[k] = NULL;
     g_merged = 0;
 }
 
@@ -1024,11 +1055,19 @@ SpriteTexture *GuestScene_TextureGet(u32 texture_id)
     return Texture_Get(texture_id);
 }
 
-/* For Coop_SpawnEntities: the boss copy's description to append to the arena's spawn list, or NULL. */
-const EntityDesc *GuestScene_BossDesc(void)
+/* For Coop_SpawnEntities: copy k's description (k 0..7) to append to the arena's spawn list, or NULL. */
+const EntityDesc *GuestScene_BossDesc(int k)
 {
-    if (!g_merged || g_world != &g_levelWorld || g_guestFor != g_levelWorld.mem.scene_data) return NULL;
-    return g_bossDesc;
+    if (!g_merged || g_world != &g_levelWorld || g_guestFor != g_levelWorld.mem.scene_data || k < 0 || k >= BOSSES) return NULL;
+    return g_bossDescs[k];
+}
+
+static void lit_add(Entity *e)
+{
+    for (int i = 0; i < g_litN; i++) {
+        if (g_lit[i] == e) return;
+    }
+    if (g_litN < BOSSES) g_lit[g_litN++] = e;
 }
 
 static f32 body_radius(const RigidBody *b)
@@ -1040,17 +1079,18 @@ static f32 body_radius(const RigidBody *b)
     return 150.0f;
 }
 
-/* The boss copy spawned as entity id; it is placed on the first game tick (GuestScene_DumpTick), once the start
- * scripts have halted the arena's vehicles nobody chose. */
-void GuestScene_BossSpawned(s32 id)
+/* Copy k spawned as entity id. In play it is parked until a player takes it (battle_ai.c); a test's copy is placed on
+ * the first game tick (GuestScene_DumpTick), once the start scripts have halted the arena's vehicles nobody chose. */
+void GuestScene_BossSpawned(int k, s32 id)
 {
     Entity *boss = g_world->entities[id - 1];
-    g_bossLit = boss; /* its draw keeps its mission's rule (GuestScene_MeshNodeDraw) */
-    if (g_bossAuto && boss->ext.base != NULL && boss->body != NULL) { /* parked until a bot takes it (battle_ai.c) */
+    lit_add(boss); /* its draw keeps its mission's rule (GuestScene_MeshNodeDraw) */
+    g_bossSpawnN++;
+    if (g_bossAuto && boss->ext.base != NULL && boss->body != NULL) { /* parked until a player takes it */
         boss->ext.b->value_148 = 0;
         boss->ext.unit->player_index_init = -1;
         Entity_HaltById(id);
-        g_bossUnit = g_texLeft == 0 ? id : 0; /* short of textures it stays parked */
+        if (k >= 0 && k < BOSSES) g_bossIds[k] = g_bossTexOk[k] ? id : 0; /* short of textures it stays parked */
     } else if (!g_bossAuto) {
         if (boss->ext.base != NULL) boss->ext.unit->player_index_init = -1, boss->ext.unit->meter_shown = 0;
         g_bossPending = id;
@@ -1060,10 +1100,10 @@ void GuestScene_BossSpawned(s32 id)
                   (unsigned)boss->state_flags, boss->body != NULL ? "yes" : "no");
 }
 
-/* The parked boss copy's entity id in the arena running, for battle_ai.c; 0: none. */
-s32 GuestScene_BossUnit(void)
+/* Rung r's boss copy's entity id in the arena running, for battle_ai.c; 0: none (not loaded, or textures missing). */
+s32 GuestScene_BossUnit(int r)
 {
-    return g_world == &g_levelWorld && g_merged ? g_bossUnit : 0;
+    return g_world == &g_levelWorld && g_merged && r >= 0 && r < BOSSES ? g_bossIds[r] : 0;
 }
 
 /* The boss copy is drawn under its own mission's ambient light (its scene header's words 0..2, which Scene_Update
@@ -1286,7 +1326,7 @@ static void place_boss(void)
         }
         g_bossP1 = p1;
         if (host_arg("--guest-boss-probe") != NULL) log_groups(boss);
-        g_bossLit = boss;
+        lit_add(boss);
         if (host_arg("--guest-boss-bright") != NULL) /* test: the whole arena under white ambient light */
             for (int i = 0; i < 3; i++) ((f32 *)g_levelWorld.header_words)[i] = 1.0f;
         boss->event_flags |= ENTITY_EVENT_XFORM_SET;
@@ -1322,11 +1362,15 @@ u32 GuestScene_MeshNodeDraw(MeshNode *node, u32 mode)
     static int s_close = -1;
     if (s_close < 0) s_close = host_arg("--guest-boss-close") != NULL;
     if (s_close && g_bossP1 != NULL && node == (MeshNode *)g_bossP1->body) return 0u; /* test: player 1's unit not drawn */
-    if (g_bossLit != NULL && node == (MeshNode *)g_bossLit->body && g_sceneIsGroup9 != 0) {
-        mode &= ~2u;
-        if ((g_bossLit->state_flags & ENTITY_STATE_HALTED_A) == 0 && g_useFirstViewport == 0) mode |= 2u;
+    Entity *lit = NULL;
+    for (int i = 0; i < g_litN && lit == NULL; i++) {
+        if (node == (MeshNode *)g_lit[i]->body) lit = g_lit[i];
     }
-    if (g_bossLit != NULL && node == (MeshNode *)g_bossLit->body && node->mesh != NULL &&
+    if (lit != NULL && g_sceneIsGroup9 != 0) {
+        mode &= ~2u;
+        if ((lit->state_flags & ENTITY_STATE_HALTED_A) == 0 && g_useFirstViewport == 0) mode |= 2u;
+    }
+    if (lit != NULL && node->mesh != NULL &&
         host_arg("--guest-boss-spec-only") == NULL) {
         /* Its mission lights it with near spot lights; an arena's lights meet its COLOR2-only (specular) panels at a
          * flat angle and leave them near black. For its draw only, those panels also take their colour as
