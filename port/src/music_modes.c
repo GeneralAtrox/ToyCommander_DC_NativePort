@@ -165,3 +165,14 @@ void MusicModes_DrawSoundOptions(void)
     Menu_DrawSlider(&g_optMusicVolumeEdit, 0x7f, 1, 400.0f, 600.0f, 203.0f, 0.7f);
     apply_music_volume();
 }
+
+/* A saved music choice this build does not have (past 13, e.g. a damaged save) is read as 0, Random, so the game never
+ * indexes its song lists with it. Choices 0..13 load as they are. */
+void MusicModes_ClampLoaded(void)
+{
+    if (g_optMusicTrack < 0 || g_optMusicTrack > RANDOM_NONSTOP || g_optMusicTrackEdit < 0 ||
+        g_optMusicTrackEdit > RANDOM_NONSTOP) {
+        game_log_line("music: saved choice %d is not one of 0..%d; Random", (int)g_optMusicTrack, RANDOM_NONSTOP);
+        g_optMusicTrack = g_optMusicTrackEdit = 0;
+    }
+}

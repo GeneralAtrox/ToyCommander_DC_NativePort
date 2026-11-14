@@ -25,6 +25,7 @@
 #include "platform.h"
 #include "game_log.h"
 #include "bonus_levels.h"
+#include "mp_balance.h"
 
 #define MENU_Y 0x8u /* the menu's pressed bit for Y (coop.c); the level select never tests it */
 #define KITCHEN 1
@@ -328,6 +329,7 @@ s32 BonusLevels_LoadSettings(void)
     s32 r;
     records_restore();
     r = Save_LoadSettings();
+    MusicModes_ClampLoaded();
     sync();
     return r;
 }

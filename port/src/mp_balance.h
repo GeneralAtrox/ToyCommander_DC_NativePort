@@ -19,5 +19,6 @@ s32 MusicModes_FrontEndCommand(s32 cmd, int *handled);
 void MusicModes_CddaUpdate(void);       /* wraps Cdda_Update (8c049b44): a track that ended starts the next */
 void MusicModes_Play(s32 track);        /* wraps Music_Play (8c0230ae): which track the game asked for */
 void MusicModes_DrawSoundOptions(void); /* wraps Menu_DrawSoundOptions (8c02c998): the selector with 14 choices */
+void MusicModes_ClampLoaded(void);       /* after Save_LoadSettings: a choice past 13 reads as 0 */
 
 #endif
