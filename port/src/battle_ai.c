@@ -1410,9 +1410,9 @@ static void streak_tick(void)
     if (first) return;
     for (int p = 0; p < 4; p++) {
         Streak *k = &g_sk[p];
-        int held;
+        int held, port = g_viewports[p].port;
         if (g_playerSetups[p].state != 3) continue;
-        held = (port_pad_ex_held(p) & combo) == combo;
+        held = (port_pad_ex_held(port >= 0 && port < 4 ? port : p) & combo) == combo; /* the view's pad, as right_stick.c */
         if (held && !k->held) human_try(p, now);
         k->held = held;
         if (g_testEnd > 0 && k->rung >= 0 && now - k->boss_since >= (u32)g_testEnd) {
