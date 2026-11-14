@@ -929,15 +929,15 @@ static int copy_boss(const char *scene, s32 ent, int k)
         ext += l->data_size;
         g_mLayers.slot[1 + lay0 + i] = copy[i];
     }
-    for (u32 k = 0; k < sv->n; k++) {
-        s32 *w = start_word(copy, at, d->layer_count, sv->v[k].off);
+    for (u32 j = 0; j < sv->n; j++) {
+        s32 *w = start_word(copy, at, d->layer_count, sv->v[j].off);
         if (w == NULL) continue;
-        if (sv->v[k].is_float) *(f32 *)w = sv->v[k].f;
-        else *w = sv->v[k].i;
+        if (sv->v[j].is_float) *(f32 *)w = sv->v[j].f;
+        else *w = sv->v[j].i;
     }
     {   /* the ids in its kind data: meshes, anim, hud icon, shadow mesh, unit definition, weapons */
         static const u16 k_meshes[] = {0x58, 0x5c, 0x60, 0x64, 0x68, 0x130};
-        for (u32 k = 0; k < 6; k++) renum(start_word(copy, at, d->layer_count, k_meshes[k]), g_base.meshes);
+        for (u32 j = 0; j < 6; j++) renum(start_word(copy, at, d->layer_count, k_meshes[j]), g_base.meshes);
         renum(start_word(copy, at, d->layer_count, 0x74), g_base.anims);
         renum(start_word(copy, at, d->layer_count, 0x11c), (s32)g_texBase);
         renum(start_word(copy, at, d->layer_count, 0x208), g_base.units);
