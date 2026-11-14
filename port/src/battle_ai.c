@@ -1301,7 +1301,8 @@ static void unit_died(s32 id, Entity *e)
         int w = worth_of(g_sk[b].rung), r = g_sk[b].rung;
         if (team >= 0 && team < 4) Game_SetValue(g_gameValues[team] + w - (b < 4 ? 1 : 0), (u32)team); /* a human's: the death script adds 1 */
         else w = 0;
-        game_log_line("battle-ai: boss slot %d (%s) killed by slot %d worth %d", b, rung_name(r), enemy ? k : -1, w);
+        game_log_line("battle-ai: boss slot %d (%s) killed by slot %d worth %d (attacker unit %d team %d, the boss's team %d)", b,
+                      rung_name(r), enemy ? k : -1, w, (int)a, is_unit(ae) ? (int)ae->ext.unit->team : -1, (int)e->ext.unit->team);
         g_sk[b].rung = -1, g_sk[b].boss_id = 0;
         if (b < 4) human_back(b, id);
     }
@@ -1427,7 +1428,8 @@ static void streak_tick(void)
                 }
                 be->ext.unit->attacker = by;
                 be->ext.unit->health = 0;
-                game_log_line("battle-ai: boss slot %d test end after %d ms", p, (int)(now - k->boss_since));
+                game_log_line("battle-ai: boss slot %d test end after %d ms, as if unit %d (team %d) shot it; bots %d, of this arena %d", p,
+                              (int)(now - k->boss_since), (int)by->value_84, (int)by->ext.unit->team, g_botCount, g_botsArena == g_arenaStarts);
             }
         }
     }
