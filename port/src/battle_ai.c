@@ -94,7 +94,7 @@
  *     "<next boss> at N"; the vehicle card names the first boss ("Kill streak 3: Cyclone"); a boss has its name drawn
  *     over it in every other view. The card's rows (planes, helicopters, ground) are as before.
  *   - tests: --battle-boss-grant S,K starts slot S's streak at K kills; --battle-boss-test-end MS ends a human's boss
- *     MS ms after it was taken (health 0), to show the way back.
+ *     MS ms after it was taken (health 0, as if the first bot of another team shot it), to show the way back.
  * Log: "battle-ai: boss take slot S rung R <name> unit B from unit U health H/H fuel F/F ammo A A A take T ms",
  * "battle-ai: boss take tallies ...", "battle-ai: boss take +1 s ..." (the kill table and team scores at the take and
  * a second later), "battle-ai: boss take tick T ms", "battle-ai: bot B takes <name> ...", "battle-ai: bot B back in
@@ -1418,7 +1418,14 @@ static void streak_tick(void)
         if (g_testEnd > 0 && k->rung >= 0 && now - k->boss_since >= (u32)g_testEnd) {
             Entity *be = entity_at(k->boss_id);
             if (is_unit(be) && be->ext.unit->health > 0) {
-                be->ext.unit->attacker = be;
+                Entity *by = be; /* as if the first bot of another team shot it (else by itself) */
+                for (int i = 0; i < g_botCount && g_botsArena == g_arenaStarts; i++) {
+                    if (g_bots[i].team != be->ext.unit->team && is_unit(g_bots[i].e)) {
+                        by = g_bots[i].e;
+                        break;
+                    }
+                }
+                be->ext.unit->attacker = by;
                 be->ext.unit->health = 0;
                 game_log_line("battle-ai: boss slot %d test end after %d ms", p, (int)(now - k->boss_since));
             }
