@@ -85,6 +85,11 @@ int BonusLevels_Count(void)
 int BonusLevels_On(void) { return g_on; }
 
 int BonusLevels_Running(void) { return g_running != NULL; }
+const char *BonusLevels_RunningFile(void) { return g_running != NULL ? g_running->file : NULL; }
+const char *BonusLevels_EntryFile(int number)
+{
+    return g_on && number >= 1 && number <= g_count ? g_entries[number - 1]->file : NULL;
+}
 
 /* Small text helpers of our own: game.h names the game's string functions after the C library's. */
 static u32 text_len(const char *s)

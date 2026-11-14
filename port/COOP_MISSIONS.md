@@ -24,6 +24,12 @@ with `--start-scene G,N`, to vertical blank 10200, and logged the player's viewp
 scaled by `1 + 0.5 * (players - 1)`. 6,7 has two units at the same health (both are scaled). 2,7's boss is not a unit
 of kinds 10..12, so it is still to find.
 
+**Bonus levels** (the demo discs' levels, `src/bonus_levels.c`): keyed by file in `src/coop.c` (`k_bonusCoop`), not in
+the generated table, since each plays in a retail mission's slot with units of its own. Probe (`--coop-probe 1`, live
+f29a6991, 2026-11-14, Y on the Kitchen's level select then the entry): NOEL2 (1,1) pick, 418: car*, 337: helicopter,
+417: plane; GPSUMMER (2,2) race-copies, 219: car* (329, 344, 345 are the rivals); BEACHBOY (7,2) pick, 222: car*,
+201: plane (202, a plane of team 8, is not the player's).
+
 **Columns "Player ops" and "Ends"** are the static scan's: ops with a constant player number (all 0, so the script
 follows player 1), and end-scene ops with a constant text where it found one.
 

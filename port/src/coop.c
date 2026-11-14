@@ -5,7 +5,8 @@
  *
  *   Menu_HandleInput (8c031de0)    remembers the mission picked on the level select; on the briefing, Y opens the
  *                                  join screen, which then takes every pad's presses until it closes or starts.
- *   Menu_DrawFrontEnd (8c030cf4)   draws "Co-op" beside the Y coin on the briefing, and the join screen over it.
+ *   Menu_DrawFrontEnd (8c030cf4)   draws "Co-op" beside the Y coin on the briefing, and the join screen over it, in a
+ *                                  render of its own on the menus' gradient (join_draw).
  *   World_SpawnEntities (8c0269d2) in a copies or race mission, spawns a copy of the start vehicle per extra player:
  *                                  extra entity ids past the scene's own, sharing the start vehicle's description,
  *                                  set beside it, without its entity script (the mission's script follows player 1's).
@@ -39,6 +40,7 @@
 u8 *Coop_LevelBegin(void);
 void Coop_MenuHandleInput(void);
 void Coop_MenuDrawFrontEnd(void);
+void Widescreen_DrawGradient(u32 argb_top, u32 argb_mid, u32 argb_bottom, f32 split_y); /* widescreen.c */
 u8 *Coop_SpawnEntities(f32 pass_fr6, f32 pass_fr7, f32 pass_fr8);
 void GuestScene_ArenaSpawning(void);
 const EntityDesc *GuestScene_BossDesc(int k);
@@ -62,6 +64,7 @@ void Coop_SceneFinish(void);
 #define BOSS_COPIES 8 /* guest_scene.c's BOSSES */
 
 static const CoopMission *g_pickedMission; /* the level select's choice, for the join screen */
+static s32 g_pickedName;                   /* its name's text line (the level select's own), 0 for none */
 static int g_levelRan;                     /* a level began with this session: back on the menu, it ends */
 
 /* The level's co-op wiring, from Level_Begin to Scene_Finish. */
@@ -92,6 +95,30 @@ static const CoopMission *mission_for(s32 group, s32 number)
         if (g_coopMissions[i].group == group && g_coopMissions[i].number == number) {
             return &g_coopMissions[i];
         }
+    }
+    return NULL;
+}
+
+/* The demo discs' bonus levels (bonus_levels.c), by file: each plays in its demo slot, so its group and number are the
+ * slot's, but its units are its own. From the co-op probe (--coop-probe 1, live f29a6991, 2026-11-14) on each level,
+ * read as the table's missions are (port/COOP_MISSIONS.md, "Bonus levels"). */
+typedef struct BonusCoop {
+    const char *file;
+    CoopMission m;
+    u8 own_renders; /* each view its own render from two views on (NOEL2: two views in one render overflow the
+                       punch-through list, and the game stops on its error screen) */
+} BonusCoop;
+
+static const BonusCoop k_bonusCoop[] = {
+    {"NOEL2", {1, 1, COOP_PICK, 3, {10, 12, 11}, 418, {0, 0}}, 1}, /* Christmas: car*, helicopter, plane */
+    {"GPSUMMER", {2, 2, COOP_RACE, 1, {10}, 219, {0, 0}}, 0},       /* Summer Grand Prix: car*, 3 rivals */
+    {"BEACHBOY", {7, 2, COOP_PICK, 2, {10, 11}, 222, {0, 0}}, 0},   /* Sea trash and sun: car*, plane */
+};
+
+static const CoopMission *bonus_mission(const char *file)
+{
+    for (u32 i = 0; file != NULL && i < sizeof k_bonusCoop / sizeof k_bonusCoop[0]; i++) {
+        if (k_bonusCoop[i].file != NULL && strcmp(k_bonusCoop[i].file, file) == 0) return &k_bonusCoop[i].m;
     }
     return NULL;
 }
@@ -220,7 +247,10 @@ void Coop_MenuHandleInput(void)
     if ((g_menuFlags & MENU_FLAG_LEVEL_SELECT) != 0) {
         const CoopMission *test = test_mission();
         g_pickedMission = test != NULL ? test : mission_for(g_menuRecordGroup, g_overlaySelectedButton + 1);
-        if (BonusLevels_On()) g_pickedMission = NULL; /* a bonus level has no co-op */
+        if (BonusLevels_On() && test == NULL) {
+            g_pickedMission = bonus_mission(BonusLevels_EntryFile(g_overlaySelectedButton + 1));
+        }
+        g_pickedName = 29 + (g_menuRecordGroup - 1) * 8 + g_overlaySelectedButton + 1; /* as the level select names it */
     }
     if (port_coop_players() != 0 && ((g_menuFlags & MENU_FLAG_LEVEL_SELECT) != 0 || (g_levelRan && on_briefing()))) {
         port_coop_end();
@@ -389,13 +419,51 @@ int Coop_DrawYCoin(s32 x, s32 y)
     return 1;
 }
 
+/* The join screen. The briefing is drawn first as before (its scroll, coin and flags move on as they always do), then
+ * that render ends in the frame and a new one, keeping the frame, covers all of it with the menus' own gradient and
+ * draws the join screen on that, as a screen of its own: the briefing's text, the level select's X / A / B prompts
+ * and the vehicle stay hidden whatever list or depth they were drawn at. (A dark rectangle in the same render was an
+ * opaque polygon, and every translucent letter of the briefing drew over it.) Laid out as the game's own screens:
+ * the title where the briefing has the mission's name, the mission under it, the players' rows as one column (left
+ * aligned, centred as a block) and the screen's own prompts along the foot, where the level select has its own. */
+static void join_draw(void)
+{
+    char line[COOP_MAX][48];
+    int state[COOP_MAX];
+    f32 widest = 0.0f, x;
+
+    Frame_Finish(0);
+    g_frameBeginFn();
+    port_render_keep_frame();
+    Widescreen_DrawGradient(0xffb9bcdcu, 0xff1031c9u, 0xff04192eu, 150.0f); /* Menu_DrawOverlay's colours */
+    Menu_DrawShadowText("CO-OP", 0, 1u, TEXTBOX_COLOR_HIGHLIGHT, TEXTBOX_COLOR_SHADOW, 1, 1.2f, 320.0f, 40.0f, 0.999f);
+    if (g_pickedName >= 30 && g_pickedName < 0x200 && g_textStrings[g_pickedName] != NULL) {
+        Menu_DrawShadowText(g_textStrings[g_pickedName], 0, 1u, TEXTBOX_COLOR_WHITE, TEXTBOX_COLOR_SHADOW, 1, 0.6f,
+                            320.0f, 100.0f, 0.999f);
+    }
+    Font_Select(g_overlayFont, 0.8f, 0.0f, 0.0f);
+    for (int p = 0; p < COOP_MAX; p++) {
+        f32 w;
+        state[p] = port_coop_join_line(p, line[p], sizeof line[p]);
+        w = Font_GetTextWidth(line[p]);
+        if (w > widest) widest = w;
+    }
+    x = 320.0f - widest * 0.5f;
+    if (x < 40.0f) x = 40.0f;
+    for (int p = 0; p < COOP_MAX; p++) {
+        Menu_DrawShadowText(line[p], 0, 0u, state[p] == 2 ? TEXTBOX_COLOR_HIGHLIGHT : TEXTBOX_COLOR_WHITE,
+                            TEXTBOX_COLOR_SHADOW, 1, 0.8f, x, 165.0f + 45.0f * (f32)p, 0.999f);
+    }
+    Menu_DrawShadowText("A JOIN, READY     B LEAVE     P1 A: START", 0, 1u, TEXTBOX_COLOR_DEFAULT, TEXTBOX_COLOR_SHADOW,
+                        1, 0.6f, 320.0f, 410.0f, 0.999f);
+}
+
 void Coop_MenuDrawFrontEnd(void)
 {
     int briefing = on_briefing(); /* the draw clears the screen bits it reads */
     int level_select = (g_menuFlags & MENU_FLAG_LEVEL_SELECT) != 0;
     int bonus;
     int player_select = (g_menuFlags & MENU_FLAG_PLAYER_SELECT) != 0 && g_sceneIsGroup9 == 0;
-    char line[48];
 
     Menu_DrawFrontEnd();
     bonus = BonusLevels_DrawPrompt(level_select); /* the Y prompt on the Kitchen's level select */
@@ -403,17 +471,7 @@ void Coop_MenuDrawFrontEnd(void)
         BattleVehicles_DrawSelect(); /* the vehicle's category and how to change it */
     }
     if (port_coop_join_showing()) {
-        Draw_GouraudRect(0xd0102040u, 0xd0102040u, 0xd0102040u, 0xd0102040u, 140.0f, 130.0f, 500.0f, 350.0f,
-                         0.995f);
-        Menu_DrawShadowText("CO-OP", 0, 1u, TEXTBOX_COLOR_HIGHLIGHT, TEXTBOX_COLOR_SHADOW, 1, 0.9f, 320.0f, 150.0f,
-                            0.999f);
-        for (int p = 0; p < COOP_MAX; p++) {
-            int state = port_coop_join_line(p, line, sizeof line);
-            Menu_DrawShadowText(line, 0, 1u, state == 2 ? TEXTBOX_COLOR_HIGHLIGHT : TEXTBOX_COLOR_WHITE,
-                                TEXTBOX_COLOR_SHADOW, 1, 0.7f, 320.0f, 195.0f + 30.0f * (f32)p, 0.999f);
-        }
-        Menu_DrawShadowText("A JOIN, READY   B LEAVE   P1 A: START", 0, 1u, TEXTBOX_COLOR_DEFAULT,
-                            TEXTBOX_COLOR_SHADOW, 1, 0.5f, 320.0f, 325.0f, 0.999f);
+        join_draw();
     } else if (briefing && g_pickedMission != NULL && port_coop_enabled()) {
         (void)Coop_DrawYCoin(200, 410); /* 40 below the X coin: a coin is taller than a line */
         Menu_DrawShadowText("Co-op", 0, 0u, TEXTBOX_COLOR_DEFAULT, TEXTBOX_COLOR_SHADOW, 1, 0.5f, 260.0f, 460.0f,
@@ -437,7 +495,9 @@ static int g_in_views;        /* between Coop_ViewsBegin and Coop_ViewsDone */
 static int g_views_rendered;  /* views drawn this frame, in their own renders */
 static int g_textbox_waiting; /* the text box waits for the last render */
 
-static int own_renders(void) { return g_live && g_viewCount >= 3; }
+static int g_own_renders_at_two; /* the session's level takes a render per view at two views too (k_bonusCoop) */
+
+static int own_renders(void) { return g_live && (g_viewCount >= 3 || (g_viewCount == 2 && g_own_renders_at_two)); }
 
 void Coop_ViewsBegin(void)
 {
@@ -496,6 +556,7 @@ static const CoopMission *session_mission(void)
         g_world != &g_levelWorld) {
         return NULL;
     }
+    if (BonusLevels_Running()) return bonus_mission(BonusLevels_RunningFile());
     return mission_for(g_sceneGroup, g_sceneNumber);
 }
 
@@ -755,6 +816,10 @@ static void level_setup(const CoopMission *m, const u8 *end)
         pool_take(g_copies[0]);
     }
     g_mission = m;
+    g_own_renders_at_two = 0;
+    for (u32 i = 0; i < sizeof k_bonusCoop / sizeof k_bonusCoop[0]; i++) {
+        if (m == &k_bonusCoop[i].m) g_own_renders_at_two = k_bonusCoop[i].own_renders;
+    }
     g_live = 1;
     g_levelRan = 1;
     game_log_line("coop: mission %d,%d with %d players (%s), entities end %u bytes before the buffer's end",
