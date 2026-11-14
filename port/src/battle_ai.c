@@ -299,6 +299,7 @@ static u32 parse_u32(const char *v)
 
 static int g_parsed, g_override = -1, g_menuBots, g_menuSaved, g_trace;
 static int g_grantS = -1, g_grantK, g_testEnd; /* tests: --battle-boss-grant S,K; --battle-boss-test-end MS */
+static int g_hpTrace; /* test: --battle-boss-hp-trace, slot 0's unit's health and each hit on it (log only) */
 static int g_streakOverride = -1, g_streakMenu, g_streakSaved; /* boss streaks: --battle-boss-streaks, the menu's */
 static u32 g_nextTrace;
 static u32 g_seed0 = 0x5eed7c01u, g_rng;
@@ -432,6 +433,7 @@ int BattleAi_Count(void)
                 g_grantK = *c == ',' ? atoi(c + 1) : 0;
             }
             if (te != NULL) g_testEnd = atoi(te);
+            g_hpTrace = host_arg("--battle-boss-hp-trace") != NULL;
         }
         g_streakMenu = g_streakSaved = port_setting_get_int("game.battle_boss_streaks", 0) != 0;
         if (s != NULL) g_seed0 = parse_u32(s);
@@ -1216,6 +1218,8 @@ static void log_tallies(const char *what, s32 t[4][5], s32 sc[4])
                   (int)t[3][4], (int)sc[0], (int)sc[1], (int)sc[2], (int)sc[3]);
 }
 
+static void log_cam(const char *what, const Entity *e);
+
 /* Human p takes rung r's boss in place of the vehicle it drives (its own unit, or a lower boss). */
 static void human_take(int p, int r, Entity *from, u32 now)
 {
@@ -1250,6 +1254,11 @@ static void human_take(int p, int r, Entity *from, u32 now)
     tallies(g_checkTally, g_checkScore);
     log_tallies("at", g_checkTally, g_checkScore);
     g_check = p, g_checkAt = now + 1000u, g_checkDeaths = 0;
+    if (g_hpTrace) {
+        log_cam("boss", be);
+        log_cam("own", home);
+        game_log_line("hp-trace: cam view %d mount_override %d", p, (int)g_viewports[p].mount_override);
+    }
 }
 
 /* Starts the arena's death script on a unit, as die() does for a bot. */
@@ -1400,6 +1409,9 @@ static void streak_tick(void)
         g_check = -1;
         if (g_grantS >= 0 && g_grantS < STREAK_PLAYERS) g_sk[g_grantS].kills = g_grantK;
         game_log_line("battle-ai: boss streak on, arena %d%s", (int)g_matchLevelChoice + 1, g_grantS >= 0 ? " (test grant)" : "");
+        for (int r = 0; r < RUNGS && g_hpTrace; r++) {
+            if (is_unit(entity_at(GuestScene_BossUnit(r)))) log_cam(k_rungName[r], entity_at(GuestScene_BossUnit(r)));
+        }
     }
     /* The test end comes before the death check: set a tick later, its attacker was
      * gone (attacker unit 0, 5f39b29's b1), so the check sees it in this tick, as it sees a real kill. */
@@ -1458,6 +1470,105 @@ static void streak_tick(void)
                       k->boss_id != 0 && is_unit(entity_at(k->boss_id)) ? (int)entity_at(k->boss_id)->ext.unit->health : -1);
         g_check = -1;
     }
+}
+
+/* ---- Test: --battle-boss-hp-trace (log only) ----
+ * Every game tick after the physics step: slot 0's followed unit's health, when it changes, with the attacker and
+ * tracer owner the game recorded; every 500 ms a line anyway; each new attacker described once. The wraps of
+ * Entity_Explode, Entity_Damage and Locator_Explode name the script hits on it. */
+static s32 g_hpUnit, g_hpLast, g_hpSeen[8];
+static u32 g_hpNext, g_hpEv;
+
+static void hp_describe(s32 id, const Entity *me)
+{
+    Entity *a = entity_at(id);
+    float p[3] = {0, 0, 0}, q[3] = {0, 0, 0};
+    if (a == NULL) return;
+    for (int i = 0; i < 8; i++) {
+        if (g_hpSeen[i] == id) return;
+        if (g_hpSeen[i] == 0) {
+            g_hpSeen[i] = id;
+            break;
+        }
+    }
+    if (a->body != NULL) pos_of(a, p);
+    if (me != NULL && me->body != NULL) pos_of(me, q);
+    game_log_line("hp-trace: entity %d kind %d layers %d state %08x desc script var %d value_84 %d body %s r %.0f at %.0f %.0f %.0f, "
+                  "%.0f from the unit; vars %s; ext team %d health %d max %d",
+                  (int)id, (int)a->desc->kind, (int)a->desc->layer_count, (unsigned)a->state_flags, (int)a->desc->script_var,
+                  (int)a->value_84, a->body != NULL ? "yes" : "no", a->body != NULL ? body_r(a->body) : 0.0f, p[0], p[1], p[2],
+                  a->body != NULL && me != NULL ? dist3(p, q) : -1.0f, a->vars != NULL ? "yes" : "no",
+                  a->desc->kind >= 7 && a->ext.base != NULL ? (int)a->ext.unit->team : -9,
+                  a->desc->kind >= 7 && a->ext.base != NULL ? (int)a->ext.unit->health : -9,
+                  a->desc->kind >= 7 && a->ext.base != NULL ? (int)a->ext.unit->max_health : -9);
+}
+
+static void hp_trace(void)
+{
+    Entity *e = g_viewports[0].followed;
+    s32 id, at, sb;
+    UnitExt *u;
+    float p[3];
+    if (!g_hpTrace || g_world != &g_levelWorld || g_sceneIsGroup9 == 0 || !is_unit(e)) return;
+    id = (s32)e->value_84;
+    u = e->ext.unit;
+    at = u->attacker != NULL ? (s32)u->attacker->value_84 : 0;
+    sb = e->ext.base->shot_by != NULL ? (s32)e->ext.base->shot_by->value_84 : 0;
+    pos_of(e, p);
+    if (id != g_hpUnit || u->health != g_hpLast || (s32)(g_gameTime - g_hpNext) >= 0) {
+        game_log_line("hp-trace: t %u unit %d kind %d health %d/%d d %d attacker %d shot_by %d hit_t %u state %08x team %d "
+                      "pos %.0f %.0f %.0f speed %.1f boss %d", (unsigned)g_gameTime, (int)id, (int)e->desc->kind, (int)u->health,
+                      (int)u->max_health, id == g_hpUnit ? (int)(u->health - g_hpLast) : 0, (int)at, (int)sb,
+                      (unsigned)e->hit_time, (unsigned)e->state_flags, (int)u->team, p[0], p[1], p[2],
+                      sq(e->body->dyn.velocity.x * e->body->dyn.velocity.x + e->body->dyn.velocity.y * e->body->dyn.velocity.y +
+                            e->body->dyn.velocity.z * e->body->dyn.velocity.z), boss_player(id) >= 0);
+        g_hpNext = g_gameTime + 500u;
+    }
+    if (at > 0) hp_describe(at, e);
+    if (sb > 0) hp_describe(sb, e);
+    g_hpUnit = id, g_hpLast = u->health;
+}
+
+/* game.json wraps 8c020be0, 8c01fb80, 8c020c48: the game's own call, logged when the trace is on. */
+void BattleAi_EntityExplode(s32 entity_id, s32 point, s32 damage, f32 radius, f32 force)
+{
+    if (g_hpTrace && g_hpEv < 400u) {
+        g_hpEv++;
+        game_log_line("hp-trace: t %u explode entity %d (current %d) point %d damage %d radius %.0f force %.3g", (unsigned)g_gameTime,
+                      (int)(entity_id == -1 ? g_currentEntityId : entity_id), (int)g_currentEntityId, (int)point, (int)damage, radius, force);
+    }
+    Entity_Explode(entity_id, point, damage, radius, force);
+}
+
+void BattleAi_EntityDamage(s32 entity_id, s32 amount)
+{
+    if (g_hpTrace && g_hpEv < 400u) {
+        g_hpEv++;
+        game_log_line("hp-trace: t %u damage entity %d amount %d by the script of entity %d", (unsigned)g_gameTime,
+                      (int)(entity_id == -1 ? g_currentEntityId : entity_id), (int)amount, (int)g_currentEntityId);
+    }
+    Entity_Damage(entity_id, amount);
+}
+
+void BattleAi_LocatorExplode(s32 locator_id, s32 damage, f32 radius, f32 force)
+{
+    if (g_hpTrace && g_hpEv < 400u) {
+        g_hpEv++;
+        game_log_line("hp-trace: t %u locator explode %d damage %d radius %.0f (current entity %d)", (unsigned)g_gameTime,
+                      (int)locator_id, (int)damage, radius, (int)g_currentEntityId);
+    }
+    Locator_Explode(locator_id, damage, radius, force);
+}
+
+/* Test (log only): the camera mounts of a unit (Entity_GetCamMount's data). */
+static void log_cam(const char *what, const Entity *e)
+{
+    const CamMountSet *m = e->ext.b->cam_mounts;
+    const CamMount *b = m != NULL && (m->flags & CAM_MOUNT_BACK) ? m->back : NULL;
+    game_log_line("hp-trace: cam %s unit %d kind %d r %.0f mode %d index %d mounts %s flags %08x back0 %.0f %d %d back1 %.0f %d %d",
+                  what, (int)e->value_84, (int)e->desc->kind, body_r(e->body), (int)e->ext.unit->cam_mode, (int)e->ext.unit->cam_index,
+                  m != NULL ? "yes" : "no", m != NULL ? (unsigned)m->flags : 0u, b ? b[0].distance : 0.0f, b ? (int)b[0].angle_a : 0,
+                  b ? (int)b[0].angle_b : 0, b ? b[1].distance : 0.0f, b ? (int)b[1].angle_a : 0, b ? (int)b[1].angle_b : 0);
 }
 
 /* Called after the game's Scripts_StartAll (battle_nav.c's wrapper): a new arena, for the streaks. Counts only. */
@@ -2684,6 +2795,7 @@ void BattleAi_StepPhysics(f32 step)
         }
     }
     World_StepPhysics(step);
+    hp_trace(); /* --battle-boss-hp-trace (log only) */
 }
 
 

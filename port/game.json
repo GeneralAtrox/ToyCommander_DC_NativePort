@@ -43,7 +43,8 @@
            "8c02f48c": "BattleAi_DrawPlayerCard", "8c028bf8": "BattleAi_DrawTimeOrScore",
     "8c0253f8": "BattleAi_FrontEndCommand", "8c041c08": "GuestScene_FreeScene", "8c040e98": "GuestScene_TextureGet", "8c05d42c": "GuestScene_MeshNodeDraw",
     "8c03280e": "BonusLevels_BuildSettings", "8c032dd4": "BonusLevels_BuildProgress", "8c032ab6": "BonusLevels_LoadSettings",
-    "8c033026": "BonusLevels_LoadProgress", "8c03354c": "BonusLevels_NewGame"},
+    "8c033026": "BonusLevels_LoadProgress", "8c03354c": "BonusLevels_NewGame",
+    "8c020be0": "BattleAi_EntityExplode", "8c01fb80": "BattleAi_EntityDamage", "8c020c48": "BattleAi_LocatorExplode"},
   "hardware": {
     "8c049e1c": "SoundRam_Write", "8c04a0f2": "Sound_InitDriver", "8c04e8ce": "Sys_Init", "8c04e9e0": "Sys_Shutdown",
     "8c04edec": "Mem_Fill", "8c04eed8": "Mem_Zero", "8c04efa8": "Mem_Copy", "8c04f090": "Mem_CopyBlocks32",
