@@ -1,6 +1,6 @@
 {
   "name": "Toy Commander",
-  "contract": "2.14.0",
+  "contract": "2.12.0",
   "present_pace": false,
   "session_ahead": "old",
   "decomp": "../decomp",
@@ -68,7 +68,7 @@
   "part_draw": {"function": ["8c05d42c", "8c05d386"], "stamp": "0x34", "world": "0x0", "part": "object",
                 "lists": {"table": "8c0fce04", "current": "8c1128a8", "register": "r14", "offsets": ["0x0", "0xc", "0x4", "0x10", "0x8"]}},
   "audio_catchup": true,
-  "border_edges": "black",
+  "border_edges": true,
   "lockstep_sample_pcs": ["8c06cc48", "8c06c090"],
   "lockstep_rtc_pcs": ["8c0b42a6"],
   "lockstep_scene_pcs": ["8c06c278"],
