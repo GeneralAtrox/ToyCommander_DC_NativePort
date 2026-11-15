@@ -1225,13 +1225,20 @@ static void log_cam(const char *what, const Entity *e);
  * Camera_UpdateKind10/11 and the default, which keep that distance). The bosses' own mounts are from 1.85 to 2.7
  * times their radius (Cyclone 900 for 332, Peggy 1000 for 540, Sir Aldarak XIII 441 for 207), but Huggy Bear's is
  * a toy plane's (150 at angles 2500/700 for a radius of 545: the camera inside its model). A boss whose chase mount
- * is nearer than CAM_NEAR radii has that one mount set to CAM_BACK radii, raised to at least the other planes'
- * angles (Blackjack's 4300/2600), in its own definition: the guest scene's copy, which only the boss copy uses and
+ * is nearer than CAM_NEAR radii has that one mount set to CAM_BACK radii at CAM_UP (an eighth turn up, looking down
+ * CAM_LOOK), in its own definition: the guest scene's copy, which only the boss copy uses and
  * the next arena's load replaces. The definition stays where it is: its later words (the HUD's meters at 0x80 and
  * 0x84, the engine at 0x8c) are read through the same pointer. Only a human's take runs it, so a game without Boss
- * streak never reaches it. */
+ * streak never reaches it.
+ * At an eighth turn up, CAM_BACK radii puts the camera under one radius behind and one above the boss's centre, so
+ * it is outside the model yet never further out than the boss's own collision sphere: it cannot pass a wall or a
+ * ceiling the boss itself cannot. At 2.0 radii and 4300/2600 (to 2026-11-14) Huggy Bear's camera stood 1000 behind
+ * it, through the house's walls whenever it flew near one (the picture black or the sky outside), and so low that
+ * its box hid the middle of the screen (the user: "not rendering properly"). */
 #define CAM_NEAR 1.8f
-#define CAM_BACK 2.0f
+#define CAM_BACK 1.4f
+#define CAM_UP 8192
+#define CAM_LOOK 3500
 
 static void boss_cam(int r, Entity *be)
 {
@@ -1241,13 +1248,53 @@ static void boss_cam(int r, Entity *be)
     CamMount *c;
     if (m == NULL || (m->flags & CAM_MOUNT_BACK) == 0u || m->back == NULL || ci < 1) return;
     c = &m->back[ci];
-    if (!(c->distance > 1.0f) || !(c->distance < CAM_NEAR * rad)) return; /* its chase mount is outside it (or set already) */
+    if (!(c->distance > 1.0f) || !(c->distance < CAM_NEAR * rad) || c->angle_a == CAM_UP) return; /* outside it, or set */
     c->distance = CAM_BACK * rad;
-    if (c->angle_a < 4300) c->angle_a = 4300;
-    if (c->angle_b < 2600) c->angle_b = 2600;
+    c->angle_a = CAM_UP;
+    c->angle_b = CAM_LOOK;
     game_log_line("battle-ai: boss %s chase camera mount %d set back to %.0f (radius %.0f) at %d %d", k_rungName[r], (int)ci,
                   c->distance, rad, (int)c->angle_a, (int)c->angle_b);
 }
+/* Bosses whose own flight tuning suits their mission's script, not a pad: at a human's take, rung `rung` flies with
+ * rung `like`'s copy's K11 values (yaw, thrust at mid and full throttle, boost). Huggy Bear's start values in aire08Boss
+ * (yaw 3.0, mid 0.0, full 0.8, no boost) are for the final duel's script, which only hovers it about the hangar: a
+ * human on it crawls and stalls (no thrust at all at the idle throttle). Blackjack is the other kind-11 boss a
+ * player drives. Bots keep the copy's own values. */
+static const struct { int rung, like; } k_bossDrive[] = {{7, 3}};
+
+static void boss_drive(int r, Entity *be)
+{
+    for (u32 k = 0; k < sizeof k_bossDrive / sizeof k_bossDrive[0]; k++) {
+        Entity *src;
+        UnitExt *u, *s;
+        RigidBody *b = be->body;
+        f32 was[4], ms, imp, hover;
+        if (k_bossDrive[k].rung != r) continue;
+        src = entity_at(GuestScene_BossUnit(k_bossDrive[k].like));
+        if (src == NULL || src->desc == NULL || src->desc->kind != 11 || be->desc == NULL || be->desc->kind != 11 || b == NULL)
+            return;
+        u = be->ext.unit, s = src->ext.unit;
+        was[0] = UNIT_K11_YAW(u), was[1] = UNIT_K11_THRUST_LOW(u), was[2] = u->k11_speed, was[3] = UNIT_K11_BOOST(u);
+        if (was[1] == UNIT_K11_THRUST_LOW(s) && was[2] == s->k11_speed) return; /* taken before */
+        /* Body_InitK11Dynamics (8c03c864)'s scales again with the new values; the body's size and mass stay. */
+        if (was[0] != 0.0f) BODY_K11_YAW_SCALE(b) *= UNIT_K11_YAW(s) / was[0];
+        UNIT_K11_YAW(u) = UNIT_K11_YAW(s), UNIT_K11_THRUST_LOW(u) = UNIT_K11_THRUST_LOW(s);
+        u->k11_speed = s->k11_speed, UNIT_K11_BOOST(u) = UNIT_K11_BOOST(s);
+        ms = BODY_K11_MASS_SCALE(b);
+        imp = b->dyn.mass * RIGID_IMPULSE_MASS_SCALE;
+        BODY_K11_THRUST_LOW(b) = UNIT_K11_THRUST_LOW(u) * ms;
+        BODY_K11_THRUST_HIGH(b) = u->k11_speed * ms;
+        BODY_K11_THRUST_BOOST(b) = UNIT_K11_BOOST(u) * ms;
+        hover = (BODY_K11_THRUST_LOW(b) + BODY_K11_THRUST_HIGH(b)) * 0.5f;
+        BODY_K11_HOVER_THRUST(b) = hover;
+        if (hover != 0.0f) BODY_K11_LIFT_GAIN(b) = -(imp * imp * ms * 9.809999f) / hover;
+        game_log_line("battle-ai: boss-ctl %s flies as %s: yaw %.2f -> %.2f, mid thrust %.2f -> %.2f, full %.2f -> %.2f, "
+                      "boost %.2f -> %.2f", k_rungName[r], k_rungName[k_bossDrive[k].like], was[0], UNIT_K11_YAW(u), was[1],
+                      UNIT_K11_THRUST_LOW(u), was[2], u->k11_speed, was[3], UNIT_K11_BOOST(u));
+        return;
+    }
+}
+
 /* Human p takes rung r's boss in place of the vehicle it drives (its own unit, or a lower boss). */
 static void human_take(int p, int r, Entity *from, u32 now)
 {
@@ -1270,6 +1317,7 @@ static void human_take(int p, int r, Entity *from, u32 now)
     put_at(be, from);
     fill(be);
     boss_cam(r, be); /* a camera outside its model */
+    boss_drive(r, be); /* a pad's flight tuning */
     if (g_hpTrace) {
         const UnitDef *d = UNIT_DEF(be->ext.base);
         game_log_line("hp-trace: hud at the take: unit %d def flags %08x meters_alt %s (fuel tex %d health tex %d) health %d/%d fuel %d/%d", (int)b,

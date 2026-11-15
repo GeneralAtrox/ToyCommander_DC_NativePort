@@ -44,6 +44,7 @@
 #define GUEST_SLACK 0x20000u  /* resource buffer kept free beyond the guest's measured size */
 
 #define GUEST_BUF 0x300000u   /* the guest's own resource buffer */
+#define GUEST_HEAP 0x300000u  /* the arena's scratch heap while a boss copy is joined (the game's is 0xd4800) */
 #define PLAY_GUEST "aire08Boss"   /* the boss copies of Boss streak */
 #define BOSSES 8
 static const s32 k_ladder[BOSSES] = {117, 118, 120, 121, 122, 123, 124, 112}; /* the rungs' entities, in order */
@@ -82,6 +83,50 @@ static Entity *g_pinned; /* --guest-boss-close: the placed unit, held at g_pinXf
 static Transform g_pinXf;
 static GameWorld g_guest;              /* the guest's world, once loaded */
 static u8 g_guestBuf[GUEST_BUF];       /* what the guest keeps; the arena's resource buffer is not touched */
+/* The level world's scratch heap (World_InitLevel: World_InitHeap(0xd4800)) has no end check: World_AllocMeshScratch
+ * gives each entity on the mesh list its vertex-light areas from it, and each frame's mesh lighting appends past them
+ * (MeshPoly_LightVertices*, g_scratchCur). With the boss copies joined to an arena of 15 bots it ran past the heap's end
+ * on the scene's first update (2026-11-14: the user's multiplayer pause menu showed "!" and quote marks for "Continue"
+ * and no "Pause" title), into the language text (g_textBuf, the next block Mem_AllocAligned gave), so every text id
+ * under the overrun read lighting colour words. While a boss copy is joined the arena takes this heap instead; its own
+ * comes back with the scene (GuestScene_FreeScene). Level_Begin starts the scratch cursors from WorldMemory.heap after
+ * the spawn, which comes after guest_load. */
+static int g_merged; /* merge() joined the guest (defined with the other join state below) */
+static u8 g_guestHeap[GUEST_HEAP];
+static u8 *g_heapSaved;
+static u32 g_heapSizeSaved, g_heapPeak;
+
+static void heap_swap(int to_guest)
+{
+    WorldMemory *m = &g_levelWorld.mem;
+    if (to_guest && g_heapSaved == NULL) {
+        g_heapSaved = m->heap, g_heapSizeSaved = m->heap_size, g_heapPeak = 0u;
+        memset(g_guestHeap, 0, sizeof g_guestHeap);
+        m->heap = m->heap_cur = m->heap_mark = g_guestHeap;
+        m->heap_size = (u32)sizeof g_guestHeap;
+        game_log_line("guest-scene: the arena's scratch heap is %u bytes while the boss copy is joined (its own %u)",
+                      (unsigned)sizeof g_guestHeap, (unsigned)g_heapSizeSaved);
+    } else if (!to_guest && g_heapSaved != NULL) {
+        game_log_line("guest-scene: scratch heap given back; %u of %u bytes were used at most", (unsigned)g_heapPeak,
+                      (unsigned)sizeof g_guestHeap);
+        m->heap = m->heap_cur = m->heap_mark = g_heapSaved;
+        m->heap_size = g_heapSizeSaved;
+        g_heapSaved = NULL;
+    }
+}
+
+/* The highest byte of the borrowed heap written so far (it starts zeroed): a line at each 64 KB more, and a warning in
+ * its last 64 KB. */
+static void heap_check(void)
+{
+    u32 n = (u32)sizeof g_guestHeap;
+    if (g_heapSaved == NULL || g_levelWorld.mem.heap != g_guestHeap) return;
+    while (n > g_heapPeak && g_guestHeap[n - 1] == 0) n--;
+    if (n < g_heapPeak + 0x10000u) return;
+    g_heapPeak = n;
+    game_log_line("guest-scene: scratch heap %u of %u bytes used at most%s", (unsigned)n, (unsigned)sizeof g_guestHeap,
+                  n + 0x10000u > sizeof g_guestHeap ? " (WARNING: near its end)" : "");
+}
 static u32 g_guestUsed;
 static const SceneHeader *g_guestFor;  /* the arena's scene data it was loaded after; NULL: none loaded */
 
@@ -336,6 +381,7 @@ static void guest_load(const char *arg)
         log_entity(ent);
         merge(name, &ent, 1);
     }
+    if (g_merged) heap_swap(1);
 }
 
 /* Called by Coop_SpawnEntities before an arena's entities spawn. */
@@ -363,6 +409,7 @@ void GuestScene_FreeScene(void)
     if (g_guestFor != NULL && g_world == &g_levelWorld && g_levelWorld.mem.scene_data == g_guestFor) {
         u32 vram0 = g_textureMemUsed;
         unmerge(); /* the arena's own tables, before it is freed */
+        heap_swap(0); /* the arena's own scratch heap */
         Pvr_WaitRenderDone();
         for (s32 i = 0; g_guest.textures != NULL && i < g_guest.texture_count; i++) {
             if (i >= TEX_MAX || !g_texLoaded[i]) { /* never loaded: nothing of its own to free */
@@ -421,6 +468,7 @@ void GuestScene_DumpTick(void)
     static int s_id = -1, s_ticks;
     static const void *s_scene;
     Entity *e;
+    if ((g_frameCount & 63u) == 0u) heap_check();
     if (g_bossPending > 0) place_boss();
     if (g_pinned != NULL && g_world == &g_levelWorld && g_pinned->body != NULL) { /* test: the close-up holds still */
         g_pinned->body->xform = g_pinXf;
