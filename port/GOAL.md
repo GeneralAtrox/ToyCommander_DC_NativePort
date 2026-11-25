@@ -42,10 +42,7 @@ Start: phase B's skeleton builds, loads 1GUTH.BIN from the disc, and stops at th
   notice. Flycast (GPL): reference only. DCMoHo: read only.
 - Never hand-edit verified readable or matched C. A change the port needs in game or engine code goes through
   names, design or the pipeline, then re-verify. Platform-layer code is new source.
-- Max 400 lines per file; zero warnings; bound every command (bounded.py, taskkill /T); always run the port with
-  `--seconds`.
-- Port work: the coordinating session; at most 1 Opus subagent at a time. Haiku: cap 48; probe usage first; stop
-  at 99% weekly or 80% of the 5-hour window.
+- Zero warnings; always run the port with `--seconds`.
 - Commit locally at each milestone, with a PROGRESS entry; push at the end.
 - Stop and report on any of these:
   - a decision PORT_PLAN section 5 doesn't cover;
