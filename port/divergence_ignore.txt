@@ -1,0 +1,5 @@
+# decomp.py divergence (DecompPipeline port/tools/divergence.py): guest RAM the port kit keeps differently from the
+# original by design, left out of the compare. One "LO HI reason" per line, hex, HI exclusive.
+8c0bb000 8c0bc000 Kamui buffer descriptors: the kit's kamui2 layer replaces the SDK driver (the original writes 8c088610 and 1, the port leaves 0)
+8c10f52c 8c10fde8 g_kmDriverState: the Kamui driver state, replaced by the kit's kamui2 layer
+8c10fde8 8c110cb8 g_frameCallbackState: the SDK's vertical-blank callback chain, replaced by the kit

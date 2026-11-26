@@ -1,0 +1,277 @@
+{
+ "about": "decomp.py divergence scenarios (DecompPipeline core/divergence.py). Input times are Flycast's vertical blanks; the scenes hHnN pick house H, level N from the unlocked card (all levels open) and run 6000 vertical blanks past the briefing (phase D's miss/batch.py, shifted by Flycast's 4784 logo-movie vertical blanks).",
+ "frame_pc": "8c04f380",
+ "every_vb": 600,
+ "scenarios": {
+  "boot": {
+   "input": "",
+   "vblanks": 5400
+  },
+  "attract": {
+   "input": "",
+   "vblanks": 9000
+  },
+  "mission1": {
+   "input": "START@7000,START@7300,A@7600,A@7900,A@8200,A@8500,A@8800,R@9600+9000",
+   "vblanks": 16400,
+   "from": 45
+  },
+  "h1n1": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,A@7184,A@7634,A@8084,A@8384",
+   "vblanks": 14384,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h1n2": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,A@7184,RIGHT@7634+4,A@7784,A@8234,A@8534",
+   "vblanks": 14534,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h1n3": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,A@7184,RIGHT@7634+4,RIGHT@7784+4,A@7934,A@8384,A@8684",
+   "vblanks": 14684,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h1n4": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,A@7184,RIGHT@7634+4,RIGHT@7784+4,RIGHT@7934+4,A@8084,A@8534,A@8834",
+   "vblanks": 14834,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h1n5": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,A@7184,RIGHT@7634+4,RIGHT@7784+4,RIGHT@7934+4,RIGHT@8084+4,A@8234,A@8684,A@8984",
+   "vblanks": 14984,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h1n6": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,A@7184,RIGHT@7634+4,RIGHT@7784+4,RIGHT@7934+4,RIGHT@8084+4,RIGHT@8234+4,A@8384,A@8834,A@9134",
+   "vblanks": 15134,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h1n7": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,A@7184,RIGHT@7634+4,RIGHT@7784+4,RIGHT@7934+4,RIGHT@8084+4,RIGHT@8234+4,RIGHT@8384+4,A@8534,A@8984,A@9284",
+   "vblanks": 15284,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h2n1": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,A@7334,A@7784,A@8234,A@8534",
+   "vblanks": 14534,
+   "card": "tests/cards/unlocked_A1.bin",
+   "from": 45
+  },
+  "h2n2": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,A@7334,RIGHT@7784+4,A@7934,A@8384,A@8684",
+   "vblanks": 14684,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h2n3": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,A@7334,RIGHT@7784+4,RIGHT@7934+4,A@8084,A@8534,A@8834",
+   "vblanks": 14834,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h2n4": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,A@7334,RIGHT@7784+4,RIGHT@7934+4,RIGHT@8084+4,A@8234,A@8684,A@8984",
+   "vblanks": 14984,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h2n5": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,A@7334,RIGHT@7784+4,RIGHT@7934+4,RIGHT@8084+4,RIGHT@8234+4,A@8384,A@8834,A@9134",
+   "vblanks": 15134,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h2n6": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,A@7334,RIGHT@7784+4,RIGHT@7934+4,RIGHT@8084+4,RIGHT@8234+4,RIGHT@8384+4,A@8534,A@8984,A@9284",
+   "vblanks": 15284,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h2n7": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,A@7334,RIGHT@7784+4,RIGHT@7934+4,RIGHT@8084+4,RIGHT@8234+4,RIGHT@8384+4,RIGHT@8534+4,A@8684,A@9134,A@9434",
+   "vblanks": 15434,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h3n1": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,A@7484,A@7934,A@8384,A@8684",
+   "vblanks": 14684,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h3n2": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,A@7484,RIGHT@7934+4,A@8084,A@8534,A@8834",
+   "vblanks": 14834,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h3n3": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,A@7484,RIGHT@7934+4,RIGHT@8084+4,A@8234,A@8684,A@8984",
+   "vblanks": 14984,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h3n4": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,A@7484,RIGHT@7934+4,RIGHT@8084+4,RIGHT@8234+4,A@8384,A@8834,A@9134",
+   "vblanks": 15134,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h3n5": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,A@7484,RIGHT@7934+4,RIGHT@8084+4,RIGHT@8234+4,RIGHT@8384+4,A@8534,A@8984,A@9284",
+   "vblanks": 15284,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h3n6": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,A@7484,RIGHT@7934+4,RIGHT@8084+4,RIGHT@8234+4,RIGHT@8384+4,RIGHT@8534+4,A@8684,A@9134,A@9434",
+   "vblanks": 15434,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h3n7": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,A@7484,RIGHT@7934+4,RIGHT@8084+4,RIGHT@8234+4,RIGHT@8384+4,RIGHT@8534+4,RIGHT@8684+4,A@8834,A@9284,A@9584",
+   "vblanks": 15584,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h4n1": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,A@7634,A@8084,A@8534,A@8834",
+   "vblanks": 14834,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h4n2": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,A@7634,RIGHT@8084+4,A@8234,A@8684,A@8984",
+   "vblanks": 14984,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h4n3": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,A@7634,RIGHT@8084+4,RIGHT@8234+4,A@8384,A@8834,A@9134",
+   "vblanks": 15134,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h4n4": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,A@7634,RIGHT@8084+4,RIGHT@8234+4,RIGHT@8384+4,A@8534,A@8984,A@9284",
+   "vblanks": 15284,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h4n5": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,A@7634,RIGHT@8084+4,RIGHT@8234+4,RIGHT@8384+4,RIGHT@8534+4,A@8684,A@9134,A@9434",
+   "vblanks": 15434,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h4n6": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,A@7634,RIGHT@8084+4,RIGHT@8234+4,RIGHT@8384+4,RIGHT@8534+4,RIGHT@8684+4,A@8834,A@9284,A@9584",
+   "vblanks": 15584,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h4n7": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,A@7634,RIGHT@8084+4,RIGHT@8234+4,RIGHT@8384+4,RIGHT@8534+4,RIGHT@8684+4,RIGHT@8834+4,A@8984,A@9434,A@9734",
+   "vblanks": 15734,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h5n1": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,A@7784,A@8234,A@8684,A@8984",
+   "vblanks": 14984,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h5n2": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,A@7784,RIGHT@8234+4,A@8384,A@8834,A@9134",
+   "vblanks": 15134,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h5n3": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,A@7784,RIGHT@8234+4,RIGHT@8384+4,A@8534,A@8984,A@9284",
+   "vblanks": 15284,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h5n4": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,A@7784,RIGHT@8234+4,RIGHT@8384+4,RIGHT@8534+4,A@8684,A@9134,A@9434",
+   "vblanks": 15434,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h5n5": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,A@7784,RIGHT@8234+4,RIGHT@8384+4,RIGHT@8534+4,RIGHT@8684+4,A@8834,A@9284,A@9584",
+   "vblanks": 15584,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h5n6": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,A@7784,RIGHT@8234+4,RIGHT@8384+4,RIGHT@8534+4,RIGHT@8684+4,RIGHT@8834+4,A@8984,A@9434,A@9734",
+   "vblanks": 15734,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h5n7": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,A@7784,RIGHT@8234+4,RIGHT@8384+4,RIGHT@8534+4,RIGHT@8684+4,RIGHT@8834+4,RIGHT@8984+4,A@9134,A@9584,A@9884",
+   "vblanks": 15884,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h6n1": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,RIGHT@7784+4,A@7934,A@8384,A@8834,A@9134",
+   "vblanks": 15134,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h6n2": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,RIGHT@7784+4,A@7934,RIGHT@8384+4,A@8534,A@8984,A@9284",
+   "vblanks": 15284,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h6n3": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,RIGHT@7784+4,A@7934,RIGHT@8384+4,RIGHT@8534+4,A@8684,A@9134,A@9434",
+   "vblanks": 15434,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h6n4": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,RIGHT@7784+4,A@7934,RIGHT@8384+4,RIGHT@8534+4,RIGHT@8684+4,A@8834,A@9284,A@9584",
+   "vblanks": 15584,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h6n5": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,RIGHT@7784+4,A@7934,RIGHT@8384+4,RIGHT@8534+4,RIGHT@8684+4,RIGHT@8834+4,A@8984,A@9434,A@9734",
+   "vblanks": 15734,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h6n6": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,RIGHT@7784+4,A@7934,RIGHT@8384+4,RIGHT@8534+4,RIGHT@8684+4,RIGHT@8834+4,RIGHT@8984+4,A@9134,A@9584,A@9884",
+   "vblanks": 15884,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h6n7": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,RIGHT@7784+4,A@7934,RIGHT@8384+4,RIGHT@8534+4,RIGHT@8684+4,RIGHT@8834+4,RIGHT@8984+4,RIGHT@9134+4,A@9284,A@9734,A@10034",
+   "vblanks": 16034,
+   "card": "tests/cards/unlocked_A1.bin",
+   "from": 45
+  },
+  "h7n1": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,RIGHT@7784+4,RIGHT@7934+4,A@8084,A@8534,A@8984,A@9284",
+   "vblanks": 15284,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h7n2": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,RIGHT@7784+4,RIGHT@7934+4,A@8084,RIGHT@8534+4,A@8684,A@9134,A@9434",
+   "vblanks": 15434,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h7n3": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,RIGHT@7784+4,RIGHT@7934+4,A@8084,RIGHT@8534+4,RIGHT@8684+4,A@8834,A@9284,A@9584",
+   "vblanks": 15584,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h7n4": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,RIGHT@7784+4,RIGHT@7934+4,A@8084,RIGHT@8534+4,RIGHT@8684+4,RIGHT@8834+4,A@8984,A@9434,A@9734",
+   "vblanks": 15734,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h7n5": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,RIGHT@7784+4,RIGHT@7934+4,A@8084,RIGHT@8534+4,RIGHT@8684+4,RIGHT@8834+4,RIGHT@8984+4,A@9134,A@9584,A@9884",
+   "vblanks": 15884,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h7n6": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,RIGHT@7784+4,RIGHT@7934+4,A@8084,RIGHT@8534+4,RIGHT@8684+4,RIGHT@8834+4,RIGHT@8984+4,RIGHT@9134+4,A@9284,A@9734,A@10034",
+   "vblanks": 16034,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h7n7": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,RIGHT@7784+4,RIGHT@7934+4,A@8084,RIGHT@8534+4,RIGHT@8684+4,RIGHT@8834+4,RIGHT@8984+4,RIGHT@9134+4,RIGHT@9284+4,A@9434,A@9884,A@10184",
+   "vblanks": 16184,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h8n1": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,RIGHT@7784+4,RIGHT@7934+4,RIGHT@8084+4,A@8234,A@8684,A@9134,A@9434",
+   "vblanks": 15434,
+   "card": "tests/cards/unlocked_A1.bin"
+  },
+  "h9n1": {
+   "input": "START@5684,START@5984,A@6284,A@6584,A@6884,RIGHT@7184+4,RIGHT@7334+4,RIGHT@7484+4,RIGHT@7634+4,RIGHT@7784+4,RIGHT@7934+4,RIGHT@8084+4,RIGHT@8234+4,A@8384,A@8834,A@9284,A@9584",
+   "vblanks": 15584,
+   "card": "tests/cards/unlocked_A1.bin"
+  }
+ }
+}

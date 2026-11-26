@@ -1,0 +1,1183 @@
+guest RAM: 16 MB at 8c000000, mirrors at 0c000000 and ac000000, store-queue window e0000000..e3ffffff
+gfx: adapter NVIDIA GeForce RTX 5080 Laptop GPU, 3072 MB
+gfx: Direct3D 11 device, feature level b100
+gfx: output 2560x1464, frame 1952x1464 (headless)
+dispatch: 4178 guest functions
+dispatch: guest code thunks: 4060 jumps, 118 short jumps, 0 ud2
+disc: 1GUTH.BIN, 748444 bytes loaded at 8c010000
+start: Game_Main (8c02796a)
+heap: 8c124340..8d000000 (15215 KB)
+kamui2: display mode 31, pixel format 0, dither 1, anti-alias 0
+kamui2: line mode 4: a frame buffer of 560 lines
+maple: controllers on ports A..D for players 1..4 (A always, each with its vibration pack in socket 2), the memory card in A1
+gdfs: root directory at LBA 45020, 2048 bytes
+display: vertex buffer 8c147284, 2 banks of 2144416 bytes
+kamui2: vertex buffer ac147284, 2 bank(s) of 2144416 bytes, 1 pass(es), texture memory 4403 KB
+ta: list 0: sprite vertex type 15, isp 00000000 tsp 00000000 (frame 2)
+ta: list 0: polygon vertex type 3, isp c0000000 tsp 948800c0 (frame 2)
+ta: list 1: polygon vertex type 17, isp 00000000 tsp 00000000 (frame 2)
+ta: list 2: sprite vertex type 15, isp 00000000 tsp 00000000 (frame 2)
+ta: list 2: polygon vertex type 0, isp e4000000 tsp 949800c0 (frame 2)
+ta: list 3: polygon vertex type 17, isp 00000000 tsp 00000000 (frame 2)
+ta: list 4: sprite vertex type 15, isp 00000000 tsp 00000000 (frame 2)
+ta: scene 0 (vblank 2): 1 pass(es), 7 headers, 26 vertices, 7 batches, 12 triangles
+ta: texture VQ, pixel format 1, 512x512 (frame 2)
+ta: modifier volumes: cheap shadow, intensity 128/256 (frame 2)
+ta: blend source 4, destination 5 (frame 2)
+input: no host devices (headless or no SDL gamepad support): scripted input only
+session: replay out of step at pad read 0: recorded at vertical blank 12, now 3
+vmu: A1: 190 of 200 blocks free
+sound: audio64.drv (20740 bytes) installed; the kit's AC layer plays its ports
+audio: 44100 Hz stereo, mixed at each vertical blank; output off
+sound RAM: a0810000..a0a00000 (1984 KB)
+ta: list 0: polygon vertex type 5, isp c1800000 tsp 208800c0 (frame 3)
+ta: list 0: polygon vertex type 5, isp c1800000 tsp 208000c0 (frame 3)
+ta: list 0: polygon vertex type 1, isp c0900000 tsp 948800c0 (frame 3)
+ta: list 1: polygon vertex type 17, isp 20000000 tsp 00000000 (frame 3)
+ta: list 3: polygon vertex type 17, isp 20000000 tsp 00000000 (frame 3)
+ta: list 4: polygon vertex type 5, isp c3800000 tsp 948000c0 (frame 3)
+ta: texture VQ mip-mapped, pixel format 1, 128x128 (frame 3)
+ta: texture twiddled mip-mapped, pixel format 1, 16x16 (frame 3)
+ta: texture VQ mip-mapped, pixel format 1, 64x64 (frame 3)
+ta: texture twiddled mip-mapped, pixel format 1, 32x32 (frame 3)
+ta: texture twiddled, pixel format 1, 64x128 (frame 3)
+ta: texture twiddled, pixel format 1, 8x8 (frame 3)
+ta: texture VQ mip-mapped, pixel format 1, 256x256 (frame 3)
+ta: texture VQ mip-mapped, pixel format 0, 256x256 (frame 3)
+ta: texture VQ mip-mapped, pixel format 0, 64x64 (frame 3)
+cdda: tracks 14-14, 2996 sectors, repeat 0
+ta: texture twiddled mip-mapped, pixel format 1, 8x8 (frame 73)
+ta: list 2: polygon vertex type 5, isp c7800000 tsp 948000c0 (frame 117)
+ta: texture twiddled mip-mapped, pixel format 2, 32x32 (frame 117)
+ta: list 2: polygon vertex type 1, isp c4800000 tsp 849800c0 (frame 247)
+ta: texture twiddled, pixel format 1, 16x8 (frame 247)
+ta: texture twiddled, pixel format 1, 64x32 (frame 247)
+ta: texture twiddled mip-mapped, pixel format 0, 16x16 (frame 247)
+ta: texture twiddled mip-mapped, pixel format 1, 64x64 (frame 511)
+ta: blend source 4, destination 1 (frame 565)
+ta: list 2: polygon vertex type 5, isp c7800000 tsp 849000c0 (frame 591)
+ta: texture VQ mip-mapped, pixel format 2, 64x64 (frame 591)
+ta: texture twiddled, pixel format 2, 128x256 (frame 591)
+ta: list 2: polygon vertex type 5, isp cc000000 tsp 849000c0 (frame 741)
+TODO pvr: a vertex with 1/w <= 0 or not finite (list 2) (frame 749)
+ta: list 2: polygon vertex type 5, isp cc000000 tsp 949000c0 (frame 787)
+ta: list 2: polygon vertex type 3, isp e4000000 tsp 949000c0 (frame 1199)
+ta: texture VQ, pixel format 2, 512x512 (frame 1199)
+ta: scene 600 (vblank 1201): 1 pass(es), 373 headers, 24408 vertices, 147 batches, 10558 triangles
+ta: frame buffer read back as 640x480 RGB565 (from 1952x1464) (frame 1820)
+ta: list 0: polygon vertex type 3, isp e0000000 tsp 948800c0 (frame 1820)
+ta: list 0: polygon vertex type 0, isp c0000000 tsp 948800c0 (frame 1820)
+ta: list 2: polygon vertex type 3, isp c8000000 tsp 948000c0 (frame 1820)
+ta: texture stride, pixel format 1, 1024x1024 (frame 1820)
+ta: list 0: polygon vertex type 3, isp c8000000 tsp 948800c0 (frame 1989)
+ta: list 2: polygon vertex type 0, isp c4000000 tsp 949800c0 (frame 1989)
+ta: texture VQ, pixel format 1, 256x256 (frame 1989)
+ta: texture VQ, pixel format 1, 64x64 (frame 1989)
+ta: texture twiddled, pixel format 2, 64x128 (frame 1989)
+ta: texture VQ, pixel format 2, 128x128 (frame 2091)
+ta: scene 1200 (vblank 2111): 1 pass(es), 27 headers, 566 vertices, 17 batches, 316 triangles
+vmu: A1: load TOY_COMM.___: ok 00000000, 8 blocks
+vmu: A1: load TOY_COMM.AAA: ok 00000000, 2 blocks
+ta: list 2: polygon vertex type 5, isp c7800000 tsp 949000c0 (frame 2129)
+ta: list 4: polygon vertex type 3, isp c8000000 tsp 948000c0 (frame 2280)
+ta: texture VQ, pixel format 2, 64x64 (frame 2280)
+ta: texture twiddled, pixel format 0, 256x8 (frame 2280)
+ta: list 0: polygon vertex type 0, isp e0000000 tsp 948800c0 (frame 2642)
+ta: list 2: polygon vertex type 3, isp c8000000 tsp 949000c0 (frame 2642)
+ta: texture twiddled, pixel format 2, 32x32 (frame 2642)
+ta: texture VQ mip-mapped, pixel format 2, 128x128 (frame 2642)
+ta: scene 1800 (vblank 2711): 1 pass(es), 49 headers, 608 vertices, 34 batches, 314 triangles
+vmu: A1: save TOY_COMM.___: ok 00000000, 8 blocks
+ta: scene 2400 (vblank 3311): 1 pass(es), 36 headers, 858 vertices, 20 batches, 450 triangles
+vmu: A1: save TOY_COMM.___: ok 00000000, 8 blocks
+cdda: tracks 8-8, 10632 sectors, repeat 0
+ta: scene 3000 (vblank 3911): 1 pass(es), 41 headers, 4653 vertices, 29 batches, 2189 triangles
+ta: texture twiddled mip-mapped, pixel format 2, 16x16 (frame 4030)
+ta: list 2: polygon vertex type 1, isp c4800000 tsp 949800c0 (frame 4281)
+ta: texture VQ, pixel format 1, 128x128 (frame 4281)
+ta: texture twiddled, pixel format 1, 8x32 (frame 4317)
+ta: texture twiddled, pixel format 1, 32x16 (frame 4317)
+ta: scene 3600 (vblank 4511): 1 pass(es), 45 headers, 1407 vertices, 37 batches, 809 triangles
+ta: texture twiddled, pixel format 1, 32x128 (frame 4815)
+ta: texture twiddled, pixel format 1, 128x64 (frame 4815)
+ta: texture twiddled, pixel format 1, 64x8 (frame 4815)
+TODO pvr: translucent modifier volumes (frame 4815)
+cdda: tracks 6-6, 21358 sectors, repeat 0
+ta: texture twiddled, pixel format 1, 32x256 (frame 4857)
+session: the recording ends at pad read 4107 (vertical blank 5283); live input from here
+ta: texture twiddled, pixel format 1, 32x64 (frame 5297)
+ta: texture twiddled, pixel format 1, 256x64 (frame 5297)
+ta: scene 4200 (vblank 5439): 1 pass(es), 306 headers, 6881 vertices, 219 batches, 3426 triangles
+ta: scene 4800 (vblank 6639): 1 pass(es), 309 headers, 6943 vertices, 224 batches, 3438 triangles
+ta: scene 5400 (vblank 7839): 1 pass(es), 302 headers, 5996 vertices, 216 batches, 2991 triangles
+ta: scene 6000 (vblank 9039): 1 pass(es), 303 headers, 6004 vertices, 215 batches, 2987 triangles
+ta: scene 6600 (vblank 10239): 1 pass(es), 302 headers, 6018 vertices, 220 batches, 2981 triangles
+ta: list 2: polygon vertex type 5, isp cc000000 tsp 849800c0 (frame 10253)
+ta: scene 7200 (vblank 11348): 1 pass(es), 64 headers, 1862 vertices, 22 batches, 972 triangles
+ta: scene 7800 (vblank 11948): 1 pass(es), 64 headers, 1866 vertices, 22 batches, 974 triangles
+ta: scene 8400 (vblank 12548): 1 pass(es), 64 headers, 1862 vertices, 22 batches, 972 triangles
+ta: scene 9000 (vblank 13148): 1 pass(es), 64 headers, 1862 vertices, 22 batches, 972 triangles
+ta: scene 9600 (vblank 13748): 1 pass(es), 64 headers, 1862 vertices, 22 batches, 972 triangles
+ta: scene 10200 (vblank 14348): 1 pass(es), 64 headers, 1862 vertices, 22 batches, 972 triangles
+ta: scene 10800 (vblank 14948): 1 pass(es), 64 headers, 1862 vertices, 22 batches, 972 triangles
+ta: scene 11400 (vblank 15548): 1 pass(es), 64 headers, 1866 vertices, 22 batches, 974 triangles
+ta: scene 12000 (vblank 16148): 1 pass(es), 64 headers, 1866 vertices, 22 batches, 974 triangles
+ta: scene 12600 (vblank 16748): 1 pass(es), 64 headers, 1866 vertices, 22 batches, 974 triangles
+ta: scene 13200 (vblank 17348): 1 pass(es), 64 headers, 1866 vertices, 22 batches, 974 triangles
+ta: scene 13800 (vblank 17948): 1 pass(es), 64 headers, 1866 vertices, 22 batches, 974 triangles
+ta: scene 14400 (vblank 18548): 1 pass(es), 64 headers, 1866 vertices, 22 batches, 974 triangles
+ta: scene 15000 (vblank 19148): 1 pass(es), 64 headers, 1866 vertices, 22 batches, 974 triangles
+ta: scene 15600 (vblank 19748): 1 pass(es), 64 headers, 1866 vertices, 22 batches, 974 triangles
+ta: scene 16200 (vblank 20348): 1 pass(es), 64 headers, 1848 vertices, 22 batches, 962 triangles
+ta: scene 16800 (vblank 20948): 1 pass(es), 64 headers, 1844 vertices, 22 batches, 962 triangles
+ta: scene 17400 (vblank 21548): 1 pass(es), 64 headers, 1844 vertices, 22 batches, 962 triangles
+ta: scene 18000 (vblank 22148): 1 pass(es), 64 headers, 1854 vertices, 22 batches, 968 triangles
+ta: scene 18600 (vblank 22748): 1 pass(es), 64 headers, 1866 vertices, 22 batches, 974 triangles
+ta: scene 19200 (vblank 23348): 1 pass(es), 64 headers, 1866 vertices, 22 batches, 974 triangles
+ta: scene 19800 (vblank 23948): 1 pass(es), 64 headers, 1862 vertices, 22 batches, 972 triangles
+ta: scene 20400 (vblank 24548): 1 pass(es), 64 headers, 1866 vertices, 22 batches, 974 triangles
+ta: scene 21000 (vblank 25148): 1 pass(es), 64 headers, 1866 vertices, 22 batches, 974 triangles
+ta: scene 21600 (vblank 25748): 1 pass(es), 64 headers, 1862 vertices, 22 batches, 972 triangles
+ta: scene 22200 (vblank 26348): 1 pass(es), 64 headers, 1862 vertices, 22 batches, 972 triangles
+ta: scene 22800 (vblank 26948): 1 pass(es), 64 headers, 1862 vertices, 22 batches, 972 triangles
+ta: scene 23400 (vblank 27548): 1 pass(es), 64 headers, 1866 vertices, 22 batches, 974 triangles
+ta: scene 24000 (vblank 28148): 1 pass(es), 64 headers, 1862 vertices, 22 batches, 972 triangles
+ta: scene 24600 (vblank 28748): 1 pass(es), 64 headers, 1862 vertices, 22 batches, 972 triangles
+ta: scene 25200 (vblank 29348): 1 pass(es), 29 headers, 18 vertices, 28 batches, 8 triangles
+ta: scene 25800 (vblank 29948): 1 pass(es), 20 headers, 4594 vertices, 20 batches, 2108 triangles
+ta: scene 26400 (vblank 30548): 1 pass(es), 29 headers, 3389 vertices, 29 batches, 1527 triangles
+ta: scene 27000 (vblank 31148): 1 pass(es), 21 headers, 4857 vertices, 21 batches, 2221 triangles
+ta: scene 27600 (vblank 31748): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 28200 (vblank 32348): 1 pass(es), 20 headers, 4593 vertices, 20 batches, 2111 triangles
+ta: scene 28800 (vblank 32948): 1 pass(es), 29 headers, 3611 vertices, 29 batches, 1655 triangles
+ta: scene 29400 (vblank 33548): 1 pass(es), 21 headers, 4894 vertices, 21 batches, 2234 triangles
+ta: scene 30000 (vblank 34148): 1 pass(es), 29 headers, 31 vertices, 29 batches, 15 triangles
+ta: scene 30600 (vblank 34748): 1 pass(es), 20 headers, 4592 vertices, 20 batches, 2108 triangles
+ta: scene 31200 (vblank 35348): 1 pass(es), 29 headers, 3760 vertices, 29 batches, 1738 triangles
+ta: scene 31800 (vblank 35948): 1 pass(es), 21 headers, 4894 vertices, 21 batches, 2236 triangles
+ta: scene 32400 (vblank 36548): 1 pass(es), 29 headers, 3501 vertices, 29 batches, 1593 triangles
+ta: scene 33000 (vblank 37148): 1 pass(es), 20 headers, 4592 vertices, 20 batches, 2106 triangles
+ta: scene 33600 (vblank 37748): 1 pass(es), 29 headers, 4090 vertices, 29 batches, 1918 triangles
+ta: scene 34200 (vblank 38348): 1 pass(es), 21 headers, 4771 vertices, 21 batches, 2195 triangles
+ta: scene 34800 (vblank 38948): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 35400 (vblank 39548): 1 pass(es), 20 headers, 4602 vertices, 20 batches, 2122 triangles
+ta: scene 36000 (vblank 40148): 1 pass(es), 29 headers, 4091 vertices, 29 batches, 1913 triangles
+ta: scene 36600 (vblank 40748): 1 pass(es), 21 headers, 4597 vertices, 21 batches, 2119 triangles
+ta: scene 37200 (vblank 41348): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 37800 (vblank 41948): 1 pass(es), 29 headers, 4009 vertices, 29 batches, 1857 triangles
+ta: scene 38400 (vblank 42548): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 39000 (vblank 43148): 1 pass(es), 21 headers, 4627 vertices, 21 batches, 2129 triangles
+ta: scene 39600 (vblank 43748): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 40200 (vblank 44348): 1 pass(es), 29 headers, 4026 vertices, 29 batches, 1870 triangles
+ta: scene 40800 (vblank 44948): 1 pass(es), 29 headers, 3184 vertices, 29 batches, 1434 triangles
+ta: scene 41400 (vblank 45548): 1 pass(es), 21 headers, 4321 vertices, 21 batches, 1951 triangles
+ta: scene 42000 (vblank 46148): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 42600 (vblank 46748): 1 pass(es), 29 headers, 3859 vertices, 29 batches, 1781 triangles
+ta: scene 43200 (vblank 47348): 1 pass(es), 29 headers, 3201 vertices, 29 batches, 1469 triangles
+ta: scene 43800 (vblank 47948): 1 pass(es), 21 headers, 4131 vertices, 21 batches, 1921 triangles
+ta: scene 44400 (vblank 48548): 1 pass(es), 21 headers, 4216 vertices, 21 batches, 1870 triangles
+ta: scene 45000 (vblank 49148): 1 pass(es), 29 headers, 3899 vertices, 29 batches, 1805 triangles
+ta: scene 45600 (vblank 49748): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 46200 (vblank 50348): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 46800 (vblank 50948): 1 pass(es), 21 headers, 4688 vertices, 21 batches, 2146 triangles
+ta: scene 47400 (vblank 51548): 1 pass(es), 29 headers, 4011 vertices, 29 batches, 1865 triangles
+ta: scene 48000 (vblank 52148): 1 pass(es), 29 headers, 4119 vertices, 29 batches, 1933 triangles
+ta: scene 48600 (vblank 52748): 1 pass(es), 29 headers, 290 vertices, 29 batches, 130 triangles
+ta: scene 49200 (vblank 53348): 1 pass(es), 21 headers, 4744 vertices, 21 batches, 2172 triangles
+ta: scene 49800 (vblank 53948): 1 pass(es), 29 headers, 4141 vertices, 29 batches, 1943 triangles
+ta: scene 50400 (vblank 54548): 1 pass(es), 20 headers, 2603 vertices, 20 batches, 1127 triangles
+ta: scene 51000 (vblank 55148): 1 pass(es), 29 headers, 3370 vertices, 29 batches, 1520 triangles
+ta: scene 51600 (vblank 55748): 1 pass(es), 21 headers, 4785 vertices, 21 batches, 2183 triangles
+ta: scene 52200 (vblank 56348): 1 pass(es), 29 headers, 4261 vertices, 29 batches, 2009 triangles
+ta: scene 52800 (vblank 56948): 1 pass(es), 20 headers, 4492 vertices, 20 batches, 2058 triangles
+ta: scene 53400 (vblank 57548): 1 pass(es), 29 headers, 3375 vertices, 29 batches, 1519 triangles
+ta: scene 54000 (vblank 58148): 1 pass(es), 21 headers, 4849 vertices, 21 batches, 2211 triangles
+ta: scene 54600 (vblank 58748): 1 pass(es), 29 headers, 313 vertices, 29 batches, 141 triangles
+ta: scene 55200 (vblank 59348): 1 pass(es), 20 headers, 4571 vertices, 20 batches, 2099 triangles
+ta: scene 55800 (vblank 59948): 1 pass(es), 29 headers, 3422 vertices, 29 batches, 1538 triangles
+ta: scene 56400 (vblank 60548): 1 pass(es), 21 headers, 4843 vertices, 21 batches, 2211 triangles
+ta: scene 57000 (vblank 61148): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 57600 (vblank 61748): 1 pass(es), 20 headers, 4594 vertices, 20 batches, 2108 triangles
+ta: scene 58200 (vblank 62348): 1 pass(es), 29 headers, 3531 vertices, 29 batches, 1603 triangles
+ta: scene 58800 (vblank 62948): 1 pass(es), 21 headers, 4891 vertices, 21 batches, 2235 triangles
+ta: scene 59400 (vblank 63548): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 60000 (vblank 64148): 1 pass(es), 20 headers, 4575 vertices, 20 batches, 2103 triangles
+ta: scene 60600 (vblank 64748): 1 pass(es), 29 headers, 3665 vertices, 29 batches, 1691 triangles
+ta: scene 61200 (vblank 65348): 1 pass(es), 21 headers, 4891 vertices, 21 batches, 2233 triangles
+ta: scene 61800 (vblank 65948): 1 pass(es), 29 headers, 3333 vertices, 29 batches, 1489 triangles
+ta: scene 62400 (vblank 66548): 1 pass(es), 20 headers, 4591 vertices, 20 batches, 2109 triangles
+ta: scene 63000 (vblank 67148): 1 pass(es), 29 headers, 3794 vertices, 29 batches, 1750 triangles
+ta: scene 63600 (vblank 67748): 1 pass(es), 21 headers, 4786 vertices, 21 batches, 2196 triangles
+ta: scene 64200 (vblank 68348): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 64800 (vblank 68948): 1 pass(es), 20 headers, 4593 vertices, 20 batches, 2107 triangles
+ta: scene 65400 (vblank 69548): 1 pass(es), 29 headers, 4093 vertices, 29 batches, 1917 triangles
+ta: scene 66000 (vblank 70148): 1 pass(es), 21 headers, 4544 vertices, 21 batches, 2096 triangles
+ta: scene 66600 (vblank 70748): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 67200 (vblank 71348): 1 pass(es), 29 headers, 4002 vertices, 29 batches, 1854 triangles
+ta: scene 67800 (vblank 71948): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 68400 (vblank 72548): 1 pass(es), 21 headers, 4585 vertices, 21 batches, 2115 triangles
+ta: scene 69000 (vblank 73148): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 69600 (vblank 73748): 1 pass(es), 29 headers, 4028 vertices, 29 batches, 1866 triangles
+ta: scene 70200 (vblank 74348): 1 pass(es), 29 headers, 3105 vertices, 29 batches, 1387 triangles
+ta: scene 70800 (vblank 74948): 1 pass(es), 21 headers, 4268 vertices, 21 batches, 1934 triangles
+ta: scene 71400 (vblank 75548): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 72000 (vblank 76148): 1 pass(es), 29 headers, 3730 vertices, 29 batches, 1708 triangles
+ta: scene 72600 (vblank 76748): 1 pass(es), 29 headers, 3311 vertices, 29 batches, 1489 triangles
+ta: scene 73200 (vblank 77348): 1 pass(es), 21 headers, 4601 vertices, 21 batches, 2111 triangles
+ta: scene 73800 (vblank 77948): 1 pass(es), 21 headers, 4012 vertices, 21 batches, 1750 triangles
+ta: scene 74400 (vblank 78548): 1 pass(es), 29 headers, 3952 vertices, 29 batches, 1832 triangles
+ta: scene 75000 (vblank 79148): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 75600 (vblank 79748): 1 pass(es), 21 headers, 1787 vertices, 21 batches, 793 triangles
+ta: scene 76200 (vblank 80348): 1 pass(es), 21 headers, 4656 vertices, 21 batches, 2122 triangles
+ta: scene 76800 (vblank 80948): 1 pass(es), 29 headers, 3874 vertices, 29 batches, 1794 triangles
+ta: scene 77400 (vblank 81548): 1 pass(es), 29 headers, 4106 vertices, 29 batches, 1926 triangles
+ta: scene 78000 (vblank 82148): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 78600 (vblank 82748): 1 pass(es), 21 headers, 4696 vertices, 21 batches, 2154 triangles
+ta: scene 79200 (vblank 83348): 1 pass(es), 29 headers, 4068 vertices, 29 batches, 1900 triangles
+ta: scene 79800 (vblank 83948): 1 pass(es), 29 headers, 4119 vertices, 29 batches, 1933 triangles
+ta: scene 80400 (vblank 84548): 1 pass(es), 29 headers, 2883 vertices, 29 batches, 1271 triangles
+ta: scene 81000 (vblank 85148): 1 pass(es), 21 headers, 4801 vertices, 21 batches, 2193 triangles
+ta: scene 81600 (vblank 85748): 1 pass(es), 29 headers, 4215 vertices, 29 batches, 1987 triangles
+ta: scene 82200 (vblank 86348): 1 pass(es), 20 headers, 4447 vertices, 20 batches, 2039 triangles
+ta: scene 82800 (vblank 86948): 1 pass(es), 29 headers, 3358 vertices, 29 batches, 1510 triangles
+ta: scene 83400 (vblank 87548): 1 pass(es), 21 headers, 4800 vertices, 21 batches, 2188 triangles
+ta: scene 84000 (vblank 88148): 1 pass(es), 29 headers, 3747 vertices, 29 batches, 1779 triangles
+ta: scene 84600 (vblank 88748): 1 pass(es), 20 headers, 4575 vertices, 20 batches, 2107 triangles
+ta: scene 85200 (vblank 89348): 1 pass(es), 29 headers, 3381 vertices, 29 batches, 1521 triangles
+ta: scene 85800 (vblank 89948): 1 pass(es), 21 headers, 4816 vertices, 21 batches, 2200 triangles
+ta: scene 86400 (vblank 90548): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 87000 (vblank 91148): 1 pass(es), 20 headers, 4594 vertices, 20 batches, 2108 triangles
+ta: scene 87600 (vblank 91748): 1 pass(es), 29 headers, 3413 vertices, 29 batches, 1537 triangles
+ta: scene 88200 (vblank 92348): 1 pass(es), 21 headers, 4857 vertices, 21 batches, 2221 triangles
+ta: scene 88800 (vblank 92948): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 89400 (vblank 93548): 1 pass(es), 20 headers, 4593 vertices, 20 batches, 2111 triangles
+ta: scene 90000 (vblank 94148): 1 pass(es), 29 headers, 3611 vertices, 29 batches, 1655 triangles
+ta: scene 90600 (vblank 94748): 1 pass(es), 21 headers, 4894 vertices, 21 batches, 2234 triangles
+ta: scene 91200 (vblank 95348): 1 pass(es), 29 headers, 31 vertices, 29 batches, 15 triangles
+ta: scene 91800 (vblank 95948): 1 pass(es), 20 headers, 4592 vertices, 20 batches, 2108 triangles
+ta: scene 92400 (vblank 96548): 1 pass(es), 29 headers, 3760 vertices, 29 batches, 1738 triangles
+ta: scene 93000 (vblank 97148): 1 pass(es), 21 headers, 4894 vertices, 21 batches, 2236 triangles
+ta: scene 93600 (vblank 97748): 1 pass(es), 29 headers, 3501 vertices, 29 batches, 1593 triangles
+ta: scene 94200 (vblank 98348): 1 pass(es), 20 headers, 4592 vertices, 20 batches, 2106 triangles
+ta: scene 94800 (vblank 98948): 1 pass(es), 29 headers, 4090 vertices, 29 batches, 1918 triangles
+ta: scene 95400 (vblank 99548): 1 pass(es), 21 headers, 4771 vertices, 21 batches, 2195 triangles
+ta: scene 96000 (vblank 100148): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 96600 (vblank 100748): 1 pass(es), 20 headers, 4602 vertices, 20 batches, 2122 triangles
+ta: scene 97200 (vblank 101348): 1 pass(es), 29 headers, 4091 vertices, 29 batches, 1913 triangles
+ta: scene 97800 (vblank 101948): 1 pass(es), 21 headers, 4597 vertices, 21 batches, 2119 triangles
+ta: scene 98400 (vblank 102548): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 99000 (vblank 103148): 1 pass(es), 29 headers, 4009 vertices, 29 batches, 1857 triangles
+ta: scene 99600 (vblank 103748): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 100200 (vblank 104348): 1 pass(es), 21 headers, 4627 vertices, 21 batches, 2129 triangles
+ta: scene 100800 (vblank 104948): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 101400 (vblank 105548): 1 pass(es), 29 headers, 4026 vertices, 29 batches, 1870 triangles
+ta: scene 102000 (vblank 106148): 1 pass(es), 29 headers, 3184 vertices, 29 batches, 1434 triangles
+ta: scene 102600 (vblank 106748): 1 pass(es), 21 headers, 4321 vertices, 21 batches, 1951 triangles
+ta: scene 103200 (vblank 107348): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 103800 (vblank 107948): 1 pass(es), 29 headers, 3859 vertices, 29 batches, 1781 triangles
+ta: scene 104400 (vblank 108548): 1 pass(es), 29 headers, 3201 vertices, 29 batches, 1469 triangles
+ta: scene 105000 (vblank 109148): 1 pass(es), 21 headers, 4131 vertices, 21 batches, 1921 triangles
+ta: scene 105600 (vblank 109748): 1 pass(es), 21 headers, 4216 vertices, 21 batches, 1870 triangles
+ta: scene 106200 (vblank 110348): 1 pass(es), 29 headers, 3899 vertices, 29 batches, 1805 triangles
+ta: scene 106800 (vblank 110948): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 107400 (vblank 111548): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 108000 (vblank 112148): 1 pass(es), 21 headers, 4688 vertices, 21 batches, 2146 triangles
+ta: scene 108600 (vblank 112748): 1 pass(es), 29 headers, 4011 vertices, 29 batches, 1865 triangles
+ta: scene 109200 (vblank 113348): 1 pass(es), 29 headers, 4119 vertices, 29 batches, 1933 triangles
+ta: scene 109800 (vblank 113948): 1 pass(es), 29 headers, 290 vertices, 29 batches, 130 triangles
+ta: scene 110400 (vblank 114548): 1 pass(es), 21 headers, 4744 vertices, 21 batches, 2172 triangles
+ta: scene 111000 (vblank 115148): 1 pass(es), 29 headers, 4141 vertices, 29 batches, 1943 triangles
+ta: scene 111600 (vblank 115748): 1 pass(es), 20 headers, 2603 vertices, 20 batches, 1127 triangles
+ta: scene 112200 (vblank 116348): 1 pass(es), 29 headers, 3370 vertices, 29 batches, 1520 triangles
+ta: scene 112800 (vblank 116948): 1 pass(es), 21 headers, 4785 vertices, 21 batches, 2183 triangles
+ta: scene 113400 (vblank 117548): 1 pass(es), 29 headers, 4261 vertices, 29 batches, 2009 triangles
+ta: scene 114000 (vblank 118148): 1 pass(es), 20 headers, 4492 vertices, 20 batches, 2058 triangles
+ta: scene 114600 (vblank 118748): 1 pass(es), 29 headers, 3375 vertices, 29 batches, 1519 triangles
+ta: scene 115200 (vblank 119348): 1 pass(es), 21 headers, 4849 vertices, 21 batches, 2211 triangles
+ta: scene 115800 (vblank 119948): 1 pass(es), 29 headers, 313 vertices, 29 batches, 141 triangles
+ta: scene 116400 (vblank 120548): 1 pass(es), 20 headers, 4571 vertices, 20 batches, 2099 triangles
+ta: scene 117000 (vblank 121148): 1 pass(es), 29 headers, 3422 vertices, 29 batches, 1538 triangles
+ta: scene 117600 (vblank 121748): 1 pass(es), 21 headers, 4843 vertices, 21 batches, 2211 triangles
+ta: scene 118200 (vblank 122348): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 118800 (vblank 122948): 1 pass(es), 20 headers, 4594 vertices, 20 batches, 2108 triangles
+ta: scene 119400 (vblank 123548): 1 pass(es), 29 headers, 3531 vertices, 29 batches, 1603 triangles
+ta: scene 120000 (vblank 124148): 1 pass(es), 21 headers, 4891 vertices, 21 batches, 2235 triangles
+ta: scene 120600 (vblank 124748): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 121200 (vblank 125348): 1 pass(es), 20 headers, 4575 vertices, 20 batches, 2103 triangles
+ta: scene 121800 (vblank 125948): 1 pass(es), 29 headers, 3665 vertices, 29 batches, 1691 triangles
+ta: scene 122400 (vblank 126548): 1 pass(es), 21 headers, 4891 vertices, 21 batches, 2233 triangles
+ta: scene 123000 (vblank 127148): 1 pass(es), 29 headers, 3333 vertices, 29 batches, 1489 triangles
+ta: scene 123600 (vblank 127748): 1 pass(es), 20 headers, 4591 vertices, 20 batches, 2109 triangles
+ta: scene 124200 (vblank 128348): 1 pass(es), 29 headers, 3794 vertices, 29 batches, 1750 triangles
+ta: scene 124800 (vblank 128948): 1 pass(es), 21 headers, 4786 vertices, 21 batches, 2196 triangles
+ta: scene 125400 (vblank 129548): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 126000 (vblank 130148): 1 pass(es), 20 headers, 4593 vertices, 20 batches, 2107 triangles
+ta: scene 126600 (vblank 130748): 1 pass(es), 29 headers, 4093 vertices, 29 batches, 1917 triangles
+ta: scene 127200 (vblank 131348): 1 pass(es), 21 headers, 4544 vertices, 21 batches, 2096 triangles
+ta: scene 127800 (vblank 131948): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 128400 (vblank 132548): 1 pass(es), 29 headers, 4002 vertices, 29 batches, 1854 triangles
+ta: scene 129000 (vblank 133148): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 129600 (vblank 133748): 1 pass(es), 21 headers, 4585 vertices, 21 batches, 2115 triangles
+ta: scene 130200 (vblank 134348): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 130800 (vblank 134948): 1 pass(es), 29 headers, 4028 vertices, 29 batches, 1866 triangles
+ta: scene 131400 (vblank 135548): 1 pass(es), 29 headers, 3105 vertices, 29 batches, 1387 triangles
+ta: scene 132000 (vblank 136148): 1 pass(es), 21 headers, 4268 vertices, 21 batches, 1934 triangles
+ta: scene 132600 (vblank 136748): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 133200 (vblank 137348): 1 pass(es), 29 headers, 3730 vertices, 29 batches, 1708 triangles
+ta: scene 133800 (vblank 137948): 1 pass(es), 29 headers, 3311 vertices, 29 batches, 1489 triangles
+ta: scene 134400 (vblank 138548): 1 pass(es), 21 headers, 4601 vertices, 21 batches, 2111 triangles
+ta: scene 135000 (vblank 139148): 1 pass(es), 21 headers, 4012 vertices, 21 batches, 1750 triangles
+ta: scene 135600 (vblank 139748): 1 pass(es), 29 headers, 3952 vertices, 29 batches, 1832 triangles
+ta: scene 136200 (vblank 140348): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 136800 (vblank 140948): 1 pass(es), 21 headers, 1787 vertices, 21 batches, 793 triangles
+ta: scene 137400 (vblank 141548): 1 pass(es), 21 headers, 4656 vertices, 21 batches, 2122 triangles
+ta: scene 138000 (vblank 142148): 1 pass(es), 29 headers, 3874 vertices, 29 batches, 1794 triangles
+ta: scene 138600 (vblank 142748): 1 pass(es), 29 headers, 4106 vertices, 29 batches, 1926 triangles
+ta: scene 139200 (vblank 143348): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 139800 (vblank 143948): 1 pass(es), 21 headers, 4696 vertices, 21 batches, 2154 triangles
+ta: scene 140400 (vblank 144548): 1 pass(es), 29 headers, 4068 vertices, 29 batches, 1900 triangles
+ta: scene 141000 (vblank 145148): 1 pass(es), 29 headers, 4119 vertices, 29 batches, 1933 triangles
+ta: scene 141600 (vblank 145748): 1 pass(es), 29 headers, 2883 vertices, 29 batches, 1271 triangles
+ta: scene 142200 (vblank 146348): 1 pass(es), 21 headers, 4801 vertices, 21 batches, 2193 triangles
+ta: scene 142800 (vblank 146948): 1 pass(es), 29 headers, 4215 vertices, 29 batches, 1987 triangles
+ta: scene 143400 (vblank 147548): 1 pass(es), 20 headers, 4447 vertices, 20 batches, 2039 triangles
+ta: scene 144000 (vblank 148148): 1 pass(es), 29 headers, 3358 vertices, 29 batches, 1510 triangles
+ta: scene 144600 (vblank 148748): 1 pass(es), 21 headers, 4800 vertices, 21 batches, 2188 triangles
+ta: scene 145200 (vblank 149348): 1 pass(es), 29 headers, 3747 vertices, 29 batches, 1779 triangles
+ta: scene 145800 (vblank 149948): 1 pass(es), 20 headers, 4575 vertices, 20 batches, 2107 triangles
+ta: scene 146400 (vblank 150548): 1 pass(es), 29 headers, 3381 vertices, 29 batches, 1521 triangles
+ta: scene 147000 (vblank 151148): 1 pass(es), 21 headers, 4816 vertices, 21 batches, 2200 triangles
+ta: scene 147600 (vblank 151748): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 148200 (vblank 152348): 1 pass(es), 20 headers, 4594 vertices, 20 batches, 2108 triangles
+ta: scene 148800 (vblank 152948): 1 pass(es), 29 headers, 3413 vertices, 29 batches, 1537 triangles
+ta: scene 149400 (vblank 153548): 1 pass(es), 21 headers, 4857 vertices, 21 batches, 2221 triangles
+ta: scene 150000 (vblank 154148): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 150600 (vblank 154748): 1 pass(es), 20 headers, 4593 vertices, 20 batches, 2111 triangles
+ta: scene 151200 (vblank 155348): 1 pass(es), 29 headers, 3611 vertices, 29 batches, 1655 triangles
+ta: scene 151800 (vblank 155948): 1 pass(es), 21 headers, 4894 vertices, 21 batches, 2234 triangles
+ta: scene 152400 (vblank 156548): 1 pass(es), 29 headers, 31 vertices, 29 batches, 15 triangles
+ta: scene 153000 (vblank 157148): 1 pass(es), 20 headers, 4592 vertices, 20 batches, 2108 triangles
+ta: scene 153600 (vblank 157748): 1 pass(es), 29 headers, 3760 vertices, 29 batches, 1738 triangles
+ta: scene 154200 (vblank 158348): 1 pass(es), 21 headers, 4894 vertices, 21 batches, 2236 triangles
+ta: scene 154800 (vblank 158948): 1 pass(es), 29 headers, 3501 vertices, 29 batches, 1593 triangles
+ta: scene 155400 (vblank 159548): 1 pass(es), 20 headers, 4592 vertices, 20 batches, 2106 triangles
+ta: scene 156000 (vblank 160148): 1 pass(es), 29 headers, 4090 vertices, 29 batches, 1918 triangles
+ta: scene 156600 (vblank 160748): 1 pass(es), 21 headers, 4771 vertices, 21 batches, 2195 triangles
+ta: scene 157200 (vblank 161348): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 157800 (vblank 161948): 1 pass(es), 20 headers, 4602 vertices, 20 batches, 2122 triangles
+ta: scene 158400 (vblank 162548): 1 pass(es), 29 headers, 4091 vertices, 29 batches, 1913 triangles
+ta: scene 159000 (vblank 163148): 1 pass(es), 21 headers, 4597 vertices, 21 batches, 2119 triangles
+ta: scene 159600 (vblank 163748): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 160200 (vblank 164348): 1 pass(es), 29 headers, 4009 vertices, 29 batches, 1857 triangles
+ta: scene 160800 (vblank 164948): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 161400 (vblank 165548): 1 pass(es), 21 headers, 4627 vertices, 21 batches, 2129 triangles
+ta: scene 162000 (vblank 166148): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 162600 (vblank 166748): 1 pass(es), 29 headers, 4026 vertices, 29 batches, 1870 triangles
+ta: scene 163200 (vblank 167348): 1 pass(es), 29 headers, 3184 vertices, 29 batches, 1434 triangles
+ta: scene 163800 (vblank 167948): 1 pass(es), 21 headers, 4321 vertices, 21 batches, 1951 triangles
+ta: scene 164400 (vblank 168548): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 165000 (vblank 169148): 1 pass(es), 29 headers, 3859 vertices, 29 batches, 1781 triangles
+ta: scene 165600 (vblank 169748): 1 pass(es), 29 headers, 3201 vertices, 29 batches, 1469 triangles
+ta: scene 166200 (vblank 170348): 1 pass(es), 21 headers, 4131 vertices, 21 batches, 1921 triangles
+ta: scene 166800 (vblank 170948): 1 pass(es), 21 headers, 4216 vertices, 21 batches, 1870 triangles
+ta: scene 167400 (vblank 171548): 1 pass(es), 29 headers, 3899 vertices, 29 batches, 1805 triangles
+ta: scene 168000 (vblank 172148): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 168600 (vblank 172748): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 169200 (vblank 173348): 1 pass(es), 21 headers, 4688 vertices, 21 batches, 2146 triangles
+ta: scene 169800 (vblank 173948): 1 pass(es), 29 headers, 4011 vertices, 29 batches, 1865 triangles
+ta: scene 170400 (vblank 174548): 1 pass(es), 29 headers, 4119 vertices, 29 batches, 1933 triangles
+ta: scene 171000 (vblank 175148): 1 pass(es), 29 headers, 290 vertices, 29 batches, 130 triangles
+ta: scene 171600 (vblank 175748): 1 pass(es), 21 headers, 4744 vertices, 21 batches, 2172 triangles
+ta: scene 172200 (vblank 176348): 1 pass(es), 29 headers, 4141 vertices, 29 batches, 1943 triangles
+ta: scene 172800 (vblank 176948): 1 pass(es), 20 headers, 2603 vertices, 20 batches, 1127 triangles
+ta: scene 173400 (vblank 177548): 1 pass(es), 29 headers, 3370 vertices, 29 batches, 1520 triangles
+ta: scene 174000 (vblank 178148): 1 pass(es), 21 headers, 4785 vertices, 21 batches, 2183 triangles
+ta: scene 174600 (vblank 178748): 1 pass(es), 29 headers, 4261 vertices, 29 batches, 2009 triangles
+ta: scene 175200 (vblank 179348): 1 pass(es), 20 headers, 4492 vertices, 20 batches, 2058 triangles
+ta: scene 175800 (vblank 179948): 1 pass(es), 29 headers, 3375 vertices, 29 batches, 1519 triangles
+ta: scene 176400 (vblank 180548): 1 pass(es), 21 headers, 4849 vertices, 21 batches, 2211 triangles
+ta: scene 177000 (vblank 181148): 1 pass(es), 29 headers, 313 vertices, 29 batches, 141 triangles
+ta: scene 177600 (vblank 181748): 1 pass(es), 20 headers, 4571 vertices, 20 batches, 2099 triangles
+ta: scene 178200 (vblank 182348): 1 pass(es), 29 headers, 3422 vertices, 29 batches, 1538 triangles
+ta: scene 178800 (vblank 182948): 1 pass(es), 21 headers, 4843 vertices, 21 batches, 2211 triangles
+ta: scene 179400 (vblank 183548): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 180000 (vblank 184148): 1 pass(es), 20 headers, 4594 vertices, 20 batches, 2108 triangles
+ta: scene 180600 (vblank 184748): 1 pass(es), 29 headers, 3531 vertices, 29 batches, 1603 triangles
+ta: scene 181200 (vblank 185348): 1 pass(es), 21 headers, 4891 vertices, 21 batches, 2235 triangles
+ta: scene 181800 (vblank 185948): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 182400 (vblank 186548): 1 pass(es), 20 headers, 4575 vertices, 20 batches, 2103 triangles
+ta: scene 183000 (vblank 187148): 1 pass(es), 29 headers, 3665 vertices, 29 batches, 1691 triangles
+ta: scene 183600 (vblank 187748): 1 pass(es), 21 headers, 4891 vertices, 21 batches, 2233 triangles
+ta: scene 184200 (vblank 188348): 1 pass(es), 29 headers, 3333 vertices, 29 batches, 1489 triangles
+ta: scene 184800 (vblank 188948): 1 pass(es), 20 headers, 4591 vertices, 20 batches, 2109 triangles
+ta: scene 185400 (vblank 189548): 1 pass(es), 29 headers, 3794 vertices, 29 batches, 1750 triangles
+ta: scene 186000 (vblank 190148): 1 pass(es), 21 headers, 4786 vertices, 21 batches, 2196 triangles
+ta: scene 186600 (vblank 190748): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 187200 (vblank 191348): 1 pass(es), 20 headers, 4593 vertices, 20 batches, 2107 triangles
+ta: scene 187800 (vblank 191948): 1 pass(es), 29 headers, 4093 vertices, 29 batches, 1917 triangles
+ta: scene 188400 (vblank 192548): 1 pass(es), 21 headers, 4544 vertices, 21 batches, 2096 triangles
+ta: scene 189000 (vblank 193148): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 189600 (vblank 193748): 1 pass(es), 29 headers, 4002 vertices, 29 batches, 1854 triangles
+ta: scene 190200 (vblank 194348): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 190800 (vblank 194948): 1 pass(es), 21 headers, 4585 vertices, 21 batches, 2115 triangles
+ta: scene 191400 (vblank 195548): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 192000 (vblank 196148): 1 pass(es), 29 headers, 4028 vertices, 29 batches, 1866 triangles
+ta: scene 192600 (vblank 196748): 1 pass(es), 29 headers, 3105 vertices, 29 batches, 1387 triangles
+ta: scene 193200 (vblank 197348): 1 pass(es), 21 headers, 4268 vertices, 21 batches, 1934 triangles
+ta: scene 193800 (vblank 197948): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 194400 (vblank 198548): 1 pass(es), 29 headers, 3730 vertices, 29 batches, 1708 triangles
+ta: scene 195000 (vblank 199148): 1 pass(es), 29 headers, 3311 vertices, 29 batches, 1489 triangles
+ta: scene 195600 (vblank 199748): 1 pass(es), 21 headers, 4601 vertices, 21 batches, 2111 triangles
+ta: scene 196200 (vblank 200348): 1 pass(es), 21 headers, 4012 vertices, 21 batches, 1750 triangles
+ta: scene 196800 (vblank 200948): 1 pass(es), 29 headers, 3952 vertices, 29 batches, 1832 triangles
+ta: scene 197400 (vblank 201548): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 198000 (vblank 202148): 1 pass(es), 21 headers, 1787 vertices, 21 batches, 793 triangles
+ta: scene 198600 (vblank 202748): 1 pass(es), 21 headers, 4656 vertices, 21 batches, 2122 triangles
+ta: scene 199200 (vblank 203348): 1 pass(es), 29 headers, 3874 vertices, 29 batches, 1794 triangles
+ta: scene 199800 (vblank 203948): 1 pass(es), 29 headers, 4106 vertices, 29 batches, 1926 triangles
+ta: scene 200400 (vblank 204548): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 201000 (vblank 205148): 1 pass(es), 21 headers, 4696 vertices, 21 batches, 2154 triangles
+ta: scene 201600 (vblank 205748): 1 pass(es), 29 headers, 4068 vertices, 29 batches, 1900 triangles
+ta: scene 202200 (vblank 206348): 1 pass(es), 29 headers, 4119 vertices, 29 batches, 1933 triangles
+ta: scene 202800 (vblank 206948): 1 pass(es), 29 headers, 2883 vertices, 29 batches, 1271 triangles
+ta: scene 203400 (vblank 207548): 1 pass(es), 21 headers, 4801 vertices, 21 batches, 2193 triangles
+ta: scene 204000 (vblank 208148): 1 pass(es), 29 headers, 4215 vertices, 29 batches, 1987 triangles
+ta: scene 204600 (vblank 208748): 1 pass(es), 20 headers, 4447 vertices, 20 batches, 2039 triangles
+ta: scene 205200 (vblank 209348): 1 pass(es), 29 headers, 3358 vertices, 29 batches, 1510 triangles
+ta: scene 205800 (vblank 209948): 1 pass(es), 21 headers, 4800 vertices, 21 batches, 2188 triangles
+ta: scene 206400 (vblank 210548): 1 pass(es), 29 headers, 3747 vertices, 29 batches, 1779 triangles
+ta: scene 207000 (vblank 211148): 1 pass(es), 20 headers, 4575 vertices, 20 batches, 2107 triangles
+ta: scene 207600 (vblank 211748): 1 pass(es), 29 headers, 3381 vertices, 29 batches, 1521 triangles
+ta: scene 208200 (vblank 212348): 1 pass(es), 21 headers, 4816 vertices, 21 batches, 2200 triangles
+ta: scene 208800 (vblank 212948): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 209400 (vblank 213548): 1 pass(es), 20 headers, 4594 vertices, 20 batches, 2108 triangles
+ta: scene 210000 (vblank 214148): 1 pass(es), 29 headers, 3413 vertices, 29 batches, 1537 triangles
+ta: scene 210600 (vblank 214748): 1 pass(es), 21 headers, 4857 vertices, 21 batches, 2221 triangles
+ta: scene 211200 (vblank 215348): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 211800 (vblank 215948): 1 pass(es), 20 headers, 4593 vertices, 20 batches, 2111 triangles
+ta: scene 212400 (vblank 216548): 1 pass(es), 29 headers, 3611 vertices, 29 batches, 1655 triangles
+ta: scene 213000 (vblank 217148): 1 pass(es), 21 headers, 4894 vertices, 21 batches, 2234 triangles
+ta: scene 213600 (vblank 217748): 1 pass(es), 29 headers, 31 vertices, 29 batches, 15 triangles
+ta: scene 214200 (vblank 218348): 1 pass(es), 20 headers, 4592 vertices, 20 batches, 2108 triangles
+ta: scene 214800 (vblank 218948): 1 pass(es), 29 headers, 3760 vertices, 29 batches, 1738 triangles
+ta: scene 215400 (vblank 219548): 1 pass(es), 21 headers, 4894 vertices, 21 batches, 2236 triangles
+ta: scene 216000 (vblank 220148): 1 pass(es), 29 headers, 3501 vertices, 29 batches, 1593 triangles
+ta: scene 216600 (vblank 220748): 1 pass(es), 20 headers, 4592 vertices, 20 batches, 2106 triangles
+ta: scene 217200 (vblank 221348): 1 pass(es), 29 headers, 4090 vertices, 29 batches, 1918 triangles
+ta: scene 217800 (vblank 221948): 1 pass(es), 21 headers, 4771 vertices, 21 batches, 2195 triangles
+ta: scene 218400 (vblank 222548): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 219000 (vblank 223148): 1 pass(es), 20 headers, 4602 vertices, 20 batches, 2122 triangles
+ta: scene 219600 (vblank 223748): 1 pass(es), 29 headers, 4091 vertices, 29 batches, 1913 triangles
+ta: scene 220200 (vblank 224348): 1 pass(es), 21 headers, 4597 vertices, 21 batches, 2119 triangles
+ta: scene 220800 (vblank 224948): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 221400 (vblank 225548): 1 pass(es), 29 headers, 4009 vertices, 29 batches, 1857 triangles
+ta: scene 222000 (vblank 226148): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 222600 (vblank 226748): 1 pass(es), 21 headers, 4627 vertices, 21 batches, 2129 triangles
+ta: scene 223200 (vblank 227348): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 223800 (vblank 227948): 1 pass(es), 29 headers, 4026 vertices, 29 batches, 1870 triangles
+ta: scene 224400 (vblank 228548): 1 pass(es), 29 headers, 3184 vertices, 29 batches, 1434 triangles
+ta: scene 225000 (vblank 229148): 1 pass(es), 21 headers, 4321 vertices, 21 batches, 1951 triangles
+ta: scene 225600 (vblank 229748): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 226200 (vblank 230348): 1 pass(es), 29 headers, 3859 vertices, 29 batches, 1781 triangles
+ta: scene 226800 (vblank 230948): 1 pass(es), 29 headers, 3201 vertices, 29 batches, 1469 triangles
+ta: scene 227400 (vblank 231548): 1 pass(es), 21 headers, 4131 vertices, 21 batches, 1921 triangles
+ta: scene 228000 (vblank 232148): 1 pass(es), 21 headers, 4216 vertices, 21 batches, 1870 triangles
+ta: scene 228600 (vblank 232748): 1 pass(es), 29 headers, 3899 vertices, 29 batches, 1805 triangles
+ta: scene 229200 (vblank 233348): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 229800 (vblank 233948): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 230400 (vblank 234548): 1 pass(es), 21 headers, 4688 vertices, 21 batches, 2146 triangles
+ta: scene 231000 (vblank 235148): 1 pass(es), 29 headers, 4011 vertices, 29 batches, 1865 triangles
+ta: scene 231600 (vblank 235748): 1 pass(es), 29 headers, 4119 vertices, 29 batches, 1933 triangles
+ta: scene 232200 (vblank 236348): 1 pass(es), 29 headers, 290 vertices, 29 batches, 130 triangles
+ta: scene 232800 (vblank 236948): 1 pass(es), 21 headers, 4744 vertices, 21 batches, 2172 triangles
+ta: scene 233400 (vblank 237548): 1 pass(es), 29 headers, 4141 vertices, 29 batches, 1943 triangles
+ta: scene 234000 (vblank 238148): 1 pass(es), 20 headers, 2603 vertices, 20 batches, 1127 triangles
+ta: scene 234600 (vblank 238748): 1 pass(es), 29 headers, 3370 vertices, 29 batches, 1520 triangles
+ta: scene 235200 (vblank 239348): 1 pass(es), 21 headers, 4785 vertices, 21 batches, 2183 triangles
+ta: scene 235800 (vblank 239948): 1 pass(es), 29 headers, 4261 vertices, 29 batches, 2009 triangles
+ta: scene 236400 (vblank 240548): 1 pass(es), 20 headers, 4492 vertices, 20 batches, 2058 triangles
+ta: scene 237000 (vblank 241148): 1 pass(es), 29 headers, 3375 vertices, 29 batches, 1519 triangles
+ta: scene 237600 (vblank 241748): 1 pass(es), 21 headers, 4849 vertices, 21 batches, 2211 triangles
+ta: scene 238200 (vblank 242348): 1 pass(es), 29 headers, 313 vertices, 29 batches, 141 triangles
+ta: scene 238800 (vblank 242948): 1 pass(es), 20 headers, 4571 vertices, 20 batches, 2099 triangles
+ta: scene 239400 (vblank 243548): 1 pass(es), 29 headers, 3422 vertices, 29 batches, 1538 triangles
+ta: scene 240000 (vblank 244148): 1 pass(es), 21 headers, 4843 vertices, 21 batches, 2211 triangles
+ta: scene 240600 (vblank 244748): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 241200 (vblank 245348): 1 pass(es), 20 headers, 4594 vertices, 20 batches, 2108 triangles
+ta: scene 241800 (vblank 245948): 1 pass(es), 29 headers, 3531 vertices, 29 batches, 1603 triangles
+ta: scene 242400 (vblank 246548): 1 pass(es), 21 headers, 4891 vertices, 21 batches, 2235 triangles
+ta: scene 243000 (vblank 247148): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 243600 (vblank 247748): 1 pass(es), 20 headers, 4575 vertices, 20 batches, 2103 triangles
+ta: scene 244200 (vblank 248348): 1 pass(es), 29 headers, 3665 vertices, 29 batches, 1691 triangles
+ta: scene 244800 (vblank 248948): 1 pass(es), 21 headers, 4891 vertices, 21 batches, 2233 triangles
+ta: scene 245400 (vblank 249548): 1 pass(es), 29 headers, 3333 vertices, 29 batches, 1489 triangles
+ta: scene 246000 (vblank 250148): 1 pass(es), 20 headers, 4591 vertices, 20 batches, 2109 triangles
+ta: scene 246600 (vblank 250748): 1 pass(es), 29 headers, 3794 vertices, 29 batches, 1750 triangles
+ta: scene 247200 (vblank 251348): 1 pass(es), 21 headers, 4786 vertices, 21 batches, 2196 triangles
+ta: scene 247800 (vblank 251948): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 248400 (vblank 252548): 1 pass(es), 20 headers, 4593 vertices, 20 batches, 2107 triangles
+ta: scene 249000 (vblank 253148): 1 pass(es), 29 headers, 4093 vertices, 29 batches, 1917 triangles
+ta: scene 249600 (vblank 253748): 1 pass(es), 21 headers, 4544 vertices, 21 batches, 2096 triangles
+ta: scene 250200 (vblank 254348): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 250800 (vblank 254948): 1 pass(es), 29 headers, 4002 vertices, 29 batches, 1854 triangles
+ta: scene 251400 (vblank 255548): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 252000 (vblank 256148): 1 pass(es), 21 headers, 4585 vertices, 21 batches, 2115 triangles
+ta: scene 252600 (vblank 256748): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 253200 (vblank 257348): 1 pass(es), 29 headers, 4028 vertices, 29 batches, 1866 triangles
+ta: scene 253800 (vblank 257948): 1 pass(es), 29 headers, 3105 vertices, 29 batches, 1387 triangles
+ta: scene 254400 (vblank 258548): 1 pass(es), 21 headers, 4268 vertices, 21 batches, 1934 triangles
+ta: scene 255000 (vblank 259148): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 255600 (vblank 259748): 1 pass(es), 29 headers, 3730 vertices, 29 batches, 1708 triangles
+ta: scene 256200 (vblank 260348): 1 pass(es), 29 headers, 3311 vertices, 29 batches, 1489 triangles
+ta: scene 256800 (vblank 260948): 1 pass(es), 21 headers, 4601 vertices, 21 batches, 2111 triangles
+ta: scene 257400 (vblank 261548): 1 pass(es), 21 headers, 4012 vertices, 21 batches, 1750 triangles
+ta: scene 258000 (vblank 262148): 1 pass(es), 29 headers, 3952 vertices, 29 batches, 1832 triangles
+ta: scene 258600 (vblank 262748): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 259200 (vblank 263348): 1 pass(es), 21 headers, 1787 vertices, 21 batches, 793 triangles
+ta: scene 259800 (vblank 263948): 1 pass(es), 21 headers, 4656 vertices, 21 batches, 2122 triangles
+ta: scene 260400 (vblank 264548): 1 pass(es), 29 headers, 3874 vertices, 29 batches, 1794 triangles
+ta: scene 261000 (vblank 265148): 1 pass(es), 29 headers, 4106 vertices, 29 batches, 1926 triangles
+ta: scene 261600 (vblank 265748): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 262200 (vblank 266348): 1 pass(es), 21 headers, 4696 vertices, 21 batches, 2154 triangles
+ta: scene 262800 (vblank 266948): 1 pass(es), 29 headers, 4068 vertices, 29 batches, 1900 triangles
+ta: scene 263400 (vblank 267548): 1 pass(es), 29 headers, 4119 vertices, 29 batches, 1933 triangles
+ta: scene 264000 (vblank 268148): 1 pass(es), 29 headers, 2883 vertices, 29 batches, 1271 triangles
+ta: scene 264600 (vblank 268748): 1 pass(es), 21 headers, 4801 vertices, 21 batches, 2193 triangles
+ta: scene 265200 (vblank 269348): 1 pass(es), 29 headers, 4215 vertices, 29 batches, 1987 triangles
+ta: scene 265800 (vblank 269948): 1 pass(es), 20 headers, 4447 vertices, 20 batches, 2039 triangles
+ta: scene 266400 (vblank 270548): 1 pass(es), 29 headers, 3358 vertices, 29 batches, 1510 triangles
+ta: scene 267000 (vblank 271148): 1 pass(es), 21 headers, 4800 vertices, 21 batches, 2188 triangles
+ta: scene 267600 (vblank 271748): 1 pass(es), 29 headers, 3747 vertices, 29 batches, 1779 triangles
+ta: scene 268200 (vblank 272348): 1 pass(es), 20 headers, 4575 vertices, 20 batches, 2107 triangles
+ta: scene 268800 (vblank 272948): 1 pass(es), 29 headers, 3381 vertices, 29 batches, 1521 triangles
+ta: scene 269400 (vblank 273548): 1 pass(es), 21 headers, 4816 vertices, 21 batches, 2200 triangles
+ta: scene 270000 (vblank 274148): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 270600 (vblank 274748): 1 pass(es), 20 headers, 4594 vertices, 20 batches, 2108 triangles
+ta: scene 271200 (vblank 275348): 1 pass(es), 29 headers, 3413 vertices, 29 batches, 1537 triangles
+ta: scene 271800 (vblank 275948): 1 pass(es), 21 headers, 4857 vertices, 21 batches, 2221 triangles
+ta: scene 272400 (vblank 276548): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 273000 (vblank 277148): 1 pass(es), 20 headers, 4593 vertices, 20 batches, 2111 triangles
+ta: scene 273600 (vblank 277748): 1 pass(es), 29 headers, 3611 vertices, 29 batches, 1655 triangles
+ta: scene 274200 (vblank 278348): 1 pass(es), 21 headers, 4894 vertices, 21 batches, 2234 triangles
+ta: scene 274800 (vblank 278948): 1 pass(es), 29 headers, 31 vertices, 29 batches, 15 triangles
+ta: scene 275400 (vblank 279548): 1 pass(es), 20 headers, 4592 vertices, 20 batches, 2108 triangles
+ta: scene 276000 (vblank 280148): 1 pass(es), 29 headers, 3760 vertices, 29 batches, 1738 triangles
+ta: scene 276600 (vblank 280748): 1 pass(es), 21 headers, 4894 vertices, 21 batches, 2236 triangles
+ta: scene 277200 (vblank 281348): 1 pass(es), 29 headers, 3501 vertices, 29 batches, 1593 triangles
+ta: scene 277800 (vblank 281948): 1 pass(es), 20 headers, 4592 vertices, 20 batches, 2106 triangles
+ta: scene 278400 (vblank 282548): 1 pass(es), 29 headers, 4090 vertices, 29 batches, 1918 triangles
+ta: scene 279000 (vblank 283148): 1 pass(es), 21 headers, 4771 vertices, 21 batches, 2195 triangles
+ta: scene 279600 (vblank 283748): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 280200 (vblank 284348): 1 pass(es), 20 headers, 4602 vertices, 20 batches, 2122 triangles
+ta: scene 280800 (vblank 284948): 1 pass(es), 29 headers, 4091 vertices, 29 batches, 1913 triangles
+ta: scene 281400 (vblank 285548): 1 pass(es), 21 headers, 4597 vertices, 21 batches, 2119 triangles
+ta: scene 282000 (vblank 286148): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 282600 (vblank 286748): 1 pass(es), 29 headers, 4009 vertices, 29 batches, 1857 triangles
+ta: scene 283200 (vblank 287348): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 283800 (vblank 287948): 1 pass(es), 21 headers, 4627 vertices, 21 batches, 2129 triangles
+ta: scene 284400 (vblank 288548): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 285000 (vblank 289148): 1 pass(es), 29 headers, 4026 vertices, 29 batches, 1870 triangles
+ta: scene 285600 (vblank 289748): 1 pass(es), 29 headers, 3184 vertices, 29 batches, 1434 triangles
+ta: scene 286200 (vblank 290348): 1 pass(es), 21 headers, 4321 vertices, 21 batches, 1951 triangles
+ta: scene 286800 (vblank 290948): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 287400 (vblank 291548): 1 pass(es), 29 headers, 3859 vertices, 29 batches, 1781 triangles
+ta: scene 288000 (vblank 292148): 1 pass(es), 29 headers, 3201 vertices, 29 batches, 1469 triangles
+ta: scene 288600 (vblank 292748): 1 pass(es), 21 headers, 4131 vertices, 21 batches, 1921 triangles
+ta: scene 289200 (vblank 293348): 1 pass(es), 21 headers, 4216 vertices, 21 batches, 1870 triangles
+ta: scene 289800 (vblank 293948): 1 pass(es), 29 headers, 3899 vertices, 29 batches, 1805 triangles
+ta: scene 290400 (vblank 294548): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 291000 (vblank 295148): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 291600 (vblank 295748): 1 pass(es), 21 headers, 4688 vertices, 21 batches, 2146 triangles
+ta: scene 292200 (vblank 296348): 1 pass(es), 29 headers, 4011 vertices, 29 batches, 1865 triangles
+ta: scene 292800 (vblank 296948): 1 pass(es), 29 headers, 4119 vertices, 29 batches, 1933 triangles
+ta: scene 293400 (vblank 297548): 1 pass(es), 29 headers, 290 vertices, 29 batches, 130 triangles
+ta: scene 294000 (vblank 298148): 1 pass(es), 21 headers, 4744 vertices, 21 batches, 2172 triangles
+ta: scene 294600 (vblank 298748): 1 pass(es), 29 headers, 4141 vertices, 29 batches, 1943 triangles
+ta: scene 295200 (vblank 299348): 1 pass(es), 20 headers, 2603 vertices, 20 batches, 1127 triangles
+ta: scene 295800 (vblank 299948): 1 pass(es), 29 headers, 3370 vertices, 29 batches, 1520 triangles
+ta: scene 296400 (vblank 300548): 1 pass(es), 21 headers, 4785 vertices, 21 batches, 2183 triangles
+ta: scene 297000 (vblank 301148): 1 pass(es), 29 headers, 4261 vertices, 29 batches, 2009 triangles
+ta: scene 297600 (vblank 301748): 1 pass(es), 20 headers, 4492 vertices, 20 batches, 2058 triangles
+ta: scene 298200 (vblank 302348): 1 pass(es), 29 headers, 3375 vertices, 29 batches, 1519 triangles
+ta: scene 298800 (vblank 302948): 1 pass(es), 21 headers, 4849 vertices, 21 batches, 2211 triangles
+ta: scene 299400 (vblank 303548): 1 pass(es), 29 headers, 313 vertices, 29 batches, 141 triangles
+ta: scene 300000 (vblank 304148): 1 pass(es), 20 headers, 4571 vertices, 20 batches, 2099 triangles
+ta: scene 300600 (vblank 304748): 1 pass(es), 29 headers, 3422 vertices, 29 batches, 1538 triangles
+ta: scene 301200 (vblank 305348): 1 pass(es), 21 headers, 4843 vertices, 21 batches, 2211 triangles
+ta: scene 301800 (vblank 305948): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 302400 (vblank 306548): 1 pass(es), 20 headers, 4594 vertices, 20 batches, 2108 triangles
+ta: scene 303000 (vblank 307148): 1 pass(es), 29 headers, 3531 vertices, 29 batches, 1603 triangles
+ta: scene 303600 (vblank 307748): 1 pass(es), 21 headers, 4891 vertices, 21 batches, 2235 triangles
+ta: scene 304200 (vblank 308348): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 304800 (vblank 308948): 1 pass(es), 20 headers, 4575 vertices, 20 batches, 2103 triangles
+ta: scene 305400 (vblank 309548): 1 pass(es), 29 headers, 3665 vertices, 29 batches, 1691 triangles
+ta: scene 306000 (vblank 310148): 1 pass(es), 21 headers, 4891 vertices, 21 batches, 2233 triangles
+ta: scene 306600 (vblank 310748): 1 pass(es), 29 headers, 3333 vertices, 29 batches, 1489 triangles
+ta: scene 307200 (vblank 311348): 1 pass(es), 20 headers, 4591 vertices, 20 batches, 2109 triangles
+ta: scene 307800 (vblank 311948): 1 pass(es), 29 headers, 3794 vertices, 29 batches, 1750 triangles
+ta: scene 308400 (vblank 312548): 1 pass(es), 21 headers, 4786 vertices, 21 batches, 2196 triangles
+ta: scene 309000 (vblank 313148): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 309600 (vblank 313748): 1 pass(es), 20 headers, 4593 vertices, 20 batches, 2107 triangles
+ta: scene 310200 (vblank 314348): 1 pass(es), 29 headers, 4093 vertices, 29 batches, 1917 triangles
+ta: scene 310800 (vblank 314948): 1 pass(es), 21 headers, 4544 vertices, 21 batches, 2096 triangles
+ta: scene 311400 (vblank 315548): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 312000 (vblank 316148): 1 pass(es), 29 headers, 4002 vertices, 29 batches, 1854 triangles
+ta: scene 312600 (vblank 316748): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 313200 (vblank 317348): 1 pass(es), 21 headers, 4585 vertices, 21 batches, 2115 triangles
+ta: scene 313800 (vblank 317948): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 314400 (vblank 318548): 1 pass(es), 29 headers, 4028 vertices, 29 batches, 1866 triangles
+ta: scene 315000 (vblank 319148): 1 pass(es), 29 headers, 3105 vertices, 29 batches, 1387 triangles
+ta: scene 315600 (vblank 319748): 1 pass(es), 21 headers, 4268 vertices, 21 batches, 1934 triangles
+ta: scene 316200 (vblank 320348): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 316800 (vblank 320948): 1 pass(es), 29 headers, 3730 vertices, 29 batches, 1708 triangles
+ta: scene 317400 (vblank 321548): 1 pass(es), 29 headers, 3311 vertices, 29 batches, 1489 triangles
+ta: scene 318000 (vblank 322148): 1 pass(es), 21 headers, 4601 vertices, 21 batches, 2111 triangles
+ta: scene 318600 (vblank 322748): 1 pass(es), 21 headers, 4012 vertices, 21 batches, 1750 triangles
+ta: scene 319200 (vblank 323348): 1 pass(es), 29 headers, 3952 vertices, 29 batches, 1832 triangles
+ta: scene 319800 (vblank 323948): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 320400 (vblank 324548): 1 pass(es), 21 headers, 1787 vertices, 21 batches, 793 triangles
+ta: scene 321000 (vblank 325148): 1 pass(es), 21 headers, 4656 vertices, 21 batches, 2122 triangles
+ta: scene 321600 (vblank 325748): 1 pass(es), 29 headers, 3874 vertices, 29 batches, 1794 triangles
+ta: scene 322200 (vblank 326348): 1 pass(es), 29 headers, 4106 vertices, 29 batches, 1926 triangles
+ta: scene 322800 (vblank 326948): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 323400 (vblank 327548): 1 pass(es), 21 headers, 4696 vertices, 21 batches, 2154 triangles
+ta: scene 324000 (vblank 328148): 1 pass(es), 29 headers, 4068 vertices, 29 batches, 1900 triangles
+ta: scene 324600 (vblank 328748): 1 pass(es), 29 headers, 4119 vertices, 29 batches, 1933 triangles
+ta: scene 325200 (vblank 329348): 1 pass(es), 29 headers, 2883 vertices, 29 batches, 1271 triangles
+ta: scene 325800 (vblank 329948): 1 pass(es), 21 headers, 4801 vertices, 21 batches, 2193 triangles
+ta: scene 326400 (vblank 330548): 1 pass(es), 29 headers, 4215 vertices, 29 batches, 1987 triangles
+ta: scene 327000 (vblank 331148): 1 pass(es), 20 headers, 4447 vertices, 20 batches, 2039 triangles
+ta: scene 327600 (vblank 331748): 1 pass(es), 29 headers, 3358 vertices, 29 batches, 1510 triangles
+ta: scene 328200 (vblank 332348): 1 pass(es), 21 headers, 4800 vertices, 21 batches, 2188 triangles
+ta: scene 328800 (vblank 332948): 1 pass(es), 29 headers, 3747 vertices, 29 batches, 1779 triangles
+ta: scene 329400 (vblank 333548): 1 pass(es), 20 headers, 4575 vertices, 20 batches, 2107 triangles
+ta: scene 330000 (vblank 334148): 1 pass(es), 29 headers, 3381 vertices, 29 batches, 1521 triangles
+ta: scene 330600 (vblank 334748): 1 pass(es), 21 headers, 4816 vertices, 21 batches, 2200 triangles
+ta: scene 331200 (vblank 335348): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 331800 (vblank 335948): 1 pass(es), 20 headers, 4594 vertices, 20 batches, 2108 triangles
+ta: scene 332400 (vblank 336548): 1 pass(es), 29 headers, 3413 vertices, 29 batches, 1537 triangles
+ta: scene 333000 (vblank 337148): 1 pass(es), 21 headers, 4857 vertices, 21 batches, 2221 triangles
+ta: scene 333600 (vblank 337748): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 334200 (vblank 338348): 1 pass(es), 20 headers, 4593 vertices, 20 batches, 2111 triangles
+ta: scene 334800 (vblank 338948): 1 pass(es), 29 headers, 3611 vertices, 29 batches, 1655 triangles
+ta: scene 335400 (vblank 339548): 1 pass(es), 21 headers, 4894 vertices, 21 batches, 2234 triangles
+ta: scene 336000 (vblank 340148): 1 pass(es), 29 headers, 31 vertices, 29 batches, 15 triangles
+ta: scene 336600 (vblank 340748): 1 pass(es), 20 headers, 4592 vertices, 20 batches, 2108 triangles
+ta: scene 337200 (vblank 341348): 1 pass(es), 29 headers, 3760 vertices, 29 batches, 1738 triangles
+ta: scene 337800 (vblank 341948): 1 pass(es), 21 headers, 4894 vertices, 21 batches, 2236 triangles
+ta: scene 338400 (vblank 342548): 1 pass(es), 29 headers, 3501 vertices, 29 batches, 1593 triangles
+ta: scene 339000 (vblank 343148): 1 pass(es), 20 headers, 4592 vertices, 20 batches, 2106 triangles
+ta: scene 339600 (vblank 343748): 1 pass(es), 29 headers, 4090 vertices, 29 batches, 1918 triangles
+ta: scene 340200 (vblank 344348): 1 pass(es), 21 headers, 4771 vertices, 21 batches, 2195 triangles
+ta: scene 340800 (vblank 344948): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 341400 (vblank 345548): 1 pass(es), 20 headers, 4602 vertices, 20 batches, 2122 triangles
+ta: scene 342000 (vblank 346148): 1 pass(es), 29 headers, 4091 vertices, 29 batches, 1913 triangles
+ta: scene 342600 (vblank 346748): 1 pass(es), 21 headers, 4597 vertices, 21 batches, 2119 triangles
+ta: scene 343200 (vblank 347348): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 343800 (vblank 347948): 1 pass(es), 29 headers, 4009 vertices, 29 batches, 1857 triangles
+ta: scene 344400 (vblank 348548): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 345000 (vblank 349148): 1 pass(es), 21 headers, 4627 vertices, 21 batches, 2129 triangles
+ta: scene 345600 (vblank 349748): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 346200 (vblank 350348): 1 pass(es), 29 headers, 4026 vertices, 29 batches, 1870 triangles
+ta: scene 346800 (vblank 350948): 1 pass(es), 29 headers, 3184 vertices, 29 batches, 1434 triangles
+ta: scene 347400 (vblank 351548): 1 pass(es), 21 headers, 4321 vertices, 21 batches, 1951 triangles
+ta: scene 348000 (vblank 352148): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 348600 (vblank 352748): 1 pass(es), 29 headers, 3859 vertices, 29 batches, 1781 triangles
+ta: scene 349200 (vblank 353348): 1 pass(es), 29 headers, 3201 vertices, 29 batches, 1469 triangles
+ta: scene 349800 (vblank 353948): 1 pass(es), 21 headers, 4131 vertices, 21 batches, 1921 triangles
+ta: scene 350400 (vblank 354548): 1 pass(es), 21 headers, 4216 vertices, 21 batches, 1870 triangles
+ta: scene 351000 (vblank 355148): 1 pass(es), 29 headers, 3899 vertices, 29 batches, 1805 triangles
+ta: scene 351600 (vblank 355748): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 352200 (vblank 356348): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 352800 (vblank 356948): 1 pass(es), 21 headers, 4688 vertices, 21 batches, 2146 triangles
+ta: scene 353400 (vblank 357548): 1 pass(es), 29 headers, 4011 vertices, 29 batches, 1865 triangles
+ta: scene 354000 (vblank 358148): 1 pass(es), 29 headers, 4119 vertices, 29 batches, 1933 triangles
+ta: scene 354600 (vblank 358748): 1 pass(es), 29 headers, 290 vertices, 29 batches, 130 triangles
+ta: scene 355200 (vblank 359348): 1 pass(es), 21 headers, 4744 vertices, 21 batches, 2172 triangles
+ta: scene 355800 (vblank 359948): 1 pass(es), 29 headers, 4141 vertices, 29 batches, 1943 triangles
+ta: scene 356400 (vblank 360548): 1 pass(es), 20 headers, 2603 vertices, 20 batches, 1127 triangles
+ta: scene 357000 (vblank 361148): 1 pass(es), 29 headers, 3370 vertices, 29 batches, 1520 triangles
+ta: scene 357600 (vblank 361748): 1 pass(es), 21 headers, 4785 vertices, 21 batches, 2183 triangles
+ta: scene 358200 (vblank 362348): 1 pass(es), 29 headers, 4261 vertices, 29 batches, 2009 triangles
+ta: scene 358800 (vblank 362948): 1 pass(es), 20 headers, 4492 vertices, 20 batches, 2058 triangles
+ta: scene 359400 (vblank 363548): 1 pass(es), 29 headers, 3375 vertices, 29 batches, 1519 triangles
+ta: scene 360000 (vblank 364148): 1 pass(es), 21 headers, 4849 vertices, 21 batches, 2211 triangles
+ta: scene 360600 (vblank 364748): 1 pass(es), 29 headers, 313 vertices, 29 batches, 141 triangles
+ta: scene 361200 (vblank 365348): 1 pass(es), 20 headers, 4571 vertices, 20 batches, 2099 triangles
+ta: scene 361800 (vblank 365948): 1 pass(es), 29 headers, 3422 vertices, 29 batches, 1538 triangles
+ta: scene 362400 (vblank 366548): 1 pass(es), 21 headers, 4843 vertices, 21 batches, 2211 triangles
+ta: scene 363000 (vblank 367148): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 363600 (vblank 367748): 1 pass(es), 20 headers, 4594 vertices, 20 batches, 2108 triangles
+ta: scene 364200 (vblank 368348): 1 pass(es), 29 headers, 3531 vertices, 29 batches, 1603 triangles
+ta: scene 364800 (vblank 368948): 1 pass(es), 21 headers, 4891 vertices, 21 batches, 2235 triangles
+ta: scene 365400 (vblank 369548): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 366000 (vblank 370148): 1 pass(es), 20 headers, 4575 vertices, 20 batches, 2103 triangles
+ta: scene 366600 (vblank 370748): 1 pass(es), 29 headers, 3665 vertices, 29 batches, 1691 triangles
+ta: scene 367200 (vblank 371348): 1 pass(es), 21 headers, 4891 vertices, 21 batches, 2233 triangles
+ta: scene 367800 (vblank 371948): 1 pass(es), 29 headers, 3333 vertices, 29 batches, 1489 triangles
+ta: scene 368400 (vblank 372548): 1 pass(es), 20 headers, 4591 vertices, 20 batches, 2109 triangles
+ta: scene 369000 (vblank 373148): 1 pass(es), 29 headers, 3794 vertices, 29 batches, 1750 triangles
+ta: scene 369600 (vblank 373748): 1 pass(es), 21 headers, 4786 vertices, 21 batches, 2196 triangles
+ta: scene 370200 (vblank 374348): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 370800 (vblank 374948): 1 pass(es), 20 headers, 4593 vertices, 20 batches, 2107 triangles
+ta: scene 371400 (vblank 375548): 1 pass(es), 29 headers, 4093 vertices, 29 batches, 1917 triangles
+ta: scene 372000 (vblank 376148): 1 pass(es), 21 headers, 4544 vertices, 21 batches, 2096 triangles
+ta: scene 372600 (vblank 376748): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 373200 (vblank 377348): 1 pass(es), 29 headers, 4002 vertices, 29 batches, 1854 triangles
+ta: scene 373800 (vblank 377948): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 374400 (vblank 378548): 1 pass(es), 21 headers, 4585 vertices, 21 batches, 2115 triangles
+ta: scene 375000 (vblank 379148): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 375600 (vblank 379748): 1 pass(es), 29 headers, 4028 vertices, 29 batches, 1866 triangles
+ta: scene 376200 (vblank 380348): 1 pass(es), 29 headers, 3105 vertices, 29 batches, 1387 triangles
+ta: scene 376800 (vblank 380948): 1 pass(es), 21 headers, 4268 vertices, 21 batches, 1934 triangles
+ta: scene 377400 (vblank 381548): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 378000 (vblank 382148): 1 pass(es), 29 headers, 3730 vertices, 29 batches, 1708 triangles
+ta: scene 378600 (vblank 382748): 1 pass(es), 29 headers, 3311 vertices, 29 batches, 1489 triangles
+ta: scene 379200 (vblank 383348): 1 pass(es), 21 headers, 4601 vertices, 21 batches, 2111 triangles
+ta: scene 379800 (vblank 383948): 1 pass(es), 21 headers, 4012 vertices, 21 batches, 1750 triangles
+ta: scene 380400 (vblank 384548): 1 pass(es), 29 headers, 3952 vertices, 29 batches, 1832 triangles
+ta: scene 381000 (vblank 385148): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 381600 (vblank 385748): 1 pass(es), 21 headers, 1787 vertices, 21 batches, 793 triangles
+ta: scene 382200 (vblank 386348): 1 pass(es), 21 headers, 4656 vertices, 21 batches, 2122 triangles
+ta: scene 382800 (vblank 386948): 1 pass(es), 29 headers, 3874 vertices, 29 batches, 1794 triangles
+ta: scene 383400 (vblank 387548): 1 pass(es), 29 headers, 4106 vertices, 29 batches, 1926 triangles
+ta: scene 384000 (vblank 388148): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 384600 (vblank 388748): 1 pass(es), 21 headers, 4696 vertices, 21 batches, 2154 triangles
+ta: scene 385200 (vblank 389348): 1 pass(es), 29 headers, 4068 vertices, 29 batches, 1900 triangles
+ta: scene 385800 (vblank 389948): 1 pass(es), 29 headers, 4119 vertices, 29 batches, 1933 triangles
+ta: scene 386400 (vblank 390548): 1 pass(es), 29 headers, 2883 vertices, 29 batches, 1271 triangles
+ta: scene 387000 (vblank 391148): 1 pass(es), 21 headers, 4801 vertices, 21 batches, 2193 triangles
+ta: scene 387600 (vblank 391748): 1 pass(es), 29 headers, 4215 vertices, 29 batches, 1987 triangles
+ta: scene 388200 (vblank 392348): 1 pass(es), 20 headers, 4447 vertices, 20 batches, 2039 triangles
+ta: scene 388800 (vblank 392948): 1 pass(es), 29 headers, 3358 vertices, 29 batches, 1510 triangles
+ta: scene 389400 (vblank 393548): 1 pass(es), 21 headers, 4800 vertices, 21 batches, 2188 triangles
+ta: scene 390000 (vblank 394148): 1 pass(es), 29 headers, 3747 vertices, 29 batches, 1779 triangles
+ta: scene 390600 (vblank 394748): 1 pass(es), 20 headers, 4575 vertices, 20 batches, 2107 triangles
+ta: scene 391200 (vblank 395348): 1 pass(es), 29 headers, 3381 vertices, 29 batches, 1521 triangles
+ta: scene 391800 (vblank 395948): 1 pass(es), 21 headers, 4816 vertices, 21 batches, 2200 triangles
+ta: scene 392400 (vblank 396548): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 393000 (vblank 397148): 1 pass(es), 20 headers, 4594 vertices, 20 batches, 2108 triangles
+ta: scene 393600 (vblank 397748): 1 pass(es), 29 headers, 3413 vertices, 29 batches, 1537 triangles
+ta: scene 394200 (vblank 398348): 1 pass(es), 21 headers, 4857 vertices, 21 batches, 2221 triangles
+ta: scene 394800 (vblank 398948): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 395400 (vblank 399548): 1 pass(es), 20 headers, 4593 vertices, 20 batches, 2111 triangles
+ta: scene 396000 (vblank 400148): 1 pass(es), 29 headers, 3611 vertices, 29 batches, 1655 triangles
+ta: scene 396600 (vblank 400748): 1 pass(es), 21 headers, 4894 vertices, 21 batches, 2234 triangles
+ta: scene 397200 (vblank 401348): 1 pass(es), 29 headers, 31 vertices, 29 batches, 15 triangles
+ta: scene 397800 (vblank 401948): 1 pass(es), 20 headers, 4592 vertices, 20 batches, 2108 triangles
+ta: scene 398400 (vblank 402548): 1 pass(es), 29 headers, 3760 vertices, 29 batches, 1738 triangles
+ta: scene 399000 (vblank 403148): 1 pass(es), 21 headers, 4894 vertices, 21 batches, 2236 triangles
+ta: scene 399600 (vblank 403748): 1 pass(es), 29 headers, 3501 vertices, 29 batches, 1593 triangles
+ta: scene 400200 (vblank 404348): 1 pass(es), 20 headers, 4592 vertices, 20 batches, 2106 triangles
+ta: scene 400800 (vblank 404948): 1 pass(es), 29 headers, 4090 vertices, 29 batches, 1918 triangles
+ta: scene 401400 (vblank 405548): 1 pass(es), 21 headers, 4771 vertices, 21 batches, 2195 triangles
+ta: scene 402000 (vblank 406148): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 402600 (vblank 406748): 1 pass(es), 20 headers, 4602 vertices, 20 batches, 2122 triangles
+ta: scene 403200 (vblank 407348): 1 pass(es), 29 headers, 4091 vertices, 29 batches, 1913 triangles
+ta: scene 403800 (vblank 407948): 1 pass(es), 21 headers, 4597 vertices, 21 batches, 2119 triangles
+ta: scene 404400 (vblank 408548): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 405000 (vblank 409148): 1 pass(es), 29 headers, 4009 vertices, 29 batches, 1857 triangles
+ta: scene 405600 (vblank 409748): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 406200 (vblank 410348): 1 pass(es), 21 headers, 4627 vertices, 21 batches, 2129 triangles
+ta: scene 406800 (vblank 410948): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 407400 (vblank 411548): 1 pass(es), 29 headers, 4026 vertices, 29 batches, 1870 triangles
+ta: scene 408000 (vblank 412148): 1 pass(es), 29 headers, 3184 vertices, 29 batches, 1434 triangles
+ta: scene 408600 (vblank 412748): 1 pass(es), 21 headers, 4321 vertices, 21 batches, 1951 triangles
+ta: scene 409200 (vblank 413348): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 409800 (vblank 413948): 1 pass(es), 29 headers, 3859 vertices, 29 batches, 1781 triangles
+ta: scene 410400 (vblank 414548): 1 pass(es), 29 headers, 3201 vertices, 29 batches, 1469 triangles
+ta: scene 411000 (vblank 415148): 1 pass(es), 21 headers, 4131 vertices, 21 batches, 1921 triangles
+ta: scene 411600 (vblank 415748): 1 pass(es), 21 headers, 4216 vertices, 21 batches, 1870 triangles
+ta: scene 412200 (vblank 416348): 1 pass(es), 29 headers, 3899 vertices, 29 batches, 1805 triangles
+ta: scene 412800 (vblank 416948): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 413400 (vblank 417548): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 414000 (vblank 418148): 1 pass(es), 21 headers, 4688 vertices, 21 batches, 2146 triangles
+ta: scene 414600 (vblank 418748): 1 pass(es), 29 headers, 4011 vertices, 29 batches, 1865 triangles
+ta: scene 415200 (vblank 419348): 1 pass(es), 29 headers, 4119 vertices, 29 batches, 1933 triangles
+ta: scene 415800 (vblank 419948): 1 pass(es), 29 headers, 290 vertices, 29 batches, 130 triangles
+ta: scene 416400 (vblank 420548): 1 pass(es), 21 headers, 4744 vertices, 21 batches, 2172 triangles
+ta: scene 417000 (vblank 421148): 1 pass(es), 29 headers, 4141 vertices, 29 batches, 1943 triangles
+ta: scene 417600 (vblank 421748): 1 pass(es), 20 headers, 2603 vertices, 20 batches, 1127 triangles
+ta: scene 418200 (vblank 422348): 1 pass(es), 29 headers, 3370 vertices, 29 batches, 1520 triangles
+ta: scene 418800 (vblank 422948): 1 pass(es), 21 headers, 4785 vertices, 21 batches, 2183 triangles
+ta: scene 419400 (vblank 423548): 1 pass(es), 29 headers, 4261 vertices, 29 batches, 2009 triangles
+ta: scene 420000 (vblank 424148): 1 pass(es), 20 headers, 4492 vertices, 20 batches, 2058 triangles
+ta: scene 420600 (vblank 424748): 1 pass(es), 29 headers, 3375 vertices, 29 batches, 1519 triangles
+ta: scene 421200 (vblank 425348): 1 pass(es), 21 headers, 4849 vertices, 21 batches, 2211 triangles
+ta: scene 421800 (vblank 425948): 1 pass(es), 29 headers, 313 vertices, 29 batches, 141 triangles
+ta: scene 422400 (vblank 426548): 1 pass(es), 20 headers, 4571 vertices, 20 batches, 2099 triangles
+ta: scene 423000 (vblank 427148): 1 pass(es), 29 headers, 3422 vertices, 29 batches, 1538 triangles
+ta: scene 423600 (vblank 427748): 1 pass(es), 21 headers, 4843 vertices, 21 batches, 2211 triangles
+ta: scene 424200 (vblank 428348): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 424800 (vblank 428948): 1 pass(es), 20 headers, 4594 vertices, 20 batches, 2108 triangles
+ta: scene 425400 (vblank 429548): 1 pass(es), 29 headers, 3531 vertices, 29 batches, 1603 triangles
+ta: scene 426000 (vblank 430148): 1 pass(es), 21 headers, 4891 vertices, 21 batches, 2235 triangles
+ta: scene 426600 (vblank 430748): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 427200 (vblank 431348): 1 pass(es), 20 headers, 4575 vertices, 20 batches, 2103 triangles
+ta: scene 427800 (vblank 431948): 1 pass(es), 29 headers, 3665 vertices, 29 batches, 1691 triangles
+ta: scene 428400 (vblank 432548): 1 pass(es), 21 headers, 4891 vertices, 21 batches, 2233 triangles
+ta: scene 429000 (vblank 433148): 1 pass(es), 29 headers, 3333 vertices, 29 batches, 1489 triangles
+ta: scene 429600 (vblank 433748): 1 pass(es), 20 headers, 4591 vertices, 20 batches, 2109 triangles
+ta: scene 430200 (vblank 434348): 1 pass(es), 29 headers, 3794 vertices, 29 batches, 1750 triangles
+ta: scene 430800 (vblank 434948): 1 pass(es), 21 headers, 4786 vertices, 21 batches, 2196 triangles
+ta: scene 431400 (vblank 435548): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 432000 (vblank 436148): 1 pass(es), 20 headers, 4593 vertices, 20 batches, 2107 triangles
+ta: scene 432600 (vblank 436748): 1 pass(es), 29 headers, 4093 vertices, 29 batches, 1917 triangles
+ta: scene 433200 (vblank 437348): 1 pass(es), 21 headers, 4544 vertices, 21 batches, 2096 triangles
+ta: scene 433800 (vblank 437948): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 434400 (vblank 438548): 1 pass(es), 29 headers, 4002 vertices, 29 batches, 1854 triangles
+ta: scene 435000 (vblank 439148): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 435600 (vblank 439748): 1 pass(es), 21 headers, 4585 vertices, 21 batches, 2115 triangles
+ta: scene 436200 (vblank 440348): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 436800 (vblank 440948): 1 pass(es), 29 headers, 4028 vertices, 29 batches, 1866 triangles
+ta: scene 437400 (vblank 441548): 1 pass(es), 29 headers, 3105 vertices, 29 batches, 1387 triangles
+ta: scene 438000 (vblank 442148): 1 pass(es), 21 headers, 4268 vertices, 21 batches, 1934 triangles
+ta: scene 438600 (vblank 442748): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 439200 (vblank 443348): 1 pass(es), 29 headers, 3730 vertices, 29 batches, 1708 triangles
+ta: scene 439800 (vblank 443948): 1 pass(es), 29 headers, 3311 vertices, 29 batches, 1489 triangles
+ta: scene 440400 (vblank 444548): 1 pass(es), 21 headers, 4601 vertices, 21 batches, 2111 triangles
+ta: scene 441000 (vblank 445148): 1 pass(es), 21 headers, 4012 vertices, 21 batches, 1750 triangles
+ta: scene 441600 (vblank 445748): 1 pass(es), 29 headers, 3952 vertices, 29 batches, 1832 triangles
+ta: scene 442200 (vblank 446348): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 442800 (vblank 446948): 1 pass(es), 21 headers, 1787 vertices, 21 batches, 793 triangles
+ta: scene 443400 (vblank 447548): 1 pass(es), 21 headers, 4656 vertices, 21 batches, 2122 triangles
+ta: scene 444000 (vblank 448148): 1 pass(es), 29 headers, 3874 vertices, 29 batches, 1794 triangles
+ta: scene 444600 (vblank 448748): 1 pass(es), 29 headers, 4106 vertices, 29 batches, 1926 triangles
+ta: scene 445200 (vblank 449348): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 445800 (vblank 449948): 1 pass(es), 21 headers, 4696 vertices, 21 batches, 2154 triangles
+ta: scene 446400 (vblank 450548): 1 pass(es), 29 headers, 4068 vertices, 29 batches, 1900 triangles
+ta: scene 447000 (vblank 451148): 1 pass(es), 29 headers, 4119 vertices, 29 batches, 1933 triangles
+ta: scene 447600 (vblank 451748): 1 pass(es), 29 headers, 2883 vertices, 29 batches, 1271 triangles
+ta: scene 448200 (vblank 452348): 1 pass(es), 21 headers, 4801 vertices, 21 batches, 2193 triangles
+ta: scene 448800 (vblank 452948): 1 pass(es), 29 headers, 4215 vertices, 29 batches, 1987 triangles
+ta: scene 449400 (vblank 453548): 1 pass(es), 20 headers, 4447 vertices, 20 batches, 2039 triangles
+ta: scene 450000 (vblank 454148): 1 pass(es), 29 headers, 3358 vertices, 29 batches, 1510 triangles
+ta: scene 450600 (vblank 454748): 1 pass(es), 21 headers, 4800 vertices, 21 batches, 2188 triangles
+ta: scene 451200 (vblank 455348): 1 pass(es), 29 headers, 3747 vertices, 29 batches, 1779 triangles
+ta: scene 451800 (vblank 455948): 1 pass(es), 20 headers, 4575 vertices, 20 batches, 2107 triangles
+ta: scene 452400 (vblank 456548): 1 pass(es), 29 headers, 3381 vertices, 29 batches, 1521 triangles
+ta: scene 453000 (vblank 457148): 1 pass(es), 21 headers, 4816 vertices, 21 batches, 2200 triangles
+ta: scene 453600 (vblank 457748): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 454200 (vblank 458348): 1 pass(es), 20 headers, 4594 vertices, 20 batches, 2108 triangles
+ta: scene 454800 (vblank 458948): 1 pass(es), 29 headers, 3413 vertices, 29 batches, 1537 triangles
+ta: scene 455400 (vblank 459548): 1 pass(es), 21 headers, 4857 vertices, 21 batches, 2221 triangles
+ta: scene 456000 (vblank 460148): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 456600 (vblank 460748): 1 pass(es), 20 headers, 4593 vertices, 20 batches, 2111 triangles
+ta: scene 457200 (vblank 461348): 1 pass(es), 29 headers, 3611 vertices, 29 batches, 1655 triangles
+ta: scene 457800 (vblank 461948): 1 pass(es), 21 headers, 4894 vertices, 21 batches, 2234 triangles
+ta: scene 458400 (vblank 462548): 1 pass(es), 29 headers, 31 vertices, 29 batches, 15 triangles
+ta: scene 459000 (vblank 463148): 1 pass(es), 20 headers, 4592 vertices, 20 batches, 2108 triangles
+ta: scene 459600 (vblank 463748): 1 pass(es), 29 headers, 3760 vertices, 29 batches, 1738 triangles
+ta: scene 460200 (vblank 464348): 1 pass(es), 21 headers, 4894 vertices, 21 batches, 2236 triangles
+ta: scene 460800 (vblank 464948): 1 pass(es), 29 headers, 3501 vertices, 29 batches, 1593 triangles
+ta: scene 461400 (vblank 465548): 1 pass(es), 20 headers, 4592 vertices, 20 batches, 2106 triangles
+ta: scene 462000 (vblank 466148): 1 pass(es), 29 headers, 4090 vertices, 29 batches, 1918 triangles
+ta: scene 462600 (vblank 466748): 1 pass(es), 21 headers, 4771 vertices, 21 batches, 2195 triangles
+ta: scene 463200 (vblank 467348): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 463800 (vblank 467948): 1 pass(es), 20 headers, 4602 vertices, 20 batches, 2122 triangles
+ta: scene 464400 (vblank 468548): 1 pass(es), 29 headers, 4091 vertices, 29 batches, 1913 triangles
+ta: scene 465000 (vblank 469148): 1 pass(es), 21 headers, 4597 vertices, 21 batches, 2119 triangles
+ta: scene 465600 (vblank 469748): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 466200 (vblank 470348): 1 pass(es), 29 headers, 4009 vertices, 29 batches, 1857 triangles
+ta: scene 466800 (vblank 470948): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 467400 (vblank 471548): 1 pass(es), 21 headers, 4627 vertices, 21 batches, 2129 triangles
+ta: scene 468000 (vblank 472148): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 468600 (vblank 472748): 1 pass(es), 29 headers, 4026 vertices, 29 batches, 1870 triangles
+ta: scene 469200 (vblank 473348): 1 pass(es), 29 headers, 3184 vertices, 29 batches, 1434 triangles
+ta: scene 469800 (vblank 473948): 1 pass(es), 21 headers, 4321 vertices, 21 batches, 1951 triangles
+ta: scene 470400 (vblank 474548): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 471000 (vblank 475148): 1 pass(es), 29 headers, 3859 vertices, 29 batches, 1781 triangles
+ta: scene 471600 (vblank 475748): 1 pass(es), 29 headers, 3201 vertices, 29 batches, 1469 triangles
+ta: scene 472200 (vblank 476348): 1 pass(es), 21 headers, 4131 vertices, 21 batches, 1921 triangles
+ta: scene 472800 (vblank 476948): 1 pass(es), 21 headers, 4216 vertices, 21 batches, 1870 triangles
+ta: scene 473400 (vblank 477548): 1 pass(es), 29 headers, 3899 vertices, 29 batches, 1805 triangles
+ta: scene 474000 (vblank 478148): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 474600 (vblank 478748): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 475200 (vblank 479348): 1 pass(es), 21 headers, 4688 vertices, 21 batches, 2146 triangles
+ta: scene 475800 (vblank 479948): 1 pass(es), 29 headers, 4011 vertices, 29 batches, 1865 triangles
+ta: scene 476400 (vblank 480548): 1 pass(es), 29 headers, 4119 vertices, 29 batches, 1933 triangles
+ta: scene 477000 (vblank 481148): 1 pass(es), 29 headers, 290 vertices, 29 batches, 130 triangles
+ta: scene 477600 (vblank 481748): 1 pass(es), 21 headers, 4744 vertices, 21 batches, 2172 triangles
+ta: scene 478200 (vblank 482348): 1 pass(es), 29 headers, 4141 vertices, 29 batches, 1943 triangles
+ta: scene 478800 (vblank 482948): 1 pass(es), 20 headers, 2603 vertices, 20 batches, 1127 triangles
+ta: scene 479400 (vblank 483548): 1 pass(es), 29 headers, 3370 vertices, 29 batches, 1520 triangles
+ta: scene 480000 (vblank 484148): 1 pass(es), 21 headers, 4785 vertices, 21 batches, 2183 triangles
+ta: scene 480600 (vblank 484748): 1 pass(es), 29 headers, 4261 vertices, 29 batches, 2009 triangles
+ta: scene 481200 (vblank 485348): 1 pass(es), 20 headers, 4492 vertices, 20 batches, 2058 triangles
+ta: scene 481800 (vblank 485948): 1 pass(es), 29 headers, 3375 vertices, 29 batches, 1519 triangles
+ta: scene 482400 (vblank 486548): 1 pass(es), 21 headers, 4849 vertices, 21 batches, 2211 triangles
+ta: scene 483000 (vblank 487148): 1 pass(es), 29 headers, 313 vertices, 29 batches, 141 triangles
+ta: scene 483600 (vblank 487748): 1 pass(es), 20 headers, 4571 vertices, 20 batches, 2099 triangles
+ta: scene 484200 (vblank 488348): 1 pass(es), 29 headers, 3422 vertices, 29 batches, 1538 triangles
+ta: scene 484800 (vblank 488948): 1 pass(es), 21 headers, 4843 vertices, 21 batches, 2211 triangles
+ta: scene 485400 (vblank 489548): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 486000 (vblank 490148): 1 pass(es), 20 headers, 4594 vertices, 20 batches, 2108 triangles
+ta: scene 486600 (vblank 490748): 1 pass(es), 29 headers, 3531 vertices, 29 batches, 1603 triangles
+ta: scene 487200 (vblank 491348): 1 pass(es), 21 headers, 4891 vertices, 21 batches, 2235 triangles
+ta: scene 487800 (vblank 491948): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 488400 (vblank 492548): 1 pass(es), 20 headers, 4575 vertices, 20 batches, 2103 triangles
+ta: scene 489000 (vblank 493148): 1 pass(es), 29 headers, 3665 vertices, 29 batches, 1691 triangles
+ta: scene 489600 (vblank 493748): 1 pass(es), 21 headers, 4891 vertices, 21 batches, 2233 triangles
+ta: scene 490200 (vblank 494348): 1 pass(es), 29 headers, 3333 vertices, 29 batches, 1489 triangles
+ta: scene 490800 (vblank 494948): 1 pass(es), 20 headers, 4591 vertices, 20 batches, 2109 triangles
+ta: scene 491400 (vblank 495548): 1 pass(es), 29 headers, 3794 vertices, 29 batches, 1750 triangles
+ta: scene 492000 (vblank 496148): 1 pass(es), 21 headers, 4786 vertices, 21 batches, 2196 triangles
+ta: scene 492600 (vblank 496748): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 493200 (vblank 497348): 1 pass(es), 20 headers, 4593 vertices, 20 batches, 2107 triangles
+ta: scene 493800 (vblank 497948): 1 pass(es), 29 headers, 4093 vertices, 29 batches, 1917 triangles
+ta: scene 494400 (vblank 498548): 1 pass(es), 21 headers, 4544 vertices, 21 batches, 2096 triangles
+ta: scene 495000 (vblank 499148): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 495600 (vblank 499748): 1 pass(es), 29 headers, 4002 vertices, 29 batches, 1854 triangles
+ta: scene 496200 (vblank 500348): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 496800 (vblank 500948): 1 pass(es), 21 headers, 4585 vertices, 21 batches, 2115 triangles
+ta: scene 497400 (vblank 501548): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 498000 (vblank 502148): 1 pass(es), 29 headers, 4028 vertices, 29 batches, 1866 triangles
+ta: scene 498600 (vblank 502748): 1 pass(es), 29 headers, 3105 vertices, 29 batches, 1387 triangles
+ta: scene 499200 (vblank 503348): 1 pass(es), 21 headers, 4268 vertices, 21 batches, 1934 triangles
+ta: scene 499800 (vblank 503948): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 500400 (vblank 504548): 1 pass(es), 29 headers, 3730 vertices, 29 batches, 1708 triangles
+ta: scene 501000 (vblank 505148): 1 pass(es), 29 headers, 3311 vertices, 29 batches, 1489 triangles
+ta: scene 501600 (vblank 505748): 1 pass(es), 21 headers, 4601 vertices, 21 batches, 2111 triangles
+ta: scene 502200 (vblank 506348): 1 pass(es), 21 headers, 4012 vertices, 21 batches, 1750 triangles
+ta: scene 502800 (vblank 506948): 1 pass(es), 29 headers, 3952 vertices, 29 batches, 1832 triangles
+ta: scene 503400 (vblank 507548): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 504000 (vblank 508148): 1 pass(es), 21 headers, 1787 vertices, 21 batches, 793 triangles
+ta: scene 504600 (vblank 508748): 1 pass(es), 21 headers, 4656 vertices, 21 batches, 2122 triangles
+ta: scene 505200 (vblank 509348): 1 pass(es), 29 headers, 3874 vertices, 29 batches, 1794 triangles
+ta: scene 505800 (vblank 509948): 1 pass(es), 29 headers, 4106 vertices, 29 batches, 1926 triangles
+ta: scene 506400 (vblank 510548): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 507000 (vblank 511148): 1 pass(es), 21 headers, 4696 vertices, 21 batches, 2154 triangles
+ta: scene 507600 (vblank 511748): 1 pass(es), 29 headers, 4068 vertices, 29 batches, 1900 triangles
+ta: scene 508200 (vblank 512348): 1 pass(es), 29 headers, 4119 vertices, 29 batches, 1933 triangles
+ta: scene 508800 (vblank 512948): 1 pass(es), 29 headers, 2883 vertices, 29 batches, 1271 triangles
+ta: scene 509400 (vblank 513548): 1 pass(es), 21 headers, 4801 vertices, 21 batches, 2193 triangles
+ta: scene 510000 (vblank 514148): 1 pass(es), 29 headers, 4215 vertices, 29 batches, 1987 triangles
+ta: scene 510600 (vblank 514748): 1 pass(es), 20 headers, 4447 vertices, 20 batches, 2039 triangles
+ta: scene 511200 (vblank 515348): 1 pass(es), 29 headers, 3358 vertices, 29 batches, 1510 triangles
+ta: scene 511800 (vblank 515948): 1 pass(es), 21 headers, 4800 vertices, 21 batches, 2188 triangles
+ta: scene 512400 (vblank 516548): 1 pass(es), 29 headers, 3747 vertices, 29 batches, 1779 triangles
+ta: scene 513000 (vblank 517148): 1 pass(es), 20 headers, 4575 vertices, 20 batches, 2107 triangles
+ta: scene 513600 (vblank 517748): 1 pass(es), 29 headers, 3381 vertices, 29 batches, 1521 triangles
+ta: scene 514200 (vblank 518348): 1 pass(es), 21 headers, 4816 vertices, 21 batches, 2200 triangles
+ta: scene 514800 (vblank 518948): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 515400 (vblank 519548): 1 pass(es), 20 headers, 4594 vertices, 20 batches, 2108 triangles
+ta: scene 516000 (vblank 520148): 1 pass(es), 29 headers, 3413 vertices, 29 batches, 1537 triangles
+ta: scene 516600 (vblank 520748): 1 pass(es), 21 headers, 4857 vertices, 21 batches, 2221 triangles
+ta: scene 517200 (vblank 521348): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 517800 (vblank 521948): 1 pass(es), 20 headers, 4593 vertices, 20 batches, 2111 triangles
+ta: scene 518400 (vblank 522548): 1 pass(es), 29 headers, 3611 vertices, 29 batches, 1655 triangles
+ta: scene 519000 (vblank 523148): 1 pass(es), 21 headers, 4894 vertices, 21 batches, 2234 triangles
+ta: scene 519600 (vblank 523748): 1 pass(es), 29 headers, 31 vertices, 29 batches, 15 triangles
+ta: scene 520200 (vblank 524348): 1 pass(es), 20 headers, 4592 vertices, 20 batches, 2108 triangles
+ta: scene 520800 (vblank 524948): 1 pass(es), 29 headers, 3760 vertices, 29 batches, 1738 triangles
+ta: scene 521400 (vblank 525548): 1 pass(es), 21 headers, 4894 vertices, 21 batches, 2236 triangles
+ta: scene 522000 (vblank 526148): 1 pass(es), 29 headers, 3501 vertices, 29 batches, 1593 triangles
+ta: scene 522600 (vblank 526748): 1 pass(es), 20 headers, 4592 vertices, 20 batches, 2106 triangles
+ta: scene 523200 (vblank 527348): 1 pass(es), 29 headers, 4090 vertices, 29 batches, 1918 triangles
+ta: scene 523800 (vblank 527948): 1 pass(es), 21 headers, 4771 vertices, 21 batches, 2195 triangles
+ta: scene 524400 (vblank 528548): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 525000 (vblank 529148): 1 pass(es), 20 headers, 4602 vertices, 20 batches, 2122 triangles
+ta: scene 525600 (vblank 529748): 1 pass(es), 29 headers, 4091 vertices, 29 batches, 1913 triangles
+ta: scene 526200 (vblank 530348): 1 pass(es), 21 headers, 4597 vertices, 21 batches, 2119 triangles
+ta: scene 526800 (vblank 530948): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 527400 (vblank 531548): 1 pass(es), 29 headers, 4009 vertices, 29 batches, 1857 triangles
+ta: scene 528000 (vblank 532148): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 528600 (vblank 532748): 1 pass(es), 21 headers, 4627 vertices, 21 batches, 2129 triangles
+ta: scene 529200 (vblank 533348): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 529800 (vblank 533948): 1 pass(es), 29 headers, 4026 vertices, 29 batches, 1870 triangles
+ta: scene 530400 (vblank 534548): 1 pass(es), 29 headers, 3184 vertices, 29 batches, 1434 triangles
+ta: scene 531000 (vblank 535148): 1 pass(es), 21 headers, 4321 vertices, 21 batches, 1951 triangles
+ta: scene 531600 (vblank 535748): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 532200 (vblank 536348): 1 pass(es), 29 headers, 3859 vertices, 29 batches, 1781 triangles
+ta: scene 532800 (vblank 536948): 1 pass(es), 29 headers, 3201 vertices, 29 batches, 1469 triangles
+ta: scene 533400 (vblank 537548): 1 pass(es), 21 headers, 4131 vertices, 21 batches, 1921 triangles
+ta: scene 534000 (vblank 538148): 1 pass(es), 21 headers, 4216 vertices, 21 batches, 1870 triangles
+ta: scene 534600 (vblank 538748): 1 pass(es), 29 headers, 3899 vertices, 29 batches, 1805 triangles
+ta: scene 535200 (vblank 539348): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 535800 (vblank 539948): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 536400 (vblank 540548): 1 pass(es), 21 headers, 4688 vertices, 21 batches, 2146 triangles
+ta: scene 537000 (vblank 541148): 1 pass(es), 29 headers, 4011 vertices, 29 batches, 1865 triangles
+ta: scene 537600 (vblank 541748): 1 pass(es), 29 headers, 4119 vertices, 29 batches, 1933 triangles
+ta: scene 538200 (vblank 542348): 1 pass(es), 29 headers, 290 vertices, 29 batches, 130 triangles
+ta: scene 538800 (vblank 542948): 1 pass(es), 21 headers, 4744 vertices, 21 batches, 2172 triangles
+ta: scene 539400 (vblank 543548): 1 pass(es), 29 headers, 4141 vertices, 29 batches, 1943 triangles
+ta: scene 540000 (vblank 544148): 1 pass(es), 20 headers, 2603 vertices, 20 batches, 1127 triangles
+ta: scene 540600 (vblank 544748): 1 pass(es), 29 headers, 3370 vertices, 29 batches, 1520 triangles
+ta: scene 541200 (vblank 545348): 1 pass(es), 21 headers, 4785 vertices, 21 batches, 2183 triangles
+ta: scene 541800 (vblank 545948): 1 pass(es), 29 headers, 4261 vertices, 29 batches, 2009 triangles
+ta: scene 542400 (vblank 546548): 1 pass(es), 20 headers, 4492 vertices, 20 batches, 2058 triangles
+ta: scene 543000 (vblank 547148): 1 pass(es), 29 headers, 3375 vertices, 29 batches, 1519 triangles
+ta: scene 543600 (vblank 547748): 1 pass(es), 21 headers, 4849 vertices, 21 batches, 2211 triangles
+ta: scene 544200 (vblank 548348): 1 pass(es), 29 headers, 313 vertices, 29 batches, 141 triangles
+ta: scene 544800 (vblank 548948): 1 pass(es), 20 headers, 4571 vertices, 20 batches, 2099 triangles
+ta: scene 545400 (vblank 549548): 1 pass(es), 29 headers, 3422 vertices, 29 batches, 1538 triangles
+ta: scene 546000 (vblank 550148): 1 pass(es), 21 headers, 4843 vertices, 21 batches, 2211 triangles
+ta: scene 546600 (vblank 550748): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 547200 (vblank 551348): 1 pass(es), 20 headers, 4594 vertices, 20 batches, 2108 triangles
+ta: scene 547800 (vblank 551948): 1 pass(es), 29 headers, 3531 vertices, 29 batches, 1603 triangles
+ta: scene 548400 (vblank 552548): 1 pass(es), 21 headers, 4891 vertices, 21 batches, 2235 triangles
+ta: scene 549000 (vblank 553148): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 549600 (vblank 553748): 1 pass(es), 20 headers, 4575 vertices, 20 batches, 2103 triangles
+ta: scene 550200 (vblank 554348): 1 pass(es), 29 headers, 3665 vertices, 29 batches, 1691 triangles
+ta: scene 550800 (vblank 554948): 1 pass(es), 21 headers, 4891 vertices, 21 batches, 2233 triangles
+ta: scene 551400 (vblank 555548): 1 pass(es), 29 headers, 3333 vertices, 29 batches, 1489 triangles
+ta: scene 552000 (vblank 556148): 1 pass(es), 20 headers, 4591 vertices, 20 batches, 2109 triangles
+ta: scene 552600 (vblank 556748): 1 pass(es), 29 headers, 3794 vertices, 29 batches, 1750 triangles
+ta: scene 553200 (vblank 557348): 1 pass(es), 21 headers, 4786 vertices, 21 batches, 2196 triangles
+ta: scene 553800 (vblank 557948): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 554400 (vblank 558548): 1 pass(es), 20 headers, 4593 vertices, 20 batches, 2107 triangles
+ta: scene 555000 (vblank 559148): 1 pass(es), 29 headers, 4093 vertices, 29 batches, 1917 triangles
+ta: scene 555600 (vblank 559748): 1 pass(es), 21 headers, 4544 vertices, 21 batches, 2096 triangles
+ta: scene 556200 (vblank 560348): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 556800 (vblank 560948): 1 pass(es), 29 headers, 4002 vertices, 29 batches, 1854 triangles
+ta: scene 557400 (vblank 561548): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 558000 (vblank 562148): 1 pass(es), 21 headers, 4585 vertices, 21 batches, 2115 triangles
+ta: scene 558600 (vblank 562748): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 559200 (vblank 563348): 1 pass(es), 29 headers, 4028 vertices, 29 batches, 1866 triangles
+ta: scene 559800 (vblank 563948): 1 pass(es), 29 headers, 3105 vertices, 29 batches, 1387 triangles
+ta: scene 560400 (vblank 564548): 1 pass(es), 21 headers, 4268 vertices, 21 batches, 1934 triangles
+ta: scene 561000 (vblank 565148): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 561600 (vblank 565748): 1 pass(es), 29 headers, 3730 vertices, 29 batches, 1708 triangles
+ta: scene 562200 (vblank 566348): 1 pass(es), 29 headers, 3311 vertices, 29 batches, 1489 triangles
+ta: scene 562800 (vblank 566948): 1 pass(es), 21 headers, 4601 vertices, 21 batches, 2111 triangles
+ta: scene 563400 (vblank 567548): 1 pass(es), 21 headers, 4012 vertices, 21 batches, 1750 triangles
+ta: scene 564000 (vblank 568148): 1 pass(es), 29 headers, 3952 vertices, 29 batches, 1832 triangles
+ta: scene 564600 (vblank 568748): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 565200 (vblank 569348): 1 pass(es), 21 headers, 1787 vertices, 21 batches, 793 triangles
+ta: scene 565800 (vblank 569948): 1 pass(es), 21 headers, 4656 vertices, 21 batches, 2122 triangles
+ta: scene 566400 (vblank 570548): 1 pass(es), 29 headers, 3874 vertices, 29 batches, 1794 triangles
+ta: scene 567000 (vblank 571148): 1 pass(es), 29 headers, 4106 vertices, 29 batches, 1926 triangles
+ta: scene 567600 (vblank 571748): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 568200 (vblank 572348): 1 pass(es), 21 headers, 4696 vertices, 21 batches, 2154 triangles
+ta: scene 568800 (vblank 572948): 1 pass(es), 29 headers, 4068 vertices, 29 batches, 1900 triangles
+ta: scene 569400 (vblank 573548): 1 pass(es), 29 headers, 4119 vertices, 29 batches, 1933 triangles
+ta: scene 570000 (vblank 574148): 1 pass(es), 29 headers, 2883 vertices, 29 batches, 1271 triangles
+ta: scene 570600 (vblank 574748): 1 pass(es), 21 headers, 4801 vertices, 21 batches, 2193 triangles
+ta: scene 571200 (vblank 575348): 1 pass(es), 29 headers, 4215 vertices, 29 batches, 1987 triangles
+ta: scene 571800 (vblank 575948): 1 pass(es), 20 headers, 4447 vertices, 20 batches, 2039 triangles
+ta: scene 572400 (vblank 576548): 1 pass(es), 29 headers, 3358 vertices, 29 batches, 1510 triangles
+ta: scene 573000 (vblank 577148): 1 pass(es), 21 headers, 4800 vertices, 21 batches, 2188 triangles
+ta: scene 573600 (vblank 577748): 1 pass(es), 29 headers, 3747 vertices, 29 batches, 1779 triangles
+ta: scene 574200 (vblank 578348): 1 pass(es), 20 headers, 4575 vertices, 20 batches, 2107 triangles
+ta: scene 574800 (vblank 578948): 1 pass(es), 29 headers, 3381 vertices, 29 batches, 1521 triangles
+ta: scene 575400 (vblank 579548): 1 pass(es), 21 headers, 4816 vertices, 21 batches, 2200 triangles
+ta: scene 576000 (vblank 580148): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 576600 (vblank 580748): 1 pass(es), 20 headers, 4594 vertices, 20 batches, 2108 triangles
+ta: scene 577200 (vblank 581348): 1 pass(es), 29 headers, 3413 vertices, 29 batches, 1537 triangles
+ta: scene 577800 (vblank 581948): 1 pass(es), 21 headers, 4857 vertices, 21 batches, 2221 triangles
+ta: scene 578400 (vblank 582548): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 579000 (vblank 583148): 1 pass(es), 20 headers, 4593 vertices, 20 batches, 2111 triangles
+ta: scene 579600 (vblank 583748): 1 pass(es), 29 headers, 3611 vertices, 29 batches, 1655 triangles
+ta: scene 580200 (vblank 584348): 1 pass(es), 21 headers, 4894 vertices, 21 batches, 2234 triangles
+ta: scene 580800 (vblank 584948): 1 pass(es), 29 headers, 31 vertices, 29 batches, 15 triangles
+ta: scene 581400 (vblank 585548): 1 pass(es), 20 headers, 4592 vertices, 20 batches, 2108 triangles
+ta: scene 582000 (vblank 586148): 1 pass(es), 29 headers, 3760 vertices, 29 batches, 1738 triangles
+ta: scene 582600 (vblank 586748): 1 pass(es), 21 headers, 4894 vertices, 21 batches, 2236 triangles
+ta: scene 583200 (vblank 587348): 1 pass(es), 29 headers, 3501 vertices, 29 batches, 1593 triangles
+ta: scene 583800 (vblank 587948): 1 pass(es), 20 headers, 4592 vertices, 20 batches, 2106 triangles
+ta: scene 584400 (vblank 588548): 1 pass(es), 29 headers, 4090 vertices, 29 batches, 1918 triangles
+ta: scene 585000 (vblank 589148): 1 pass(es), 21 headers, 4771 vertices, 21 batches, 2195 triangles
+ta: scene 585600 (vblank 589748): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 586200 (vblank 590348): 1 pass(es), 20 headers, 4602 vertices, 20 batches, 2122 triangles
+ta: scene 586800 (vblank 590948): 1 pass(es), 29 headers, 4091 vertices, 29 batches, 1913 triangles
+ta: scene 587400 (vblank 591548): 1 pass(es), 21 headers, 4597 vertices, 21 batches, 2119 triangles
+ta: scene 588000 (vblank 592148): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 588600 (vblank 592748): 1 pass(es), 29 headers, 4009 vertices, 29 batches, 1857 triangles
+ta: scene 589200 (vblank 593348): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 589800 (vblank 593948): 1 pass(es), 21 headers, 4627 vertices, 21 batches, 2129 triangles
+ta: scene 590400 (vblank 594548): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 591000 (vblank 595148): 1 pass(es), 29 headers, 4026 vertices, 29 batches, 1870 triangles
+ta: scene 591600 (vblank 595748): 1 pass(es), 29 headers, 3184 vertices, 29 batches, 1434 triangles
+ta: scene 592200 (vblank 596348): 1 pass(es), 21 headers, 4321 vertices, 21 batches, 1951 triangles
+ta: scene 592800 (vblank 596948): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 593400 (vblank 597548): 1 pass(es), 29 headers, 3859 vertices, 29 batches, 1781 triangles
+ta: scene 594000 (vblank 598148): 1 pass(es), 29 headers, 3201 vertices, 29 batches, 1469 triangles
+ta: scene 594600 (vblank 598748): 1 pass(es), 21 headers, 4131 vertices, 21 batches, 1921 triangles
+ta: scene 595200 (vblank 599348): 1 pass(es), 21 headers, 4216 vertices, 21 batches, 1870 triangles
+ta: scene 595800 (vblank 599948): 1 pass(es), 29 headers, 3899 vertices, 29 batches, 1805 triangles
+ta: scene 596400 (vblank 600548): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 597000 (vblank 601148): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 597600 (vblank 601748): 1 pass(es), 21 headers, 4688 vertices, 21 batches, 2146 triangles
+ta: scene 598200 (vblank 602348): 1 pass(es), 29 headers, 4011 vertices, 29 batches, 1865 triangles
+ta: scene 598800 (vblank 602948): 1 pass(es), 29 headers, 4119 vertices, 29 batches, 1933 triangles
+ta: scene 599400 (vblank 603548): 1 pass(es), 29 headers, 290 vertices, 29 batches, 130 triangles
+ta: scene 600000 (vblank 604148): 1 pass(es), 21 headers, 4744 vertices, 21 batches, 2172 triangles
+ta: scene 600600 (vblank 604748): 1 pass(es), 29 headers, 4141 vertices, 29 batches, 1943 triangles
+ta: scene 601200 (vblank 605348): 1 pass(es), 20 headers, 2603 vertices, 20 batches, 1127 triangles
+ta: scene 601800 (vblank 605948): 1 pass(es), 29 headers, 3370 vertices, 29 batches, 1520 triangles
+ta: scene 602400 (vblank 606548): 1 pass(es), 21 headers, 4785 vertices, 21 batches, 2183 triangles
+ta: scene 603000 (vblank 607148): 1 pass(es), 29 headers, 4261 vertices, 29 batches, 2009 triangles
+ta: scene 603600 (vblank 607748): 1 pass(es), 20 headers, 4492 vertices, 20 batches, 2058 triangles
+ta: scene 604200 (vblank 608348): 1 pass(es), 29 headers, 3375 vertices, 29 batches, 1519 triangles
+ta: scene 604800 (vblank 608948): 1 pass(es), 21 headers, 4849 vertices, 21 batches, 2211 triangles
+ta: scene 605400 (vblank 609548): 1 pass(es), 29 headers, 313 vertices, 29 batches, 141 triangles
+ta: scene 606000 (vblank 610148): 1 pass(es), 20 headers, 4571 vertices, 20 batches, 2099 triangles
+ta: scene 606600 (vblank 610748): 1 pass(es), 29 headers, 3422 vertices, 29 batches, 1538 triangles
+ta: scene 607200 (vblank 611348): 1 pass(es), 21 headers, 4843 vertices, 21 batches, 2211 triangles
+ta: scene 607800 (vblank 611948): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 608400 (vblank 612548): 1 pass(es), 20 headers, 4594 vertices, 20 batches, 2108 triangles
+ta: scene 609000 (vblank 613148): 1 pass(es), 29 headers, 3531 vertices, 29 batches, 1603 triangles
+ta: scene 609600 (vblank 613748): 1 pass(es), 21 headers, 4891 vertices, 21 batches, 2235 triangles
+ta: scene 610200 (vblank 614348): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 610800 (vblank 614948): 1 pass(es), 20 headers, 4575 vertices, 20 batches, 2103 triangles
+ta: scene 611400 (vblank 615548): 1 pass(es), 29 headers, 3665 vertices, 29 batches, 1691 triangles
+ta: scene 612000 (vblank 616148): 1 pass(es), 21 headers, 4891 vertices, 21 batches, 2233 triangles
+ta: scene 612600 (vblank 616748): 1 pass(es), 29 headers, 3333 vertices, 29 batches, 1489 triangles
+ta: scene 613200 (vblank 617348): 1 pass(es), 20 headers, 4591 vertices, 20 batches, 2109 triangles
+ta: scene 613800 (vblank 617948): 1 pass(es), 29 headers, 3794 vertices, 29 batches, 1750 triangles
+ta: scene 614400 (vblank 618548): 1 pass(es), 21 headers, 4786 vertices, 21 batches, 2196 triangles
+ta: scene 615000 (vblank 619148): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 615600 (vblank 619748): 1 pass(es), 20 headers, 4593 vertices, 20 batches, 2107 triangles
+ta: scene 616200 (vblank 620348): 1 pass(es), 29 headers, 4093 vertices, 29 batches, 1917 triangles
+ta: scene 616800 (vblank 620948): 1 pass(es), 21 headers, 4544 vertices, 21 batches, 2096 triangles
+ta: scene 617400 (vblank 621548): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 618000 (vblank 622148): 1 pass(es), 29 headers, 4002 vertices, 29 batches, 1854 triangles
+ta: scene 618600 (vblank 622748): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 619200 (vblank 623348): 1 pass(es), 21 headers, 4585 vertices, 21 batches, 2115 triangles
+ta: scene 619800 (vblank 623948): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 620400 (vblank 624548): 1 pass(es), 29 headers, 4028 vertices, 29 batches, 1866 triangles
+ta: scene 621000 (vblank 625148): 1 pass(es), 29 headers, 3105 vertices, 29 batches, 1387 triangles
+ta: scene 621600 (vblank 625748): 1 pass(es), 21 headers, 4268 vertices, 21 batches, 1934 triangles
+ta: scene 622200 (vblank 626348): 1 pass(es), 6 headers, 168 vertices, 6 batches, 68 triangles
+ta: scene 622800 (vblank 626948): 1 pass(es), 29 headers, 3730 vertices, 29 batches, 1708 triangles
+ta: scene 623400 (vblank 627548): 1 pass(es), 29 headers, 3311 vertices, 29 batches, 1489 triangles
+ta: scene 624000 (vblank 628148): 1 pass(es), 21 headers, 4601 vertices, 21 batches, 2111 triangles
+ta: scene 624600 (vblank 628748): 1 pass(es), 21 headers, 4012 vertices, 21 batches, 1750 triangles
+ta: scene 625200 (vblank 629348): 1 pass(es), 29 headers, 3952 vertices, 29 batches, 1832 triangles
+ta: scene 625800 (vblank 629948): 1 pass(es), 29 headers, 3817 vertices, 29 batches, 1773 triangles
+ta: scene 626400 (vblank 630548): 1 pass(es), 21 headers, 1787 vertices, 21 batches, 793 triangles
+ta: scene 627000 (vblank 631148): 1 pass(es), 21 headers, 4656 vertices, 21 batches, 2122 triangles
+ta: scene 627600 (vblank 631748): 1 pass(es), 29 headers, 3874 vertices, 29 batches, 1794 triangles
+ta: scene 628200 (vblank 632348): 1 pass(es), 29 headers, 4106 vertices, 29 batches, 1926 triangles
+ta: scene 628800 (vblank 632948): 1 pass(es), 29 headers, 18 vertices, 29 batches, 8 triangles
+ta: scene 629400 (vblank 633548): 1 pass(es), 21 headers, 4696 vertices, 21 batches, 2154 triangles
+ta: scene 630000 (vblank 634148): 1 pass(es), 29 headers, 4068 vertices, 29 batches, 1900 triangles
+ta: scene 630600 (vblank 634748): 1 pass(es), 29 headers, 4119 vertices, 29 batches, 1933 triangles
+ta: scene 631200 (vblank 635348): 1 pass(es), 29 headers, 2883 vertices, 29 batches, 1271 triangles
+ta: scene 631800 (vblank 635948): 1 pass(es), 21 headers, 4801 vertices, 21 batches, 2193 triangles
+ta: scene 632400 (vblank 636548): 1 pass(es), 29 headers, 4215 vertices, 29 batches, 1987 triangles
+ta: scene 633000 (vblank 637148): 1 pass(es), 20 headers, 4447 vertices, 20 batches, 2039 triangles
+ta: scene 633600 (vblank 637748): 1 pass(es), 29 headers, 3358 vertices, 29 batches, 1510 triangles
+ta: scene 634200 (vblank 638348): 1 pass(es), 21 headers, 4800 vertices, 21 batches, 2188 triangles
+ta: scene 634800 (vblank 638948): 1 pass(es), 29 headers, 3747 vertices, 29 batches, 1779 triangles
+WATCHDOG: 480 s elapsed
+game thread: eip port.exe+0001e411 esp 00bff5a0
+  stack+008: port.exe+0006b5e1
+  stack+020: port.exe+0008b54e
+  stack+024: port.exe+0008b415
+  stack+06c: port.exe+00086c1e
+  stack+130: port.exe+0006ab0c
+  stack+134: port.exe+0008b8a7
+  stack+13c: port.exe+00077b54
+  stack+164: port.exe+00073644
+  stack+18c: port.exe+00073bff
+  stack+1ac: port.exe+00044216
+  stack+1c8: port.exe+00048daf
+  stack+380: port.exe+0004b3f7
+  stack+390: port.exe+00051e78
+  stack+39c: port.exe+00021def
+  stack+3a4: port.exe+00066acc
+  stack+3a8: port.exe+00042b56
+EXIT: watchdog after 639259 vertical blanks
+dispatched guest calls: 0
+STUBS: 0 distinct stubbed functions called, 0 calls; last stub called: 00000000
