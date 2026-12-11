@@ -1,3 +1,0 @@
-SEGA_logo.svg: https://upload.wikimedia.org/wikipedia/commons/1/13/SEGA_logo.svg (Wikimedia Commons). SEGA and the SEGA logo are trademarks of SEGA Corporation.
-title_overlay.svg: the redrawn marks of title texture 82e70d572281b2b6 (SEGA logo from SEGA_logo.svg; copyright line and TMs from Times New Roman and Arial outlines), rendered at 4096x4096 into 82e70d572281b2b6.png.
-atlas.svg, tcfont.otf: the game font (atlas 1cc64e20a8795002) as vector glyphs, rendered at 4096x4096 into 1cc64e20a8795002.png. Letterforms from Toy Commander.

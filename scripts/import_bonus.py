@@ -2,7 +2,7 @@
 
     py -3.12 -I scripts/import_bonus.py [--to <folder>] [image.gdi|image.cue|folder ...]
 
-Default images: every .gdi/.cue under C:/Projects/Phangrade/Integrations/DreamCast/DemoDiscDreamOn. Default folder:
+Search the sibling DemoDiscDreamOn directory when no image path is given. Default folder:
 "Toy Commander/Bonus" beside the disc in this repo (git-ignored: bonus data never goes into git or a release). The port
 reads that folder when it is beside the disc it runs (port/src/bonus_levels.c); with no files there the game is as before.
 
@@ -25,16 +25,16 @@ meter and radar textures 11-15, sound 6, effect 1) name items the demo menus and
 Reads the images only (gdrom.py from DecompPipeline). Prints one line per file written.
 """
 import argparse
-import struct
 import importlib.util
+import os
+import struct
 import pathlib
 import re
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 GAME = HERE.parent
-GDROM = pathlib.Path("C:/Projects/Phangrade/Tools/DecompPipeline/targets/dreamcast_sh4/tools/gdrom.py")
-DEMOS = pathlib.Path("C:/Projects/Phangrade/Integrations/DreamCast/DemoDiscDreamOn")
+DEMOS = GAME.parent / "DemoDiscDreamOn"
 LANGS = ("ENG", "FR", "DEU", "ESP")
 
 # Per level: the text ids the demo disc changed for it (found by comparing each demo's GUTH_ENG.TXT with retail's;
@@ -50,7 +50,17 @@ LEVELS = {
 
 
 def load_gdrom():
-    spec = importlib.util.spec_from_file_location("gdrom", GDROM)
+    roots = [parent / "DecompPipeline" for parent in GAME.parents[:2]]
+    roots.append(GAME.parent.parent.parent / "Tools" / "DecompPipeline")
+    if os.environ.get("DECOMP_PIPELINE"):
+        roots.insert(0, pathlib.Path(os.environ["DECOMP_PIPELINE"]))
+    for root in roots:
+        gdrom = root / "targets" / "dreamcast_sh4" / "tools" / "gdrom.py"
+        if gdrom.is_file():
+            break
+    else:
+        raise SystemExit("Set DECOMP_PIPELINE to a kit checkout containing gdrom.py")
+    spec = importlib.util.spec_from_file_location("gdrom", gdrom)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod

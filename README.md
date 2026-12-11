@@ -1,73 +1,59 @@
-# Toy Commander C++ GHQ decoder
+# Toy Commander for Windows
 
-Native C++20 reader and decompressor for the original game's GHQ scene archives.
-The decoder runs without Python, Ghidra, an emulator, or third-party libraries.
-The optional C++ model tool now exports indexed object geometry, normals, UVs,
-materials and original PVR textures to OBJ/MTL/PNG. The first reviewed export is
-the shared airliner, object 10 in MENU.GHQ. Full game material effects, animation
-and scene hierarchy playback are not implemented.
+An unofficial native Windows PC port of No Cliché’s 1999 Dreamcast game, built with **PortPipeline** and its Dreamcast kit (contract `2.19.0`). The executable is **32-bit x86** and uses **Direct3D 11** and **SDL3**.
 
-## Build and use
+**Bring your own retail European Dreamcast disc.** The source tree includes no retail disc image, game executable, extracted assets, music, movies, demo levels or saves. The port reads the original data from your local disc image at runtime.
 
-Requires CMake and Visual Studio 2022 with the C++ workload:
+## Playing
+
+1. Put your European CUE and all its tracks together in the `Toy Commander` folder under this checkout. The default filename is `Toy Commander (Europe) (En,Fr,De,Es).cue`. To use a different location, set `TC_DISC` to the full path of your CUE or GDI.
+2. With a build installed, run **Start Game.bat**. It starts the local executable offline. It looks in `..\play\ToyCommander` first, then `port\build\x86`. A source checkout needs a build first.
+3. Settings, logs and saves live in `data` beside the selected executable. Set `TC_DATA_DIR` to use a separate folder. Back up `data\saves` before changing cards.
+
+**Enter** starts or pauses. Use the arrow keys to navigate, **Z** to confirm, **X** to go back and **Tab** for Y. In play, use **W/S** for the triggers, **A/D** to steer and the mouse buttons to fire. The Input menu supports remapping and controller configuration.
+
+## Native features
+
+- **Co-op Campaign** supports 2–4 local players. Press Y at a mission briefing to open the join screen.
+- **Battle** supports 16 participants in total, including up to 15 AI bots. Enable **Boss Streak** to take control of a boss during a streak. The default shortcut is both stick clicks together.
+- **Hor+ widescreen** extends the horizontal view. Frame interpolation supports 144+ FPS output on capable hardware. Actual performance depends on the scene and player count.
+- **Game → Game speed** offers 1%–400% for live play. The command-line option `--game-speed 37` selects an exact percentage. Fixed-clock tests and replays use normal speed.
+- **Three Dream On missions** are available with your own demo disc. Dream On Volume 16 contains Christmas Mission, Summer Grand Prix and Sea, Trash and Sun. Volume 4 supplies the Christmas mission alone.
+
+After setting `DECOMP_PIPELINE` to the kit checkout, import the optional missions from your disc images. The importer uses the retail menu data to map shared materials and textures. By default it writes to `Toy Commander\Bonus` beside the retail disc. Use `--to` to put that folder elsewhere beside your image.
 
 ```powershell
-Set-Location <this repository>
-.\scripts\build.ps1
-.\dist\toy_ghq.exe list .\artifacts\icon-source\TRAINING.GHQ
-.\dist\toy_ghq.exe verify .\artifacts\icon-source\TRAINING.GHQ
-.\dist\toy_ghq.exe extract .\artifacts\icon-source\TRAINING.GHQ .\out\training
+python scripts/import_bonus.py --retail "D:\Discs\Toy Commander.cue" "D:\Discs\Dream On 16.gdi"
 ```
 
-`extract` requires a new output directory and writes `section-00.bin`, etc.,
-preserving the archive's slot indices. Every section is decoded before writing.
-`verify` checks archive bounds, token validity, output lengths and full payload
-consumption; it does not compare against the original game at runtime.
-Unknown compression types and malformed data fail with an error.
+With the default retail CUE in place, omit `--retail` and its value. Press **Y** on the Kitchen mission selection screen to switch between retail and imported missions. These three missions come from the demo files independently of campaign progress.
 
-The C++ library interface is in `src/ghq.hpp`. Archive parsing, decompression and
-the CLI are separate source files. Phangrade's `icon-maker/CMakeLists.txt` builds
-this same implementation through `TOY_COMMANDER_ROOT`; no second decoder is kept
-in the launcher project.
+## Source and build
 
-## Format recovered from the original executable
+**100% readable-C coverage of the matched set** means all 2,731 matched functions have corresponding C source in [decomp/readable/src](decomp/readable/src). The native build selects 2,720 readable implementations and 11 translated C implementations, alongside the kit’s runtime and game-specific enhancements. This count describes the available source files. Runtime checks cover specific routes.
 
-The first little-endian 32-bit word gives the first section offset. The preceding
-header contains 32-bit section offsets, absent slots represented by zero, a final
-file-size offset, and a trailing 16-bit word whose meaning is not yet established.
-Each present section starts with:
+The build requires Python 3.12, Visual Studio 2022 with x86 C++ tools and the Windows SDK, CMake, Ninja, vcpkg and the compatible PortPipeline checkout (named DecompPipeline on disk). Configure the kit’s Visual Studio and vcpkg paths and set `DECOMP_PIPELINE` to its root. Follow the kit’s Dreamcast workspace instructions to regenerate the local disc-derived inputs, including the readable ledger, harness metadata, FSCA table and translated C. These generated inputs and the kit are separate from this repository.
 
-| Field | Size |
-| --- | --- |
-| Decoded byte count | 4 bytes, little endian |
-| Packed byte count | 4 bytes, little endian |
-| Compression type | 2 bytes, little endian |
-| Payload | Packed byte count |
+From the repository root with the workspace prepared, run the following commands.
 
-Padding between the payload and the next section is excluded from decoding.
+```powershell
+python "$env:DECOMP_PIPELINE\tools\jobreg.py" run --why "Build Toy Commander" -- python port/tools/build.py --engine
+& ".\Start Game.bat"
+```
 
-- Type 0 stores the bytes directly.
-- Types 1 and 2 consume one flag byte for each group of up to eight tokens, least
-  significant bit first. A set bit is a literal byte.
-- A clear bit is a little-endian 16-bit match token. The backward distance is
-  `(token >> 4) + 1`; the length is `(token & 15) + type + 1`.
-- Matches copy forward from already decoded bytes, allowing overlapping repeats.
-  There is no initialized circular dictionary.
+The kit builds with MSVC `/W4 /WX` and linker `/WX`. [port/game.json](port/game.json) defines the disc, engine bindings and native modules. The root CMake project builds the separate [GHQ decoder](GHQ.md) and [model exporter](MODEL_EXPORT.md).
 
-These rules were recovered from European `1GUTH.BIN`, loaded at `0x8c010000`:
+## Testing VMU files
 
-- Executable SHA-256:
-  `cb9bdedd499c43d288a35fbd5d272e4ac05ff7d535172595d4eff47799d8f59b`.
-- Decompression routine: `0x8c04c928` through `0x8c04c990`.
-- GHQ loader: `0x8c04e3a2`; its call at `0x8c04e4e4` supplies the destination,
-  packed source, decoded size and `type + 1` in SH-4 registers r4-r7.
-- This loader treats type 0 as a direct read and rejects types other than 0, 1 and 2.
+[tools/pack_vmu.py](tools/pack_vmu.py) creates a new 128 KiB card from paired VMI/VMS files. Give it the output path followed by a system VMI and a progress VMI, each beside its matching VMS. Use a separate directory for each test card. The tool refuses to overwrite an existing image or combine duplicate VMU filenames. It restores a missing VMS checksum in the copy and leaves the donor files unchanged.
 
-The C++ implementation rejects out-of-bounds references, token overruns and
-unconsumed packed bytes rather than reproducing unchecked memory accesses on
-malformed inputs.
+```powershell
+New-Item -ItemType Directory -Force .work\test\saves
+python tools/pack_vmu.py .work\test\saves\vmu_save_A1.bin D:\Saves\system.vmi D:\Saves\progress.vmi
+$env:TC_DATA_DIR = (Resolve-Path .work\test).Path
+& ".\Start Game.bat" --headless --audio off --fixed-clock 1 --record off --stop-at 2500 --input START@900,START@1200,A@1500,A@1800
+```
 
-See [DECODER_VALIDATION.md](DECODER_VALIDATION.md) for the actual source-data checks.
-See [MODEL_EXPORT.md](MODEL_EXPORT.md) for model commands and review limitations.
-Raw game data, extracted models, build intermediates and executable outputs are
-excluded from version control.
+## Credits
+
+Toy Commander and its original assets belong to their respective owners. This project is unaffiliated with No Cliché and SEGA. See [LICENSE](LICENSE) for the project code.

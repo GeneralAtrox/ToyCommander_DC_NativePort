@@ -1,7 +1,10 @@
 # Toy Commander repo: an allow-list. Everything at the top is ignored unless listed below, so game data (the disc
-# image, 1GUTH.BIN, extracted assets), Sega SDK material and machine-local working files can never be added.
+# image, 1GUTH.BIN, extracted assets), Sega SDK material and machine-local working files stay out of normal adds.
 /*
 !/.gitignore
+!/.gitattributes
+!/Build and Play (this laptop).bat
+!/GHQ.md
 !/.github/
 !/README.md
 !/LICENSE
@@ -59,3 +62,41 @@
 *.orig
 __pycache__/
 *.pyc
+
+# Local captures, optional art and generated files.
+/port/tests/goldens/
+/port/tests/cards/
+/port/packs/tc_art/
+/port/state/
+*.log
+*.ptrec
+*.state
+*.dmp
+*.exe
+*.dll
+*.map
+*.obj
+*.lib
+*.pdb
+
+# Keep disc images, media, saves and work directories out even under allowed paths.
+.work/
+[Bb][Oo][Nn][Uu][Ss]/
+*.[bB][iI][nN]
+*.[cC][uU][eE]
+*.[gG][dD][iI]
+*.[cC][dD][iI]
+*.[cC][hH][dD]
+*.[iI][sS][oO]
+*.[gG][hH][qQ]
+*.[aA][fF][sS]
+*.[aA][dD][xX]
+*.[sS][fF][dD]
+*.[vV][mM][sS]
+*.[vV][mM][iI]
+*.[aA][vV][iI]
+*.[wW][aA][vV]
+*.[pP][vV][rR]
+*.[zZ][iI][pP]
+*.7[zZ]
+*.[rR][aA][rR]
