@@ -1,0 +1,1938 @@
+{
+ "source": "tools/coop_table.py --probe",
+ "missions": [
+  {
+   "group": 1,
+   "number": 1,
+   "name": "training",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 224,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 0,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 215,
+     "kind": 12,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 0,
+     "start": false,
+     "driveable": false
+    },
+    {
+     "id": 133,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 0,
+     "start": false,
+     "driveable": false
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 0
+  },
+  {
+   "group": 1,
+   "number": 2,
+   "name": "aire1bouillir",
+   "mode": "pick",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 212,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 0,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 138,
+     "kind": 10,
+     "max_health": 20000,
+     "fuel_max": 10000,
+     "team": 0,
+     "start": false,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 0
+  },
+  {
+   "group": 1,
+   "number": 3,
+   "name": "wild_race",
+   "mode": "race-copies",
+   "race": true,
+   "vehicles": [
+    {
+     "id": 119,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 6,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 3
+  },
+  {
+   "group": 1,
+   "number": 4,
+   "name": "Uboat",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 196,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 0
+  },
+  {
+   "group": 1,
+   "number": 5,
+   "name": "DestroyBridge",
+   "mode": "pick",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 235,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 0,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 236,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 0,
+     "start": false,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 10
+  },
+  {
+   "group": 1,
+   "number": 6,
+   "name": "alertealerte",
+   "mode": "pick",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 206,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 0,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 374,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 0,
+     "start": false,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [
+    {
+     "success": 1,
+     "text_id": 0,
+     "text": "Press START button"
+    }
+   ],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 5
+  },
+  {
+   "group": 1,
+   "number": 7,
+   "name": "aire1Boss",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 161,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 1,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": [
+    135
+   ],
+   "boss_max_health": 10000,
+   "boss_from": "the only other unit",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 1
+  },
+  {
+   "group": 2,
+   "number": 1,
+   "name": "area02gentilsVSmechants",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 148,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 0
+  },
+  {
+   "group": 2,
+   "number": 2,
+   "name": "gp",
+   "mode": "race-copies",
+   "race": true,
+   "vehicles": [
+    {
+     "id": 221,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 5000,
+     "team": 0,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 3
+  },
+  {
+   "group": 2,
+   "number": 3,
+   "name": "aire2savepriso",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 266,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 2
+  },
+  {
+   "group": 2,
+   "number": 4,
+   "name": "EteindreBougies",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 188,
+     "kind": 12,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 0
+  },
+  {
+   "group": 2,
+   "number": 5,
+   "name": "Godzilla",
+   "mode": "pick",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 407,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 6,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 406,
+     "kind": 12,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 6,
+     "start": false,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 0
+  },
+  {
+   "group": 2,
+   "number": 6,
+   "name": "MaisonPoupee2",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 71,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 0,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 4
+  },
+  {
+   "group": 2,
+   "number": 7,
+   "name": "aire2Boss",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 80,
+     "kind": 12,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 1,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "not a unit of kinds 10..12: still to find",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 0
+  },
+  {
+   "group": 3,
+   "number": 1,
+   "name": "pipi",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 278,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 0,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [
+    {
+     "success": 1,
+     "text_id": 0,
+     "text": "Press START button"
+    }
+   ],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 1
+  },
+  {
+   "group": 3,
+   "number": 2,
+   "name": "aire3_odeur",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 222,
+     "kind": 10,
+     "max_health": 20000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 0
+  },
+  {
+   "group": 3,
+   "number": 3,
+   "name": "Patrouille_france",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 221,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 3
+  },
+  {
+   "group": 3,
+   "number": 4,
+   "name": "FireFire2",
+   "mode": "pick",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 205,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 0,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 206,
+     "kind": 12,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 0,
+     "start": false,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 3
+  },
+  {
+   "group": 3,
+   "number": 5,
+   "name": "grocs",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 220,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 0,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 0
+  },
+  {
+   "group": 3,
+   "number": 6,
+   "name": "gokiburi",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 261,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 262,
+     "kind": 12,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": false,
+     "driveable": false
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [
+    {
+     "success": 1,
+     "text_id": 0,
+     "text": "Press START button"
+    }
+   ],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 0
+  },
+  {
+   "group": 3,
+   "number": 7,
+   "name": "aire3Boss",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 211,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 1,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": [
+    205
+   ],
+   "boss_max_health": 10000,
+   "boss_from": "the only other unit",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 1
+  },
+  {
+   "group": 4,
+   "number": 1,
+   "name": "planeracing",
+   "mode": "race-copies",
+   "race": true,
+   "vehicles": [
+    {
+     "id": 37,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 1,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 187,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": false,
+     "driveable": false
+    },
+    {
+     "id": 188,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": false,
+     "driveable": false
+    },
+    {
+     "id": 196,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": false,
+     "driveable": false
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 0
+  },
+  {
+   "group": 4,
+   "number": 2,
+   "name": "Runaway_train",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 204,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 2
+  },
+  {
+   "group": 4,
+   "number": 3,
+   "name": "backdraft",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 90,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 0
+  },
+  {
+   "group": 4,
+   "number": 4,
+   "name": "12salopards",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 81,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 1
+  },
+  {
+   "group": 4,
+   "number": 5,
+   "name": "portlabeur",
+   "mode": "pick",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 143,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 251,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": false,
+     "driveable": true
+    },
+    {
+     "id": 252,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": false,
+     "driveable": true
+    },
+    {
+     "id": 253,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": false,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 0
+  },
+  {
+   "group": 4,
+   "number": 6,
+   "name": "Convoi",
+   "mode": "pick",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 174,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 0,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 175,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 0,
+     "start": false,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [
+    {
+     "success": 1,
+     "text_id": 0,
+     "text": "Press START button"
+    }
+   ],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 13
+  },
+  {
+   "group": 4,
+   "number": 7,
+   "name": "aire4Boss",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 73,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 1,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": [
+    67
+   ],
+   "boss_max_health": 10000,
+   "boss_from": "the only other unit",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 1
+  },
+  {
+   "group": 5,
+   "number": 1,
+   "name": "gravity_racing",
+   "mode": "race-copies",
+   "race": true,
+   "vehicles": [
+    {
+     "id": 55,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 3
+  },
+  {
+   "group": 5,
+   "number": 2,
+   "name": "Xfiles",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 66,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 0
+  },
+  {
+   "group": 5,
+   "number": 3,
+   "name": "pirate",
+   "mode": "pick",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 77,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 212,
+     "kind": 12,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": false,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [
+    {
+     "success": 1,
+     "text_id": 0,
+     "text": "Press START button"
+    }
+   ],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 0
+  },
+  {
+   "group": 5,
+   "number": 4,
+   "name": "eagle_dar",
+   "mode": "pick",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 168,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 128,
+     "kind": 10,
+     "max_health": 20000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": false,
+     "driveable": true
+    },
+    {
+     "id": 180,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": false,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 2
+  },
+  {
+   "group": 5,
+   "number": 5,
+   "name": "liberator",
+   "mode": "pick",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 157,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 201,
+     "kind": 12,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 6,
+     "start": false,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 2
+  },
+  {
+   "group": 5,
+   "number": 6,
+   "name": "Xfiles_second_season",
+   "mode": "pick",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 103,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 116,
+     "kind": 12,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": false,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 1
+  },
+  {
+   "group": 5,
+   "number": 7,
+   "name": "aire5Boss",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 126,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": [
+    112
+   ],
+   "boss_max_health": 10000,
+   "boss_from": "the only other unit",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 1
+  },
+  {
+   "group": 6,
+   "number": 1,
+   "name": "helico_race",
+   "mode": "race-copies",
+   "race": true,
+   "vehicles": [
+    {
+     "id": 218,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": false,
+     "driveable": false
+    },
+    {
+     "id": 219,
+     "kind": 12,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 1,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 220,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": false,
+     "driveable": false
+    },
+    {
+     "id": 221,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": false,
+     "driveable": false
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 0
+  },
+  {
+   "group": 6,
+   "number": 2,
+   "name": "HurryUp",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 251,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [
+    {
+     "success": 1,
+     "text_id": 0,
+     "text": "Press START button"
+    }
+   ],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 0
+  },
+  {
+   "group": 6,
+   "number": 3,
+   "name": "madguth",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 192,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 199,
+     "kind": 11,
+     "max_health": 7000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": false,
+     "driveable": false
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 6
+  },
+  {
+   "group": 6,
+   "number": 4,
+   "name": "holdup",
+   "mode": "pick",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 220,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 343,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": false,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 1
+  },
+  {
+   "group": 6,
+   "number": 5,
+   "name": "Lapd",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 213,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 5
+  },
+  {
+   "group": 6,
+   "number": 6,
+   "name": "oungawa",
+   "mode": "pick",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 50,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 178,
+     "kind": 11,
+     "max_health": 1500,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": false,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 1
+  },
+  {
+   "group": 6,
+   "number": 7,
+   "name": "aire6Boss",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 53,
+     "kind": 12,
+     "max_health": 12000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": [
+    189,
+    193
+   ],
+   "boss_max_health": 10000,
+   "boss_from": "the most health",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 2
+  },
+  {
+   "group": 7,
+   "number": 1,
+   "name": "racing_aero",
+   "mode": "race-copies",
+   "race": true,
+   "vehicles": [
+    {
+     "id": 85,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 1,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 245,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": false,
+     "driveable": false
+    },
+    {
+     "id": 247,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": false,
+     "driveable": false
+    },
+    {
+     "id": 253,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": false,
+     "driveable": false
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 0
+  },
+  {
+   "group": 7,
+   "number": 2,
+   "name": "combat_aero",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 221,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 3
+  },
+  {
+   "group": 7,
+   "number": 3,
+   "name": "space",
+   "mode": "pick",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 221,
+     "kind": 12,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": false,
+     "driveable": false
+    },
+    {
+     "id": 271,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 228,
+     "kind": 12,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": false,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [
+    {
+     "success": 1,
+     "text_id": 0,
+     "text": "Press START button"
+    }
+   ],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 2
+  },
+  {
+   "group": 7,
+   "number": 4,
+   "name": "bombardement",
+   "mode": "pick",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 385,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 216,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": false,
+     "driveable": true
+    },
+    {
+     "id": 375,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": false,
+     "driveable": true
+    },
+    {
+     "id": 384,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 8,
+     "start": false,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 0
+  },
+  {
+   "group": 7,
+   "number": 5,
+   "name": "milo",
+   "mode": "pick",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 202,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 203,
+     "kind": 10,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": false,
+     "driveable": true
+    },
+    {
+     "id": 305,
+     "kind": 10,
+     "max_health": 20000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": false,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 9
+  },
+  {
+   "group": 7,
+   "number": 6,
+   "name": "space_revenge",
+   "mode": "pick",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 308,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": true,
+     "driveable": true
+    },
+    {
+     "id": 226,
+     "kind": 12,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 7,
+     "start": false,
+     "driveable": true
+    }
+   ],
+   "boss": null,
+   "boss_max_health": null,
+   "boss_from": "",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 8
+  },
+  {
+   "group": 7,
+   "number": 7,
+   "name": "aire7Boss",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 204,
+     "kind": 11,
+     "max_health": 10000,
+     "fuel_max": 10000,
+     "team": 1,
+     "start": true,
+     "driveable": true
+    }
+   ],
+   "boss": [
+    193
+   ],
+   "boss_max_health": 20000,
+   "boss_from": "the only other unit",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 1
+  },
+  {
+   "group": 8,
+   "number": 1,
+   "name": "aire08Boss",
+   "mode": "copies",
+   "race": false,
+   "vehicles": [
+    {
+     "id": 117,
+     "kind": 10,
+     "max_health": 50000,
+     "fuel_max": 10000,
+     "team": 1,
+     "start": true,
+     "driveable": false
+    },
+    {
+     "id": 118,
+     "kind": 10,
+     "max_health": 50000,
+     "fuel_max": 10000,
+     "team": 1,
+     "start": false,
+     "driveable": false
+    },
+    {
+     "id": 120,
+     "kind": 10,
+     "max_health": 50000,
+     "fuel_max": 10000,
+     "team": 1,
+     "start": false,
+     "driveable": false
+    },
+    {
+     "id": 121,
+     "kind": 11,
+     "max_health": 50000,
+     "fuel_max": 10000,
+     "team": 1,
+     "start": false,
+     "driveable": false
+    },
+    {
+     "id": 122,
+     "kind": 10,
+     "max_health": 50000,
+     "fuel_max": 10000,
+     "team": 1,
+     "start": false,
+     "driveable": false
+    },
+    {
+     "id": 123,
+     "kind": 12,
+     "max_health": 50000,
+     "fuel_max": 10000,
+     "team": 1,
+     "start": false,
+     "driveable": false
+    },
+    {
+     "id": 124,
+     "kind": 11,
+     "max_health": 50000,
+     "fuel_max": 10000,
+     "team": 1,
+     "start": false,
+     "driveable": false
+    }
+   ],
+   "boss": [
+    112
+   ],
+   "boss_max_health": 100000,
+   "boss_from": "the most health",
+   "ends": [],
+   "player_ops": [
+    "followed(0)",
+    "has_input(0)",
+    "has_input(1)",
+    "stamp118(0)",
+    "stamp11c(0)"
+   ],
+   "enemy_units": 8
+  }
+ ]
+}

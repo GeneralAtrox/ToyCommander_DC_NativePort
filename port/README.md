@@ -40,20 +40,27 @@ Ghidra exports of SDK, engine or hardware functions, for reading while writing a
 
 ## Controls
 
-Gamepad and keyboard are read together; the kit's `port/README.md` (Controls) has the full host mapping. The game's
-actions come from its control presets (`g_inputPresets`, 16 of them; Options, Controls). Preset 0, the default, binds:
+Gamepad, keyboard and mouse are read together; the kit's `port/README.md` (Controls) has the host side. The keyboard
+and mouse layout is the game's own (game.json `keys`, the user's layout of 2026-11-11), and each key or mouse input can be
+changed in Input > Keyboard and mouse (kept in the settings, apart from the game's save). The game's actions come from its
+control presets (`g_inputPresets`, 16 of them; Options, Controls). Preset 0, the default, binds:
 
-| Action | Dreamcast | Gamepad (Xbox) | Keyboard | In the game |
+| Action | Dreamcast | Gamepad (Xbox) | Keyboard and mouse | In the game |
 |---|---|---|---|---|
-| Accelerate | R trigger (analog) | RT | W or Space | `INPUT_ACTION_ACCEL`: the throttle, 0 to 1 (`Player_ReadPedals`) |
-| Brake / reverse | L trigger (analog) | LT | Q or Left Shift | `INPUT_ACTION_REVERSE` |
-| Steer | Analog stick | Left stick | Arrow keys (the stick only) | the stick |
-| Main weapon | A | A | Z | `INPUT_ACTION_MAIN`: held, fires weapon slot 0; with no weapon, unloads an item |
-| Selected weapon | B | B | X | `INPUT_ACTION_SECONDARY`: fires the selected weapon; with no weapon, loads an item |
-| Next weapon / item | Y | Y | S | `INPUT_ACTION_CYCLE` |
-| Switch toy | X | X | A | `INPUT_ACTION_SWITCH_UNIT`, see below |
-| Camera 1 to 4 | D-pad up, down, left, right | D-pad | I, K, J, L | `INPUT_ACTION_CAMERA_1..4`: picks the camera class |
-| Pause (menu) | Start | Start (Menu) | Enter | `INPUT_ACTION_PAUSE` |
+| Accelerate | R trigger (analog) | RT | W (or Space) | `INPUT_ACTION_ACCEL`: the throttle, 0 to 1 (`Player_ReadPedals`) |
+| Brake / reverse | L trigger (analog) | LT | S (or Left Shift) | `INPUT_ACTION_REVERSE` |
+| Steer | Analog stick X | Left stick | A / D; in a flying toy also mouse movement | the stick |
+| Pitch (flying toys) | Analog stick Y | Left stick | R / F (stick forward / back) | `pitch_input` (kinds 11 and 12); the game's invert option applies |
+| Main weapon | A | A | Left click (or Z) | `INPUT_ACTION_MAIN`: held, fires weapon slot 0 (the machine gun); with no weapon, unloads an item |
+| Selected weapon | B | B | Right click (or X) | `INPUT_ACTION_SECONDARY`: fires the selected weapon (rockets until another is picked); with no weapon, loads an item |
+| Next weapon / item | Y | Y | Mouse wheel, one per notch, either way | `INPUT_ACTION_CYCLE` |
+| Switch toy | X | X | Q | `INPUT_ACTION_SWITCH_UNIT`, see below |
+| Camera 1 to 4 | D-pad up, down, left, right | D-pad | Arrow keys | `INPUT_ACTION_CAMERA_1..4`: picks the camera class |
+| Pause (menu) | Start | Start (Menu) | Enter or Esc | `INPUT_ACTION_PAUSE` |
+| Look around | (none) | Right stick (Input > Right stick) | Hold the middle button and move the mouse; middle click centres it | `right_stick.c` |
+
+Menus: the arrow keys move, Enter, Z or a left click confirm, X, Backspace or a right click go back (the same buttons
+as a pad's A and B).
 
 **Switch toy** (`Players_UpdateViewportControls`, 8c01ba36) works only while your toy is stopped. It must be upright,
 with no throttle, not moving, and with every wheel on the ground. A disabled toy (`ENTITY_STATE_HALTED`) can also be
@@ -74,9 +81,15 @@ Pressing the trigger halfway gives the same top speed as pressing it fully. That
 real time (`Clock_Update`), and the physics takes all of each frame's time in substeps (`World_StepPhysics`), so a toy
 moves at the same speed at any frame rate.
 
-**Keyboard and cameras.** game.json sets `"arrows": "stick"`, so the arrow keys only steer. The cameras are on
-I, K, J and L, the kit's d-pad keys. Without the option, the arrows would press the d-pad too, and steering would change
-the camera.
+**Keyboard and mouse.** A and D reach full steering over 6 reads (game.json `key_ramp`, about 0.1 s), so a tap turns a
+little; the game's own stick curve then applies. The game has no previous-weapon action, so both wheel directions pick
+the next one. Holding the middle button and moving the mouse turns the camera about the toy as the right stick does
+(150 degrees either way, a little up or down), and it stays there until a middle click brings it back behind the toy;
+this works with Input > Right stick Off, and only in a played level. In a plane or a helicopter, moving the mouse
+steers it through the left stick (the kit's mouse steering, `mouse_steer.c`, contract 1.21.0); R and F
+still pitch. It is on only while you fly a played level, not paused; in a ground toy, the menus, the briefing and
+movies the mouse does not steer. Flying toys don't reverse: S on a plane slows it
+to a quarter throttle (`drive_k11_update_throttle`), and on the ground it starts the landing hold.
 
 ## Copy game context
 
