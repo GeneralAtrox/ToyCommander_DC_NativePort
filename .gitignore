@@ -18,6 +18,7 @@
 !/src/
 !/scripts/
 !/tools/
+!/saves/
 !/decomp/
 !/port/
 
@@ -94,6 +95,7 @@ __pycache__/
 *.[sS][fF][dD]
 *.[vV][mM][sS]
 *.[vV][mM][iI]
+!/saves/**
 *.[aA][vV][iI]
 *.[wW][aA][vV]
 *.[pP][vV][rR]
