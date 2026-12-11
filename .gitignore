@@ -5,6 +5,9 @@
 !/.gitattributes
 !/Build and Play (this laptop).bat
 !/GHQ.md
+!/docs/
+/docs/*
+!/docs/US_VS_EU_DIFFERENCES.md
 !/.github/
 !/README.md
 !/LICENSE
